@@ -16,8 +16,15 @@ const importInput = z
     reminderTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
     startDate: date,
     confirmedTraining: z.literal(true),
+    copyFictionalInstructions: z.boolean().default(false),
   })
   .strict();
+export const safeTrainingItem = "Demo training item A";
+export const safeTrainingInstructions =
+  "Demo workflow instruction: record one fictional completion event in MediSync. No medication, dose, treatment or timing.";
+function safeTemplate(item: string, instructions: string) {
+  return item === safeTrainingItem && instructions === safeTrainingInstructions;
+}
 const expiryInput = z.object({ expiryDate: date.nullable() }).strict();
 function demo(u: User) {
   if (config.NODE_ENV === "production" || !config.ENABLE_DEMO_DATA || !u.isDemo)
@@ -56,9 +63,11 @@ type Reminder = {
   expiryDate: string | null;
   draftId: number | null;
   revision: number | null;
+  copiedItem: string | null;
+  copiedInstructions: string | null;
 };
 const reminderSelect =
-  "SELECT r.id,r.medicine_name AS medicineName,r.enabled,DATE_FORMAT(e.expiry_date,'%Y-%m-%d') AS expiryDate,i.source_draft_id AS draftId,i.source_revision AS revision FROM medication_reminders r LEFT JOIN demo_reminder_expiry e ON e.reminder_id=r.id LEFT JOIN demo_reminder_imports i ON i.reminder_id=r.id";
+  "SELECT r.id,r.medicine_name AS medicineName,r.enabled,DATE_FORMAT(e.expiry_date,'%Y-%m-%d') AS expiryDate,i.source_draft_id AS draftId,i.source_revision AS revision,c.source_item AS copiedItem,c.source_instructions AS copiedInstructions FROM medication_reminders r LEFT JOIN demo_reminder_expiry e ON e.reminder_id=r.id LEFT JOIN demo_reminder_imports i ON i.reminder_id=r.id LEFT JOIN demo_reminder_instruction_copies c ON c.reminder_id=r.id";
 function view(r: Reminder) {
   const expiry = r.expiryDate,
     today = todayIST(),
@@ -76,6 +85,10 @@ function view(r: Reminder) {
           : expiry <= soon
             ? "EXPIRING_SOON"
             : "CURRENT",
+    copiedFictionalInstructions:
+      r.copiedItem === null
+        ? null
+        : { demoItem: r.copiedItem, instructions: r.copiedInstructions },
     importSource:
       r.draftId === null
         ? null
@@ -99,10 +112,12 @@ demoReminderCompletion.get("/", async (req, res) => {
       draftId: number;
       appointmentId: number;
       label: string;
+      demoItem: string;
+      instructions: string;
       revision: number;
     }>(
       tx,
-      "SELECT d.id AS draftId,d.appointment_id AS appointmentId,d.label,COALESCE((SELECT MAX(v.revision) FROM demo_prescription_revisions v WHERE v.draft_id=d.id),1) AS revision" +
+      "SELECT d.id AS draftId,d.appointment_id AS appointmentId,d.label,d.demo_item AS demoItem,d.instructions,COALESCE((SELECT MAX(v.revision) FROM demo_prescription_revisions v WHERE v.draft_id=d.id),1) AS revision" +
         draftFrom +
         " ORDER BY d.id DESC LIMIT 100",
       [u.id],
@@ -119,6 +134,9 @@ demoReminderCompletion.get("/", async (req, res) => {
         appointmentId: Number(d.appointmentId),
         label: d.label,
         revision: Number(d.revision),
+        safeInstructionCopy: safeTemplate(d.demoItem, d.instructions)
+          ? { demoItem: d.demoItem, instructions: d.instructions }
+          : null,
         importedReminderId: i ? Number(i.reminderId) : null,
       });
     }
@@ -170,9 +188,15 @@ demoReminderCompletion.post("/import", async (req, res) => {
   const b = importInput.parse(req.body);
   const result = await transaction(async (tx) => {
     await active(tx, u, true);
-    const [draft] = await rows<{ id: number }>(
+    const [draft] = await rows<{
+      id: number;
+      demoItem: string;
+      instructions: string;
+    }>(
       tx,
-      "SELECT d.id" + draftFrom + " AND d.id=? FOR UPDATE",
+      "SELECT d.id,d.demo_item AS demoItem,d.instructions" +
+        draftFrom +
+        " AND d.id=? FOR UPDATE",
       [u.id, b.draftId],
     );
     if (!draft)
@@ -185,12 +209,26 @@ demoReminderCompletion.post("/import", async (req, res) => {
     const revision = Number(latest?.revision ?? 1);
     if (revision !== b.expectedRevision)
       fail(409, "Synthetic draft revision changed");
-    const [existing] = await rows<{ reminderId: number; enabled: number }>(
+    if (
+      b.copyFictionalInstructions &&
+      !safeTemplate(draft.demoItem, draft.instructions)
+    )
+      fail(
+        400,
+        "This exact shared draft does not contain the allowed nonclinical training instruction template",
+      );
+    const [existing] = await rows<{
+      reminderId: number;
+      enabled: number;
+      copiedItem: string | null;
+    }>(
       tx,
-      "SELECT i.reminder_id AS reminderId,r.enabled FROM demo_reminder_imports i JOIN medication_reminders r ON r.id=i.reminder_id AND r.patient_id=? WHERE i.source_draft_id=? AND i.source_revision=? FOR UPDATE",
+      "SELECT i.reminder_id AS reminderId,r.enabled,c.source_item AS copiedItem FROM demo_reminder_imports i JOIN medication_reminders r ON r.id=i.reminder_id AND r.patient_id=? LEFT JOIN demo_reminder_instruction_copies c ON c.reminder_id=i.reminder_id WHERE i.source_draft_id=? AND i.source_revision=? FOR UPDATE",
       [u.id, b.draftId, revision],
     );
-    if (existing)
+    if (existing) {
+      if (Boolean(existing.copiedItem) !== b.copyFictionalInstructions)
+        fail(409, "This revision was already imported using a different mode");
       return {
         existing: true,
         data: {
@@ -198,25 +236,41 @@ demoReminderCompletion.post("/import", async (req, res) => {
           draftId: b.draftId,
           revision,
           enabled: Boolean(existing.enabled),
+          copiedFictionalInstructions: Boolean(existing.copiedItem),
         },
       };
+    }
     if (
       b.startDate < todayIST() ||
       b.startDate > todayIST(Date.now() + 90 * 86400000)
     )
       fail(400, "Choose a fictional start date within the next 90 days");
-    // Never extract medicine, dose, instruction, duration or frequency from a
-    // shared draft. Explicitly disabled placeholder, owner entered time/date.
+    // Copy only the exact allowlisted nonclinical training text after explicit
+    // patient opt-in, never infer actual medicine/dose/frequency/timing.
     const r = await execute(
       tx,
-      "INSERT INTO medication_reminders(patient_id,medicine_name,dose_text,instructions,reminder_time,start_date,end_date,enabled) VALUES(?,'Demo imported reminder','Demo only; no dose recorded','Fictional reminder exercise; no medication or frequency recommendation.',?,?,NULL,FALSE)",
-      [u.id, b.reminderTime + ":00", b.startDate],
+      "INSERT INTO medication_reminders(patient_id,medicine_name,dose_text,instructions,reminder_time,start_date,end_date,enabled) VALUES(?,?,'Demo only; no dose recorded',?,?,?,NULL,FALSE)",
+      [
+        u.id,
+        b.copyFictionalInstructions ? draft.demoItem : "Demo imported reminder",
+        b.copyFictionalInstructions
+          ? draft.instructions
+          : "Fictional reminder exercise; no medication or frequency recommendation.",
+        b.reminderTime + ":00",
+        b.startDate,
+      ],
     );
     await execute(
       tx,
       "INSERT INTO demo_reminder_imports(reminder_id,source_draft_id,source_revision) VALUES(?,?,?)",
       [r.insertId, b.draftId, revision],
     );
+    if (b.copyFictionalInstructions)
+      await execute(
+        tx,
+        "INSERT INTO demo_reminder_instruction_copies(reminder_id,source_item,source_instructions) VALUES(?,?,?)",
+        [r.insertId, draft.demoItem, draft.instructions],
+      );
     await audit(tx, u, "import", "demo_reminder_import", r.insertId);
     return {
       existing: false,
@@ -225,6 +279,7 @@ demoReminderCompletion.post("/import", async (req, res) => {
         draftId: b.draftId,
         revision,
         enabled: false,
+        copiedFictionalInstructions: b.copyFictionalInstructions,
       },
     };
   });

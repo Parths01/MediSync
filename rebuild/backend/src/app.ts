@@ -1,3 +1,5 @@
+import { demoRoleDashboard } from "./demo-role-dashboard.js";
+import { demoAdminOversight } from "./demo-admin-oversight.js";
 import {
   demoAdvancedSearch,
   demoPublicOverview,
@@ -462,6 +464,8 @@ export function createApp(
   app.use("/api/v1/demo-service-feedback", demoServiceFeedback);
   app.use("/api/v1/demo-family-schedule", demoFamilySchedule);
   app.use("/api/v1/demo-reminder-completion", demoReminderCompletion);
+  app.use("/api/v1/demo-role-dashboard", demoRoleDashboard);
+  app.use("/api/v1/admin/demo-oversight", demoAdminOversight);
   app.use("/api/v1/demo-lab-assignment", demoLabAssignment);
   app.use("/api/v1/demo-pharmacy-supply", demoPharmacySupply);
   app.use("/api/v1/support-workflow", supportWorkflowAnalytics);

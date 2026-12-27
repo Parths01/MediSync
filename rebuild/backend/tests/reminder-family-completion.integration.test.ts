@@ -212,6 +212,15 @@ test("actual due-only adherence, owner expiry metadata, immutable shared draft r
       .status,
     400,
   );
+  assert.equal(
+    (
+      await post(owner, rem + "/import", {
+        ...b,
+        copyFictionalInstructions: true,
+      })
+    ).status,
+    400,
+  );
   const retries = await Promise.all([
     post(owner, rem + "/import", b),
     post(owner, rem + "/import", b),
@@ -280,6 +289,74 @@ test("actual due-only adherence, owner expiry metadata, immutable shared draft r
     [imp.reminderId],
   );
   assert.equal(unchanged?.time, "08:30");
+  const fixedItem = "Demo training item A",
+    fixedText =
+      "Demo workflow instruction: record one fictional completion event in MediSync. No medication, dose, treatment or timing.";
+  const fixedDraft = await post(doctor, "/api/v1/prescription-drafts/" + appt, {
+    label: "Demo fictional reminder example",
+    demoItem: fixedItem,
+    instructions: fixedText,
+  });
+  assert.equal(fixedDraft.status, 201);
+  const fixedId = fixedDraft.body.data.id;
+  assert.equal(
+    (
+      await patch(doctor, "/api/v1/prescription-drafts/" + fixedId + "/share", {
+        expectedRevision: 1,
+      })
+    ).status,
+    200,
+  );
+  const listing = (await owner.get(rem)).body.data.sharedDrafts.find(
+    (d: { draftId: number }) => d.draftId === fixedId,
+  );
+  assert.deepEqual(listing.safeInstructionCopy, {
+    demoItem: fixedItem,
+    instructions: fixedText,
+  });
+  const copyRequest = {
+    ...b,
+    draftId: fixedId,
+    expectedRevision: 1,
+    copyFictionalInstructions: true,
+  };
+  assert.equal(
+    (await post(delegate, rem + "/import", copyRequest)).status,
+    404,
+  );
+  const copied = await post(owner, rem + "/import", copyRequest);
+  assert.equal(copied.status, 201);
+  assert.equal(copied.body.data.enabled, false);
+  assert.equal(copied.body.data.copiedFictionalInstructions, true);
+  const copiedId = copied.body.data.reminderId;
+  const [proof] = await rows<{
+    medicineName: string;
+    instructions: string;
+    doseText: string;
+    enabled: number;
+    sourceItem: string;
+    sourceInstructions: string;
+  }>(
+    pool,
+    "SELECT r.medicine_name AS medicineName,r.instructions,r.dose_text AS doseText,r.enabled,c.source_item AS sourceItem,c.source_instructions AS sourceInstructions FROM medication_reminders r JOIN demo_reminder_instruction_copies c ON c.reminder_id=r.id WHERE r.id=?",
+    [copiedId],
+  );
+  assert.equal(proof?.medicineName, fixedItem);
+  assert.equal(proof?.instructions, fixedText);
+  assert.equal(proof?.sourceItem, fixedItem);
+  assert.equal(proof?.sourceInstructions, fixedText);
+  assert.equal(proof?.doseText, "Demo only; no dose recorded");
+  assert.equal(Number(proof?.enabled), 0);
+  assert.equal((await post(owner, rem + "/import", copyRequest)).status, 200);
+  assert.equal(
+    (
+      await post(owner, rem + "/import", {
+        ...copyRequest,
+        copyFictionalInstructions: false,
+      })
+    ).status,
+    409,
+  );
 });
 test("actual scoped fictional family grants, own booking linkage, markers, revocation/expiry and deletion guard", async () => {
   const member = await post(owner, existingFamily, {

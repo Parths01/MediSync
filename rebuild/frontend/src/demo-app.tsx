@@ -6,17 +6,6 @@ import {
   LandingExpandedTools,
 } from "./landing-expanded-tools";
 import {
-  TrainingInvoiceTools,
-  OrganizationBranchReportTools,
-} from "./training-invoice-branch-tools";
-import {
-  ProviderProfileTools,
-  ProviderProfileReviewTools,
-  ProviderCalendarExtendedTools,
-  ProviderPlanTools,
-} from "./provider-extended-tools";
-import { AdminOperationsControlTools } from "./admin-operations-control-tools";
-import {
   StructuredArticleEditor,
   StructuredArticleBody,
   NewsletterPreferenceTools,
@@ -27,37 +16,10 @@ import {
   PublicServiceFeedback,
   AdminServiceFeedbackTools,
 } from "./service-feedback-tools";
-import { DescriptiveHealthTools } from "./descriptive-health-tools";
-import {
-  FamilyScheduleTools,
-  ReminderCompletionTools,
-} from "./family-reminder-completion";
-import { PharmacyCartTools, LabPackageTools } from "./cart-package-tools";
-import {
-  DemoSecurityAlerts,
-  DemoVaccinationTools,
-} from "./security-vaccination-tools";
-import {
-  PharmacySupplyTools,
-  LabAssignmentTools,
-} from "./supply-assignment-tools";
-import { HospitalAdministrationTools } from "./hospital-administration-tools";
-import {
-  RecordVersionTools,
-  EducationalDraftHistoryTools,
-} from "./record-draft-tools";
-import { InsurancePolicyTools } from "./insurance-policy-tools";
 import {
   DirectoryMatchTools,
   QueueEstimateTools,
 } from "./directory-queue-tools";
-import {
-  DemoReadinessTools,
-  DemoBillingTools,
-} from "./readiness-billing-tools";
-import { AdminReportTools, SupportAnalyticsTools } from "./admin-report-tools";
-import { RealtimeThreadTools } from "./realtime-tools";
-import { PatientProfileTools, DemoPassportPdf } from "./profile-extended-tools";
 import {
   LocaleProvider,
   LanguageSelector,
@@ -65,16 +27,6 @@ import {
   dateLocale,
   type Locale,
 } from "./locale-tools";
-import {
-  ProviderCalendarTools,
-  DemoCheckInToken,
-  DemoCheckInStaff,
-} from "./calendar-checkin-tools";
-import {
-  PharmacyInventoryTools,
-  LabSampleTools,
-  HospitalOperationsTools,
-} from "./operational-extended-tools";
 import {
   ArticleLibrary,
   ArticleLibraryActions,
@@ -91,11 +43,6 @@ import {
   AdminOperationsTools,
 } from "./workflow-extended-tools";
 import { GlobalSearchTools } from "./global-search-tools";
-import { InAppDeliveryTools } from "./inapp-delivery-tools";
-import {
-  HealthExtendedTools,
-  ReminderExtendedTools,
-} from "./patient-extended-tools";
 import React, {
   useState,
   useEffect,
@@ -165,6 +112,176 @@ import {
 } from "lucide-react";
 import { applyMetadata } from "./metadata";
 import { takeActionToken } from "./action-fragment";
+
+import { lazyPanel } from "./lazy-panel";
+
+// Dashboard-only features are fetched on demand; public-shared modules remain eager.
+const RoleDashboardTools = lazyPanel(() =>
+  import("./role-dashboard-tools").then((x) => x.RoleDashboardTools),
+);
+const AdminAccountGovernanceTools = lazyPanel(() =>
+  import("./admin-account-governance-tools").then(
+    (x) => x.AdminAccountGovernanceTools,
+  ),
+);
+const TrainingInvoiceTools = lazyPanel(() =>
+  import("./training-invoice-branch-tools").then(
+    (module) => module.TrainingInvoiceTools,
+  ),
+);
+const OrganizationBranchReportTools = lazyPanel(() =>
+  import("./training-invoice-branch-tools").then(
+    (module) => module.OrganizationBranchReportTools,
+  ),
+);
+const ProviderProfileTools = lazyPanel(() =>
+  import("./provider-extended-tools").then(
+    (module) => module.ProviderProfileTools,
+  ),
+);
+const ProviderProfileReviewTools = lazyPanel(() =>
+  import("./provider-extended-tools").then(
+    (module) => module.ProviderProfileReviewTools,
+  ),
+);
+const ProviderCalendarExtendedTools = lazyPanel(() =>
+  import("./provider-extended-tools").then(
+    (module) => module.ProviderCalendarExtendedTools,
+  ),
+);
+const ProviderPlanTools = lazyPanel(() =>
+  import("./provider-extended-tools").then(
+    (module) => module.ProviderPlanTools,
+  ),
+);
+const AdminOperationsControlTools = lazyPanel(() =>
+  import("./admin-operations-control-tools").then(
+    (module) => module.AdminOperationsControlTools,
+  ),
+);
+const DescriptiveHealthTools = lazyPanel(() =>
+  import("./descriptive-health-tools").then(
+    (module) => module.DescriptiveHealthTools,
+  ),
+);
+const FamilyScheduleTools = lazyPanel(() =>
+  import("./family-reminder-completion").then(
+    (module) => module.FamilyScheduleTools,
+  ),
+);
+const ReminderCompletionTools = lazyPanel(() =>
+  import("./family-reminder-completion").then(
+    (module) => module.ReminderCompletionTools,
+  ),
+);
+const PharmacyCartTools = lazyPanel(() =>
+  import("./cart-package-tools").then((module) => module.PharmacyCartTools),
+);
+const LabPackageTools = lazyPanel(() =>
+  import("./cart-package-tools").then((module) => module.LabPackageTools),
+);
+const DemoSecurityAlerts = lazyPanel(() =>
+  import("./security-vaccination-tools").then(
+    (module) => module.DemoSecurityAlerts,
+  ),
+);
+const DemoVaccinationTools = lazyPanel(() =>
+  import("./security-vaccination-tools").then(
+    (module) => module.DemoVaccinationTools,
+  ),
+);
+const PharmacySupplyTools = lazyPanel(() =>
+  import("./supply-assignment-tools").then(
+    (module) => module.PharmacySupplyTools,
+  ),
+);
+const LabAssignmentTools = lazyPanel(() =>
+  import("./supply-assignment-tools").then(
+    (module) => module.LabAssignmentTools,
+  ),
+);
+const HospitalAdministrationTools = lazyPanel(() =>
+  import("./hospital-administration-tools").then(
+    (module) => module.HospitalAdministrationTools,
+  ),
+);
+const RecordVersionTools = lazyPanel(() =>
+  import("./record-draft-tools").then((module) => module.RecordVersionTools),
+);
+const EducationalDraftHistoryTools = lazyPanel(() =>
+  import("./record-draft-tools").then(
+    (module) => module.EducationalDraftHistoryTools,
+  ),
+);
+const InsurancePolicyTools = lazyPanel(() =>
+  import("./insurance-policy-tools").then(
+    (module) => module.InsurancePolicyTools,
+  ),
+);
+const DemoReadinessTools = lazyPanel(() =>
+  import("./readiness-billing-tools").then(
+    (module) => module.DemoReadinessTools,
+  ),
+);
+const DemoBillingTools = lazyPanel(() =>
+  import("./readiness-billing-tools").then((module) => module.DemoBillingTools),
+);
+const AdminReportTools = lazyPanel(() =>
+  import("./admin-report-tools").then((module) => module.AdminReportTools),
+);
+const SupportAnalyticsTools = lazyPanel(() =>
+  import("./admin-report-tools").then((module) => module.SupportAnalyticsTools),
+);
+const RealtimeThreadTools = lazyPanel(() =>
+  import("./realtime-tools").then((module) => module.RealtimeThreadTools),
+);
+const PatientProfileTools = lazyPanel(() =>
+  import("./profile-extended-tools").then(
+    (module) => module.PatientProfileTools,
+  ),
+);
+const DemoPassportPdf = lazyPanel(() =>
+  import("./profile-extended-tools").then((module) => module.DemoPassportPdf),
+);
+const ProviderCalendarTools = lazyPanel(() =>
+  import("./calendar-checkin-tools").then(
+    (module) => module.ProviderCalendarTools,
+  ),
+);
+const DemoCheckInToken = lazyPanel(() =>
+  import("./calendar-checkin-tools").then((module) => module.DemoCheckInToken),
+);
+const DemoCheckInStaff = lazyPanel(() =>
+  import("./calendar-checkin-tools").then((module) => module.DemoCheckInStaff),
+);
+const PharmacyInventoryTools = lazyPanel(() =>
+  import("./operational-extended-tools").then(
+    (module) => module.PharmacyInventoryTools,
+  ),
+);
+const LabSampleTools = lazyPanel(() =>
+  import("./operational-extended-tools").then(
+    (module) => module.LabSampleTools,
+  ),
+);
+const HospitalOperationsTools = lazyPanel(() =>
+  import("./operational-extended-tools").then(
+    (module) => module.HospitalOperationsTools,
+  ),
+);
+const InAppDeliveryTools = lazyPanel(() =>
+  import("./inapp-delivery-tools").then((module) => module.InAppDeliveryTools),
+);
+const HealthExtendedTools = lazyPanel(() =>
+  import("./patient-extended-tools").then(
+    (module) => module.HealthExtendedTools,
+  ),
+);
+const ReminderExtendedTools = lazyPanel(() =>
+  import("./patient-extended-tools").then(
+    (module) => module.ReminderExtendedTools,
+  ),
+);
 
 type User = {
   id: number | string;
@@ -1472,6 +1589,7 @@ function DashboardShell() {
           ...navItems.filter((i) =>
             [
               "Overview",
+              ...(user.isDemo ? ["Profile"] : []),
               "Appointments",
               ...(user.isDemo
                 ? ["Appointment waitlist", "Appointment queue"]
@@ -1515,6 +1633,7 @@ function DashboardShell() {
       : navItems.filter((i) =>
           [
             "Overview",
+            ...(user.isDemo ? ["Profile"] : []),
             "Notifications",
             "Integration status",
             "Support",
@@ -1800,7 +1919,15 @@ function DashboardShell() {
             />
             <Route
               path="profile"
-              element={patient ? <ProfilePage /> : <Unavailable />}
+              element={
+                patient ? (
+                  <ProfilePage />
+                ) : user.isDemo ? (
+                  <DemoProfessionalProfilePage />
+                ) : (
+                  <Unavailable />
+                )
+              }
             />
             <Route
               path="orders"
@@ -2148,6 +2275,9 @@ function Overview() {
         />
       )}
       <WorkspaceSummary />
+      {user?.isDemo && (
+        <RoleDashboardTools key={"account:" + user.id} api={api} />
+      )}
       <section className="panel service-status">
         <h2>{t("Service availability")}</h2>
         <p>
@@ -2906,6 +3036,37 @@ async function downloadProfileSummary(path: string) {
   anchor.click();
   anchor.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function DemoProfessionalProfilePage() {
+  const { user } = useContext(Auth);
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <span className="kicker">Private fictional account</span>
+          <h1>Profile.</h1>
+          <p>
+            Own account and workspace metadata only. Role and organization
+            access are controlled by reviewed permissions.
+          </p>
+        </div>
+      </div>
+      {user?.isDemo && (
+        <>
+          <section className="panel">
+            <h2>Account profile</h2>
+            <p>{user.displayName}</p>
+            <p>{statusLabel(user.role)}</p>
+            <Link to="/dashboard/security" className="button outline">
+              Security and sessions
+            </Link>
+          </section>
+          {user.role === "doctor" && <ProviderProfileTools api={api} />}
+          <NewsletterPreferenceTools api={api} />
+        </>
+      )}
+    </>
+  );
 }
 function ProfilePage() {
   const auth = useContext(Auth);
@@ -6023,6 +6184,27 @@ function DemoClinicalDrafts({
               }
             />
           </label>
+          {kind === "prescription" && (
+            <button
+              type="button"
+              className="button outline"
+              onClick={(e) => {
+                const f = e.currentTarget.form;
+                const title = f?.elements.namedItem(c.field),
+                  item = f?.elements.namedItem("demoItem"),
+                  text = f?.elements.namedItem(c.text);
+                if (title instanceof HTMLInputElement)
+                  title.value = "Demo fictional reminder exercise";
+                if (item instanceof HTMLInputElement)
+                  item.value = "Demo training item A";
+                if (text instanceof HTMLTextAreaElement)
+                  text.value =
+                    "Demo workflow instruction: record one fictional completion event in MediSync. No medication, dose, treatment or timing.";
+              }}
+            >
+              Use fixed nonclinical reminder example
+            </button>
+          )}
           <button className="button primary" disabled={busy}>
             Save demo draft
           </button>
@@ -8973,6 +9155,7 @@ function AuditSummary() {
         <>
           <AdminOperationsTools api={api} />
           <AdminOperationsControlTools api={api} />
+          <AdminAccountGovernanceTools api={api} />
           <AdminReportTools api={api} download={downloadTrainingReport} />
         </>
       )}

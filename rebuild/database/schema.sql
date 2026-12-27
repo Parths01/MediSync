@@ -925,3 +925,29 @@ CREATE TABLE demo_realtime_notification_preferences (
  FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,
  CHECK(enabled IN (FALSE,TRUE))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Exact nonclinical training template copy only, never real medication instructions.
+CREATE TABLE IF NOT EXISTS demo_reminder_instruction_copies (
+ reminder_id BIGINT UNSIGNED PRIMARY KEY,source_item VARCHAR(160) NOT NULL,source_instructions VARCHAR(1000) NOT NULL,
+ copied_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ CHECK(source_item='Demo training item A' AND source_instructions='Demo workflow instruction: record one fictional completion event in MediSync. No medication, dose, treatment or timing.'),
+ FOREIGN KEY(reminder_id) REFERENCES demo_reminder_imports(reminder_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Synthetic oversight history; does not confer licensing or change global roles.
+CREATE TABLE demo_admin_account_events (
+ user_id BIGINT UNSIGNED NOT NULL, revision INT UNSIGNED NOT NULL CHECK(revision BETWEEN 1 AND 1000),
+ actor_id BIGINT UNSIGNED NOT NULL, action ENUM('SUSPENDED','REACTIVATED') NOT NULL,
+ reason ENUM('TRAINING_REVIEW','ACCOUNT_ACCESS','OPERATOR_CORRECTION') NOT NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ PRIMARY KEY(user_id,revision),FOREIGN KEY(user_id) REFERENCES users(id),FOREIGN KEY(actor_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE demo_admin_organization_events (
+ organization_id BIGINT UNSIGNED NOT NULL, revision INT UNSIGNED NOT NULL CHECK(revision BETWEEN 1 AND 1000),
+ actor_id BIGINT UNSIGNED NOT NULL, member_id BIGINT UNSIGNED NULL,
+ action ENUM('MEMBER_ADDED','MEMBER_REMOVED','REVIEWED','NEEDS_CHANGES') NOT NULL,
+ reason ENUM('TRAINING_REVIEW','ACCOUNT_ACCESS','OPERATOR_CORRECTION') NOT NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ PRIMARY KEY(organization_id,revision),FOREIGN KEY(organization_id) REFERENCES organizations(id),FOREIGN KEY(actor_id) REFERENCES users(id),FOREIGN KEY(member_id) REFERENCES users(id),
+ CHECK((action IN ('MEMBER_ADDED','MEMBER_REMOVED'))=(member_id IS NOT NULL))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

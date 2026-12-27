@@ -189,19 +189,22 @@ reminders.post("/", async (req, res) => {
     .parse(req.body);
   if (b.endDate && b.endDate < b.startDate)
     fail(400, "End date precedes start");
-  const r = await execute(
-    pool,
-    "INSERT INTO medication_reminders(patient_id,medicine_name,dose_text,instructions,reminder_time,start_date,end_date) VALUES(?,?,?,?,?,?,?)",
-    [
-      u.id,
-      b.medicineName,
-      b.doseText,
-      b.instructions,
-      b.reminderTime + ":00",
-      b.startDate,
-      b.endDate,
-    ],
-  );
+  const r = await transaction(async (tx) => {
+    await lockActivePatient(tx, u.id);
+    return execute(
+      tx,
+      "INSERT INTO medication_reminders(patient_id,medicine_name,dose_text,instructions,reminder_time,start_date,end_date) VALUES(?,?,?,?,?,?,?)",
+      [
+        u.id,
+        b.medicineName,
+        b.doseText,
+        b.instructions,
+        b.reminderTime + ":00",
+        b.startDate,
+        b.endDate,
+      ],
+    );
+  });
   send(
     res,
     { id: r.insertId },
@@ -212,11 +215,14 @@ reminders.post("/", async (req, res) => {
 reminders.patch("/:id", async (req, res) => {
   const u = current(req, "patient");
   const b = z.object({ enabled: z.boolean() }).strict().parse(req.body);
-  const r = await execute(
-    pool,
-    "UPDATE medication_reminders SET enabled=? WHERE id=? AND patient_id=?",
-    [b.enabled, id.parse(req.params.id), u.id],
-  );
+  const r = await transaction(async (tx) => {
+    await lockActivePatient(tx, u.id);
+    return execute(
+      tx,
+      "UPDATE medication_reminders SET enabled=? WHERE id=? AND patient_id=?",
+      [b.enabled, id.parse(req.params.id), u.id],
+    );
+  });
   if (!r.affectedRows) fail(404, "Reminder not found");
   send(res, null, "Reminder updated");
 });
@@ -337,14 +343,41 @@ consents.post("/", async (req, res) => {
   const dt = new Date(b.expiresAt.replace(" ", "T") + "Z").getTime();
   if (dt <= Date.now() || dt > Date.now() + 30 * 86400000)
     fail(400, "Choose expiry within 30 days");
-  const [d] = await rows<{ userId: number; isDemo: boolean }>(
+  const [hint] = await rows<{ userId: number }>(
     pool,
-    "SELECT user_id AS userId,is_demo AS isDemo FROM doctors WHERE id=? AND (verified=TRUE OR (is_demo=TRUE AND ?))",
-    [b.doctorId, u.isDemo],
+    "SELECT user_id AS userId FROM doctors WHERE id=?",
+    [b.doctorId],
   );
-  if (!d || Boolean(d.isDemo) !== u.isDemo) fail(404, "Provider unavailable");
+  if (!hint) fail(404, "Provider unavailable");
   const r = await transaction(async (tx) => {
-    await lockActivePatient(tx, u.id);
+    for (const uid of [u.id, Number(hint.userId)].sort((a, b) => a - b)) {
+      if (uid === u.id) {
+        await lockActivePatient(tx, u.id);
+        continue;
+      }
+      if (
+        !(
+          await rows(
+            tx,
+            "SELECT id FROM users WHERE id=? AND role='doctor' AND is_active=TRUE AND is_demo=? FOR UPDATE",
+            [uid, u.isDemo],
+          )
+        ).length
+      )
+        fail(404, "Provider unavailable");
+    }
+    const [d] = await rows<{ userId: number }>(
+      tx,
+      "SELECT d.user_id AS userId FROM doctors d JOIN users du ON du.id=d.user_id AND du.role='doctor' AND du.is_active=TRUE AND du.is_demo=? WHERE d.id=? AND d.user_id=? AND d.is_demo=? AND (d.verified=TRUE OR (d.is_demo=TRUE AND ?)) FOR SHARE",
+      [
+        u.isDemo,
+        b.doctorId,
+        hint.userId,
+        u.isDemo,
+        u.isDemo && config.ENABLE_DEMO_DATA,
+      ],
+    );
+    if (!d || d.userId === u.id) fail(404, "Provider unavailable");
     const r = await execute(
       tx,
       "INSERT INTO consent_records(patient_id,grantee_id,scope,expires_at) VALUES(?,?,?,?)",
