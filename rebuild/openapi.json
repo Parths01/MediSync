@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MediSync rebuild API (local/demo only)",
-    "version": "0.9.0",
-    "description": "Implemented Express routes only. This is educational and not production-ready clinical infrastructure. No real clinical records, diagnosis, prescription, payment, dispatch, insurance or lab fulfillment. Use a disposable demo account and database; never paste real health data. API JSON envelope: {success,message,data}; errors: {success:false,message,issues?}. Cookie authentication uses ms_access; rotating refresh cookie ms_refresh is scoped to /api/v1. All mutations require exact configured CLIENT_URL Origin and JSON except bodyless routes. Standard limits: 180/min API and 60/15 min auth; isolated test configuration differs."
+    "version": "0.10.0",
+    "description": "Implemented Express routes only. This is educational and not production-ready clinical infrastructure. No real clinical records, diagnosis, prescription, payment, dispatch, insurance or lab fulfillment. Use a disposable demo account and database; never paste real health data. API JSON envelope: {success,message,data}; errors: {success:false,message,issues?}. Cookie authentication uses ms_access; rotating refresh cookie ms_refresh is scoped to /api/v1. All mutations require exact configured CLIENT_URL Origin and JSON except bodyless routes. Standard limits: 180/min API and 60/15 min auth; isolated test configuration differs. Enabled demo MFA accounts fail closed with 503 when MFA configuration is unavailable on login, refresh and protected session-cookie routes. MFA configuration is limited to loopback development or isolated test mode, distinct 32-byte key, no production mode."
   },
   "servers": [
     {
@@ -292,7 +292,7 @@
           "Auth"
         ],
         "summary": "POST /auth/login",
-        "description": "Public. Invalid credentials or inactive account return 401. Sets both cookies.",
+        "description": "Public. Password and optional mfaCode. Invalid credentials or invalid/replayed second factor return 401; valid password with enabled MFA but missing code returns 428; enabled MFA without usable configured key returns 503 (fail closed). Sets both cookies only after complete authentication. IP/global limits and account-specific 12 attempts per 5 minutes (isolated test limits differ).",
         "security": [],
         "responses": {
           "200": {
@@ -389,6 +389,16 @@
                 }
               }
             }
+          },
+          "428": {
+            "description": "Two-factor authentication required after valid password",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -421,6 +431,12 @@
                     "maxLength": 72,
                     "format": "password",
                     "description": "At most 72 UTF-8 bytes"
+                  },
+                  "mfaCode": {
+                    "type": "string",
+                    "maxLength": 40,
+                    "writeOnly": true,
+                    "description": "Optional for accounts without enabled MFA; for enabled demo MFA provide a fresh private authenticator or unused backup code. Never log."
                   }
                 },
                 "required": [
@@ -441,7 +457,7 @@
           "Auth"
         ],
         "summary": "GET /auth/me",
-        "description": "Authenticated account",
+        "description": "Authenticated account. Returns own user; enabled demo MFA accounts fail closed with 503 if MFA configuration is unavailable.",
         "security": [
           {
             "SessionCookie": []
@@ -525,7 +541,7 @@
           "Auth"
         ],
         "summary": "POST /auth/refresh",
-        "description": "Refresh cookie. Rotates refresh secret and increments access generation in same session, invalidating previous access/refresh. Sets both cookies.",
+        "description": "Refresh cookie. Rotates refresh secret and increments access generation in same session, invalidating previous access/refresh. Enabled demo MFA account without usable configuration returns 503 (fail closed). Sets both cookies.",
         "security": [
           {
             "RefreshCookie": []
@@ -17096,7 +17112,7 @@
           "Auth"
         ],
         "summary": "POST /api/v1/auth/password-recovery/confirm",
-        "description": "Public one-time token holder. Consumes valid purpose-bound one-time token, updates password, revokes all sessions and clears both cookies. Invalid/used/revoked/expired or inactive account 400; disabled sandbox 503. No real account reset.",
+        "description": "Public one-time token holder. Consumes valid purpose-bound one-time token, updates password, revokes all sessions and clears both cookies. Invalid/used/revoked/expired or inactive account 400; disabled sandbox 503. No real account reset. Existing MFA remains enabled; recovery does not bypass the second factor.",
         "security": [],
         "responses": {
           "200": {
@@ -17731,6 +17747,705 @@
                 "type": "object",
                 "properties": {},
                 "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/mfa/status": {
+      "get": {
+        "operationId": "get_api_v1_auth_mfa_status",
+        "tags": [
+          "Auth"
+        ],
+        "summary": "GET /api/v1/auth/mfa/status",
+        "description": "Authenticated account. Only own availability/enabled/pending flag and count of unused backup codes, never URI, secret, hashes or code values.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DemoMfaStatus"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/mfa/enroll": {
+      "post": {
+        "operationId": "post_api_v1_auth_mfa_enroll",
+        "tags": [
+          "Auth"
+        ],
+        "summary": "POST /api/v1/auth/mfa/enroll",
+        "description": "Authenticated active own synthetic account with MFA enabled in isolated configuration. Current password required, PENDING 10-minute one-time enrollment; AES-GCM encrypted secret, no stored raw secret, replace pending enrollment but reject already enabled (409). URI stays private; local authenticator/QR only. Per-account MFA action throttle. Locks active account and rechecks current session generation; enrollment audited.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PrivateDemoMfaEnrollment"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Invalid enrollment state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "JSON required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact configured CLIENT_URL"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "password": {
+                    "type": "string",
+                    "format": "password",
+                    "minLength": 1,
+                    "maxLength": 72,
+                    "description": "At most 72 UTF-8 bytes"
+                  }
+                },
+                "required": [
+                  "password"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/mfa/enable": {
+      "post": {
+        "operationId": "post_api_v1_auth_mfa_enable",
+        "tags": [
+          "Auth"
+        ],
+        "summary": "POST /api/v1/auth/mfa/enable",
+        "description": "Authenticated active own synthetic account with MFA enabled in isolated configuration. Pending unexpired enrollment only; verifies current TOTP and records accepted monotonic time step, generates eight private backup codes once, persists only keyed digests, clears all sessions/cookies and requires new login. Wrong or replayed code 401; no valid pending enrollment 409. Current session generation rechecked.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PrivateDemoMfaBackupDelivery"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "description": "Clears both session cookies; all sessions revoked.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Invalid enrollment state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "JSON required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact configured CLIENT_URL"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[0-9]{6}$",
+                    "writeOnly": true,
+                    "description": "Private current six-digit authenticator code."
+                  }
+                },
+                "required": [
+                  "code"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/mfa/cancel": {
+      "post": {
+        "operationId": "post_api_v1_auth_mfa_cancel",
+        "tags": [
+          "Auth"
+        ],
+        "summary": "POST /api/v1/auth/mfa/cancel",
+        "description": "Authenticated active own synthetic account with MFA enabled in isolated configuration. Deletes own pending enrollment only. If absent or enabled returns 404. Empty JSON object or no body. Locks active account and rechecks current session generation; cancellation audited.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "null"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pending enrollment not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "JSON required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact configured CLIENT_URL"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/mfa/disable": {
+      "post": {
+        "operationId": "post_api_v1_auth_mfa_disable",
+        "tags": [
+          "Auth"
+        ],
+        "summary": "POST /api/v1/auth/mfa/disable",
+        "description": "Authenticated active own synthetic account with MFA enabled in isolated configuration. Enabled MFA requires current password and fresh valid authenticator or unused backup code; remove credential and backups, revoke all sessions, clear cookies. Already disabled 409. No real external account service. Current session generation rechecked.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "null"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "description": "Clears both session cookies; all sessions revoked.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Invalid enrollment state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Two-factor authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "JSON required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact configured CLIENT_URL"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "password": {
+                    "type": "string",
+                    "format": "password",
+                    "minLength": 1,
+                    "maxLength": 72,
+                    "description": "At most 72 UTF-8 bytes"
+                  },
+                  "code": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40,
+                    "writeOnly": true,
+                    "description": "Private current authenticator code or unused backup code. Never embed or log."
+                  }
+                },
+                "required": [
+                  "password",
+                  "code"
+                ],
                 "additionalProperties": false
               }
             }
@@ -20254,6 +20969,68 @@
         "required": [
           "startDate",
           "endDate"
+        ],
+        "additionalProperties": false
+      },
+      "DemoMfaStatus": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "enrollmentPending": {
+            "type": "boolean"
+          },
+          "backupCodesRemaining": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "available",
+          "enabled",
+          "enrollmentPending",
+          "backupCodesRemaining"
+        ],
+        "additionalProperties": false
+      },
+      "PrivateDemoMfaEnrollment": {
+        "type": "object",
+        "properties": {
+          "otpauthUri": {
+            "type": "string",
+            "description": "Private one-time otpauth enrollment URI secret; scan locally and never log, export or publish."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "otpauthUri",
+          "expiresAt"
+        ],
+        "additionalProperties": false
+      },
+      "PrivateDemoMfaBackupDelivery": {
+        "type": "object",
+        "properties": {
+          "backupCodes": {
+            "type": "array",
+            "minItems": 8,
+            "maxItems": 8,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "description": "Private one-time backup code; display once; never log or export."
+            }
+          }
+        },
+        "required": [
+          "backupCodes"
         ],
         "additionalProperties": false
       }

@@ -172,6 +172,7 @@ async function api<T>(
         (e.message === "Authentication required" &&
           (path === "/auth/sessions" ||
             path === "/auth/login-history" ||
+            path.startsWith("/auth/mfa/") ||
             path.startsWith("/auth/sessions/"))))
     ) {
       await refreshSession();
@@ -676,7 +677,12 @@ function Login({ register = false }: { register?: boolean }) {
     auth = useContext(Auth),
     location = useLocation();
   const [error, setError] = useState(""),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [needsMfa, setNeedsMfa] = useState(false);
+  const codeInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (needsMfa) codeInput.current?.focus();
+  }, [needsMfa]);
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
@@ -686,14 +692,29 @@ function Login({ register = false }: { register?: boolean }) {
       await api("/auth/" + (register ? "register" : "login"), "POST", {
         email: form.get("email"),
         password: form.get("password"),
-        ...(register ? { displayName: form.get("name") } : {}),
+        ...(register
+          ? { displayName: form.get("name") }
+          : needsMfa
+            ? { mfaCode: String(form.get("mfaCode") || "").trim() }
+            : {}),
       });
       await auth.refresh();
       navigate((location.state as any)?.from || "/dashboard", {
         replace: true,
       });
     } catch (e) {
-      setError(message(e));
+      if (
+        !register &&
+        e instanceof ApiError &&
+        e.status === 428 &&
+        e.message === "Two-factor authentication required"
+      ) {
+        setNeedsMfa(true);
+        setError("");
+      } else {
+        setError(message(e));
+        if (codeInput.current) codeInput.current.value = "";
+      }
     } finally {
       setBusy(false);
     }
@@ -753,7 +774,15 @@ function Login({ register = false }: { register?: boolean }) {
             )}
             <label>
               Email address
-              <input name="email" type="email" autoComplete="email" required />
+              <input
+                name="email"
+                type="email"
+                autoComplete="email"
+                required
+                onChange={() => {
+                  if (needsMfa) setNeedsMfa(false);
+                }}
+              />
             </label>
             <label>
               Password
@@ -761,6 +790,9 @@ function Login({ register = false }: { register?: boolean }) {
                 name="password"
                 type="password"
                 autoComplete={register ? "new-password" : "current-password"}
+                onChange={() => {
+                  if (needsMfa) setNeedsMfa(false);
+                }}
                 required
                 minLength={register ? 12 : 1}
                 maxLength={72}
@@ -771,6 +803,26 @@ function Login({ register = false }: { register?: boolean }) {
                 </small>
               )}
             </label>
+            {needsMfa && !register && (
+              <>
+                <div className="notice">
+                  Two-factor authentication is required. Enter a current
+                  authenticator code or an unused backup code. No session has
+                  been created yet.
+                </div>
+                <label>
+                  Two-factor code
+                  <input
+                    ref={codeInput}
+                    name="mfaCode"
+                    type="password"
+                    autoComplete="one-time-code"
+                    required
+                    maxLength={24}
+                  />
+                </label>
+              </>
+            )}
             <button
               type="submit"
               className="button primary large"
@@ -1674,6 +1726,7 @@ function DashboardShell() {
             <Route path="integrations" element={<IntegrationStatus />} />
             <Route path="account" element={<AccountData />} />
             <Route path="security" element={<SecurityPage />} />
+            <Route path="security/mfa" element={<MfaPage />} />
             <Route path="notifications" element={<Notifications />} />
             <Route path="support" element={<Support />} />
             <Route
@@ -7107,6 +7160,19 @@ function SecurityPage() {
         error={error || sessions.error || history.error}
         success={success}
       />
+      <section className="panel narrow">
+        <h2>Two-factor authentication</h2>
+        <p>
+          Manage local authenticator enrollment and backup codes in the
+          synthetic account security workflow.
+        </p>
+        <Link
+          className="button outline spaced-button"
+          to="/dashboard/security/mfa"
+        >
+          Manage two-factor authentication
+        </Link>
+      </section>
       <div className="module-grid">
         <section className="panel">
           <div className="section-heading">
@@ -8922,6 +8988,399 @@ function DoctorLeave() {
               )}
             </div>
           ))
+        )}
+      </section>
+    </>
+  );
+}
+type MfaStatus = {
+  available: boolean;
+  enabled: boolean;
+  enrollmentPending: boolean;
+  backupCodesRemaining: number;
+};
+type MfaEnrollment = { otpauthUri: string; expiresAt: string };
+function MfaQr({ uri }: { uri: string }) {
+  const [image, setImage] = useState(""),
+    [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let mounted = true;
+    void import("qrcode")
+      .then(({ toDataURL }) =>
+        toDataURL(uri, { width: 240, margin: 4, errorCorrectionLevel: "M" }),
+      )
+      .then((data) => {
+        if (mounted) setImage(data);
+      })
+      .catch(() => {
+        if (mounted) setFailed(true);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [uri]);
+  return image ? (
+    <div className="share-qr">
+      <img
+        width={240}
+        height={240}
+        src={image}
+        alt="Private authenticator enrollment QR code"
+      />
+      <small>
+        Scan using your authenticator. Keep this QR private; it contains the
+        enrollment secret.
+      </small>
+    </div>
+  ) : failed ? (
+    <p role="alert">
+      Could not generate the local QR. Cancel enrollment and try again.
+    </p>
+  ) : (
+    <Waiting />
+  );
+}
+function MfaPage() {
+  const auth = useContext(Auth),
+    navigate = useNavigate(),
+    status = useLoad<MfaStatus>("/auth/mfa/status");
+  const [enrollment, setEnrollment] = useState<MfaEnrollment | null>(null);
+  const [backup, setBackup] = useState<string[] | null>(null);
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    [success, setSuccess] = useState("");
+  const [saved, setSaved] = useState(false),
+    [confirmed, setConfirmed] = useState(false);
+  const revoked = useRef(false),
+    mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      if (revoked.current) void auth.refresh();
+    };
+  }, [auth.refresh]);
+  useEffect(() => {
+    if (!enrollment) return;
+    const remaining = new Date(enrollment.expiresAt).getTime() - Date.now();
+    const timer = window.setTimeout(
+      () => {
+        setEnrollment(null);
+        setError(
+          "Enrollment expired. Cancel the pending setup and start again.",
+        );
+        void status.reload();
+      },
+      Math.max(0, remaining),
+    );
+    return () => clearTimeout(timer);
+  }, [enrollment, status.reload]);
+  async function signInAgain(notice: string) {
+    setBackup(null);
+    setEnrollment(null);
+    revoked.current = false;
+    await auth.refresh();
+    navigate("/login", { replace: true, state: { securityNotice: notice } });
+  }
+  async function enroll(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (busy || !status.data?.available || !confirmed) return;
+    const form = e.currentTarget,
+      d = new FormData(form);
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      const info = await api<MfaEnrollment>("/auth/mfa/enroll", "POST", {
+        password: d.get("password"),
+      });
+      if (mounted.current) {
+        setEnrollment(info);
+        setConfirmed(false);
+        form.reset();
+      }
+    } catch (e) {
+      if (mounted.current) {
+        setError(message(e));
+        form.reset();
+        setConfirmed(false);
+      }
+    } finally {
+      if (mounted.current) setBusy(false);
+    }
+  }
+  async function cancel() {
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      await api("/auth/mfa/cancel", "POST", {});
+      setEnrollment(null);
+      setSuccess("Pending enrollment cancelled.");
+      await status.reload();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function enable(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!enrollment || busy) return;
+    const f = e.currentTarget,
+      d = new FormData(f);
+    setBusy(true);
+    setError("");
+    try {
+      const result = await api<{ backupCodes: string[] }>(
+        "/auth/mfa/enable",
+        "POST",
+        { code: d.get("code") },
+      );
+      revoked.current = true;
+      setEnrollment(null);
+      if (mounted.current) {
+        setBackup(result.backupCodes);
+        setSaved(false);
+        f.reset();
+      } else void auth.refresh();
+    } catch (e) {
+      if (mounted.current) {
+        setError(message(e));
+        f.reset();
+      }
+    } finally {
+      if (mounted.current) setBusy(false);
+    }
+  }
+  async function disable(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (busy || !confirmed) return;
+    const f = e.currentTarget,
+      d = new FormData(f);
+    setBusy(true);
+    setError("");
+    try {
+      await api("/auth/mfa/disable", "POST", {
+        password: d.get("password"),
+        code: d.get("code"),
+      });
+      revoked.current = true;
+      f.reset();
+      await signInAgain(
+        "Two-factor authentication disabled. All sessions were revoked; sign in again.",
+      );
+    } catch (e) {
+      setError(message(e));
+      f.reset();
+      setConfirmed(false);
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (backup)
+    return (
+      <section className="panel narrow">
+        <span className="kicker">Two-factor enrollment complete</span>
+        <h1>Save your one-time backup codes.</h1>
+        <div className="notice">
+          All sessions have been revoked. Each backup code can be used once.
+          These codes are displayed only once; do not screenshot or share
+          publicly. Save them somewhere secure before leaving this page. Leaving
+          or refreshing clears this view.
+        </div>
+        <ul className="backup-codes" aria-label="One-time backup codes">
+          {backup.map((code, i) => (
+            <li key={i}>
+              <code>{code}</code>
+            </li>
+          ))}
+        </ul>
+        <label className="check-row">
+          <input
+            type="checkbox"
+            checked={saved}
+            onChange={(e) => setSaved(e.target.checked)}
+          />{" "}
+          I have securely saved these codes and understand they will not be
+          displayed again.
+        </label>
+        <button
+          className="button primary spaced-button"
+          disabled={!saved}
+          onClick={() =>
+            signInAgain(
+              "Two-factor authentication enabled. Sign in with your authenticator or a backup code.",
+            )
+          }
+        >
+          Continue to sign in
+        </button>
+      </section>
+    );
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <span className="kicker">Account protection · Demo</span>
+          <h1>Two-factor authentication.</h1>
+          <p>
+            Use a local authenticator app or a single-use backup code. No
+            external QR service is used.
+          </p>
+        </div>
+        <Link className="button outline" to="/dashboard/security">
+          Back to security
+        </Link>
+      </div>
+      <section className="panel narrow">
+        <Feedback error={error || status.error} success={success} />
+        {status.loading ? (
+          <Waiting />
+        ) : status.error ? (
+          <button className="button outline" onClick={status.reload}>
+            Retry two-factor status
+          </button>
+        ) : (
+          status.data && (
+            <>
+              <h2>
+                {status.data.enabled
+                  ? "Two-factor enabled"
+                  : "Two-factor not enabled"}
+              </h2>
+              {!status.data.available ? (
+                <div className="notice">
+                  Two-factor enrollment is unavailable. This synthetic feature
+                  needs the server-side demo MFA configuration.
+                </div>
+              ) : status.data.enabled ? (
+                <>
+                  <p>
+                    Unused backup codes remaining:{" "}
+                    {status.data.backupCodesRemaining}.
+                  </p>
+                  <form className="form" onSubmit={disable}>
+                    <label className="check-row">
+                      <input
+                        type="checkbox"
+                        checked={confirmed}
+                        onChange={(e) => setConfirmed(e.target.checked)}
+                      />{" "}
+                      I understand disabling two-factor reduces account
+                      protection and revokes every session.
+                    </label>
+                    <label>
+                      Current password
+                      <input
+                        type="password"
+                        name="password"
+                        autoComplete="current-password"
+                        required
+                        maxLength={72}
+                      />
+                    </label>
+                    <label>
+                      Authenticator or backup code
+                      <input
+                        type="password"
+                        name="code"
+                        autoComplete="one-time-code"
+                        required
+                        maxLength={24}
+                      />
+                    </label>
+                    <button
+                      className="button danger"
+                      disabled={busy || !confirmed}
+                    >
+                      Disable two-factor and sign out
+                    </button>
+                  </form>
+                </>
+              ) : enrollment ? (
+                <>
+                  <div className="notice">
+                    Private setup expires at {localTime(enrollment.expiresAt)}.
+                    Do not share the QR or code. Scan it with an authenticator
+                    and enter the current six-digit code.
+                  </div>
+                  <MfaQr uri={enrollment.otpauthUri} />
+                  <form className="form" onSubmit={enable}>
+                    <label>
+                      Current authenticator code
+                      <input
+                        name="code"
+                        type="password"
+                        autoComplete="one-time-code"
+                        inputMode="numeric"
+                        pattern="[0-9]{6}"
+                        maxLength={6}
+                        required
+                      />
+                    </label>
+                    <button className="button primary" disabled={busy}>
+                      Enable two-factor authentication
+                    </button>
+                    <button
+                      type="button"
+                      className="button outline"
+                      onClick={cancel}
+                      disabled={busy}
+                    >
+                      Cancel pending enrollment
+                    </button>
+                  </form>
+                </>
+              ) : status.data.enrollmentPending ? (
+                <>
+                  <p>
+                    A pending setup exists. For safety its enrollment secret
+                    cannot be shown again; cancel it before restarting.
+                  </p>
+                  <button
+                    className="button outline"
+                    onClick={cancel}
+                    disabled={busy}
+                  >
+                    Cancel pending enrollment
+                  </button>
+                </>
+              ) : (
+                <form className="form" onSubmit={enroll}>
+                  <p>
+                    Enrollment requires your current password. A successful
+                    activation revokes all existing sessions and provides
+                    one-time backup codes.
+                  </p>
+                  <label>
+                    Current password
+                    <input
+                      name="password"
+                      type="password"
+                      autoComplete="current-password"
+                      required
+                      maxLength={72}
+                    />
+                  </label>
+                  <label className="check-row">
+                    <input
+                      type="checkbox"
+                      checked={confirmed}
+                      onChange={(e) => setConfirmed(e.target.checked)}
+                    />{" "}
+                    I want to start a private authenticator enrollment.
+                  </label>
+                  <button
+                    className="button primary"
+                    disabled={busy || !confirmed}
+                  >
+                    Start two-factor enrollment
+                  </button>
+                </form>
+              )}
+            </>
+          )
         )}
       </section>
     </>

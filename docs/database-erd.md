@@ -63,3 +63,6 @@ Phase 8: patient users 1:N demo_payment_simulations, unique synthetic reference,
 
 
 Phase 9: users 1:N account_action_tokens (purpose-separated hash, expiry, consumed/revoked metadata). Never return hash or raw token. Doctors 1:N demo_provider_leaves (inclusive IST range, ACTIVE/CANCELLED, transaction overlap/appointment guard). Leave filters availability, no automatic booking/cancellation. ICS is a read-only authorized export derived from appointment and slot, no stored export artifact.
+
+
+Phase 10: one optional synthetic demo_mfa_credentials row per user (PENDING/ENABLED, AES-GCM encrypted secret/IV/tag, pending expiry, last accepted TOTP step); 1:N demo_mfa_backup_codes with keyed account-bound unique digests and used_at. No plaintext seed, backup codes or auth URI in schema, logs, exports or seed. Credential deletion on explicit verified disable cascades backup hashes; enrolled account fails closed when configuration unavailable.

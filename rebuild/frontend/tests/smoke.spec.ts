@@ -1914,11 +1914,9 @@ test("appointment export is local and redacted; synthetic doctor leave records a
   await login(page, "patient@demo.invalid");
   const nav = page.getByRole("navigation", { name: "Workspace navigation" });
   await nav.getByRole("link", { name: "Find doctors", exact: true }).click();
-  const doctor = page
-    .locator(".doctor-card")
-    .filter({
-      has: page.getByRole("heading", { name: "Demo doctor", exact: true }),
-    });
+  const doctor = page.locator(".doctor-card").filter({
+    has: page.getByRole("heading", { name: "Demo doctor", exact: true }),
+  });
   await doctor
     .getByRole("button", { name: "View available times", exact: true })
     .click();
@@ -1999,4 +1997,137 @@ test("appointment export is local and redacted; synthetic doctor leave records a
   } finally {
     await ctx.close().catch(() => {});
   }
+});
+
+test("dedicated synthetic account enrolls local MFA, uses one-time backups, and disables it", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  if (!password)
+    throw new Error("DEMO_PASSWORD required for dedicated synthetic MFA test");
+  // Test-only secrets stay in memory; never put enrollment or backup codes in assertion text, logs or screenshots.
+  const { URI } = await import("otpauth");
+  const user = "mfa_patient@demo.invalid";
+  async function beginLogin() {
+    await page.goto(baseURL + "/login");
+    await page.getByLabel("Email address").fill(user);
+    await page.getByLabel("Password", { exact: true }).fill(password!);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  }
+  async function mfa() {
+    await page
+      .getByRole("navigation", { name: "Workspace navigation" })
+      .getByRole("link", { name: "Security and sessions", exact: true })
+      .click();
+    await page
+      .getByRole("link", { name: "Manage two-factor authentication" })
+      .click();
+    await expect(
+      page.getByRole("heading", { name: "Two-factor authentication." }),
+    ).toBeVisible();
+  }
+  await beginLogin();
+  await mfa();
+  await expect(
+    page.getByRole("heading", { name: "Two-factor not enabled" }),
+  ).toBeVisible({ timeout: 15_000 });
+  await page.getByLabel("Current password", { exact: true }).fill(password!);
+  await page
+    .getByLabel(/I want to start a private authenticator enrollment/)
+    .check();
+  const enrolled = page.waitForResponse(
+    (r) =>
+      r.url().endsWith("/api/v1/auth/mfa/enroll") &&
+      r.request().method() === "POST",
+  );
+  await page
+    .getByRole("button", { name: "Start two-factor enrollment" })
+    .click();
+  const enrollment = await enrolled;
+  expect(enrollment.ok()).toBeTruthy();
+  const data = (await enrollment.json()).data;
+  expect(Boolean(data.otpauthUri && data.expiresAt)).toBeTruthy();
+  const totp = URI.parse(data.otpauthUri);
+  await expect(
+    page.getByRole("img", { name: "Private authenticator enrollment QR code" }),
+  ).toBeVisible({ timeout: 15_000 });
+  // Evaluate directly to keep the test secret out of locator-failure call logs.
+  async function enterSecret(label: string, value: string) {
+    const input = page.getByLabel(label, { exact: true });
+    await expect(input).toBeVisible({ timeout: 15_000 });
+    await input.evaluate((element, s) => {
+      (element as HTMLInputElement).value = s;
+      element.dispatchEvent(new Event("input", { bubbles: true }));
+    }, value);
+  }
+  await enterSecret("Current authenticator code", totp.generate());
+  const enabled = page.waitForResponse(
+    (r) =>
+      r.url().endsWith("/api/v1/auth/mfa/enable") &&
+      r.request().method() === "POST",
+  );
+  await page
+    .getByRole("button", { name: "Enable two-factor authentication" })
+    .click();
+  const enableResponse = await enabled;
+  expect(enableResponse.ok()).toBeTruthy();
+  const codes: string[] = (await enableResponse.json()).data.backupCodes;
+  expect(codes.length).toBeGreaterThanOrEqual(2);
+  await expect(
+    page.getByRole("heading", { name: "Save your one-time backup codes." }),
+  ).toBeVisible({ timeout: 15_000 });
+  await expect(
+    page
+      .getByRole("list", { name: "One-time backup codes" })
+      .getByRole("listitem"),
+  ).toHaveCount(codes.length);
+  await expect(
+    page.getByRole("button", { name: "Continue to sign in" }),
+  ).toBeDisabled();
+  await page.getByLabel(/I have securely saved these codes/).check();
+  await page.getByRole("button", { name: "Continue to sign in" }).click();
+  await expect(page.getByLabel("Email address")).toBeVisible();
+  await expect(
+    page.getByRole("list", { name: "One-time backup codes" }),
+  ).toHaveCount(0);
+  await page.getByLabel("Email address").fill(user);
+  await page.getByLabel("Password", { exact: true }).fill(password!);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(
+    page.getByLabel("Two-factor code", { exact: true }),
+  ).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe("/login");
+  await enterSecret("Two-factor code", codes[0]);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await mfa();
+  await expect(
+    page.getByRole("heading", { name: "Two-factor enabled" }),
+  ).toBeVisible({ timeout: 15_000 });
+  await expect(
+    page.getByText(
+      "Unused backup codes remaining: " + (codes.length - 1) + ".",
+      { exact: true },
+    ),
+  ).toBeVisible();
+  await page
+    .getByLabel(/I understand disabling two-factor reduces account protection/)
+    .check();
+  await page.getByLabel("Current password", { exact: true }).fill(password!);
+  await enterSecret("Authenticator or backup code", codes[1]);
+  await page
+    .getByRole("button", { name: "Disable two-factor and sign out" })
+    .click();
+  await expect(page.getByLabel("Email address")).toBeVisible({
+    timeout: 15_000,
+  });
+  codes.fill("");
+  await page.getByLabel("Email address").fill(user);
+  await page.getByLabel("Password", { exact: true }).fill(password!);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(
+    page.getByRole("navigation", { name: "Workspace navigation" }),
+  ).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByLabel("Two-factor code", { exact: true })).toHaveCount(
+    0,
+  );
 });

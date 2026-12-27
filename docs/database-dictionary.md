@@ -732,4 +732,38 @@ Synthetic verification/recovery tokens are HMAC-hashed with purpose-specific con
 
 Constraints/indexes: `CHECK(end_date>=start_date)`; `FOREIGN KEY(doctor_id) REFERENCES doctors(id)`; `INDEX(doctor_id,status,start_date,end_date)`.
 
-**Application tables declared: 51.** The migration runner also maintains the separate `schema_migrations` ledger (not patient data): `version VARCHAR(100) PRIMARY KEY`, `checksum CHAR(64) NOT NULL`, and `applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`. See the migration SQL for exact definition and rollback/backup instructions.
+## Migration `010_demo_totp.sql`
+
+### `demo_mfa_credentials`
+
+| Column | SQL type / definition |
+|---|---|
+| `user_id` | `BIGINT UNSIGNED PRIMARY KEY` |
+| `status` | `ENUM('PENDING','ENABLED') NOT NULL` |
+| `encrypted_secret` | `VARBINARY(128) NOT NULL` |
+| `iv` | `BINARY(12) NOT NULL` |
+| `auth_tag` | `BINARY(16) NOT NULL` |
+| `pending_expiry` | `DATETIME NULL` |
+| `last_used_step` | `BIGINT UNSIGNED NULL` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+| `updated_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE`.
+
+Optional synthetic MFA only. Enrollment material is encrypted with AES-256-GCM, purpose-separated HKDF subkeys and user-bound associated data; pending expiry and monotonic TOTP step prevent stale enrollment or replay. Encryption keys are configuration, not database columns. Raw enrollment material is never persisted or exported.
+
+### `demo_mfa_backup_codes`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `user_id` | `BIGINT UNSIGNED NOT NULL` |
+| `code_digest` | `CHAR(64) NOT NULL UNIQUE` |
+| `used_at` | `DATETIME NULL` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `FOREIGN KEY(user_id) REFERENCES demo_mfa_credentials(user_id) ON DELETE CASCADE`; `INDEX(user_id,used_at)`.
+
+Backup codes are displayed once and stored only as user-scoped keyed digests; successful use marks `used_at`. Disable removes the credential and backup rows. No secret, key, URI, digest or backup code is included in owner export.
+
+**Application tables declared: 53.** The migration runner also maintains the separate `schema_migrations` ledger (not patient data): `version VARCHAR(100) PRIMARY KEY`, `checksum CHAR(64) NOT NULL`, and `applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`. See the migration SQL for exact definition and rollback/backup instructions.

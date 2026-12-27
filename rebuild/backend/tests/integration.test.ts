@@ -2568,3 +2568,168 @@ test("private calendar export and provider leave exclusion, conflict, cancel and
 function mailOrNamePlaceholder() {
   return subject;
 }
+
+test("optional demo MFA enrollment, replay, single-use backups, fail-closed config, recovery and disable", async () => {
+  assert.equal(
+    config.ENABLE_DEMO_TOTP,
+    true,
+    "Isolated CI requires explicit synthetic MFA configuration",
+  );
+  const { TOTP, URI } = await import("otpauth");
+  const outbox: Array<{ link: string }> = [];
+  const isolated = createApp(undefined, async (msg) => {
+    outbox.push({ link: msg.link });
+  });
+  const x = request.agent(isolated),
+    y = request.agent(isolated),
+    zed = request.agent(isolated);
+  const email = uid + "-mfa@demo.invalid",
+    h = await bcrypt.hash(pw, 10);
+  const user = await execute(
+    pool,
+    "INSERT INTO users(email,password_hash,display_name,role,is_demo,email_verified_at) VALUES(?,?,?,'patient',TRUE,UTC_TIMESTAMP())",
+    [email, h, "Demo MFA integration"],
+  );
+  const login = (
+    agent: ReturnType<typeof request.agent>,
+    password: string,
+    mfaCode?: string,
+  ) =>
+    agent
+      .post("/api/v1/auth/login")
+      .set("Origin", origin)
+      .send({ email, password, ...(mfaCode ? { mfaCode } : {}) });
+  assert.equal((await login(x, pw)).status, 200);
+  assert.equal((await login(y, pw)).status, 200);
+  assert.deepEqual((await x.get("/api/v1/auth/mfa/status")).body.data, {
+    available: true,
+    enabled: false,
+    enrollmentPending: false,
+    backupCodesRemaining: 0,
+  });
+  const enroll = (password: string) =>
+    x.post("/api/v1/auth/mfa/enroll").set("Origin", origin).send({ password });
+  assert.equal((await enroll("wrong-password")).status, 401);
+  const first = await enroll(pw);
+  assert.equal(first.status, 200);
+  assert.equal(
+    (await x.post("/api/v1/auth/mfa/cancel").set("Origin", origin).send({}))
+      .status,
+    200,
+  );
+  assert.equal(
+    (await x.get("/api/v1/auth/mfa/status")).body.data.enrollmentPending,
+    false,
+  );
+  const second = await enroll(pw);
+  assert.equal(second.status, 200);
+  const otp = URI.parse(second.body.data.otpauthUri);
+  assert.ok(otp instanceof TOTP, "Enrollment URI must be TOTP");
+  const seed = otp.secret.base32;
+  const [stored] = await rows<{
+    encrypted_secret: Buffer;
+    iv: Buffer;
+    auth_tag: Buffer;
+  }>(
+    pool,
+    "SELECT encrypted_secret,iv,auth_tag FROM demo_mfa_credentials WHERE user_id=?",
+    [user.insertId],
+  );
+  assert.ok(stored.encrypted_secret.toString("utf8") !== seed);
+  assert.equal(stored.iv.length, 12);
+  assert.equal(stored.auth_tag.length, 16);
+  const otpCode = otp.generate();
+  const enabled = await x
+    .post("/api/v1/auth/mfa/enable")
+    .set("Origin", origin)
+    .send({ code: otpCode });
+  assert.equal(enabled.status, 200);
+  const codes = enabled.body.data.backupCodes as string[];
+  assert.ok(
+    codes.length === 8 && new Set(codes).size === 8,
+    "Backup code count invalid",
+  );
+  assert.equal((await x.get("/api/v1/auth/me")).status, 401);
+  assert.equal((await y.get("/api/v1/auth/me")).status, 401);
+  const challenge = await login(x, pw);
+  assert.equal(challenge.status, 428);
+  assert.ok(!challenge.headers["set-cookie"]);
+  assert.equal((await login(x, pw, "00000000000000000000")).status, 401);
+  assert.equal((await login(x, pw, otpCode)).status, 401);
+  assert.equal((await login(x, pw, codes[0])).status, 200);
+  assert.equal((await login(y, pw, codes[0])).status, 401);
+  assert.equal(
+    (await x.get("/api/v1/auth/mfa/status")).body.data.backupCodesRemaining,
+    7,
+  );
+  const exported = (await x.get("/api/v1/users/me/export")).body.data;
+  assert.ok(!JSON.stringify(exported).includes(seed));
+  assert.ok(codes.every((c) => !JSON.stringify(exported).includes(c)));
+  // Explicit local test-only config mutation simulates missing/disabled setup
+  // with an already-enabled account; fail closed and never consume backup.
+  const prior = config.ENABLE_DEMO_TOTP;
+  config.ENABLE_DEMO_TOTP = false;
+  try {
+    assert.equal((await login(y, pw, codes[1])).status, 503);
+    assert.equal((await x.get("/api/v1/auth/me")).status, 503);
+    assert.equal(
+      (await x.post("/api/v1/auth/refresh").set("Origin", origin).send({}))
+        .status,
+      503,
+    );
+  } finally {
+    config.ENABLE_DEMO_TOTP = prior;
+  }
+  const futureCode = otp.generate({ timestamp: Date.now() + 30000 });
+  if (futureCode !== otpCode) {
+    const accepted = await login(y, pw, futureCode);
+    assert.equal(accepted.status, 200);
+    assert.equal((await login(zed, pw, futureCode)).status, 401);
+  }
+  // Synthetic password recovery changes the password but must not disable MFA.
+  await request(isolated)
+    .post("/api/v1/auth/password-recovery/request")
+    .set("Origin", origin)
+    .send({ email });
+  const recoveryToken = new URLSearchParams(
+    new URL(outbox.at(-1)!.link).hash.slice(1),
+  ).get("token");
+  const replacement = "mfa-recovered-fixture-password";
+  assert.equal(
+    (
+      await request(isolated)
+        .post("/api/v1/auth/password-recovery/confirm")
+        .set("Origin", origin)
+        .send({ token: recoveryToken, newPassword: replacement })
+    ).status,
+    200,
+  );
+  assert.equal((await x.get("/api/v1/auth/me")).status, 401);
+  assert.equal((await login(x, replacement)).status, 428);
+  assert.equal((await login(x, pw, codes[1])).status, 401);
+  assert.equal((await login(x, replacement, codes[1])).status, 200);
+  const disable = (password: string, code: string) =>
+    x
+      .post("/api/v1/auth/mfa/disable")
+      .set("Origin", origin)
+      .send({ password, code });
+  assert.equal((await disable("wrong", codes[2]!)).status, 401);
+  assert.equal((await disable(replacement, codes[1]!)).status, 401);
+  assert.equal((await disable(replacement, codes[2]!)).status, 200);
+  assert.equal((await x.get("/api/v1/auth/me")).status, 401);
+  assert.equal((await login(x, replacement)).status, 200);
+  assert.equal(
+    (await x.get("/api/v1/auth/mfa/status")).body.data.enabled,
+    false,
+  );
+  assert.equal(
+    (
+      await rows(
+        pool,
+        "SELECT user_id FROM demo_mfa_backup_codes WHERE user_id=?",
+        [user.insertId],
+      )
+    ).length,
+    0,
+  );
+});

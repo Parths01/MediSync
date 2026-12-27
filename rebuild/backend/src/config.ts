@@ -15,6 +15,11 @@ const schema = z.object({
   DB_CONNECTION_LIMIT: z.coerce.number().int().min(1).max(50).default(10),
   JWT_ACCESS_SECRET: z.string().min(32),
   JWT_REFRESH_SECRET: z.string().min(32),
+  ENABLE_DEMO_TOTP: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((x) => x === "true"),
+  DEMO_TOTP_KEY: z.string().optional(),
   ENABLE_DEMO_SMTP: z
     .enum(["true", "false"])
     .default("false")
@@ -66,6 +71,26 @@ export function configuration(input = process.env) {
   )
     throw new Error(
       "Synthetic SMTP requires local development demo bound to loopback",
+    );
+  if (
+    cfg.ENABLE_DEMO_TOTP &&
+    (!cfg.ENABLE_DEMO_DATA ||
+      !(
+        cfg.NODE_ENV === "development" ||
+        (cfg.NODE_ENV === "test" && cfg.DB_NAME === "medisync_rebuild_test")
+      ) ||
+      cfg.BIND_HOST !== "127.0.0.1" ||
+      !/^http:\/\/(?:localhost|127\.0\.0\.1)(?::[0-9]{1,5})?$/.test(
+        cfg.CLIENT_URL,
+      ) ||
+      !cfg.DEMO_TOTP_KEY ||
+      !/^[0-9A-Fa-f]{64}$/.test(cfg.DEMO_TOTP_KEY) ||
+      [cfg.JWT_ACCESS_SECRET, cfg.JWT_REFRESH_SECRET].includes(
+        cfg.DEMO_TOTP_KEY,
+      ))
+  )
+    throw new Error(
+      "Synthetic MFA requires isolated loopback demo and distinct 32-byte encryption key",
     );
   return cfg;
 }

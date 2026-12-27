@@ -1,12 +1,12 @@
 # Implemented API route matrix and verification guide
 
-This is the source-derived contract for isolated development/demo use, not a clinical readiness claim. Routes below are mounted in the rebuilt Express app, not the legacy server. The machine-readable [OpenAPI 3.1 definition](../rebuild/openapi.json) declares request constraints, success envelopes and error shapes, role/ownership and synthetic-only boundaries. Generated-state transitions and SQL visibility predicates still apply. Runtime tests are authoritative. Structural validation checks 138 mounted method/path operations against source (no missing or extra paths), 834 local references, unique operation IDs, matching path parameters, and 1,144 JSON Schema Draft 2020-12 shapes. This does not replace full OpenAPI validator or runtime contract testing.
+This is the source-derived contract for isolated development/demo use, not a clinical readiness claim. Routes below are mounted in the rebuilt Express app, not the legacy server. The machine-readable [OpenAPI 3.1 definition](../rebuild/openapi.json) declares request constraints, success envelopes and error shapes, role/ownership and synthetic-only boundaries. Generated-state transitions and SQL visibility predicates still apply. Runtime tests are authoritative. Structural validation checks 143 mounted method/path operations against source (no missing or extra paths), 871 local references, unique operation IDs, matching path parameters, and 1,196 JSON Schema Draft 2020-12 shapes. This does not replace full OpenAPI validator or runtime contract testing.
 
 ## Consumption
 
 - Import `rebuild/openapi.json` in Postman (Import → File) or local Swagger Editor/UI with demo data; the spec is portable and creates no external service. Use a trusted local editor rather than uploading a medical dataset.
 - Set server URL to backend port from `rebuild/.env.example` / local configuration, not the legacy server. The standard local server defaults to port 5000. The backend serves the same raw OpenAPI document at `/api-docs` and `/openapi.json`. Importing creates a contract, not working credentials.
-- Use cookies from a legitimate demo login. `ms_access` is HttpOnly, rotating `ms_refresh` is needed for refresh. Swagger running on a different origin may be unable to set/send these cookies; prefer same-origin client or cookie-aware local Postman/curl. Mutations require exact configured `CLIENT_URL` Origin and JSON body where applicable. Do not disable protections to make a test pass. Do not use actual patient data, external payment credentials or real provider identity.
+- Use cookies from a legitimate demo login. `ms_access` is HttpOnly, rotating `ms_refresh` is needed for refresh. Swagger running on a different origin may be unable to set/send these cookies; prefer same-origin client or cookie-aware local Postman/curl. Mutations require exact configured `CLIENT_URL` Origin and JSON body where applicable. Do not disable protections to make a test pass. Enabled demo MFA accounts fail closed with HTTP 503 on login, refresh and protected session requests if MFA configuration is unavailable. MFA runs only on configured localhost/127.0.0.1 HTTP client origin and loopback backend bind in isolated demo development/test. Do not use actual patient data, external payment credentials or real provider identity.
 - OPs are API-relative to `/api/v1` except health and documentation endpoints. Success: `{success:true,message,data}`; normal failure: `{success:false,message}`, validation may include issues. Downloads may return text/plain (synthetic attachment) or text/calendar (local ICS); documentation endpoints return raw JSON; all errors remain JSON. ID strings or positive safe integers accepted as validated. Database boolean fields may arrive as 0/1; DECIMAL measurement values may be strings. Lists bounded (usually 100, 250, export 1,000); not a pagination guarantee.
 - Clinical records, official prescriptions, real dispensing, emergency dispatch, insurer claims, live payments and required external integrations are not implemented as operational services. SMS and OAuth are not implemented. Local synthetic account actions use private one-time links from a local mail capture only (not actual email delivery). Optional Gemini is limited to a fixed platform-help ID selection, development only with explicit confirmation; no clinical inference or unrestricted AI. Payment training is explicitly local and simulated.
 
@@ -17,9 +17,9 @@ This is the source-derived contract for isolated development/demo use, not a cli
 | GET `/health` | Public | — | 200 | Standard scope rules |
 | GET `/health/ready` | Public | — | 200 | Database SELECT 1 readiness |
 | POST `/api/v1/auth/register` | Public | email, password, displayName | 201 | Only patient registration; .invalid email rejected, email verification unavailable. Sets both cookies. |
-| POST `/api/v1/auth/login` | Public | email, password | 200 | Invalid credentials or inactive account return 401. Sets both cookies. |
-| GET `/api/v1/auth/me` | Authenticated account | — | 200 | Standard scope rules |
-| POST `/api/v1/auth/refresh` | Refresh cookie | — | 200 | Rotates refresh secret and access generation in the same session; previous credentials invalidated |
+| POST `/api/v1/auth/login` | Public | email, password, mfaCode | 200 | Public. Password and optional mfaCode. Invalid credentials or invalid/replayed second factor return 401; valid password with enabled MFA but missing code returns 428; enabled MFA without usable configured key returns 503 (fail closed). Sets both cookies only after complete authentication. IP/global limits and account-specific 12 attempts per 5 minutes (isolated test limits differ). |
+| GET `/api/v1/auth/me` | Authenticated account | — | 200 | Authenticated account. Returns own user; enabled demo MFA accounts fail closed with 503 if MFA configuration is unavailable. |
+| POST `/api/v1/auth/refresh` | Refresh cookie | — | 200 | Refresh cookie. Rotates refresh secret and increments access generation in same session, invalidating previous access/refresh. Enabled demo MFA account without usable configuration returns 503 (fail closed). Sets both cookies. |
 | POST `/api/v1/auth/logout` | Public | — | 200 | Revokes matching refresh session if present and clears cookies |
 | GET `/api/v1/specialties` | Public | — | 200 | Standard scope rules |
 | GET `/api/v1/doctors` | Public | — | 200 | Verified real or explicitly labeled demo directory; active provider only |
@@ -147,17 +147,22 @@ This is the source-derived contract for isolated development/demo use, not a cli
 | POST `/api/v1/auth/email-verification/request` | Authenticated synthetic own account |  | 202 | Active demo.invalid recipient only, local sandbox capture only, no real email. Revokes prior outstanding verification token, 20-minute single-use link. Already verified returns 409; capture absent/failure 503. Empty object or absent body. |
 | POST `/api/v1/auth/email-verification/confirm` | Public one-time token holder | token | 200 | Consumes valid purpose-bound nonexpired token and sets synthetic verification timestamp. Invalid/used/revoked/expired or inactive account returns 400; disabled sandbox 503. Token provided in body only. |
 | POST `/api/v1/auth/password-recovery/request` | Public | email | 202 | Public. Generic 202 irrespective of eligibility or delivery; only active synthetic demo.invalid accounts can receive local 20-minute link, never account existence. Same-account reissue suppressed while an eligible unconsumed token issued in the last minute remains valid. Disabled sandbox 503. No actual mail. |
-| POST `/api/v1/auth/password-recovery/confirm` | Public one-time token holder | token, newPassword | 200 | Consumes valid purpose-bound one-time token, updates password, revokes all sessions and clears both cookies. Invalid/used/revoked/expired or inactive account 400; disabled sandbox 503. No real account reset. |
+| POST `/api/v1/auth/password-recovery/confirm` | Public one-time token holder | token, newPassword | 200 | Public one-time token holder. Consumes valid purpose-bound one-time token, updates password, revokes all sessions and clears both cookies. Invalid/used/revoked/expired or inactive account 400; disabled sandbox 503. No real account reset. Existing MFA remains enabled; recovery does not bypass the second factor. |
 | GET `/api/v1/appointments/{id}/calendar.ics` | Owning patient or owning eligible doctor | — | 200 | Owning patient or owning eligible doctor. Active PENDING/CONFIRMED/CHECKED_IN/IN_PROGRESS and slot ends after UTC now, active matching cohort/eligible provider. Private local ICS text/calendar attachment: no names, reason, location or clinical content; 32-hex HMAC-derived opaque UID with local invalid domain and UTC times, tentative pending otherwise confirmed. Manual import only, no external calendar sync. |
 | GET `/api/v1/availability/leave` | Demo active own doctor | — | 200 | Own synthetic leave metadata only, bounded to 100. |
 | POST `/api/v1/availability/leave` | Demo active own doctor | startDate, endDate | 201 | Inclusive IST start/end days, today through 90 days, length up to 30 days. Overlapping active leave or active appointment conflict rejected; no appointment changed. Blocks covered availability/booking/rescheduling. |
 | PATCH `/api/v1/availability/leave/{id}/cancel` | Demo active own doctor |  | 200 | Only own ACTIVE synthetic leave; idempotence not implied (missing/cancelled 404). Eligible unreserved slots available again. Empty JSON object or no body. |
+| GET `/api/v1/auth/mfa/status` | Authenticated account | — | 200 | Only own availability/enabled/pending flag and count of unused backup codes, never URI, secret, hashes or code values. |
+| POST `/api/v1/auth/mfa/enroll` | Authenticated active own synthetic account with MFA enabled in isolated configuration | password | 200 | Authenticated active own synthetic account with MFA enabled in isolated configuration. Current password required, PENDING 10-minute one-time enrollment; AES-GCM encrypted secret, no stored raw secret, replace pending enrollment but reject already enabled (409). URI stays private; local authenticator/QR only. Per-account MFA action throttle. Locks active account and rechecks current session generation; enrollment audited. |
+| POST `/api/v1/auth/mfa/enable` | Authenticated active own synthetic account with MFA enabled in isolated configuration | code | 200 | Authenticated active own synthetic account with MFA enabled in isolated configuration. Pending unexpired enrollment only; verifies current TOTP and records accepted monotonic time step, generates eight private backup codes once, persists only keyed digests, clears all sessions/cookies and requires new login. Wrong or replayed code 401; no valid pending enrollment 409. Current session generation rechecked. |
+| POST `/api/v1/auth/mfa/cancel` | Authenticated active own synthetic account with MFA enabled in isolated configuration |  | 200 | Authenticated active own synthetic account with MFA enabled in isolated configuration. Deletes own pending enrollment only. If absent or enabled returns 404. Empty JSON object or no body. Locks active account and rechecks current session generation; cancellation audited. |
+| POST `/api/v1/auth/mfa/disable` | Authenticated active own synthetic account with MFA enabled in isolated configuration | password, code | 200 | Authenticated active own synthetic account with MFA enabled in isolated configuration. Enabled MFA requires current password and fresh valid authenticator or unused backup code; remove credential and backups, revoke all sessions, clear cookies. Already disabled 409. No real external account service. Current session generation rechecked. |
 
 ## Verification inventory (tests defined in source)
 
 These tests exercise workflows and boundaries, not necessarily every branch of every route. Source test names are listed without implying they ran in the current commit. See the exact GitHub Actions run and logs for execution evidence.
 
-### Backend integration suite (36 declared)
+### Backend integration suite (37 declared)
 
 - **I01:** auth: no self-escalation, origin gate, protected session
 - **I02:** concurrent booking and cancellation isolate patient records
@@ -195,8 +200,9 @@ These tests exercise workflows and boundaries, not necessarily every branch of e
 - **I34:** random simulated payment is owner-only, explicit, persisted and never affects real services
 - **I35:** demo-only account action transport, hashed purpose/expiry/single-use tokens and session revocation
 - **I36:** private calendar export and provider leave exclusion, conflict, cancel and owner scope
+- **I37:** optional demo MFA enrollment, replay, single-use backups, fail-closed config, recovery and disable
 
-### Backend unit suite (9 declared)
+### Backend unit suite (11 declared)
 
 - **U01:** appointment transitions prevent reopening closed statuses
 - **U02:** timestamp normalizes to UTC
@@ -207,8 +213,10 @@ These tests exercise workflows and boundaries, not necessarily every branch of e
 - **U07:** Gemini adapter sends only fixed public platform topic to official HTTPS API
 - **U08:** Gemini adapter rejects unapproved provider text, blocked or unexpected output and HTTP failure
 - **U09:** Gemini adapter rejects unsafe model paths or absent key before any call
+- **U10:** MFA encrypted secret is authenticated and bound to account, never interchangeable
+- **U11:** TOTP replay window and account-specific hashed backup codes
 
-### Browser suite (18 declared)
+### Browser suite (19 declared)
 
 - **B01:** public home and directory adapt to mobile without overflow
 - **B02:** seeded synthetic patient logs in, reads profile and saves personal note
@@ -228,6 +236,7 @@ These tests exercise workflows and boundaries, not necessarily every branch of e
 - **B16:** integration status and local payment practice remain nonclinical and role scoped
 - **B17:** sandbox account actions are disabled by default and action fragment is removed
 - **B18:** appointment export is local and redacted; synthetic doctor leave records and cancels
+- **B19:** dedicated synthetic account enrolls local MFA, uses one-time backups, and disables it
 
 ### Direct HTTP-call references in integration test source
 
@@ -238,9 +247,9 @@ This companion matrix is a conservative static trace of literal calls and common
 | GET `/health` | — |
 | GET `/health/ready` | — |
 | POST `/api/v1/auth/register` | I01, I10, I25, I26, I27, I34 |
-| POST `/api/v1/auth/login` | I01, I04, I07, I08, I09, I13, I14, I15, I17, I18, I20, I21, I22, I25, I29, I30, I31, I32, I33, I34, I35, I36 |
-| GET `/api/v1/auth/me` | I01, I09, I14, I24, I25, I27, I35 |
-| POST `/api/v1/auth/refresh` | I14, I24, I25 |
+| POST `/api/v1/auth/login` | I01, I04, I07, I08, I09, I13, I14, I15, I17, I18, I20, I21, I22, I25, I29, I30, I31, I32, I33, I34, I35, I36, I37 |
+| GET `/api/v1/auth/me` | I01, I09, I14, I24, I25, I27, I35, I37 |
+| POST `/api/v1/auth/refresh` | I14, I24, I25, I37 |
 | POST `/api/v1/auth/logout` | I24 |
 | GET `/api/v1/specialties` | I23 |
 | GET `/api/v1/doctors` | — |
@@ -294,7 +303,7 @@ This companion matrix is a conservative static trace of literal calls and common
 | GET `/api/v1/hospital-intake` | — |
 | POST `/api/v1/hospital-intake` | I13 |
 | PATCH `/api/v1/hospital-intake/{id}/status` | I13 |
-| GET `/api/v1/users/me/export` | I14, I34, I35 |
+| GET `/api/v1/users/me/export` | I14, I34, I35, I37 |
 | POST `/api/v1/users/me/deactivate` | I14 |
 | GET `/api/v1/appointment-messages/{appointmentId}` | I16 |
 | POST `/api/v1/appointment-messages/{appointmentId}` | I16 |
@@ -367,12 +376,17 @@ This companion matrix is a conservative static trace of literal calls and common
 | GET `/api/v1/auth/action-status` | I35 |
 | POST `/api/v1/auth/email-verification/request` | I35 |
 | POST `/api/v1/auth/email-verification/confirm` | I35 |
-| POST `/api/v1/auth/password-recovery/request` | I35 |
-| POST `/api/v1/auth/password-recovery/confirm` | I35 |
+| POST `/api/v1/auth/password-recovery/request` | I35, I37 |
+| POST `/api/v1/auth/password-recovery/confirm` | I35, I37 |
 | GET `/api/v1/appointments/{id}/calendar.ics` | — |
 | GET `/api/v1/availability/leave` | — |
 | POST `/api/v1/availability/leave` | I36 |
 | PATCH `/api/v1/availability/leave/{id}/cancel` | I36 |
+| GET `/api/v1/auth/mfa/status` | I37 |
+| POST `/api/v1/auth/mfa/enroll` | I37 |
+| POST `/api/v1/auth/mfa/enable` | I37 |
+| POST `/api/v1/auth/mfa/cancel` | I37 |
+| POST `/api/v1/auth/mfa/disable` | I37 |
 
 ### Remaining verification
 

@@ -318,3 +318,16 @@ CREATE TABLE IF NOT EXISTS demo_provider_leaves (
  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
  CHECK(end_date>=start_date),FOREIGN KEY(doctor_id) REFERENCES doctors(id),INDEX(doctor_id,status,start_date,end_date)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+-- Optional synthetic MFA. Raw enrollment secret and backup codes are never persisted.
+CREATE TABLE IF NOT EXISTS demo_mfa_credentials (
+ user_id BIGINT UNSIGNED PRIMARY KEY,status ENUM('PENDING','ENABLED') NOT NULL,
+ encrypted_secret VARBINARY(128) NOT NULL,iv BINARY(12) NOT NULL,auth_tag BINARY(16) NOT NULL,
+ pending_expiry DATETIME NULL,last_used_step BIGINT UNSIGNED NULL,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS demo_mfa_backup_codes (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,user_id BIGINT UNSIGNED NOT NULL,
+ code_digest CHAR(64) NOT NULL UNIQUE,used_at DATETIME NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY(user_id) REFERENCES demo_mfa_credentials(user_id) ON DELETE CASCADE,INDEX(user_id,used_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

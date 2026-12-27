@@ -5,6 +5,8 @@ import {
   type NextFunction,
 } from "express";
 import bcrypt from "bcryptjs";
+import { rateLimit } from "express-rate-limit";
+import { requireSecondFactor, credential, mfaAvailable } from "./mfa-core.js";
 import jwt from "jsonwebtoken";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -35,8 +37,13 @@ export interface User {
 export interface AuthRequest extends Request {
   user?: User;
   sid?: string;
+  generation?: number;
 }
-type UserRow = User & { passwordHash: string; isActive: boolean };
+type UserRow = User & {
+  passwordHash: string;
+  isActive: boolean;
+  mfaStatus?: "PENDING" | "ENABLED" | null;
+};
 const projection =
   "u.id,u.email,u.display_name AS displayName,u.role,u.is_demo AS isDemo,u.is_active AS isActive,u.email_verified_at IS NOT NULL AS emailVerified";
 export function publicUser(u: User) {
@@ -115,7 +122,7 @@ export async function requireAuth(
     return next(new ApiError(401, "Authentication required"));
   const [u] = await rows<UserRow>(
     pool,
-    `SELECT ${projection} FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id=? AND s.user_id=? AND s.generation=? AND s.revoked_at IS NULL AND s.expiry>UTC_TIMESTAMP() AND u.is_active=TRUE`,
+    `SELECT ${projection},m.status AS mfaStatus FROM sessions s JOIN users u ON u.id=s.user_id LEFT JOIN demo_mfa_credentials m ON m.user_id=u.id WHERE s.id=? AND s.user_id=? AND s.generation=? AND s.revoked_at IS NULL AND s.expiry>UTC_TIMESTAMP() AND u.is_active=TRUE`,
     [
       payload.sid,
       uid,
@@ -124,6 +131,11 @@ export async function requireAuth(
   );
   if (!u || (!config.ENABLE_DEMO_DATA && u.isDemo))
     return next(new ApiError(401, "Authentication required"));
+  if (u.mfaStatus === "ENABLED" && !mfaAvailable())
+    return next(
+      new ApiError(503, "Demo two-factor authentication is unavailable"),
+    );
+
   await execute(
     pool,
     "UPDATE sessions SET last_seen_at=UTC_TIMESTAMP() WHERE id=? AND revoked_at IS NULL AND (last_seen_at IS NULL OR last_seen_at<DATE_SUB(UTC_TIMESTAMP(),INTERVAL 1 MINUTE))",
@@ -131,6 +143,9 @@ export async function requireAuth(
   );
   req.user = publicUser(u);
   req.sid = payload.sid;
+  req.generation = Number.isSafeInteger(payload.generation)
+    ? payload.generation
+    : 0;
   next();
 }
 export function current(req: AuthRequest, ...allowed: Role[]): User {
@@ -171,18 +186,20 @@ async function issueSession(
   req: Request,
   uid: number,
   expectedHash: string,
+  mfaCode?: string,
 ) {
   const sid = randomUUID(),
     refresh = randomBytes(48).toString("base64url"),
     device = deviceLabel(req);
   await transaction(async (tx) => {
-    const [u] = await rows<{ passwordHash: string }>(
+    const [u] = await rows<{ passwordHash: string; isDemo: number }>(
       tx,
-      "SELECT password_hash AS passwordHash FROM users WHERE id=? AND is_active=TRUE AND (? OR NOT is_demo) FOR UPDATE",
+      "SELECT password_hash AS passwordHash,is_demo AS isDemo FROM users WHERE id=? AND is_active=TRUE AND (? OR NOT is_demo) FOR UPDATE",
       [uid, config.ENABLE_DEMO_DATA],
     );
     if (!u || u.passwordHash !== expectedHash)
       fail(401, "Invalid email or password");
+    await requireSecondFactor(tx, uid, Boolean(u.isDemo), mfaCode);
     await execute(
       tx,
       "INSERT INTO sessions(id,user_id,refresh_hash,expiry,device_label,last_seen_at) VALUES(?,?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 7 DAY),?,UTC_TIMESTAMP())",
@@ -226,10 +243,29 @@ auth.post("/register", async (req, res) => {
     201,
   );
 });
-auth.post("/login", async (req, res) => {
+const accountLoginThrottle = rateLimit({
+  windowMs: 5 * 60_000,
+  limit:
+    config.NODE_ENV === "test" &&
+    config.DB_NAME === "medisync_rebuild_test" &&
+    config.ENABLE_DEMO_DATA
+      ? 150
+      : 12,
+  keyGenerator: (req) =>
+    hash(
+      typeof req.body?.email === "string"
+        ? req.body.email.trim().toLowerCase()
+        : "invalid-email",
+    ),
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { success: false, message: "Account sign-in rate limit reached" },
+});
+auth.post("/login", accountLoginThrottle, async (req, res) => {
   const b = z
     .object({
       email,
+      mfaCode: z.string().trim().max(40).optional(),
       password: z
         .string()
         .min(1)
@@ -252,7 +288,7 @@ auth.post("/login", async (req, res) => {
       await history(pool, u.id, "LOGIN_FAILED", deviceLabel(req));
     fail(401, "Invalid email or password");
   }
-  await issueSession(res, req, u.id, u.passwordHash);
+  await issueSession(res, req, u.id, u.passwordHash, b.mfaCode);
   send(res, publicUser(u), "Signed in");
 });
 auth.get("/me", requireAuth, (req, res) => send(res, current(req)));
@@ -275,6 +311,9 @@ auth.post("/refresh", async (req, res) => {
       [owner.userId, config.ENABLE_DEMO_DATA],
     );
     if (!u) fail(401, "Session expired");
+    const mfa = await credential(tx, owner.userId, true);
+    if (mfa?.status === "ENABLED" && !mfaAvailable())
+      fail(503, "Demo two-factor authentication is unavailable");
     const [s] = await rows<{ id: string; generation: number }>(
       tx,
       "SELECT id,generation FROM sessions WHERE user_id=? AND refresh_hash=? AND revoked_at IS NULL AND expiry>UTC_TIMESTAMP() FOR UPDATE",

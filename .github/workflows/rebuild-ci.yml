@@ -53,6 +53,8 @@ jobs:
           JWT_ACCESS_SECRET=$(openssl rand -hex 32)
           JWT_REFRESH_SECRET=$(openssl rand -hex 32)
           ENABLE_DEMO_DATA=true
+          ENABLE_DEMO_TOTP=true
+          DEMO_TOTP_KEY=$(openssl rand -hex 32)
           DEMO_PASSWORD=$(openssl rand -hex 16)
           ENV
           npm run db:migrate

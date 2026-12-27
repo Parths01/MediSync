@@ -13,6 +13,8 @@ try {
     "demo_payment_simulations",
     "account_action_tokens",
     "demo_provider_leaves",
+    "demo_mfa_credentials",
+    "demo_mfa_backup_codes",
     "users",
     "specialties",
     "doctors",

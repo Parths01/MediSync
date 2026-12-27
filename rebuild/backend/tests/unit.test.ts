@@ -126,3 +126,51 @@ test("Gemini adapter rejects unsafe model paths or absent key before any call", 
   );
   assert.equal(calls, 0);
 });
+
+import {
+  acceptedStep,
+  backupDigest,
+  createBackupCodes,
+  newSecret,
+  openSecret,
+  sealSecret,
+  totp,
+} from "../src/mfa-crypto.js";
+test("MFA encrypted secret is authenticated and bound to account, never interchangeable", () => {
+  const seed = newSecret(),
+    key = Buffer.alloc(32, 7).toString("hex");
+  const sealed = sealSecret(seed, key, 12);
+  assert.ok(!sealed.encryptedSecret.equals(Buffer.from(seed)));
+  assert.equal(sealed.iv.length, 12);
+  assert.equal(sealed.authTag.length, 16);
+  assert.ok(openSecret(sealed, key, 12) === seed);
+  assert.throws(() => openSecret(sealed, key, 13));
+  const changed = Buffer.from(sealed.authTag);
+  changed[0] ^= 1;
+  assert.throws(() => openSecret({ ...sealed, authTag: changed }, key, 12));
+});
+test("TOTP replay window and account-specific hashed backup codes", () => {
+  const seed = newSecret(),
+    now = 1_800_000_000_000,
+    otp = totp(seed);
+  const code = otp.generate({ timestamp: now }),
+    step = acceptedStep(seed, code, null, now);
+  assert.ok(step !== null);
+  assert.equal(acceptedStep(seed, code, step, now), null);
+  const future = otp.generate({ timestamp: now + 30_000 });
+  // A rare neighbouring code collision is permitted to be rejected safely.
+  if (future !== code)
+    assert.ok(acceptedStep(seed, future, step, now)! > step!);
+  assert.equal(acceptedStep(seed, "not-code", null, now), null);
+  const values = createBackupCodes(),
+    key = Buffer.alloc(32, 8).toString("hex");
+  assert.equal(values.length, 8);
+  assert.equal(new Set(values).size, 8);
+  assert.ok(values.every((c) => /^[A-F0-9]{5}(?:-[A-F0-9]{5}){3}$/.test(c)));
+  const first = values[0]!;
+  assert.ok(
+    backupDigest(first, key, 1) ===
+      backupDigest(first.replace(/-/g, "").toLowerCase(), key, 1),
+  );
+  assert.ok(backupDigest(first, key, 1) !== backupDigest(first, key, 2));
+});

@@ -1,4 +1,5 @@
 import express from "express";
+import { mfaRouter } from "./mfa-router.js";
 import { accountActions, type SandboxMail } from "./account-actions.js";
 import { integrations } from "./integrations.js";
 import { readFile } from "node:fs/promises";
@@ -137,6 +138,7 @@ export function createApp(
   app.use("/api/v1/appointment-waitlist", waitlist);
   app.use("/api/v1/appointment-queue", queue);
   app.use("/api/v1/admin/audit/summary", auditSummary);
+  app.use("/api/v1/auth/mfa", mfaRouter);
   app.get("/health", (_req, res) => send(res, { status: "alive" }));
   app.get("/health/ready", async (_req, res) => {
     await pool.query("SELECT 1");
