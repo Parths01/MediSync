@@ -2,7 +2,7 @@
   "info": {
     "name": "MediSync — offline contract collection",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Read-only offline generation from exact checked-in API contracts. No live host, authentication data, clinical data or request execution. All base/origin variables intentionally blank. Configure only approved targets, use manually, and do not run state-changing operations in bulk. Cookie authentication uses the private local cookie jar; do not share/export cookies.\n\nopenapi.json: SHA-256 8c96634b741ba063abef74e3ac342038245d2f9f53eb6bac5b39e07d80e61d55\nopenapi.production.json: SHA-256 7014cf386638dcabc46a4522aa8b45efa92df3fa6b8aab2c3960b39899fabb3e\nopenapi.scheduling.json: SHA-256 bd106e7efb1372e1b45abe5478f321ff401b34a6a6dd93f94d084926ffdaf936"
+    "description": "Read-only offline generation from exact checked-in API contracts. No live host, authentication data, clinical data or request execution. All base/origin variables intentionally blank. Configure only approved targets, use manually, and do not run state-changing operations in bulk. Cookie authentication uses the private local cookie jar; do not share/export cookies.\n\nopenapi.json: SHA-256 a3f9d104f19c7bbde4e8a9311071c9163305f55ac534004be2169b0299b6eccc\nopenapi.production.json: SHA-256 7014cf386638dcabc46a4522aa8b45efa92df3fa6b8aab2c3960b39899fabb3e\nopenapi.scheduling.json: SHA-256 bd106e7efb1372e1b45abe5478f321ff401b34a6a6dd93f94d084926ffdaf936"
   },
   "variable": [
     {
@@ -2727,7 +2727,7 @@
                   "query": [],
                   "variable": []
                 },
-                "description": "Source: openapi.json — POST /api/v1/notifications/check-reminders\n\nPOST /api/v1/notifications/check-reminders\n\nOwn synthetic demo patient only; unavailable in restricted production. Explicit current-day local in-app check only; enabled opt-in, due unlogged and unsnoozed occurrence outside quiet hours. Transactional idempotent receipt: at most one event per reminder/date; max 100 per check. Generic notification, no external alerts.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: header Origin (required) — string\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\n",
+                "description": "Source: openapi.json — POST /api/v1/notifications/check-reminders\n\nPOST /api/v1/notifications/check-reminders\n\nOwn synthetic demo patient only; unavailable in restricted production. Explicit current-day local in-app check only; enabled opt-in, due unlogged and unsnoozed occurrence outside quiet hours. Transactional idempotent receipt: at most one event per reminder/date; max 100 per check. Generic notification, no external alerts. Persisted local synthetic reminder gate/pause may return createdCount=0 without delivery; no production effect.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: header Origin (required) — string\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\n",
                 "body": {
                   "mode": "raw",
                   "raw": "{}",
@@ -5039,7 +5039,7 @@
                   "query": [],
                   "variable": []
                 },
-                "description": "Source: openapi.json — GET /api/v1/admin/articles\n\nGET /admin/articles\n\nDemo super_admin. Audit queue read Includes exact draft content SHA256 for reviewed publish/schedule; only private admin projection, not public article data.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here."
+                "description": "Source: openapi.json — GET /api/v1/admin/articles\n\nGET /admin/articles\n\nDemo super_admin. Audit queue read Includes exact draft content SHA256 for reviewed publish/schedule; only private admin projection, not public article data. Review metadata records exact last reviewed content hash, UTC review time and manual/scheduled method; null if none. Not a medical review or credential. Scheduled method records actual approval time; manual records exact manual review time.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here."
               },
               "response": []
             },
@@ -5079,7 +5079,7 @@
                   "query": [],
                   "variable": []
                 },
-                "description": "Source: openapi.json — POST /api/v1/admin/articles\n\nPOST /admin/articles\n\nDemo super_admin. Nonclinical user-authored demo draft, no generated medical article\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: header Origin (required) — string\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\ntitle (required) — string\nsummary (required) — string\nbody (required) — string\ncategory (required) — string; allowed: platform_help, privacy, account, demo_workflow",
+                "description": "Source: openapi.json — POST /api/v1/admin/articles\n\nPOST /admin/articles\n\nDemo super_admin. Nonclinical user-authored demo draft, no generated medical article\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: header Origin (required) — string\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\ntitle (required) — string\nsummary (required) — string\nbody (required) — string; Plain nonclinical platform-help text or MEDISYNC_HELP_V1 followed by newline and serialized strict JSON {blocks,references}. 1–10 blocks: heading{text 1–140}, paragraph{text 1–700}, list{items 1–6 strings 1–200}; references max5 unique selected from /help,/doctors,/hospitals,/pharmacy,/laboratory,/reviews,/emergency. No HTML/external link; normalized exact content <=5000 chars, included in review hash.\ncategory (required) — string; allowed: platform_help, privacy, account, demo_workflow",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"title\": null,\n  \"summary\": null,\n  \"body\": null,\n  \"category\": null\n}",
@@ -5135,7 +5135,7 @@
                     }
                   ]
                 },
-                "description": "Source: openapi.json — PATCH /api/v1/admin/articles/{id}\n\nPATCH /admin/articles/{id}\n\nDemo super_admin. DRAFT only An edit or manual status change cancels any pending schedule; a new reviewed draft schedule is required.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: path id (required) — schema-defined\nheader Origin (required) — string\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\ntitle (required) — string\nsummary (required) — string\nbody (required) — string\ncategory (required) — string; allowed: platform_help, privacy, account, demo_workflow",
+                "description": "Source: openapi.json — PATCH /api/v1/admin/articles/{id}\n\nPATCH /admin/articles/{id}\n\nDemo super_admin. DRAFT only An edit or manual status change cancels any pending schedule; a new reviewed draft schedule is required.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: path id (required) — schema-defined\nheader Origin (required) — string\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\ntitle (required) — string\nsummary (required) — string\nbody (required) — string; Plain nonclinical platform-help text or MEDISYNC_HELP_V1 followed by newline and serialized strict JSON {blocks,references}. 1–10 blocks: heading{text 1–140}, paragraph{text 1–700}, list{items 1–6 strings 1–200}; references max5 unique selected from /help,/doctors,/hospitals,/pharmacy,/laboratory,/reviews,/emergency. No HTML/external link; normalized exact content <=5000 chars, included in review hash.\ncategory (required) — string; allowed: platform_help, privacy, account, demo_workflow",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"title\": null,\n  \"summary\": null,\n  \"body\": null,\n  \"category\": null\n}",
@@ -7513,7 +7513,7 @@
                   "query": [],
                   "variable": []
                 },
-                "description": "Source: openapi.json — POST /api/v1/admin/article-schedules/publish-due\n\nPOST /api/v1/admin/article-schedules/publish-due\n\nSynthetic demo only; unavailable in either restricted production profile. Explicit nonclinical confirmation; process up to 50 due schedules. Active demo reviewer and matching exact draft/hash required; invalid schedule cancelled, repeated checks no-op. No external service.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: header Origin (required) — string\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\nconfirmedPlatformOnly (required) — schema-defined",
+                "description": "Source: openapi.json — POST /api/v1/admin/article-schedules/publish-due\n\nPOST /api/v1/admin/article-schedules/publish-due\n\nSynthetic demo only; unavailable in either restricted production profile. Explicit nonclinical confirmation; process up to 50 due schedules. Active demo reviewer and matching exact draft/hash required; invalid schedule cancelled, repeated checks no-op. No external service. Persisted local article gate/pause or busy run returns zero counts and explicit blocked message; FAILED run returns 503. Scheduled review metadata records actual approval time, not publication time.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: header Origin (required) — string\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\nconfirmedPlatformOnly (required) — schema-defined",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"confirmedPlatformOnly\": null\n}",
@@ -13524,6 +13524,753 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"confirmFictional\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Synthetic Newsletter Preference",
+          "item": [
+            {
+              "name": "GET /api/v1/demo-newsletter",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-newsletter",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-newsletter"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — GET /api/v1/demo-newsletter\n\nGET /api/v1/demo-newsletter\n\nSynthetic demo only; unavailable in either restricted production profile. Own local consent default unsubscribed, timestamps nullable. No newsletter delivery.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here."
+              },
+              "response": []
+            },
+            {
+              "name": "PATCH /api/v1/demo-newsletter",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-newsletter",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-newsletter"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — PATCH /api/v1/demo-newsletter\n\nPATCH /api/v1/demo-newsletter\n\nSynthetic demo only; unavailable in either restricted production profile. Explicit consent/unsubscribe local preference, repeat-safe timestamps, no email sent.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\nsubscribed (required) — boolean\nconfirmedFictional (required) — schema-defined",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"subscribed\": null,\n  \"confirmedFictional\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Synthetic Service Feedback",
+          "item": [
+            {
+              "name": "GET /api/v1/demo-service-feedback/public",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-service-feedback/public",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-service-feedback",
+                    "public"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — GET /api/v1/demo-service-feedback/public\n\nGET /api/v1/demo-service-feedback/public\n\nSynthetic demo only; unavailable in either restricted production profile. Newest 100 published currently eligible fictional workflow feedback; fixed labels, no patient identity or service IDs, only independently moderated current eligible reply. Disabled demo returns empty; not real testimonials.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here."
+              },
+              "response": []
+            },
+            {
+              "name": "GET /api/v1/demo-service-feedback",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-service-feedback",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-service-feedback"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — GET /api/v1/demo-service-feedback\n\nGET /api/v1/demo-service-feedback\n\nSynthetic demo only; unavailable in either restricted production profile. Own newest 100 feedback items and up to 100 eligible unused services per type (reviewed pharmacy, completed reviewed lab sample, released hospital intake), no real service or clinical claim.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here."
+              },
+              "response": []
+            },
+            {
+              "name": "POST /api/v1/demo-service-feedback",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-service-feedback",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-service-feedback"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — POST /api/v1/demo-service-feedback\n\nPOST /api/v1/demo-service-feedback\n\nSynthetic demo only; unavailable in either restricted production profile. One feedback per owned eligible synthetic workflow, fixed comment enum, numeric rating; status PENDING revision1.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\nkind (required) — string; allowed: pharmacy, lab, hospital\nserviceId (required) — integer\nrating (required) — integer\ncomment (required) — string; allowed: REQUEST_CLEAR, STATUS_CLEAR, WORKFLOW_CONFUSING\nconfirmedTraining (required) — schema-defined",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"kind\": null,\n  \"serviceId\": null,\n  \"rating\": null,\n  \"comment\": null,\n  \"confirmedTraining\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "PATCH /api/v1/demo-service-feedback/reviews/{id}",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-service-feedback/reviews/:id",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-service-feedback",
+                    "reviews",
+                    ":id"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "Required; fill a synthetic or explicitly authorized reference. schema-defined"
+                    }
+                  ]
+                },
+                "description": "Source: openapi.json — PATCH /api/v1/demo-service-feedback/reviews/{id}\n\nPATCH /api/v1/demo-service-feedback/reviews/{id}\n\nSynthetic demo only; unavailable in either restricted production profile. Current eligible own nonwithdrawn revision <100, edit increments revision and restores PENDING; previous reply/report cannot apply to new revision.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: path id (required) — schema-defined\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\nrating (required) — integer\ncomment (required) — string; allowed: REQUEST_CLEAR, STATUS_CLEAR, WORKFLOW_CONFUSING\nexpectedRevision (required) — integer\nconfirmedTraining (required) — schema-defined",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"rating\": null,\n  \"comment\": null,\n  \"expectedRevision\": null,\n  \"confirmedTraining\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "POST /api/v1/demo-service-feedback/reviews/{id}/withdraw",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-service-feedback/reviews/:id/withdraw",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-service-feedback",
+                    "reviews",
+                    ":id",
+                    "withdraw"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "Required; fill a synthetic or explicitly authorized reference. schema-defined"
+                    }
+                  ]
+                },
+                "description": "Source: openapi.json — POST /api/v1/demo-service-feedback/reviews/{id}/withdraw\n\nPOST /api/v1/demo-service-feedback/reviews/{id}/withdraw\n\nSynthetic demo only; unavailable in either restricted production profile. Exact own revision, terminal WITHDRAWN; removes public result.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: path id (required) — schema-defined\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\nexpectedRevision (required) — integer",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"expectedRevision\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "POST /api/v1/demo-service-feedback/reviews/{id}/report",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-service-feedback/reviews/:id/report",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-service-feedback",
+                    "reviews",
+                    ":id",
+                    "report"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "Required; fill a synthetic or explicitly authorized reference. schema-defined"
+                    }
+                  ]
+                },
+                "description": "Source: openapi.json — POST /api/v1/demo-service-feedback/reviews/{id}/report\n\nPOST /api/v1/demo-service-feedback/reviews/{id}/report\n\nSynthetic demo only; unavailable in either restricted production profile. Current eligible published revision only, fixed reason, one report per reporter/revision and 20 per rolling day.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: path id (required) — schema-defined\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\nexpectedRevision (required) — integer\nreason (required) — string; allowed: INACCURATE, UNSUITABLE",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"expectedRevision\": null,\n  \"reason\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "GET /api/v1/demo-service-feedback/provider",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-service-feedback/provider",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-service-feedback",
+                    "provider"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — GET /api/v1/demo-service-feedback/provider\n\nGET /api/v1/demo-service-feedback/provider\n\nSynthetic demo only; unavailable in either restricted production profile. Own organization-role eligible published feedback max100 and current reply metadata; no patient/service identity.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here."
+              },
+              "response": []
+            },
+            {
+              "name": "POST /api/v1/demo-service-feedback/reviews/{id}/reply",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-service-feedback/reviews/:id/reply",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-service-feedback",
+                    "reviews",
+                    ":id",
+                    "reply"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "Required; fill a synthetic or explicitly authorized reference. schema-defined"
+                    }
+                  ]
+                },
+                "description": "Source: openapi.json — POST /api/v1/demo-service-feedback/reviews/{id}/reply\n\nPOST /api/v1/demo-service-feedback/reviews/{id}/reply\n\nSynthetic demo only; unavailable in either restricted production profile. Current published eligible exact revision, one fixed-vocabulary reply per revision, PENDING until independent moderation.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: path id (required) — schema-defined\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\nexpectedRevision (required) — integer\ncomment (required) — string; allowed: THANK_YOU, WORKFLOW_NOTED, TRAINING_HELP_AVAILABLE\nconfirmedTraining (required) — schema-defined",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"expectedRevision\": null,\n  \"comment\": null,\n  \"confirmedTraining\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "GET /api/v1/demo-service-feedback/admin",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-service-feedback/admin",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-service-feedback",
+                    "admin"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — GET /api/v1/demo-service-feedback/admin\n\nGET /api/v1/demo-service-feedback/admin\n\nSynthetic demo only; unavailable in either restricted production profile. Newest 100 redacted feedback and reports each, current reply status; no patient identity or service ID.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here."
+              },
+              "response": []
+            },
+            {
+              "name": "PATCH /api/v1/demo-service-feedback/admin/reviews/{id}",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-service-feedback/admin/reviews/:id",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-service-feedback",
+                    "admin",
+                    "reviews",
+                    ":id"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "Required; fill a synthetic or explicitly authorized reference. schema-defined"
+                    }
+                  ]
+                },
+                "description": "Source: openapi.json — PATCH /api/v1/demo-service-feedback/admin/reviews/{id}\n\nPATCH /api/v1/demo-service-feedback/admin/reviews/{id}\n\nSynthetic demo only; unavailable in either restricted production profile. Current pending eligible exact revision only, publish/reject.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: path id (required) — schema-defined\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\nexpectedRevision (required) — integer\nstatus (required) — string; allowed: PUBLISHED, REJECTED",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"expectedRevision\": null,\n  \"status\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "PATCH /api/v1/demo-service-feedback/admin/reviews/{id}/reply",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-service-feedback/admin/reviews/:id/reply",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-service-feedback",
+                    "admin",
+                    "reviews",
+                    ":id",
+                    "reply"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "Required; fill a synthetic or explicitly authorized reference. schema-defined"
+                    }
+                  ]
+                },
+                "description": "Source: openapi.json — PATCH /api/v1/demo-service-feedback/admin/reviews/{id}/reply\n\nPATCH /api/v1/demo-service-feedback/admin/reviews/{id}/reply\n\nSynthetic demo only; unavailable in either restricted production profile. Current eligible published review and pending exact revision reply by still-active same-org role, publish/reject.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: path id (required) — schema-defined\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\nexpectedRevision (required) — integer\nstatus (required) — string; allowed: PUBLISHED, REJECTED",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"expectedRevision\": null,\n  \"status\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "PATCH /api/v1/demo-service-feedback/admin/reports/{id}",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-service-feedback/admin/reports/:id",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-service-feedback",
+                    "admin",
+                    "reports",
+                    ":id"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "Required; fill a synthetic or explicitly authorized reference. schema-defined"
+                    }
+                  ]
+                },
+                "description": "Source: openapi.json — PATCH /api/v1/demo-service-feedback/admin/reports/{id}\n\nPATCH /api/v1/demo-service-feedback/admin/reports/{id}\n\nSynthetic demo only; unavailable in either restricted production profile. Open report dismiss/hide. Hide only exact current published revision otherwise OBSOLETE; no raw personal content.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: path id (required) — schema-defined\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\naction (required) — string; allowed: dismiss, hide",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"action\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Local Synthetic Operations Control",
+          "item": [
+            {
+              "name": "GET /api/v1/admin/operations-control",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/admin/operations-control",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "operations-control"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — GET /api/v1/admin/operations-control\n\nGET /api/v1/admin/operations-control\n\nSynthetic demo only; unavailable in either restricted production profile. Current default controls rev0 if absent; effective manual/scheduled flags (automatic requires local dev config), newest100 run receipts, import receipt/mapping aggregates plus latest50, private matching local verified backup rehearsal evidence only; otherwise NOT_RECORDED. No filesystem paths, credentials, archive access or production backup.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here."
+              },
+              "response": []
+            },
+            {
+              "name": "PATCH /api/v1/admin/operations-control/controls",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/admin/operations-control/controls",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "operations-control",
+                    "controls"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — PATCH /api/v1/admin/operations-control/controls\n\nPATCH /api/v1/admin/operations-control/controls\n\nSynthetic demo only; unavailable in either restricted production profile. Optimistic exact previous revision, increment; pause/gate local reminder/article jobs only, not app/production maintenance or flags.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\nexpectedRevision (required) — integer\nmaintenancePaused (required) — boolean\nreminderChecksEnabled (required) — boolean\narticlePublicationEnabled (required) — boolean",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"expectedRevision\": null,\n  \"maintenancePaused\": null,\n  \"reminderChecksEnabled\": null,\n  \"articlePublicationEnabled\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "POST /api/v1/admin/operations-control/jobs/{job}/run",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/admin/operations-control/jobs/:job/run",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "operations-control",
+                    "jobs",
+                    ":job",
+                    "run"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "job",
+                      "value": "",
+                      "description": "Required; fill a synthetic or explicitly authorized reference. string; allowed: reminder_delivery, article_publication"
+                    }
+                  ]
+                },
+                "description": "Source: openapi.json — POST /api/v1/admin/operations-control/jobs/{job}/run\n\nPOST /api/v1/admin/operations-control/jobs/{job}/run\n\nSynthetic demo only; unavailable in either restricted production profile. Explicit bounded local job run; disabled/busy returns HTTP200 receipt BLOCKED with zero counts; actual completion SUCCEEDED/counts, FAILED null counts because partial commits possible. 500 newest finished receipts retained. No external actions or SLA.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: path job (required) — string; allowed: reminder_delivery, article_publication\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\nconfirmedLocalDemo (required) — schema-defined",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"confirmedLocalDemo\": null\n}",
                   "options": {
                     "raw": {
                       "language": "json"
