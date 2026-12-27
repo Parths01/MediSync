@@ -1,3 +1,6 @@
+import { demoHospitalJourney } from "./demo-hospital-journey.js";
+import { demoEventDelivery, demoEventStatus } from "./demo-event-delivery.js";
+import { demoPatientPreferences } from "./demo-patient-preferences.js";
 import { demoQueueStatusRouter } from "./demo-queue.js";
 import { demoRoleDashboard } from "./demo-role-dashboard.js";
 import { demoAdminOversight } from "./demo-admin-oversight.js";
@@ -438,6 +441,10 @@ export function createApp(
   );
   app.use("/api/v1/ui-preferences", uiPreferences);
   app.use("/api/v1/profile-tools", profileTools);
+  app.use("/api/v1/demo-patient-preferences", demoPatientPreferences);
+  app.use("/api/v1/demo-event-delivery", demoEventDelivery);
+  app.use("/api/v1/demo-hospital-journey", demoHospitalJourney);
+  app.use("/api/v1/admin/demo-event-status", demoEventStatus);
   app.use("/api/v1/demo-readiness", demoReadiness);
   app.use("/api/v1/demo-record-tools", demoRecordTools);
   app.use("/api/v1/demo-draft-history", demoDraftHistory);

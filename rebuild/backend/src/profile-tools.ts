@@ -33,7 +33,15 @@ async function language(uid: number) {
     "SELECT language FROM demo_ui_preferences WHERE user_id=?",
     [uid],
   );
-  return { language: x?.language ?? "en" };
+  const [p] = await rows<{ language: string }>(
+    pool,
+    "SELECT preferred_language AS language FROM patient_profiles WHERE user_id=?",
+    [uid],
+  );
+  const chosen = x?.language ?? p?.language ?? "en";
+  return {
+    language: ["en", "hi", "mr", "gu"].includes(chosen) ? chosen : "en",
+  };
 }
 uiPreferences.get("/", async (req, res) =>
   send(res, await language(actor(req).id)),
@@ -41,7 +49,7 @@ uiPreferences.get("/", async (req, res) =>
 uiPreferences.patch("/", async (req, res) => {
   const u = actor(req),
     b = z
-      .object({ language: z.enum(["en", "hi", "mr"]) })
+      .object({ language: z.enum(["en", "hi", "mr", "gu"]) })
       .strict()
       .parse(req.body);
   await transaction(async (tx) => {
@@ -51,6 +59,12 @@ uiPreferences.patch("/", async (req, res) => {
       "INSERT INTO demo_ui_preferences(user_id,language) VALUES(?,?) ON DUPLICATE KEY UPDATE language=VALUES(language)",
       [u.id, b.language],
     );
+    if (u.role === "patient")
+      await execute(
+        tx,
+        "INSERT INTO patient_profiles(user_id,preferred_language) VALUES(?,?) ON DUPLICATE KEY UPDATE preferred_language=VALUES(preferred_language)",
+        [u.id, b.language],
+      );
   });
   send(
     res,

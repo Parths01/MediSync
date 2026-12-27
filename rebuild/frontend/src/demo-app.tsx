@@ -116,6 +116,23 @@ import { takeActionToken } from "./action-fragment";
 import { lazyPanel } from "./lazy-panel";
 
 // Dashboard-only features are fetched on demand; public-shared modules remain eager.
+const HospitalJourneyTools = lazyPanel(() =>
+  import("./hospital-journey-tools").then((x) => x.HospitalJourneyTools),
+);
+const PatientPreferencesTools = lazyPanel(() =>
+  import("./patient-preference-tools").then((x) => x.PatientPreferencesTools),
+);
+const PatientAccessibilityController = lazyPanel(() =>
+  import("./patient-preference-tools").then(
+    (x) => x.PatientAccessibilityController,
+  ),
+);
+const DemoEventDeliveryTools = lazyPanel(() =>
+  import("./demo-event-delivery-tools").then((x) => x.DemoEventDeliveryTools),
+);
+const DemoEventStatusTools = lazyPanel(() =>
+  import("./demo-event-delivery-tools").then((x) => x.DemoEventStatusTools),
+);
 const RoleDashboardTools = lazyPanel(() =>
   import("./role-dashboard-tools").then((x) => x.RoleDashboardTools),
 );
@@ -1732,6 +1749,13 @@ function DashboardShell() {
   ];
   return (
     <div className="app-shell">
+      {patient && user.isDemo && (
+        <PatientAccessibilityController
+          key={"preferences:" + user.id}
+          api={api}
+          enabled={true}
+        />
+      )}
       <a
         className="skip-link"
         href="#main-content"
@@ -3102,6 +3126,8 @@ function ProfilePage() {
         city: draft.city.trim() || null,
       });
       setSuccess("Profile saved.");
+      if (auth.user?.isDemo)
+        window.dispatchEvent(new Event("medisync:patient-preferences-changed"));
       void l.reload();
     } catch (e) {
       setError(message(e));
@@ -3156,6 +3182,7 @@ function ProfilePage() {
                 <option value="en">English</option>
                 <option value="hi">Hindi</option>
                 <option value="mr">Marathi</option>
+                <option value="gu">Gujarati</option>
               </select>
               <small>
                 This saves your preference; translated interface availability
@@ -3178,6 +3205,7 @@ function ProfilePage() {
       {auth.user?.isDemo && auth.user.role === "patient" && (
         <>
           <PatientProfileTools api={api} download={downloadProfileSummary} />
+          <PatientPreferencesTools api={api} onChanged={l.reload} />
           <DemoVaccinationTools api={api} />
         </>
       )}
@@ -3518,6 +3546,13 @@ function Notifications() {
           onChanged={() => {
             void l.reload();
           }}
+        />
+      )}
+      {user?.isDemo && (
+        <DemoEventDeliveryTools
+          key={"event:" + user.id}
+          api={api}
+          onChanged={l.reload}
         />
       )}
       {user?.isDemo && (
@@ -5897,6 +5932,12 @@ function HospitalIntake() {
           )}
         </section>
       </div>
+      {user?.isDemo &&
+        (user.role === "patient" ||
+          user.role === "hospital_admin" ||
+          user.role === "receptionist") && (
+          <HospitalJourneyTools api={api} role={user.role} />
+        )}
       {user?.isDemo && user.role === "hospital_admin" && (
         <>
           <HospitalOperationsTools api={api} />
@@ -9157,6 +9198,7 @@ function AuditSummary() {
       {user?.isDemo && user.role === "super_admin" && (
         <>
           <AdminOperationsTools api={api} />
+          <DemoEventStatusTools api={api} />
           <AdminOperationsControlTools api={api} />
           <AdminAccountGovernanceTools api={api} />
           <AdminReportTools api={api} download={downloadTrainingReport} />

@@ -138,3 +138,93 @@ test("localized public navigation fits mobile width and keyboard language select
   ).toBeVisible();
   await choose(page, "en");
 });
+
+test("Gujarati selected interface labels, anonymous and account preferences, and responsive navigation", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(90000);
+  page.setDefaultTimeout(15000);
+  const password = process.env.DEMO_PASSWORD;
+  if (!password)
+    throw Error(
+      "DEMO_PASSWORD required for synthetic Gujarati preference test",
+    );
+  await page.goto(base);
+  await choose(page, "gu");
+  await expect(
+    page.getByRole("heading", { name: /તમારું આરોગ્ય/, level: 1 }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("option", { name: "ગુજરાતી", exact: true }),
+  ).toHaveAttribute("lang", "gu");
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width + 1);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page
+    .getByRole("button", { name: "નેવિગેશન ખોલો અથવા બંધ કરો", exact: true })
+    .click();
+  await expect(
+    page
+      .getByRole("navigation", { name: "મુખ્ય નેવિગેશન" })
+      .getByRole("link", { name: "ડૉક્ટરો શોધો", exact: true }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("lang", "gu");
+  expect(
+    await page.evaluate(() => localStorage.getItem("medisync-public-language")),
+  ).toBe("gu");
+  await page.goto(base + "/login");
+  await expect(
+    page.getByRole("heading", { name: "ફરી સ્વાગત છે", exact: true, level: 1 }),
+  ).toBeVisible();
+  await page
+    .getByLabel("ઈમેલ સરનામું", { exact: true })
+    .fill("patient@demo.invalid");
+  await page.getByLabel("પાસવર્ડ", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "સાઇન ઇન કરો", exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard\/?$/);
+  await expect(selector(page)).toBeEnabled();
+  const original = await readLanguage(page);
+  const context = await browser.newContext();
+  try {
+    expect(original).toBe("en");
+    await choose(page, "gu");
+    await expect(
+      page.getByRole("heading", { name: /નમસ્તે/, level: 1 }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("ડેમો કાર્યક્ષેત્ર. વાસ્તવિક દર્દીની માહિતી દાખલ ન કરો.", {
+        exact: true,
+      }),
+    ).toBeVisible();
+    expect(await readLanguage(page)).toBe("gu");
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("lang", "gu");
+    await expect(selector(page)).toHaveValue("gu");
+    const other = await context.newPage();
+    await other.goto(base + "/login");
+    await other
+      .getByLabel("Email address", { exact: true })
+      .fill("verification_patient@demo.invalid");
+    await other.getByLabel("Password", { exact: true }).fill(password);
+    await other.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(
+      other.getByRole("navigation", { name: "Workspace navigation" }),
+    ).toBeVisible();
+    await expect(selector(other)).toBeEnabled();
+    expect(await readLanguage(other)).toBe("en");
+  } finally {
+    await page.request
+      .patch(base + "/api/v1/ui-preferences", {
+        headers: { Origin: new URL(base).origin },
+        data: { language: original },
+      })
+      .catch(() => {});
+    await context.close().catch(() => {});
+  }
+});

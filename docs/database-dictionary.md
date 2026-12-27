@@ -1897,4 +1897,73 @@ CREATE TABLE IF NOT EXISTS demo_expanded_dataset_entities (
 
 Original fictional source registry, canonical base map plus 460 supplemental mapped domain rows, durable expanded receipt and checksum. Exact local deterministic manifest and exclusive TLS isolated demo only; repeated import checks actual stored content/maps, rejects drift rather than overwriting live synthetic workflow state. No source credential, medical input or external collection. Redis/BullMQ uses separate private queue store, no new MySQL queue tables; prior bounded local job receipts and advisory lock.
 
-**Application tables declared: 146.** The migration runner also maintains the separate `schema_migrations` ledger (not patient data): `version VARCHAR(100) PRIMARY KEY`, `checksum CHAR(64) NOT NULL`, and `applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`. See the migration SQL for exact definition and rollback/backup instructions.
+## Migration `049_demo_patient_preferences.sql`
+
+Exact source table declarations (synthetic only):
+
+```sql
+ALTER TABLE demo_ui_preferences MODIFY language ENUM('en','hi','mr','gu') NOT NULL DEFAULT 'en';
+CREATE TABLE demo_patient_preferences (
+ patient_id BIGINT UNSIGNED PRIMARY KEY,
+ timezone ENUM('Asia/Kolkata','UTC') NOT NULL DEFAULT 'Asia/Kolkata',
+ text_scale ENUM('standard','large') NOT NULL DEFAULT 'standard',
+ reduced_motion BOOLEAN NOT NULL DEFAULT FALSE,
+ high_contrast BOOLEAN NOT NULL DEFAULT FALSE,
+ address_city VARCHAR(32) NULL,address_state VARCHAR(32) NULL,address_pin CHAR(6) NULL,
+ updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ CHECK((address_city IS NULL AND address_state IS NULL AND address_pin IS NULL) OR (address_city IS NOT NULL AND address_state IS NOT NULL AND address_pin IS NOT NULL)),
+ FOREIGN KEY(patient_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+```
+
+## Migration `050_demo_event_outbox.sql`
+
+Exact source table declarations (synthetic only):
+
+```sql
+CREATE TABLE demo_event_delivery_preferences (
+ user_id BIGINT UNSIGNED PRIMARY KEY,enabled BOOLEAN NOT NULL DEFAULT FALSE,
+ updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ FOREIGN KEY(user_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE demo_event_outbox (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,user_id BIGINT UNSIGNED NOT NULL,
+ event_type ENUM('ACCOUNT_VERIFIED','ACCOUNT_RECOVERY','INVOICE_CREATED','PAYMENT_EXERCISE','REFUND_EXERCISE','CLAIM_CREATED','CLAIM_STATUS','HOSPITAL_JOURNEY') NOT NULL,
+ dedup_key CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ status ENUM('PENDING','RETRY','DELIVERED','FAILED','CANCELLED') NOT NULL DEFAULT 'PENDING',
+ attempts TINYINT UNSIGNED NOT NULL DEFAULT 0 CHECK(attempts<=3),
+ next_attempt_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ notification_id BIGINT UNSIGNED NULL UNIQUE,
+ created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ UNIQUE(user_id,event_type,dedup_key),INDEX(user_id,status,next_attempt_at),
+ FOREIGN KEY(user_id) REFERENCES users(id),FOREIGN KEY(notification_id) REFERENCES notification_events(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+```
+
+## Migration `051_demo_hospital_journey.sql`
+
+Exact source table declarations (synthetic only):
+
+```sql
+-- Fictional walk-in/OPD and admission/discharge administrative lifecycle only.
+CREATE TABLE demo_hospital_journeys (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ patient_id BIGINT UNSIGNED NOT NULL,hospital_id BIGINT UNSIGNED NOT NULL,
+ status ENUM('REQUESTED','ACCEPTED','CHECKED_IN','OPD_COMPLETED','ADMISSION_PROPOSED','ADMISSION_CONFIRMED','ADMITTED','DISCHARGED','DECLINED','CANCELLED') NOT NULL DEFAULT 'REQUESTED',
+ revision TINYINT UNSIGNED NOT NULL DEFAULT 1 CHECK(revision BETWEEN 1 AND 10),
+ active_patient BIGINT UNSIGNED GENERATED ALWAYS AS (CASE WHEN status IN ('REQUESTED','ACCEPTED','CHECKED_IN','ADMISSION_PROPOSED','ADMISSION_CONFIRMED','ADMITTED') THEN patient_id ELSE NULL END) STORED UNIQUE,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ FOREIGN KEY(patient_id) REFERENCES users(id),FOREIGN KEY(hospital_id) REFERENCES organizations(id),INDEX(patient_id,id),INDEX(hospital_id,status,id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE demo_hospital_journey_events (
+ journey_id BIGINT UNSIGNED NOT NULL,revision TINYINT UNSIGNED NOT NULL CHECK(revision BETWEEN 1 AND 10),
+ status ENUM('REQUESTED','ACCEPTED','CHECKED_IN','OPD_COMPLETED','ADMISSION_PROPOSED','ADMISSION_CONFIRMED','ADMITTED','DISCHARGED','DECLINED','CANCELLED') NOT NULL,
+ actor_id BIGINT UNSIGNED NOT NULL,actor_role ENUM('patient','hospital_admin','receptionist') NOT NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ PRIMARY KEY(journey_id,revision),FOREIGN KEY(journey_id) REFERENCES demo_hospital_journeys(id),FOREIGN KEY(actor_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+```
+
+Selected language en/hi/mr/gu synchronized; timezone for display, IST scheduling retained, optional city/state/PIN prefix training validation only. Event outbox stores dedup hash, not client payload; actual opted-in eight domain transitions, manual due checks 20 max, quiet/maintenance/active owner guard, atomic notification receipt, bounded three attempts, no external transport or automatic worker. Synthetic hospital journey revision chain, actor-role history redaction, one active patient and explicit confirmation before staff admission; no real care/bed or medical data.
+
+**Application tables declared: 151.** The migration runner also maintains the separate `schema_migrations` ledger (not patient data): `version VARCHAR(100) PRIMARY KEY`, `checksum CHAR(64) NOT NULL`, and `applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`. See the migration SQL for exact definition and rollback/backup instructions.

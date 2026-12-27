@@ -1,3 +1,4 @@
+import { enqueueDemoEvent } from "./demo-event-delivery.js";
 import { Router } from "express";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
@@ -235,6 +236,7 @@ insuranceClaims.post("/", async (req, res) => {
       ],
     );
     await audit(tx, u, "create", "demo_insurance_claim", r.insertId);
+    await enqueueDemoEvent(tx, u.id, "CLAIM_CREATED", String(r.insertId));
     const [out] = await rows(
       tx,
       "SELECT " + claimProjection + claimFrom + " WHERE c.id=?",
@@ -303,6 +305,12 @@ insuranceClaims.patch("/:id/status", async (req, res) => {
       rid,
     ]);
     await audit(tx, u, "transition", "demo_insurance_claim", rid);
+    await enqueueDemoEvent(
+      tx,
+      Number(r.patientId),
+      "CLAIM_STATUS",
+      String(rid) + ":" + b.status,
+    );
     const [out] = await rows(
       tx,
       "SELECT " + claimProjection + claimFrom + " WHERE c.id=?",

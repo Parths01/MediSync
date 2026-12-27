@@ -220,17 +220,50 @@ test("capture actual synthetic patient, appointment, doctor and administrator br
         path: previews + role + "-dashboard.png",
         animations: "disabled",
       });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await expect(page).toHaveURL(/\/dashboard\/?$/);
+      await expect(
+        page.getByRole("heading", { name: /^Hello,/i, level: 1 }),
+      ).toBeVisible();
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(391);
+      await page.screenshot({
+        path: previews + role + "-dashboard-mobile.png",
+        animations: "disabled",
+      });
       if (role === "patient") {
+        await page.setViewportSize({ width: 1440, height: 900 });
         await page
           .getByRole("navigation", { name: "Workspace navigation" })
           .getByRole("link", { name: "Appointments", exact: true })
           .click();
         await expect(page).toHaveURL(/\/dashboard\/appointments$/);
         await expect(
-          page.getByRole("heading", { name: "Your care schedule.", exact: true, level: 1 }),
+          page.getByRole("heading", {
+            name: "Your care schedule.",
+            exact: true,
+            level: 1,
+          }),
         ).toBeVisible();
         await page.screenshot({
           path: previews + "appointment-workspace.png",
+          animations: "disabled",
+        });
+        await page.setViewportSize({ width: 390, height: 844 });
+        await expect(page).toHaveURL(/\/dashboard\/appointments$/);
+        await expect(
+          page.getByRole("heading", {
+            name: "Your care schedule.",
+            exact: true,
+            level: 1,
+          }),
+        ).toBeVisible();
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth),
+        ).toBeLessThanOrEqual(391);
+        await page.screenshot({
+          path: previews + "appointment-workspace-mobile.png",
           animations: "disabled",
         });
       }

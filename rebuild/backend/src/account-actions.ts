@@ -1,3 +1,4 @@
+import { enqueueDemoEvent } from "./demo-event-delivery.js";
 import { clearDemoLoginLock } from "./demo-security-core.js";
 import { Router } from "express";
 import { createHmac, randomBytes } from "node:crypto";
@@ -197,6 +198,14 @@ export function accountActions(fixture?: SandboxMail) {
           [guess.userId],
         );
       }
+      await enqueueDemoEvent(
+        tx,
+        Number(guess.userId),
+        purpose === "EMAIL_VERIFICATION"
+          ? "ACCOUNT_VERIFIED"
+          : "ACCOUNT_RECOVERY",
+        String(t.id),
+      );
       await execute(
         tx,
         "UPDATE account_action_tokens SET revoked_at=UTC_TIMESTAMP() WHERE user_id=? AND purpose=? AND id<>? AND consumed_at IS NULL AND revoked_at IS NULL",
