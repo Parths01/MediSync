@@ -12,6 +12,13 @@ type Filters = {
   specialty: string | null;
   city: string | null;
   date: string | null;
+  consultationType?: string | null;
+  maxFeePaise?: number | null;
+  language?: string | null;
+  accessibility?: string | null;
+  qualification?: string | null;
+  reviewedProfile?: boolean | null;
+  minRating?: number | null;
 };
 type Match = {
   id: number;
@@ -20,6 +27,14 @@ type Match = {
   city: string;
   nextSlotStartsAt: string | null;
   reasons: string[];
+  consultationFeePaise?: number | null;
+  consultationTypes?: string[];
+  languages?: string[];
+  accessibility?: string[];
+  qualifications?: string[];
+  profileReviewStatus?: string;
+  reviewCount?: number;
+  averageRating?: number | null;
 };
 type DirectoryResult = { criteria: Filters; matches: Match[]; notice: string };
 type QueueEstimate = {
@@ -60,6 +75,13 @@ export function DirectoryMatchTools({ api }: { api: Api }) {
     [specialty, setSpecialty] = useState(""),
     [city, setCity] = useState(""),
     [date, setDate] = useState(""),
+    [consultationType, setConsultationType] = useState(""),
+    [maxFee, setMaxFee] = useState(""),
+    [language, setLanguage] = useState(""),
+    [accessibility, setAccessibility] = useState(""),
+    [qualification, setQualification] = useState(""),
+    [reviewed, setReviewed] = useState(false),
+    [minRating, setMinRating] = useState(""),
     [result, setResult] = useState<DirectoryResult | null>(null),
     [loading, setLoading] = useState(false),
     [error, setError] = useState("");
@@ -103,6 +125,13 @@ export function DirectoryMatchTools({ api }: { api: Api }) {
     if (specialty) params.set("specialty", specialty);
     if (city) params.set("city", city);
     if (date) params.set("date", date);
+    if (consultationType) params.set("consultationType", consultationType);
+    if (maxFee) params.set("maxFeePaise", String(Number(maxFee)));
+    if (language) params.set("language", language);
+    if (accessibility) params.set("accessibility", accessibility);
+    if (qualification) params.set("qualification", qualification);
+    if (reviewed) params.set("reviewedProfile", "true");
+    if (minRating) params.set("minRating", minRating);
     try {
       const data = await api<DirectoryResult>(
         "/demo-directory-match" + (params.size ? "?" + params : ""),
@@ -119,7 +148,7 @@ export function DirectoryMatchTools({ api }: { api: Api }) {
       <span className="kicker">Educational directory filter</span>
       <h2>Explain directory matches</h2>
       <p>
-        Choose the city, specialty or date yourself. This only matches the demo
+        Choose explicit directory criteria yourself. This only matches the demo
         directory against the selected filters, not symptoms or medical needs.
         No clinical recommendation, diagnosis or care suitability assessment is
         provided.
@@ -193,9 +222,132 @@ export function DirectoryMatchTools({ api }: { api: Api }) {
               }}
             />
           </label>
+          <label>
+            Match training consultation type
+            <select
+              aria-label="Match training consultation type"
+              value={consultationType}
+              onChange={(e) => {
+                clear();
+                setConsultationType(e.target.value);
+              }}
+            >
+              <option value="">Any recorded type</option>
+              <option value="in_person">In-person exercise</option>
+              <option value="online">Online workflow exercise</option>
+            </select>
+          </label>
+          <label>
+            Maximum illustrative fee (paise)
+            <input
+              aria-label="Maximum illustrative fee (paise)"
+              type="number"
+              min={0}
+              max={100000}
+              step={1}
+              value={maxFee}
+              onChange={(e) => {
+                clear();
+                setMaxFee(e.target.value);
+              }}
+            />
+          </label>
+          <label>
+            Match recorded language
+            <select
+              aria-label="Match recorded language"
+              value={language}
+              onChange={(e) => {
+                clear();
+                setLanguage(e.target.value);
+              }}
+            >
+              <option value="">Any recorded language</option>
+              <option value="en">English</option>
+              <option value="hi">Hindi</option>
+              <option value="mr">Marathi</option>
+              <option value="gu">Gujarati</option>
+            </select>
+          </label>
+          <label>
+            Match fictional accessibility label
+            <select
+              aria-label="Match fictional accessibility label"
+              value={accessibility}
+              onChange={(e) => {
+                clear();
+                setAccessibility(e.target.value);
+              }}
+            >
+              <option value="">Any recorded label</option>
+              <option value="step_free">Step-free training flag</option>
+              <option value="speech_text">Speech/text training flag</option>
+              <option value="hearing_support">
+                Hearing support training flag
+              </option>
+            </select>
+          </label>
+          <label>
+            Match fictional qualification label
+            <select
+              aria-label="Match fictional qualification label"
+              value={qualification}
+              onChange={(e) => {
+                clear();
+                setQualification(e.target.value);
+              }}
+            >
+              <option value="">Any recorded training label</option>
+              <option value="foundation_training">Foundation training</option>
+              <option value="advanced_training">Advanced training</option>
+              <option value="workflow_training">Workflow training</option>
+            </select>
+          </label>
+          <label>
+            Minimum published demo feedback rating
+            <select
+              aria-label="Minimum published demo feedback rating"
+              value={minRating}
+              onChange={(e) => {
+                clear();
+                setMinRating(e.target.value);
+              }}
+            >
+              <option value="">Any rating or no feedback</option>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="check-row">
+            <input
+              type="checkbox"
+              checked={reviewed}
+              onChange={(e) => {
+                clear();
+                setReviewed(e.target.checked);
+              }}
+              style={{ width: "auto" }}
+            />
+            Only reviewed fictional profiles (not credential verification)
+          </label>
           <button
             className="button primary"
-            disabled={loading || (!specialty && !city && !date)}
+            disabled={
+              loading ||
+              (!specialty &&
+                !city &&
+                !date &&
+                !consultationType &&
+                !maxFee &&
+                !language &&
+                !accessibility &&
+                !qualification &&
+                !reviewed &&
+                !minRating)
+            }
           >
             Show filter matches
           </button>
@@ -214,6 +366,28 @@ export function DirectoryMatchTools({ api }: { api: Api }) {
             {result.criteria.city ?? "Any city"} ·{" "}
             {result.criteria.date ?? "Any date"}
           </p>
+          <p>
+            Additional selected criteria:{" "}
+            {[
+              result.criteria.consultationType,
+              result.criteria.maxFeePaise != null
+                ? "Fee ≤ " + result.criteria.maxFeePaise + " illustrative paise"
+                : null,
+              result.criteria.language,
+              result.criteria.accessibility,
+              result.criteria.qualification,
+              result.criteria.reviewedProfile
+                ? "Reviewed fictional profiles"
+                : null,
+              result.criteria.minRating != null
+                ? "Minimum published rating " + result.criteria.minRating
+                : null,
+            ]
+              .filter(Boolean)
+              .map((v) => String(v).replaceAll("_", " "))
+              .join(" · ") || "None"}
+            .
+          </p>
           <p className="small-note">{result.notice}</p>
           {result.matches.length === 0 && (
             <p>No demo directory entries met these filters.</p>
@@ -225,6 +399,51 @@ export function DirectoryMatchTools({ api }: { api: Api }) {
                 <p>
                   {m.specialty} · {m.city}
                 </p>
+                {m.consultationFeePaise != null && (
+                  <p>
+                    Illustrative fee:{" "}
+                    {new Intl.NumberFormat("en-IN", {
+                      style: "currency",
+                      currency: "INR",
+                    }).format(m.consultationFeePaise / 100)}
+                  </p>
+                )}
+                {m.profileReviewStatus && (
+                  <p>
+                    Fictional profile review:{" "}
+                    {m.profileReviewStatus.toLowerCase().replaceAll("_", " ")}{" "}
+                    (not real credential verification)
+                  </p>
+                )}
+                {m.consultationTypes?.length ? (
+                  <p>
+                    Recorded exercise types:{" "}
+                    {m.consultationTypes.join(", ").replaceAll("_", " ")}
+                  </p>
+                ) : null}
+                {m.languages?.length ? (
+                  <p>Recorded languages: {m.languages.join(", ")}</p>
+                ) : null}
+                {m.accessibility?.length ? (
+                  <p>
+                    Fictional accessibility labels:{" "}
+                    {m.accessibility.join(", ").replaceAll("_", " ")}
+                  </p>
+                ) : null}
+                {m.qualifications?.length ? (
+                  <p>
+                    Fictional qualification labels:{" "}
+                    {m.qualifications.join(", ").replaceAll("_", " ")}
+                  </p>
+                ) : null}
+                {m.reviewCount !== undefined && (
+                  <p>
+                    Published synthetic feedback: {m.reviewCount} ·{" "}
+                    {m.averageRating === null || m.averageRating === undefined
+                      ? "No published average"
+                      : m.averageRating + " average rating"}
+                  </p>
+                )}
                 <ul>
                   {m.reasons.map((reason, i) => (
                     <li key={i}>{reason}</li>

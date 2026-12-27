@@ -1,9 +1,10 @@
 import React,{useCallback,useEffect,useRef,useState} from "react";
 import "./admin-report-tools.css";
+import {AdminFinancialGrowthTools, type AdminFinancialGrowthData} from "./training-invoice-branch-tools";
 type Api=<T>(path:string,method?:string,data?:unknown)=>Promise<T>;
 type Format="pdf"|"csv"|"xlsx";
 type Analytics={from:string;to:string;timezone:"Asia/Kolkata";basis:"createdAt_currentStatus";total:number;open:number;inProgress:number;resolved:number;assigned:number;unassigned:number;escalated:number;byPriority:{priority:string;count:number}[];resolvedWithTimestamp:number;resolvedWithoutTimestamp:number;averageResolutionSeconds:number|null;minResolutionSeconds:number|null;maxResolutionSeconds:number|null};
-type Report={from:string;to:string;timezone:"Asia/Kolkata";basis:"createdAt_currentStatus";domains:{domain:string;total:number;breakdown:{status:string;count:number}[]}[];support:Analytics};
+type Report=AdminFinancialGrowthData & {from:string;to:string;timezone:"Asia/Kolkata";basis:"createdAt_currentStatus";domains:{domain:string;total:number;breakdown:{status:string;count:number}[]}[];support:Analytics};
 const today=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 const days=(date:string)=>Date.parse(date+"T00:00:00Z")/86400000;
 const human=(s:string)=>s.replace(/([a-z])([A-Z])/g,"$1 $2").replace(/_/g," ").toLowerCase().replace(/^./,c=>c.toUpperCase());
@@ -49,6 +50,6 @@ export function AdminReportTools({api,download}:{api:Api;download:(path:string,f
  return <section className="panel ar-panel" aria-labelledby="ar-admin"><div><span className="kicker">Synthetic operations only</span><h2 id="ar-admin">Administrative reports</h2></div><p>Redacted aggregate counts only. Current statuses for demo records created during the selected inclusive IST dates; not historical trends, clinical performance, legal statements or billing records.</p><RangeForm fields={f}/>{f.error&&<p className="ar-error" role="alert">{f.error}</p>}{error&&<p className="ar-error" role="alert">{error}</p>}{success&&<p className="ar-success" role="status">{success}</p>}
  {f.loading?<p role="status">Loading aggregate reports…</p>:!f.data?<p>No aggregate report available.</p>:<><p>Showing {f.data.from} to {f.data.to} (IST).</p><div className="ar-actions">{(["csv","pdf","xlsx"] as const).map(format=><button key={format} disabled={busy} className="button outline" onClick={()=>void exportFile(format)}>Download report {format.toUpperCase()}</button>)}</div>
  <div className="ar-domain-grid">{f.data.domains.map(d=><article key={d.domain} className="ar-domain"><h3>{human(d.domain)}</h3><strong>Total: {d.total}</strong>{d.breakdown.length===0?<p>No status breakdown.</p>:<dl>{d.breakdown.map(s=><div key={s.status}><dt>{human(s.status)}</dt><dd>{s.count}</dd></div>)}</dl>}</article>)}</div>
- <h3>Shared support operations</h3><AnalyticsView data={f.data.support}/></>}
+ <h3>Shared support operations</h3><AnalyticsView data={f.data.support}/><AdminFinancialGrowthTools data={f.data}/></>}
  </section>
 }

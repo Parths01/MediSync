@@ -1,3 +1,6 @@
+import { demoTrainingInvoices } from "./demo-training-invoices.js";
+import { demoHospitalBranchReports } from "./demo-hospital-branch-reports.js";
+import { demoProviderTools } from "./demo-provider-tools.js";
 import { demoOperationsControl } from "./demo-operations-control.js";
 import { demoNewsletter } from "./demo-newsletter.js";
 import { demoServiceFeedback } from "./demo-service-feedback.js";
@@ -438,6 +441,9 @@ export function createApp(
   app.use("/api/v1/demo-lab-packages", demoLabPackages);
   app.use("/api/v1/demo-vaccination", demoVaccination);
   app.use("/api/v1/demo-descriptive-health", demoDescriptiveHealth);
+  app.use("/api/v1/demo-provider-tools", demoProviderTools);
+  app.use("/api/v1/demo-training-invoices", demoTrainingInvoices);
+  app.use("/api/v1/demo-hospital-branch-reports", demoHospitalBranchReports);
   app.use("/api/v1/demo-newsletter", demoNewsletter);
   app.use("/api/v1/admin/operations-control", demoOperationsControl);
   app.use("/api/v1/demo-service-feedback", demoServiceFeedback);

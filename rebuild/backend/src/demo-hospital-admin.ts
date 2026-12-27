@@ -513,7 +513,7 @@ for (const [segment, table, source, block, resource] of [
     "branches",
     "demo_hospital_branches",
     "demo_hospital_branches x",
-    "(SELECT COUNT(*) FROM demo_hospital_departments d WHERE d.branch_id=x.id AND d.status='ACTIVE')+(SELECT COUNT(*) FROM demo_hospital_training_rooms r WHERE r.branch_id=x.id AND r.status='ACTIVE')+(SELECT COUNT(*) FROM demo_hospital_staff_assignments a WHERE a.branch_id=x.id AND a.status='ACTIVE')",
+    "(SELECT COUNT(*) FROM demo_hospital_departments d WHERE d.branch_id=x.id AND d.status='ACTIVE')+(SELECT COUNT(*) FROM demo_hospital_training_rooms r WHERE r.branch_id=x.id AND r.status='ACTIVE')+(SELECT COUNT(*) FROM demo_hospital_staff_assignments a WHERE a.branch_id=x.id AND a.status='ACTIVE')+(SELECT COUNT(*) FROM demo_hospital_ward_branches l WHERE l.branch_id=x.id)+(SELECT COUNT(*) FROM demo_hospital_equipment_branches l WHERE l.branch_id=x.id)+(SELECT COUNT(*) FROM demo_hospital_shift_branches l WHERE l.branch_id=x.id)",
     "demo_hospital_branch",
   ],
   [
