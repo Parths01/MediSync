@@ -198,3 +198,128 @@ test("verified non-demo account sign-in, secure cookies, owner private export an
     200,
   );
 });
+
+test("operator-provisioned initial credential requires rotation, expiry and all-session revocation", async () => {
+  const initialEmail = process.env.PROD_BOOTSTRAP_API_EMAIL,
+    initial = process.env.PROD_BOOTSTRAP_API_PASSWORD,
+    next = process.env.PROD_BOOTSTRAP_API_NEW_PASSWORD;
+  assert.ok(initialEmail?.endsWith("@example.invalid"));
+  assert.equal(
+    (
+      await request(
+        "/api/v1/auth/login",
+        "POST",
+        {
+          email: "expired-bootstrap@example.invalid",
+          password: process.env.PROD_TEST_PASSWORD,
+        },
+        "",
+      )
+    ).response.status,
+    401,
+  );
+  const signed = await request(
+    "/api/v1/auth/login",
+    "POST",
+    { email: initialEmail, password: initial },
+    "",
+  );
+  assert.equal(signed.response.status, 200);
+  assert.equal(signed.data.data.mustRotatePassword, true);
+  const initialCookies = cookieHeader(signed.response);
+  assert.equal(
+    (await request("/api/v1/auth/me", "GET", undefined, initialCookies)).data
+      .data.mustRotatePassword,
+    true,
+  );
+  for (const path of [
+    "/api/v1/auth/sessions",
+    "/api/v1/auth/login-history",
+    "/api/v1/users/me/account-export",
+  ]) {
+    const blocked = await request(path, "GET", undefined, initialCookies);
+    assert.equal(blocked.response.status, 403);
+    assert.equal(blocked.data.message, "Initial password rotation required");
+  }
+  const all = await request(
+    "/api/v1/auth/logout-all",
+    "POST",
+    { password: initial },
+    initialCookies,
+  );
+  assert.equal(all.response.status, 403);
+  const renewed = await request(
+    "/api/v1/auth/refresh",
+    "POST",
+    {},
+    initialCookies,
+  );
+  assert.equal(renewed.response.status, 200);
+  const refreshed = cookieHeader(renewed.response);
+  assert.equal(
+    (await request("/api/v1/auth/me", "GET", undefined, refreshed)).data.data
+      .mustRotatePassword,
+    true,
+  );
+  assert.equal(
+    (
+      await request(
+        "/api/v1/auth/password/change",
+        "POST",
+        { currentPassword: "wrong-initial-password", newPassword: next },
+        refreshed,
+      )
+    ).response.status,
+    401,
+  );
+  const [changed, concurrentRead] = await Promise.all([
+    request(
+      "/api/v1/auth/password/change",
+      "POST",
+      { currentPassword: initial, newPassword: next },
+      refreshed,
+    ),
+    request("/api/v1/users/me/account-export", "GET", undefined, refreshed),
+  ]);
+  assert.equal(changed.response.status, 200);
+  assert.ok([401, 403].includes(concurrentRead.response.status));
+  assert.equal(
+    (await request("/api/v1/auth/me", "GET", undefined, refreshed)).response
+      .status,
+    401,
+  );
+  assert.equal(
+    (await request("/api/v1/auth/refresh", "POST", {}, refreshed)).response
+      .status,
+    401,
+  );
+  assert.equal(
+    (
+      await request(
+        "/api/v1/auth/login",
+        "POST",
+        { email: initialEmail, password: initial },
+        "",
+      )
+    ).response.status,
+    401,
+  );
+  const rotated = await request(
+    "/api/v1/auth/login",
+    "POST",
+    { email: initialEmail, password: next },
+    "",
+  );
+  assert.equal(rotated.response.status, 200);
+  assert.equal(rotated.data.data.mustRotatePassword, false);
+  const final = cookieHeader(rotated.response);
+  assert.equal(
+    (await request("/api/v1/users/me/account-export", "GET", undefined, final))
+      .response.status,
+    200,
+  );
+  assert.equal(
+    (await request("/api/v1/auth/logout", "POST", {}, final)).response.status,
+    200,
+  );
+});

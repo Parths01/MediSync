@@ -105,6 +105,14 @@ export async function verifyProductionDatabase() {
       Number(mfa?.n) === 0,
       "Synthetic MFA credentials must not exist in restricted production",
     );
+    const [unreviewed] = await rows<{ n: number }>(
+      cx,
+      "SELECT COUNT(*) AS n FROM users u LEFT JOIN production_account_provisioning p ON p.user_id=u.id WHERE u.is_active=TRUE AND u.is_demo=FALSE AND u.email_verified_at IS NOT NULL AND p.user_id IS NULL",
+    );
+    requireGate(
+      Number(unreviewed?.n) === 0,
+      "Verified production accounts require reviewed provisioning provenance",
+    );
   } finally {
     cx.release();
   }

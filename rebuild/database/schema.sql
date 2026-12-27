@@ -358,3 +358,25 @@ CREATE TABLE IF NOT EXISTS scheduling_audit (
  actor_id BIGINT UNSIGNED NOT NULL, resource_id CHAR(36) NOT NULL,
  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY(actor_id) REFERENCES users(id), INDEX(created_at,action)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+-- Offline synthetic dataset import receipts and stable source-to-local references.
+-- Production runtime accounts have no privileges on these tables.
+CREATE TABLE IF NOT EXISTS demo_dataset_imports (
+ dataset_id VARCHAR(80) PRIMARY KEY, checksum CHAR(64) NOT NULL UNIQUE,
+ row_count INT UNSIGNED NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS demo_dataset_entities (
+ dataset_id VARCHAR(80) NOT NULL, entity_type VARCHAR(40) NOT NULL,
+ external_id VARCHAR(80) NOT NULL UNIQUE, internal_id BIGINT UNSIGNED NOT NULL,
+ PRIMARY KEY(dataset_id,entity_type,external_id), FOREIGN KEY(dataset_id) REFERENCES demo_dataset_imports(dataset_id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+-- Independent operator-reviewed identity provisioning metadata, not a clinical credential registry.
+CREATE TABLE IF NOT EXISTS production_account_provisioning (
+ user_id BIGINT UNSIGNED PRIMARY KEY,
+ evidence_ref VARCHAR(80) NOT NULL,
+ must_rotate BOOLEAN NOT NULL DEFAULT TRUE,
+ initial_expires_at DATETIME NOT NULL,
+ rotated_at DATETIME NULL,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE RESTRICT,
+ CHECK((must_rotate=TRUE AND rotated_at IS NULL) OR (must_rotate=FALSE AND rotated_at IS NOT NULL))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

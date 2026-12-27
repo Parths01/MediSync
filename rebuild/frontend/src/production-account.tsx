@@ -121,6 +121,7 @@ type Account = {
   role: string;
   isDemo: boolean;
   emailVerified: boolean;
+  mustRotatePassword: boolean;
 };
 type Session = {
   id: string;
@@ -245,6 +246,7 @@ function validateAccount(data: Account): Account {
     !data ||
     data.isDemo !== false ||
     data.emailVerified !== true ||
+    typeof data.mustRotatePassword !== "boolean" ||
     !data.email ||
     !data.displayName ||
     !Number.isFinite(data.id)
@@ -332,10 +334,16 @@ export function RestrictedAccountPortal({
           e.message === "Authentication required"
         )
           endSession("Your session has ended. Sign in again.");
+        if (
+          e instanceof PortalError &&
+          e.status === 403 &&
+          e.message === "Initial password rotation required"
+        )
+          void readAccount();
         throw e;
       }
     },
-    [endSession],
+    [endSession, readAccount],
   );
   async function login(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -395,6 +403,8 @@ export function RestrictedAccountPortal({
           <section className="restricted-card" role="status">
             Checking account access…
           </section>
+        ) : account?.mustRotatePassword ? (
+          <ForcedRotation key={account.id} endSession={endSession} />
         ) : account ? (
           <>
             {scheduling && (
@@ -434,6 +444,7 @@ export function RestrictedAccountPortal({
                 key={account.id}
                 account={account}
                 endSession={endSession}
+                onRotationRequired={readAccount}
               />
             )}
           </>
@@ -543,12 +554,160 @@ export function RestrictedAccountPortal({
   );
 }
 
+function ForcedRotation({
+  endSession,
+}: {
+  endSession: (message: string) => void;
+}) {
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    [confirmed, setConfirmed] = useState(false);
+  function handleError(e: unknown) {
+    if (
+      e instanceof PortalError &&
+      e.status === 401 &&
+      e.message === "Authentication required"
+    )
+      endSession("Your session has ended. Sign in again.");
+    else setError(errorText(e));
+  }
+  async function logout() {
+    setBusy(true);
+    setError("");
+    try {
+      await authorized("/auth/logout", "POST");
+      endSession("Signed out. Password rotation is still required.");
+    } catch (e) {
+      handleError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function rotate(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (busy || !confirmed) return;
+    const form = e.currentTarget,
+      d = new FormData(form),
+      current = String(d.get("currentPassword") || ""),
+      next = String(d.get("newPassword") || "");
+    setError("");
+    if (
+      next === current ||
+      next.length < 12 ||
+      new TextEncoder().encode(next).length > 72 ||
+      next !== d.get("repeatPassword")
+    ) {
+      setError(
+        "Choose a different password of at least 12 characters and at most 72 UTF-8 bytes, and repeat it exactly.",
+      );
+      return;
+    }
+    setBusy(true);
+    try {
+      await authorized("/auth/password/change", "POST", {
+        currentPassword: current,
+        newPassword: next,
+      });
+      form.reset();
+      endSession(
+        "Initial password changed. All sessions were revoked. Sign in with your new password.",
+      );
+    } catch (e) {
+      form.reset();
+      setConfirmed(false);
+      handleError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="restricted-card restricted-rotation">
+      <span className="restricted-eyebrow">Provisioned account protection</span>
+      <h1>Password change required</h1>
+      <p>
+        Your provisioned account uses an initial password that must be replaced
+        before you can access account information or scheduling. Other features
+        remain locked.
+      </p>
+      <div className="restricted-scope">
+        <LockKeyhole size={23} />
+        <div>
+          <strong>Protect your account</strong>
+          <p>
+            Choose a unique password. All existing sessions will be revoked,
+            including this one, and you will sign in again.
+          </p>
+        </div>
+      </div>
+      <Feedback error={error} />
+      <form className="restricted-form" onSubmit={rotate}>
+        <label>
+          Current password
+          <input
+            name="currentPassword"
+            type="password"
+            autoComplete="current-password"
+            required
+            maxLength={72}
+          />
+        </label>
+        <label>
+          New password
+          <input
+            name="newPassword"
+            type="password"
+            autoComplete="new-password"
+            required
+            minLength={12}
+            maxLength={72}
+          />
+        </label>
+        <label>
+          Repeat new password
+          <input
+            name="repeatPassword"
+            type="password"
+            autoComplete="new-password"
+            required
+            minLength={12}
+            maxLength={72}
+          />
+        </label>
+        <label className="restricted-check">
+          <input
+            type="checkbox"
+            checked={confirmed}
+            onChange={(e) => setConfirmed(e.target.checked)}
+          />{" "}
+          I understand this revokes every session and requires signing in again.
+        </label>
+        <div className="restricted-actions">
+          <button className="button primary" disabled={busy || !confirmed}>
+            {busy
+              ? "Changing password…"
+              : "Change initial password and sign out"}
+          </button>
+          <button
+            type="button"
+            className="button outline"
+            disabled={busy}
+            onClick={logout}
+          >
+            Sign out
+          </button>
+        </div>
+      </form>
+    </section>
+  );
+}
 function AccountSecurity({
   account,
   endSession,
+  onRotationRequired,
 }: {
   account: Account;
   endSession: (message: string) => void;
+  onRotationRequired: () => Promise<void>;
 }) {
   const [data, setData] = useState<SecurityData | null>(null),
     [loading, setLoading] = useState(true),
@@ -569,9 +728,17 @@ function AccountSecurity({
         endSession("Your session has ended. Sign in again.");
         return;
       }
+      if (
+        e instanceof PortalError &&
+        e.status === 403 &&
+        e.message === "Initial password rotation required"
+      ) {
+        void onRotationRequired();
+        return;
+      }
       setError(errorText(e));
     },
-    [endSession],
+    [endSession, onRotationRequired],
   );
   const reload = useCallback(async () => {
     const n = ++seq.current;

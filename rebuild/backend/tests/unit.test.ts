@@ -292,6 +292,7 @@ test("least-privilege grant check accepts exact account tables and rejects globa
     "GRANT SELECT, INSERT ON `medisync_production`.`login_history` TO `medisync_account_app`@`%`",
     "GRANT SELECT ON `medisync_production`.`demo_mfa_credentials` TO `medisync_account_app`@`%`",
     "GRANT SELECT, UPDATE (`revoked_at`) ON `medisync_production`.`account_action_tokens` TO `medisync_account_app`@`%`",
+    "GRANT SELECT, UPDATE (must_rotate,rotated_at) ON medisync_production.production_account_provisioning TO user",
   ];
   const scheduling = [
     ...grants,

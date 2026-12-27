@@ -68,3 +68,8 @@ The isolated `medisync_rebuild_test` integration suite additionally enables synt
 ### Latest verified source
 
 Code commit [4ffa6e8](https://github.com/Parths01/MediSync/commit/4ffa6e816046fe4978e343ff6dc2a5c616bc9334) passed [CI 52154118907](https://github.com/Parths01/MediSync/actions/runs/52154118907): 11 unit, 37 isolated actual MySQL integration, 19 real browser scenarios, all ten migrations/repeated seed and real local Docker runtime smoke; zero reported dependency vulnerabilities. See [exact implementation scope](../docs/implementation-status.md) and [master checklist](../docs/feature-checklist.md) for remaining requirements and blocked production use.
+
+
+## Optional private synthetic dataset import
+
+[Offline dataset contract and guarded importer](../docs/demo-dataset-contract.md): default dry-run validates the complete source JSON without DB connection; explicit local demo-only apply uses a transaction and stable import receipts, never real health records or production. Do not commit raw data or credentials. For operator-only reviewed production account provisioning (not public signup or live activation), see [deployment prerequisites](../docs/production-deployment.md).

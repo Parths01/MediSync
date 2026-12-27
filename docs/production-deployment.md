@@ -164,3 +164,36 @@ Migration 011 introduces only separate coordination tables. A new empty schema c
 Review rejects any unauthorized use of a professional identity. An authenticated pre-provisioned doctor can request a public name/city listing; only a pre-provisioned verified super-admin may publish it after an independent real-world operator review. The stored evidence reference is a bounded internal reference to the operator's approved review record, not the document or proof of verification. Store supporting credentials outside this app, securely under the operator's control. No personal clinical notes, identity document images, phone numbers, email addresses, patient names or clinical advice appear in public listing or booking coordination. Suspension blocks new reservations and hides public time slots immediately; existing bookings remain cancelable, marked unavailable, and require operator resolution. No automatic cancellation or external notification is performed.
 
 Only future aligned 30-minute slots up to 90 days ahead may be published; patient and doctor booking views are owner-scoped and bounded (latest 100, 90-day historical window). Public lists show at most 100 approved listings/available slots. The last 30 days of counts are the only scheduling audit data exposed to super-admin; actor and opaque resource references are internal restricted audit provenance. **These are retrieval limits, not storage deletion.** Before actual activation the operator must define and implement a lawful retention/deletion/export procedure for booking, provider, audit and backup metadata with independent privileged DBA access, rehearsed restores and approved legal/security governance. No automatic purge or full legal export claim; the account export remains latest account/session metadata only. The application principal has no deletion privileges. Keep the profile off if these operational gates are unmet.
+
+## Reviewed account provisioning (operator only, never public registration)
+
+The runtime refuses a verified active non-demo account without independent review provenance in `production_account_provisioning`. Migration 013 adds this metadata (012 adds isolated demo-only import receipts); an existing deployment must not be upgraded without an approved schema and independently reviewed account reconciliation plan. Exact startup ledger now includes all 13 immutable migrations. The app does not infer identity, professional licence or consent from an email address. Existing account and scheduling profiles remain fail-closed; the operator provisioning process does not activate scheduling, clinical services or external mail.
+
+Create a separate short-lived `medisync_account_provisioner` account on the dedicated approved MySQL host with REQUIRE SSL, no roles/grant options and **only** these grants (substitute reviewed host):
+
+```sql
+GRANT SELECT ON medisync_production.schema_migrations TO 'medisync_account_provisioner'@'REVIEWED_HOST';
+GRANT SELECT, INSERT ON medisync_production.users TO 'medisync_account_provisioner'@'REVIEWED_HOST';
+GRANT SELECT, INSERT ON medisync_production.production_account_provisioning TO 'medisync_account_provisioner'@'REVIEWED_HOST';
+```
+
+Both production runtime principals also need the deliberately narrow additional grant `SELECT, UPDATE (must_rotate,rotated_at)` on `medisync_production.production_account_provisioning`. The runtime cannot insert, delete or update evidence references or expiry. Database startup requires exact schema ledger and runtime grants. Separate provisioner verifies independent DNS-matched TLS, dedicated account, exact grants and ledger, and refuses overwriting an existing email. It records operator-supplied opaque identity-review reference; no documents, raw passwords, external calls or actual identity verification performed by the script.
+
+After independently verifying the person's email control, role/authorization, consent and identity through an approved secure process, prepare three private regular files owned by the operator (mode 0400/0600): a flat JSON object `{ "email": "reviewed-user@approved-domain.example", "displayName": "Reviewed User", "role": "patient", "evidenceRef": "REVIEW-ABC123" }` (illustrative placeholder only; reserved example/invalid/test/localhost domains are rejected outside isolated CI), a distinct random initial password of 20–72 UTF-8 bytes, and a separate strong database provisioner password. The initial password must be delivered through a separately approved confidential channel, never chat logs, code, email plaintext or source. Operators may provision `patient` or `doctor`; `super_admin` additionally requires a separate `PROD_PROVISION_ADMIN_ACK=APPROVED_SUPER_ADMIN_ACCOUNT`. Do not provision actual users from generated/synthetic datasets or grant professional roles without real review.
+
+Invoke from the reviewed source tree **only after separate explicit authorization for the specific account**. Environment file outside Git, references only:
+
+```dotenv
+PROD_ACCOUNT_PROVISION_ACK=CREATE_REVIEWED_VERIFIED_ACCOUNT
+PROD_PROVISION_DB_HOST=reviewed-mysql.example
+PROD_PROVISION_DB_PORT=3306
+PROD_PROVISION_DB_USER=medisync_account_provisioner
+PROD_PROVISION_DB_CA_PATH=/approved/trust/mysql-ca.pem
+PROD_PROVISION_DB_PASSWORD_FILE=/approved/secrets/provisioner-password
+PROD_PROVISION_ACCOUNT_FILE=/approved/private/reviewed-account.json
+PROD_PROVISION_INITIAL_PASSWORD_FILE=/approved/secrets/initial-password
+```
+
+`cd rebuild && node --env-file=/approved/private/provisioner.env scripts/provision-reviewed-account.mjs`
+
+Initial credential expires after 24 hours. Until changed, only sign-in/me, refresh, logout and password change are permitted; normal account/session/export/scheduling access is blocked. Password change rotates hash, marks initial rotation complete and revokes every existing session transactionally. Expiry requires manual reviewed credential recovery outside this CLI; no overwrite or generalized recovery bypass. Remove temporary secrets and revoke short-lived provisioner access after operation. This repository contains no live account provisioning action, no live email/SMS/OAuth integration, no real identity records. CI creates only reserved disposable fixture accounts, separately to the educational dataset importer.

@@ -163,7 +163,15 @@ export function createApp(
         pool,
         "SELECT COUNT(*) AS n FROM demo_mfa_credentials",
       );
-      if (Number(row?.n || 0) > 0 || Number(mfa?.n || 0) > 0)
+      const [unreviewed] = await rows<{ n: number }>(
+        pool,
+        "SELECT COUNT(*) AS n FROM users u LEFT JOIN production_account_provisioning p ON p.user_id=u.id WHERE u.is_active=TRUE AND u.is_demo=FALSE AND u.email_verified_at IS NOT NULL AND p.user_id IS NULL",
+      );
+      if (
+        Number(row?.n || 0) > 0 ||
+        Number(mfa?.n || 0) > 0 ||
+        Number(unreviewed?.n || 0) > 0
+      )
         fail(503, "Production account schema not eligible");
     }
     send(res, { status: "ready" });

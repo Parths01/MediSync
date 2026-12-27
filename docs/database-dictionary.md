@@ -826,4 +826,43 @@ Constraints/indexes: `FOREIGN KEY(actor_id) REFERENCES users(id)`; `INDEX(create
 
 The operator-facing evidence reference is an opaque internal reference, not an identity/clinical document; no external credential verification is implied. Internal audit records actor IDs and opaque resource IDs for accountability, but only 30-day counts by action are exposed; query bounds do not automatically purge records.
 
-**Application tables declared: 57.** The migration runner also maintains the separate `schema_migrations` ledger (not patient data): `version VARCHAR(100) PRIMARY KEY`, `checksum CHAR(64) NOT NULL`, and `applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`. See the migration SQL for exact definition and rollback/backup instructions.
+## Migration `012_demo_dataset_imports.sql`
+
+Offline synthetic dataset import receipts and stable source-to-local mappings. No production runtime account has privileges on these tables; the importer is local-only, defaults to dry-run, revalidates before writes, and applies only to explicitly acknowledged TLS loopback demo development/test schemas with no non-demo accounts. The import input is a bounded regular non-symlink file (5 MiB ceiling); identical canonical checksum and dataset ID become a no-op, while collisions roll back. Existing seeded specialty/admin prerequisites apply. No publication, external dataset retrieval or clinical validity is implied.
+
+### `demo_dataset_imports`
+
+| Column | SQL type / definition |
+|---|---|
+| `dataset_id` | `VARCHAR(80) PRIMARY KEY` |
+| `checksum` | `CHAR(64) NOT NULL UNIQUE` |
+| `row_count` | `INT UNSIGNED NOT NULL` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+
+### `demo_dataset_entities`
+
+| Column | SQL type / definition |
+|---|---|
+| `dataset_id` | `VARCHAR(80) NOT NULL` |
+| `entity_type` | `VARCHAR(40) NOT NULL` |
+| `external_id` | `VARCHAR(80) NOT NULL UNIQUE` |
+| `internal_id` | `BIGINT UNSIGNED NOT NULL` |
+
+Constraints: `PRIMARY KEY(dataset_id,entity_type,external_id)`; `FOREIGN KEY(dataset_id) REFERENCES demo_dataset_imports(dataset_id) ON DELETE RESTRICT`. Internal IDs are polymorphic, not foreign keys to a particular domain table. See [demo dataset contract](demo-dataset-contract.md).
+
+## Migration `013_production_account_provisioning.sql`
+
+### `production_account_provisioning`
+
+| Column | SQL type / definition |
+|---|---|
+| `user_id` | `BIGINT UNSIGNED PRIMARY KEY` |
+| `evidence_ref` | `VARCHAR(80) NOT NULL` |
+| `must_rotate` | `BOOLEAN NOT NULL DEFAULT TRUE` |
+| `initial_expires_at` | `DATETIME NOT NULL` |
+| `rotated_at` | `DATETIME NULL` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+
+Constraints: `FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE RESTRICT`; `CHECK((must_rotate=TRUE AND rotated_at IS NULL) OR (must_rotate=FALSE AND rotated_at IS NOT NULL))`. Evidence_ref is an opaque reviewed operator reference, not a clinical credential document or externally validated identity. Initial password is hashed in users; no raw credential is stored in this table. Local operator provisioning sets expiry to 24 hours; successful password change atomically records rotation and revokes sessions. Runtime principal can SELECT and UPDATE only must_rotate/rotated_at columns, dedicated provisioning principal SELECT/INSERT; no network provisioning route. Evidence is not returned by user account export.
+
+**Application tables declared: 60.** The migration runner also maintains the separate `schema_migrations` ledger (not patient data): `version VARCHAR(100) PRIMARY KEY`, `checksum CHAR(64) NOT NULL`, and `applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`. See the migration SQL for exact definition and rollback/backup instructions.
