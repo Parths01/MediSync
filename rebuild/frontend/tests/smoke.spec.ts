@@ -537,115 +537,218 @@ test("synthetic appointment participant messages and explicitly shared doctor dr
   page,
   browser,
 }) => {
+  test.setTimeout(90_000);
+  page.setDefaultTimeout(15_000);
   if (!password) throw new Error("DEMO_PASSWORD required for synthetic smoke.");
-  await page.goto(baseURL + "/login");
-  await page.getByLabel("Email address").fill("patient@demo.invalid");
-  await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  const nav = page.getByRole("navigation", { name: "Workspace navigation" });
-  await nav.getByRole("link", { name: "Find doctors", exact: true }).click();
-  const doctor = page.locator(".doctor-card").filter({
-    has: page.getByRole("heading", { name: "Demo doctor", exact: true }),
-  });
-  await doctor
-    .getByRole("button", { name: "View available times", exact: true })
-    .click();
-  await page.locator('input[name="slot"]').first().check();
   const stamp = Date.now(),
-    reason = "Synthetic consultation workflow " + stamp;
-  await page.getByLabel("Reason for visit").fill(reason);
-  await page
-    .getByRole("button", { name: "Request appointment", exact: true })
-    .click();
-  await expect(
-    page.getByText(
-      "Appointment request saved. Check your appointments for its current status.",
-      { exact: true },
-    ),
-  ).toBeVisible();
-  await nav.getByRole("link", { name: "Appointments", exact: true }).click();
-  const request = page.locator(".record-row").filter({ hasText: reason });
-  await request
-    .getByRole("link", { name: "Demo consultation workspace", exact: true })
-    .click();
-  const patientMessage = "Demo administrative message " + stamp;
-  await page.getByLabel("New message").fill(patientMessage);
-  await page.getByRole("button", { name: "Send message", exact: true }).click();
-  await expect(page.getByText(patientMessage, { exact: true })).toBeVisible();
-  const context = await browser.newContext();
-  try {
-    const p = await context.newPage();
-    await p.goto(baseURL + "/login");
-    await p.getByLabel("Email address").fill("doctor@demo.invalid");
-    await p.getByLabel("Password", { exact: true }).fill(password);
-    await p.getByRole("button", { name: "Sign in", exact: true }).click();
-    await p
-      .getByRole("navigation", { name: "Workspace navigation" })
-      .getByRole("link", { name: "Appointments", exact: true })
+    reason = "Synthetic consultation workflow " + stamp,
+    patientMessage = "Demo administrative message " + stamp,
+    title = "Demo shared note " + stamp,
+    label = "Demo shared draft " + stamp;
+  await test.step("Patient books synthetic appointment and sends an authorized administrative message", async () => {
+    await page.goto(baseURL + "/login");
+    await page.getByLabel("Email address").fill("patient@demo.invalid");
+    await page.getByLabel("Password", { exact: true }).fill(password);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    const nav = page.getByRole("navigation", { name: "Workspace navigation" });
+    await expect(nav).toBeVisible();
+    await nav.getByRole("link", { name: "Find doctors", exact: true }).click();
+    const doctor = page.locator(".doctor-card").filter({
+      has: page.getByRole("heading", { name: "Demo doctor", exact: true }),
+    });
+    await doctor
+      .getByRole("button", { name: "View available times", exact: true })
       .click();
-    const row = p.locator(".record-row").filter({ hasText: reason });
-    await row.getByRole("button", { name: "Confirm", exact: true }).click();
-    await row.getByRole("button", { name: "Check in", exact: true }).click();
-    await row
-      .getByRole("button", { name: "Start consultation", exact: true })
+    await expect(page.locator('input[name="slot"]').first()).toBeVisible({
+      timeout: 15_000,
+    });
+    await page.locator('input[name="slot"]').first().check();
+    await page.getByLabel("Reason for visit").fill(reason);
+    await page
+      .getByRole("button", { name: "Request appointment", exact: true })
       .click();
-    await expect(row.getByText("In progress", { exact: true })).toBeVisible();
-    await row
+    await expect(
+      page.getByText(
+        "Appointment request saved. Check your appointments for its current status.",
+        { exact: true },
+      ),
+    ).toBeVisible({ timeout: 15_000 });
+    await nav.getByRole("link", { name: "Appointments", exact: true }).click();
+    const request = page.locator(".record-row").filter({ hasText: reason });
+    await expect(request.getByText("Pending", { exact: true })).toBeVisible({
+      timeout: 15_000,
+    });
+    await request
       .getByRole("link", { name: "Demo consultation workspace", exact: true })
       .click();
-    await expect(p.getByText(patientMessage, { exact: true })).toBeVisible();
-    const note = p.locator("section").filter({
-        has: p.getByRole("heading", {
+    await expect(
+      page.getByRole("heading", {
+        name: "Demo consultation workspace.",
+        exact: true,
+      }),
+    ).toBeVisible({ timeout: 15_000 });
+    await page.getByLabel("New message").fill(patientMessage);
+    await page
+      .getByRole("button", { name: "Send message", exact: true })
+      .click();
+    await expect(page.getByText(patientMessage, { exact: true })).toBeVisible({
+      timeout: 15_000,
+    });
+  });
+  const context = await browser.newContext();
+  let p: Awaited<ReturnType<typeof context.newPage>> | undefined;
+  try {
+    p = await context.newPage();
+    p.setDefaultTimeout(15_000);
+    const doctorPage = p;
+    await test.step("Doctor signs into separate account and progresses the scheduled demo appointment", async () => {
+      await doctorPage.goto(baseURL + "/login");
+      await doctorPage.getByLabel("Email address").fill("doctor@demo.invalid");
+      await doctorPage.getByLabel("Password", { exact: true }).fill(password);
+      await doctorPage
+        .getByRole("button", { name: "Sign in", exact: true })
+        .click();
+      const nav = doctorPage.getByRole("navigation", {
+        name: "Workspace navigation",
+      });
+      await expect(nav).toBeVisible({ timeout: 15_000 });
+      await nav
+        .getByRole("link", { name: "Appointments", exact: true })
+        .click();
+      const row = doctorPage.locator(".record-row").filter({ hasText: reason });
+      await expect(row.getByText("Pending", { exact: true })).toBeVisible({
+        timeout: 15_000,
+      });
+      await row.getByRole("button", { name: "Confirm", exact: true }).click();
+      await expect(row.getByText("Confirmed", { exact: true })).toBeVisible({
+        timeout: 15_000,
+      });
+      await row.getByRole("button", { name: "Check in", exact: true }).click();
+      await expect(row.getByText("Checked in", { exact: true })).toBeVisible({
+        timeout: 15_000,
+      });
+      await row
+        .getByRole("button", { name: "Start consultation", exact: true })
+        .click();
+      await expect(row.getByText("In progress", { exact: true })).toBeVisible({
+        timeout: 15_000,
+      });
+      await row
+        .getByRole("link", { name: "Demo consultation workspace", exact: true })
+        .click();
+      await expect(
+        doctorPage.getByText(patientMessage, { exact: true }),
+      ).toBeVisible({ timeout: 15_000 });
+    });
+    await test.step("Doctor saves and explicitly shares synthetic consultation note", async () => {
+      const note = doctorPage.locator("section.panel").filter({
+        has: doctorPage.getByRole("heading", {
           name: "Demo consultation notes",
           exact: true,
         }),
-      }),
-      title = "Demo shared note " + stamp;
-    await note.getByLabel("Fictional title").fill(title);
-    await note
-      .getByLabel("Synthetic summary")
-      .fill(
-        "Synthetic note demonstrating draft sharing; no medical information.",
-      );
-    await note
-      .getByRole("button", { name: "Save demo draft", exact: true })
-      .click();
-    await note
-      .locator(".record-row")
-      .filter({ hasText: title })
-      .getByRole("button", { name: "Share demo draft", exact: true })
-      .click();
-    const prescription = p.locator("section").filter({
-        has: p.getByRole("heading", {
+      });
+      await expect(note).toHaveCount(1);
+      await expect(note.getByLabel("Fictional title")).toBeVisible({
+        timeout: 15_000,
+      });
+      await note.getByLabel("Fictional title").fill(title);
+      await note
+        .getByLabel("Synthetic summary")
+        .fill(
+          "Synthetic note demonstrating draft sharing; no medical information.",
+        );
+      await note
+        .getByRole("button", { name: "Save demo draft", exact: true })
+        .click();
+      await expect(
+        note.getByText("Synthetic draft saved; not yet shared.", {
+          exact: true,
+        }),
+      ).toBeVisible({ timeout: 15_000 });
+      const draft = note.locator(".record-row").filter({ hasText: title });
+      await expect(draft.getByText("Draft", { exact: true })).toBeVisible({
+        timeout: 15_000,
+      });
+      await draft
+        .getByRole("button", { name: "Share demo draft", exact: true })
+        .click();
+      await expect(draft.getByText("Shared", { exact: true })).toBeVisible({
+        timeout: 15_000,
+      });
+    });
+    await test.step("Doctor saves and explicitly shares synthetic prescription draft", async () => {
+      const prescription = doctorPage.locator("section.panel").filter({
+        has: doctorPage.getByRole("heading", {
           name: "Demo prescription drafts",
           exact: true,
         }),
-      }),
-      label = "Demo shared draft " + stamp;
-    await prescription.getByLabel("Fictional label").fill(label);
-    await prescription.getByLabel("Demo item").fill("Demo fictional item");
-    await prescription
-      .getByLabel("Synthetic instruction text")
-      .fill("Demo educational draft; no actual medication or dosage.");
-    await prescription
-      .getByRole("button", { name: "Save demo draft", exact: true })
-      .click();
-    await prescription
-      .locator(".record-row")
-      .filter({ hasText: label })
-      .getByRole("button", { name: "Share demo draft", exact: true })
-      .click();
-    await expect(
-      prescription.getByText(
-        "Demo draft shared with the authorized recipient. No clinical decision or order was issued.",
-        { exact: true },
-      ),
-    ).toBeVisible();
-    await page.reload();
-    await expect(page.getByText(title, { exact: true })).toBeVisible();
-    await expect(page.getByText(label, { exact: true })).toBeVisible();
+      });
+      await expect(prescription).toHaveCount(1);
+      await expect(prescription.getByLabel("Fictional label")).toBeVisible({
+        timeout: 15_000,
+      });
+      await prescription.getByLabel("Fictional label").fill(label);
+      await prescription
+        .getByLabel("Demo item", { exact: true })
+        .fill("Demo fictional item");
+      await prescription
+        .getByLabel("Synthetic instruction text")
+        .fill("Demo educational draft; no actual medication or dosage.");
+      await prescription
+        .getByRole("button", { name: "Save demo draft", exact: true })
+        .click();
+      await expect(
+        prescription.getByText("Synthetic draft saved; not yet shared.", {
+          exact: true,
+        }),
+      ).toBeVisible({ timeout: 15_000 });
+      const draft = prescription
+        .locator(".record-row")
+        .filter({ hasText: label });
+      await expect(draft.getByText("Draft", { exact: true })).toBeVisible({
+        timeout: 15_000,
+      });
+      await draft
+        .getByRole("button", { name: "Share demo draft", exact: true })
+        .click();
+      await expect(draft.getByText("Shared", { exact: true })).toBeVisible({
+        timeout: 15_000,
+      });
+      await expect(
+        prescription.getByText(
+          "Demo draft shared with the authorized recipient. No clinical decision or order was issued.",
+          { exact: true },
+        ),
+      ).toBeVisible();
+    });
+    await test.step("Patient reloads and can read both explicitly shared synthetic drafts", async () => {
+      await page.reload();
+      await expect(page.getByText(title, { exact: true })).toBeVisible({
+        timeout: 15_000,
+      });
+      await expect(page.getByText(label, { exact: true })).toBeVisible({
+        timeout: 15_000,
+      });
+    });
+  } catch (error) {
+    // Preserve the first useful failure; diagnostics are synthetic alerts only.
+    const doctorAlerts =
+      (await p
+        ?.getByRole("alert")
+        .allTextContents()
+        .catch(() => [])) || [];
+    const patientAlerts = await page
+      .getByRole("alert")
+      .allTextContents()
+      .catch(() => []);
+    console.error("Synthetic consultation smoke UI alerts:", {
+      doctorAlerts,
+      patientAlerts,
+    });
+    throw error;
   } finally {
-    await context.close();
+    // Closing a context after a timed-out fixture should never hide the first failure.
+    await context.close().catch(() => {});
   }
 });
 
