@@ -1,6 +1,6 @@
 # Implemented API route matrix and verification guide
 
-This is the source-derived contract for isolated development/demo use, not a clinical readiness claim. Routes below are mounted in the rebuilt Express app, not the legacy server. The machine-readable [OpenAPI 3.1 definition](../rebuild/openapi.json) declares request constraints, success envelopes and error shapes, role/ownership and synthetic-only boundaries. Generated-state transitions and SQL visibility predicates still apply. Runtime tests are authoritative. Structural validation checks 159 documented method/path operations (including shared capabilities and P1 extensions), local references, unique operation IDs, matching path parameters and JSON Schema Draft 2020-12 shapes. This does not replace full OpenAPI validator or runtime contract testing.
+This is the source-derived contract for isolated development/demo use, not a clinical readiness claim. Routes below are mounted in the rebuilt Express app, not the legacy server. The machine-readable [OpenAPI 3.1 definition](../rebuild/openapi.json) declares request constraints, success envelopes and error shapes, role/ownership and synthetic-only boundaries. Generated-state transitions and SQL visibility predicates still apply. Runtime tests are authoritative. Structural validation checks 179 documented method/path operations (including shared capabilities and P1/P2 extensions), local references, unique operation IDs, matching path parameters and JSON Schema Draft 2020-12 shapes. This does not replace full OpenAPI validator or runtime contract testing.
 
 ## Consumption
 
@@ -12,9 +12,11 @@ This is the source-derived contract for isolated development/demo use, not a cli
 
 Optional scheduled in-app reminder delivery runs only in explicitly enabled development demo mode (minute ticker; at most 100 opted-in synthetic patients per scan). Tests and API manual check can invoke the same transactional due-occurrence logic. No background process in production, no external alert and no claim of an SLA. Quiet hours, snooze, logs and existing receipt suppress creation.
 
+Optional local publication scheduler operates only when explicitly enabled in development demo (minute ticker, up to 50 due reviewed drafts per check); manual synthetic admin check also available. Private admin listing supplies exact content hash; manual publication and scheduling require matching reviewed draft hash (stale 409, absent hash on publish 400). Schedule binds exact content hash, cancels after manual edit/status or ineligible reviewer, never publishes a medical article or actual clinical advice. Support metadata queues omit identities/content; legacy support read/message/status access respects active assignment and consent. Review edits advance revision and return PENDING; reports/replies bind exact revision, and only moderated current-revision published reply may be public. No real testimonials, clinical verification or external messages.
+
 ## Restricted production profiles (separate offline contracts)
 
-This educational/demo contract for 159 documented operations is not the restricted production allowlist. The shared capability endpoint now reports schedulingEnabled by profile. The account-only profile allows [20 method/path operations across 13 paths](production-api.md) (including HEAD); the separately opted-in scheduling coordination profile [allows 41 operations across 24 paths](scheduling-api.md) (including account routes and HEAD). These restricted profiles are account/coordination-only, never clinical or publicly deployed by this documentation. Their offline contracts remain separate. Migration 011 adds four separate coordination tables guarded by profile-specific runtime grants; no access through the default account-only profile. Separate profile source checks include 3 restricted-account API, 3 restricted-account Chromium, 1 restricted-scheduling API and 1 restricted-scheduling Chromium scenario, in addition to 16 current unit, 13 offline dataset validation, 42 demo API integration (37 base plus 5 extensions), 1 isolated dataset importer, 2 sample import/API integration, 24 demo/quality Chromium scenarios (19 base, 2 tracking/reminder, 3 quality), and 1 separate sample Chromium scenario; source declarations are not runtime pass claims. Migrations 012/013 add three tables for demo import receipts/mapping and reviewed production account provenance respectively. Both production profiles require mandatory initial password rotation; the local operator provisioning and synthetic dataset CLI tools do not add any HTTP routes. See the separate profile contracts.
+This educational/demo contract for 179 documented operations is not the restricted production allowlist. The shared capability endpoint now reports schedulingEnabled by profile. The account-only profile allows [20 method/path operations across 13 paths](production-api.md) (including HEAD); the separately opted-in scheduling coordination profile [allows 41 operations across 24 paths](scheduling-api.md) (including account routes and HEAD). These restricted profiles are account/coordination-only, never clinical or publicly deployed by this documentation. Their offline contracts remain separate. Migration 011 adds four separate coordination tables guarded by profile-specific runtime grants; no access through the default account-only profile. Separate profile source checks include 3 restricted-account API, 3 restricted-account Chromium, 1 restricted-scheduling API and 1 restricted-scheduling Chromium scenario, in addition to 16 current unit, 13 offline dataset validation, 45 demo API integration (37 base, 5 P1 and 3 P2), 1 isolated dataset importer, 2 sample import/API integration, 29 demo/quality Chromium scenarios (19 base, 7 P1, 3 P2), and 1 separate sample Chromium scenario; source declarations are not runtime pass claims. Migrations 012/013 add three tables for demo import receipts/mapping and reviewed production account provenance respectively. Both production profiles require mandatory initial password rotation; the local operator provisioning and synthetic dataset CLI tools do not add any HTTP routes. See the separate profile contracts.
 
 ## Access and payload matrix
 
@@ -85,7 +87,7 @@ This educational/demo contract for 159 documented operations is not the restrict
 | GET `/api/v1/hospital-intake` | Demo patient owner or organization-scoped hospital_admin/receptionist | — | 200 | Standard scope rules |
 | POST `/api/v1/hospital-intake` | Demo patient, owner | hospitalId, bedId, requestedDate, notes | 201 | Date within 90 days IST, synthetic request only, no admission |
 | PATCH `/api/v1/hospital-intake/{id}/status` | Demo patient owner or organization-scoped hospital_admin/receptionist | status | 200 | Patient cancel REQUESTED; reviewer reserve/decline REQUESTED or release RESERVED. Unique active bed reservation, no clinical admission. |
-| GET `/api/v1/users/me/export` | Authenticated account | — | 200 | Bounded own-account snapshot only, new own goals, refill/snooze and delivery preferences/receipts, notification category; no credential hashes, tokens or other patients' records. No-store; each section limited to 1000 with limitedSections. |
+| GET `/api/v1/users/me/export` | Authenticated account | — | 200 | Bounded own-account snapshot only, new own goals, refill/snooze and delivery preferences/receipts, notification category, own article library/reports/authored provider replies/support metadata (no staff identity), review revision; no credential hashes, tokens or other patients' records. No-store; each section limited to 1000 with limitedSections. |
 | POST `/api/v1/users/me/deactivate` | Patient, owner | password, confirm | 200 | Patient, owner. Resolve active requests first; disable, revoke sessions, consents, passport shares and unconsumed account-action tokens, cancel active synthetic waitlist/queue entries; records retained. |
 | GET `/api/v1/appointment-messages/{appointmentId}` | Demo owning patient or owning doctor | — | 200 | Latest 250 in chronological order; audited, synthetic |
 | POST `/api/v1/appointment-messages/{appointmentId}` | Demo owning patient or owning doctor | message | 201 | Chat open in PENDING, CONFIRMED, CHECKED_IN, IN_PROGRESS, COMPLETED only |
@@ -111,7 +113,7 @@ This educational/demo contract for 159 documented operations is not the restrict
 | GET `/api/v1/admin/articles` | Demo super_admin | — | 200 | Audit queue read |
 | POST `/api/v1/admin/articles` | Demo super_admin | title, summary, body, category | 201 | Nonclinical user-authored demo draft, no generated medical article |
 | PATCH `/api/v1/admin/articles/{id}` | Demo super_admin | title, summary, body, category | 200 | DRAFT only |
-| PATCH `/api/v1/admin/articles/{id}/status` | Demo super_admin | status | 200 | DRAFT→PUBLISHED/ARCHIVED; PUBLISHED→ARCHIVED |
+| PATCH `/api/v1/admin/articles/{id}/status` | Demo super_admin | status, expectedContentHash (required to publish) | 200 | DRAFT→PUBLISHED/ARCHIVED; PUBLISHED→ARCHIVED |
 | GET `/api/v1/reviews` | Public | — | 200 | Published moderated eligible synthetic reviews. Account/appointment IDs omitted; commenter free text may identify them; not genuine testimonials. |
 | GET `/api/v1/reviews/summary` | Public | — | 200 | Actual published synthetic aggregate rounded to 2 decimals, null if none |
 | GET `/api/v1/reviews/mine` | Demo patient, owner | — | 200 | Standard scope rules |
@@ -179,12 +181,32 @@ This educational/demo contract for 159 documented operations is not the restrict
 | PATCH `/api/v1/notifications/delivery-preferences` | Synthetic patient owner | reminderDelivery, quietStart, quietEnd | 200 | Own synthetic demo patient only; unavailable in restricted production. Opt-in local in-app reminder creation defaults false with null quiet hours; both distinct HH:mm IST boundaries or both null, including overnight ranges. No external delivery. |
 | POST `/api/v1/notifications/check-reminders` | Synthetic patient owner | Empty object or absent | 200 | Own synthetic demo patient only; unavailable in restricted production. Explicit current-day local in-app check only; enabled opt-in, due unlogged and unsnoozed occurrence outside quiet hours. Transactional idempotent receipt: at most one event per reminder/date; max 100 per check. Generic notification, no external alerts. |
 | GET `/api/v1/notifications/inbox` | Synthetic account owner | category, page, limit, unreadOnly optional | 200 | Own synthetic authenticated account only. Existing untyped events general; generated local reminder events reminder. Category and unread filters, bounded newest-first pagination. No external delivery. |
+| GET `/api/v1/support-workflow/queue` | Demo support executive | — | 200 | Synthetic demo only; unavailable in either restricted production profile. Shared active-owner metadata only; up to 100; assignment relative to viewer, no body, subject, owner or worker identity. Audited. |
+| GET `/api/v1/support-workflow/{id}` | Shared ticket owner or eligible demo support worker | — | 200 | Synthetic demo only; unavailable in either restricted production profile. Own shared ticket or worker unassigned/assigned-to-self; unauthorized 404, metadata only; audited. |
+| PATCH `/api/v1/support-workflow/{id}` | Demo support executive | action; priority or escalation where required | 200 | Synthetic demo only; unavailable in either restricted production profile. Consent and active owner checked within row lock; claim only unassigned unresolved other-owned ticket. Subsequent actions own assignment only; resolved ticket permits release only. Audit and updated metadata, no external communications. |
+| GET `/api/v1/admin/operations/support` | Demo super_admin | — | 200 | Synthetic demo only; unavailable in either restricted production profile. Redacted shared active-ticket metadata with assigned worker ID and active demo support workers (up to 100 each). No owner identity or ticket content. Audited. |
+| PATCH `/api/v1/admin/operations/support/{id}/assignment` | Demo super_admin | workerId | 200 | Synthetic demo only; unavailable in either restricted production profile. Active synthetic support worker or null; cannot assign ticket to its owner or resolved ticket (null releases); shared scope only; audited. |
+| GET `/api/v1/admin/operations/summary` | Demo super_admin | — | 200 | Synthetic demo only; unavailable in either restricted production profile. Authorized synthetic database counts and latest 50 import receipts with mapped row counts and entity-type counts (up to 50 groups each); no source IDs, checksums, users, raw records or clinical claims. Audited. |
+| GET `/api/v1/article-library` | Demo account owner | — | 200 | Synthetic demo only; unavailable in either restricted production profile. Own explicit bookmarks/read-history of published synthetic platform-help articles; max 100; no clinical advice. |
+| PATCH `/api/v1/article-library/{id}` | Demo account owner | action | 200 | Synthetic demo only; unavailable in either restricted production profile. Bookmark/mark_read requires published synthetic article; max 500 stored entries per account. Unbookmark/clear_history are idempotent owner-only cleanup even if unpublished; delete empty entries. |
+| GET `/api/v1/admin/article-schedules` | Demo super_admin | — | 200 | Synthetic demo only; unavailable in either restricted production profile. Latest 100 reviewed synthetic platform-help publication schedule records; audited, no approval hash or identity exposed. |
+| POST `/api/v1/admin/article-schedules/publish-due` | Demo super_admin | confirmedPlatformOnly:true | 200 | Synthetic demo only; unavailable in either restricted production profile. Explicit nonclinical confirmation; process up to 50 due schedules. Active demo reviewer and matching exact draft/hash required; invalid schedule cancelled, repeated checks no-op. No external service. |
+| POST `/api/v1/admin/article-schedules/{articleId}` | Demo super_admin | scheduledAt, expectedContentHash, confirmedPlatformOnly:true | 201 | Synthetic demo only; unavailable in either restricted production profile. Draft only; explicit reviewed platform-only confirmation and future UTC Z timestamp within 30 days. Existing scheduled revision must cancel before reschedule. Expected content hash must match private admin listing (409 stale); approval hash and approver recorded internally, not public until due check. |
+| PATCH `/api/v1/admin/article-schedules/{articleId}/cancel` | Demo super_admin | Empty object or absent | 200 | Synthetic demo only; unavailable in either restricted production profile. Cancel active reviewed scheduled publication; 409 if no active schedule; not deleting draft. |
+| PATCH `/api/v1/review-tools/{id}/edit` | Demo patient owner | revision, rating, comment | 200 | Synthetic demo only; unavailable in either restricted production profile. Own eligible synthetic feedback for completed appointment and active demo participants. Match exact revision, increment up to 1000; PENDING/PUBLISHED/REJECTED only, reset PENDING. Old replies unavailable publicly. |
+| POST `/api/v1/review-tools/{id}/report` | Demo account owner | revision, reason | 201 | Synthetic demo only; unavailable in either restricted production profile. Published eligible current revision only, not own review; 20 reports per reporter/24h maximum, one per review/revision/reporting account. Private fixed reason; no genuine medical review claim. |
+| GET `/api/v1/review-tools/provider` | Demo owning doctor | — | 200 | Synthetic demo only; unavailable in either restricted production profile. Own eligible published review with current revision and own reply metadata; up to 100, no patient identity; replyVersion 0 if absent. |
+| POST `/api/v1/review-tools/{id}/reply` | Demo owning doctor | revision, expectedReplyVersion, replyText, confirmedPlatformOnly:true | 201 | Synthetic demo only; unavailable in either restricted production profile. Own published eligible review, exact current review revision and expected reply version (0 if new); up to 1000. Explicit platform-only confirmation, reply private PENDING until independent moderation. |
+| GET `/api/v1/review-tools/admin/reports` | Demo super_admin | — | 200 | Synthetic demo only; unavailable in either restricted production profile. Private synthetic review reports (up to 100), open first, revision/current revision metadata, no reporter identity. Audited. |
+| PATCH `/api/v1/review-tools/admin/reports/{id}` | Demo super_admin | action | 200 | Synthetic demo only; unavailable in either restricted production profile. Resolve open report: dismiss, or hide current published revision only (otherwise obsolete, including ineligible review). Stale report cannot hide edited review; audited. |
+| GET `/api/v1/review-tools/admin/replies` | Demo super_admin | — | 200 | Synthetic demo only; unavailable in either restricted production profile. Review current-revision replies for eligible published synthetic feedback, pending first, max 100; no author identity. Audited. |
+| PATCH `/api/v1/review-tools/admin/replies/{reviewId}` | Demo super_admin | revision, replyVersion, status, confirmedPlatformOnly:true | 200 | Synthetic demo only; unavailable in either restricted production profile. Exact eligible current review/reply version, PENDING only. Explicit platform-only confirmation, publish or reject; public reply only when both current review and reply published. Audited. |
 
 ## Verification inventory (tests defined in source)
 
 These tests exercise workflows and boundaries, not necessarily every branch of every route. Source test names are listed without implying they ran in the current commit. See the exact GitHub Actions run and logs for execution evidence.
 
-### Backend integration suite (42 declared; 37 base and 5 extensions)
+### Backend integration suite (45 declared; 37 base, 5 P1 and 3 P2)
 
 - **I01:** auth: no self-escalation, origin gate, protected session
 - **I02:** concurrent booking and cancellation isolate patient records
@@ -231,6 +253,10 @@ These tests exercise workflows and boundaries, not necessarily every branch of e
 
 - **I42:** own bounded export includes goal, refill/snooze, delivery preferences and receipt metadata; cross-owner denial.
 
+- **I43:** consent-scoped support metadata, concurrent claim, actual assigned-worker content scope, admin assignment/revocation.
+- **I44:** draft schedule, review invalidation, idempotent due publish, own explicit library.
+- **I45:** feedback revision reset, provider moderated replies and revision-bound reports, public/outdated/withdrawn scope.
+
 ### Backend unit suite (16 declared; initial 11 below, plus 5 restricted-configuration/grant cases)
 
 - **U01:** appointment transitions prevent reopening closed statuses
@@ -247,7 +273,7 @@ These tests exercise workflows and boundaries, not necessarily every branch of e
 
 - **U12–U16:** restricted production configuration, private file secrets, exact API allowlist, least-privilege grants, scheduling profile isolation.
 
-### Browser suite (24 declared; base 19 plus 5 extensions/quality)
+### Browser suite (29 declared; base 19 plus 7 P1 and 3 P2)
 
 - **B01:** public home and directory adapt to mobile without overflow
 - **B02:** seeded synthetic patient logs in, reads profile and saves personal note
@@ -271,6 +297,10 @@ These tests exercise workflows and boundaries, not necessarily every branch of e
 
 - **B20–B21:** synthetic owner measurement goals, real exports, reminder adherence/snooze/skip/refill.
 - **B22–B24:** nine viewport matrix, ten-role keyboard/axe, public-only offline PWA cache and private exclusions.
+
+- **B25–B26:** global keyboard search and private isolation, local notification settings and categorized inbox.
+- **B27:** synthetic shared support workflow, redacted admin assignment and consent revoke.
+- **B28–B29:** reviewed article schedule/library, feedback edit/report/current-revision independently moderated provider reply.
 
 ### Direct HTTP-call references in integration test source
 
@@ -337,7 +367,7 @@ This companion matrix is a conservative static trace of literal calls and common
 | GET `/api/v1/hospital-intake` | — |
 | POST `/api/v1/hospital-intake` | I13 |
 | PATCH `/api/v1/hospital-intake/{id}/status` | I13 |
-| GET `/api/v1/users/me/export` | I14, I34, I35, I37, I42 |
+| GET `/api/v1/users/me/export` | I14, I34, I35, I37, I42, I43, I44, I45 |
 | POST `/api/v1/users/me/deactivate` | I14 |
 | GET `/api/v1/appointment-messages/{appointmentId}` | I16 |
 | POST `/api/v1/appointment-messages/{appointmentId}` | I16 |
@@ -437,6 +467,26 @@ This companion matrix is a conservative static trace of literal calls and common
 | PATCH `/api/v1/notifications/delivery-preferences` | I41 |
 | POST `/api/v1/notifications/check-reminders` | I41 |
 | GET `/api/v1/notifications/inbox` | I41 |
+| GET `/api/v1/support-workflow/queue` | I43 |
+| GET `/api/v1/support-workflow/{id}` | I43 |
+| PATCH `/api/v1/support-workflow/{id}` | I43 |
+| GET `/api/v1/admin/operations/support` | I43 |
+| PATCH `/api/v1/admin/operations/support/{id}/assignment` | I43 |
+| GET `/api/v1/admin/operations/summary` | I43 |
+| GET `/api/v1/article-library` | I44 |
+| PATCH `/api/v1/article-library/{id}` | I44 |
+| GET `/api/v1/admin/article-schedules` | I44 |
+| POST `/api/v1/admin/article-schedules/publish-due` | I44 |
+| POST `/api/v1/admin/article-schedules/{articleId}` | I44 |
+| PATCH `/api/v1/admin/article-schedules/{articleId}/cancel` | I44 |
+| PATCH `/api/v1/review-tools/{id}/edit` | I45 |
+| POST `/api/v1/review-tools/{id}/report` | I45 |
+| GET `/api/v1/review-tools/provider` | I45 |
+| POST `/api/v1/review-tools/{id}/reply` | I45 |
+| GET `/api/v1/review-tools/admin/reports` | I45 |
+| PATCH `/api/v1/review-tools/admin/reports/{id}` | I45 |
+| GET `/api/v1/review-tools/admin/replies` | I45 |
+| PATCH `/api/v1/review-tools/admin/replies/{reviewId}` | I45 |
 
 ### Remaining verification
 

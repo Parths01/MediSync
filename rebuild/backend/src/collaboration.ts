@@ -373,13 +373,27 @@ labReports.patch("/:id/report/:reportId/share", async (req, res) => {
   send(res, null, "Synthetic metadata shared");
 });
 async function supportAccess(tx: Sql, u: User, ticketId: number) {
+  if (
+    u.role === "support_executive" &&
+    u.isDemo &&
+    config.ENABLE_DEMO_DATA &&
+    !(
+      await rows(
+        tx,
+        "SELECT id FROM users WHERE id=? AND is_active=TRUE AND is_demo=TRUE AND role='support_executive' FOR UPDATE",
+        [u.id],
+      )
+    ).length
+  )
+    fail(403, "Account inactive");
   const [r] = await rows<{ ownerId: number; status: string; shared: boolean }>(
     tx,
-    "SELECT t.user_id AS ownerId,t.status,sc.ticket_id IS NOT NULL AS shared FROM support_tickets t JOIN users owner ON owner.id=t.user_id LEFT JOIN support_demo_scope sc ON sc.ticket_id=t.id WHERE t.id=? AND owner.is_active=TRUE AND (t.user_id=? OR (? AND owner.is_demo=TRUE AND sc.ticket_id IS NOT NULL)) FOR UPDATE",
+    "SELECT t.user_id AS ownerId,t.status,sc.ticket_id IS NOT NULL AS shared FROM support_tickets t JOIN users owner ON owner.id=t.user_id LEFT JOIN support_demo_scope sc ON sc.ticket_id=t.id LEFT JOIN demo_support_ticket_operations op ON op.ticket_id=t.id WHERE t.id=? AND owner.is_active=TRUE AND (t.user_id=? OR (? AND owner.is_demo=TRUE AND sc.ticket_id IS NOT NULL AND (op.assigned_worker_id IS NULL OR op.assigned_worker_id=?))) FOR UPDATE",
     [
       ticketId,
       u.id,
       u.role === "support_executive" && u.isDemo && config.ENABLE_DEMO_DATA,
+      u.id,
     ],
   );
   if (!r) fail(404, "Support ticket not found");
@@ -389,9 +403,20 @@ supportExtended.get("/demo-queue", async (req, res) => {
   const u = current(req, "support_executive");
   demo(u);
   const data = await transaction(async (tx) => {
+    if (
+      !(
+        await rows(
+          tx,
+          "SELECT id FROM users WHERE id=? AND is_active=TRUE AND is_demo=TRUE AND role='support_executive' FOR UPDATE",
+          [u.id],
+        )
+      ).length
+    )
+      fail(403, "Account inactive");
     const data = await rows(
       tx,
-      `SELECT t.id,t.subject,t.message,t.status,${stamp("t", "created_at")} AS createdAt,TRUE AS sharedWithSupport FROM support_tickets t JOIN support_demo_scope sc ON sc.ticket_id=t.id JOIN users owner ON owner.id=t.user_id AND owner.is_demo=TRUE AND owner.is_active=TRUE ORDER BY t.id DESC LIMIT 100 FOR SHARE`,
+      `SELECT t.id,t.subject,t.message,t.status,${stamp("t", "created_at")} AS createdAt,TRUE AS sharedWithSupport FROM support_tickets t JOIN support_demo_scope sc ON sc.ticket_id=t.id JOIN users owner ON owner.id=t.user_id AND owner.is_demo=TRUE AND owner.is_active=TRUE LEFT JOIN demo_support_ticket_operations op ON op.ticket_id=t.id WHERE op.assigned_worker_id IS NULL OR op.assigned_worker_id=? ORDER BY t.id DESC LIMIT 100 FOR SHARE`,
+      [u.id],
     );
     await audit(tx, u, "read", "demo_support_queue", 0);
     return data;

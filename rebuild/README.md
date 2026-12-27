@@ -145,3 +145,7 @@ node --test backend/tests/demo-backup.test.mjs backend/tests/postman-collection.
 ```
 
 See [encrypted synthetic backup and isolated restore rehearsal](../docs/backup-restore.md) and [offline Postman templates](../docs/postman-validation.md). The backup tooling requires explicit exclusive maintenance acknowledgement and never operates against a production account or schema. Current P1's exact runtime CI results are tracked in [implementation status](../docs/implementation-status.md).
+
+### Completion P2 synthetic editorial and support operations
+
+The demo support worker queue adds consented administrative priority/claim/release/escalation and explicit demo administrator assignment. Owner revoke removes all shared workflow metadata and denies previous support access; administrator sees aggregate/import receipts and assignment metadata only. No emergency triage. Platform-help drafts can be published immediately or scheduled using an exact reviewed content hash. Optional local automatic due publication is off by default (`ENABLE_DEMO_LOCAL_ARTICLE_PUBLICATION=false`); enable only in isolated loopback demo development. Due checks revalidate active reviewer and exact reviewed draft; edits cancel active schedule. Signed demo users can explicitly bookmark or mark a published platform help read. Feedback remains synthetic, completed-appointment-linked; edited reviews and replies await independent revision-bound moderation and reporting is private.

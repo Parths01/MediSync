@@ -1,3 +1,4 @@
+import { articleContentHash } from "./editorial-extended.js";
 import { Router } from "express";
 import { z } from "zod";
 import { pool, rows, execute, transaction, type Sql } from "./database.js";
@@ -96,12 +97,22 @@ adminArticles.get("/", async (req, res) => {
   const u = current(req, "super_admin");
   demo(u);
   const data = await transaction(async (tx) => {
-    const data = await rows(
+    const data = await rows<
+      {
+        title: string;
+        summary: string;
+        body: string;
+        category: string;
+      } & Record<string, unknown>
+    >(
       tx,
       `SELECT ${artAdminProj} FROM demo_help_articles a WHERE a.is_demo=TRUE ORDER BY a.id DESC LIMIT 100`,
     );
     await audit(tx, u, "read", "demo_editorial_queue", 0);
-    return data;
+    return data.map((row) => ({
+      ...row,
+      contentHash: articleContentHash(row),
+    }));
   });
   send(res, data);
 });
@@ -145,6 +156,11 @@ adminArticles.patch("/:id", async (req, res) => {
       "UPDATE demo_help_articles SET title=?,summary=?,body=?,category=? WHERE id=?",
       [b.title, b.summary, b.body, b.category, aid],
     );
+    await execute(
+      tx,
+      "UPDATE demo_article_publication_schedules SET status='CANCELLED' WHERE article_id=? AND status='SCHEDULED'",
+      [aid],
+    );
     await audit(tx, u, "edit", "demo_help_article", aid);
   });
   send(res, null, "Demo editorial draft updated");
@@ -153,18 +169,38 @@ adminArticles.patch("/:id/status", async (req, res) => {
   const u = current(req, "super_admin");
   demo(u);
   const aid = id.parse(req.params.id),
-    next = z
-      .object({ status: z.enum(["PUBLISHED", "ARCHIVED"]) })
+    b = z
+      .object({
+        status: z.enum(["PUBLISHED", "ARCHIVED"]),
+        expectedContentHash: z
+          .string()
+          .regex(/^[a-f0-9]{64}$/)
+          .optional(),
+      })
       .strict()
-      .parse(req.body).status;
+      .parse(req.body),
+    next = b.status;
+  if (next === "PUBLISHED" && !b.expectedContentHash)
+    fail(400, "Review exact draft content before publishing");
   await transaction(async (tx) => {
     await active(tx, u);
-    const [a] = await rows<{ status: string }>(
+    const [a] = await rows<{
+      status: string;
+      title: string;
+      summary: string;
+      body: string;
+      category: string;
+    }>(
       tx,
-      "SELECT status FROM demo_help_articles WHERE id=? AND is_demo=TRUE FOR UPDATE",
+      "SELECT status,title,summary,body,category FROM demo_help_articles WHERE id=? AND is_demo=TRUE FOR UPDATE",
       [aid],
     );
     if (!a) fail(404, "Article not found");
+    if (next === "PUBLISHED" && articleContentHash(a) !== b.expectedContentHash)
+      fail(
+        409,
+        "Draft changed; review exact current content before publishing",
+      );
     if (!(
       (a.status === "DRAFT" && ["PUBLISHED", "ARCHIVED"].includes(next)) ||
       (a.status === "PUBLISHED" && next === "ARCHIVED")
@@ -175,11 +211,18 @@ adminArticles.patch("/:id/status", async (req, res) => {
       "UPDATE demo_help_articles SET status=?,published_at=CASE WHEN ?='PUBLISHED' THEN UTC_TIMESTAMP() ELSE published_at END WHERE id=?",
       [next, next, aid],
     );
+    await execute(
+      tx,
+      "UPDATE demo_article_publication_schedules SET status='CANCELLED' WHERE article_id=? AND status='SCHEDULED'",
+      [aid],
+    );
     await audit(tx, u, next.toLowerCase(), "demo_help_article", aid);
   });
   send(res, null, "Demo platform-help editorial status updated");
 });
-const reviewProj = `r.id,r.doctor_id AS doctorId,r.rating,r.comment,r.is_demo AS isDemo,${stamp("r", "created_at")} AS createdAt`;
+const reviewRevision =
+  "COALESCE((SELECT v.revision FROM demo_review_revision_state v WHERE v.review_id=r.id),1)";
+const reviewProj = `r.id,r.doctor_id AS doctorId,r.rating,r.comment,r.is_demo AS isDemo,${stamp("r", "created_at")} AS createdAt,${reviewRevision} AS revision,CASE WHEN r.status='PUBLISHED' THEN (SELECT rr.reply_text FROM demo_review_provider_replies rr WHERE rr.review_id=r.id AND rr.review_revision=${reviewRevision} AND rr.author_id=dp.id AND rr.status='PUBLISHED') ELSE NULL END AS providerReply`;
 const publicReviewWhere =
   "r.status='PUBLISHED' AND r.is_demo=TRUE AND d.is_demo=TRUE AND p.is_demo=TRUE AND p.is_active=TRUE AND dp.is_demo=TRUE AND dp.is_active=TRUE AND a.status='COMPLETED'";
 const reviewFrom =
@@ -308,10 +351,14 @@ adminReviews.patch("/:id/status", async (req, res) => {
   const u = current(req, "super_admin");
   demo(u);
   const rid = id.parse(req.params.id),
-    next = z
-      .object({ status: z.enum(["PUBLISHED", "REJECTED"]) })
+    b = z
+      .object({
+        status: z.enum(["PUBLISHED", "REJECTED"]),
+        revision: z.number().int().min(1).max(1000).optional(),
+      })
       .strict()
-      .parse(req.body).status;
+      .parse(req.body),
+    next = b.status;
   await transaction(async (tx) => {
     await active(tx, u);
     const [r] = await rows<{ status: string }>(
@@ -322,6 +369,13 @@ adminReviews.patch("/:id/status", async (req, res) => {
     if (!r) fail(404, "Synthetic eligible review not found");
     if (r.status !== "PENDING")
       fail(409, "Review already moderated or withdrawn");
+    const [rev] = await rows<{ revision: number }>(
+      tx,
+      "SELECT revision FROM demo_review_revision_state WHERE review_id=? FOR UPDATE",
+      [rid],
+    );
+    if (Number(rev?.revision ?? 1) !== (b.revision ?? 1))
+      fail(409, "Review revision changed; reload and review current text");
     await execute(
       tx,
       "UPDATE demo_appointment_reviews SET status=? WHERE id=?",

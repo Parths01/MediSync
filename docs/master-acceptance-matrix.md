@@ -1,0 +1,227 @@
+# MediSync master acceptance matrix
+
+## Scope and denominator
+
+The original 3,577-line master build prompt has 52 sections. This crosswalk assigns stable acceptance IDs to **177 distinct major outcomes**: a usable, testable feature group (e.g. password/session management, not each endpoint or SQL column), or a concrete engineering/delivery artifact. Repeated mentions in the master (database entity list, API group list, phase plan, final deliverables) refer back to the same outcome; they are not scored twice. Section 3's non-negotiable requirements and section 50's acceptance criteria apply across every relevant feature; sections 49, 51 and 52 prescribe sequence, deliverable crosswalk and honest execution, not additional percentage units. Section 1 is the overall product purpose, not a separate credit for implementing the rest.
+
+Classification rule:
+- **verified:** bounded outcome present at the exact verified main revision, with relevant source evidence and actual green CI for that workflow or concrete artifact verification. Some baseline UI/build/artifact outcomes use source inspection plus verified build/smoke; direct end-to-end gates are not inferred for unrelated features. "Verified" is scoped to the stated outcome, not all features in its numbered section, real clinical validity or a production deployment.
+- **implemented_unverified:** actual first-party implementation exists, but its full stated acceptance evidence or exact candidate CI/promotion is not yet complete. Passing isolated subtests of a failing overall candidate does not upgrade the row to verified main. Existing code without direct acceptance evidence also remains here.
+- **missing:** requested first-party outcome is not implemented end-to-end at its stated scope; a related route, scaffold or partial UI is insufficient.
+- **external_blocked:** actual functionality requires independently approved external service/credentials, authoritative licensed data, legal/privacy/clinical review or real provider/identity authority. Some local sandbox code exists; real outcome remains blocked. Do not transmit real medical data, activate real payment or claim clinical capability to change this status.
+
+Each row counts once. There are no half credits. This index is **not a cost/time estimate**, since a full approved telemedicine system and an engineering artifact are not equally difficult. It is not a clinical, legal or security certification. It is more informative than marking a section partial because it states which bounded outcomes are actually verified. The previously discussed 51% had no comparable denominator and must not be treated as a baseline for this index.
+
+## Current measured state
+
+Main reference: `a7aa472a091ea9459ad918c858c847234d185295`, normal merge of exact tested P1 tree `09cfca2248d9288b215f24499bcf18c46461a3a3`. [Exact candidate CI 52168554207](https://github.com/Parths01/MediSync/actions/runs/52168554207) **all six jobs green**: 42/42 actual MySQL, 26/26 Chromium (including all nine viewports and ten-role keyboard/axe, no serious/critical findings; the measured landing/dashboard scans reported zero violations), 16 unit, 13 offline validator, 7 backup, 2 Postman. Fresh isolated TLS database restore verified 54 tables/672 identical rows, public-only PWA cache with no private offline fallback, route splitting and actual measured Lighthouse desktop 100/100/96/100 and mobile 98/100/96/100 (performance, accessibility, best practices, SEO respectively). Source checks and zero reported dependency vulnerabilities. Main merge tree matches tested candidate; post-merge CI pending at this checkpoint, no deployment or certification implied. Prior verified sample main `f1a7b9137a70c3b3db7fcaec03b7fa8fd301d338` had green [rebuild CI 52163337860](https://github.com/Parths01/MediSync/actions/runs/52163337860) and [legacy CI 52163337972](https://github.com/Parths01/MediSync/actions/runs/52163337972).
+
+P2 support/admin and nonclinical editorial/review work is staged separately, not promoted or exact-CI verified. Some portions are implemented, but the corresponding broader rows remain missing at their stated scope (full reporting/oversight, support analytics, complete CMS, reviews across all services). See the row notes; no P2 acceptance credit in this snapshot.
+
+| Status | Count | Share |
+|---|---:|---:|
+| verified | 73 | 41.2% |
+| implemented_unverified | 3 | 1.7% |
+| missing | 55 | 31.1% |
+| external_blocked | 46 | 26.0% |
+| Total | 177 | 100% |
+
+**Verified acceptance index: 73/177 = 41.2%.** Verified plus implemented-unverified = 76/177 = 42.9%, not an acceptance claim. A separate first-party focus metric excluding the currently externally blocked outcomes is 73/131 = 55.7% verified; it is explicitly not completion of the master. Prior same-denominator main checkpoint was 63/177 (35.6%): this promotion adds 10 verified acceptance units. Three P1 outcomes do not satisfy their full stated scope (PWA update notification/lifecycle, comprehensive SEO sitemap/structured data, and full root aliases).
+
+## Evidence map
+
+- `I01–I37`, `U01–U11`, `B01–B19` refer to the numbered source scenarios in [API and test matrix](api-route-matrix.md); [exact Phase 10 CI 52154118907](https://github.com/Parths01/MediSync/actions/runs/52154118907) passed 11 unit, 37 actual MySQL and 19 Chromium cases.
+- Restricted account [CI 52158152695](https://github.com/Parths01/MediSync/actions/runs/52158152695), restricted scheduling [CI 52159701044](https://github.com/Parths01/MediSync/actions/runs/52159701044), operator provisioning/importer [CI 52161459343](https://github.com/Parths01/MediSync/actions/runs/52161459343), approved 267-row fixture [CI 52162919831](https://github.com/Parths01/MediSync/actions/runs/52162919831). These are isolated TLS/MySQL tests, not real deployment/actual clinical care.
+- `I38–I42` and `B20+` refer to the P1 extensions and quality suites now green in [CI 52168554207](https://github.com/Parths01/MediSync/actions/runs/52168554207); only rows with complete stated acceptance upgraded. P2 staged source requires exact CI and promotion.
+- See [implementation history](implementation-status.md), [data dictionary](database-dictionary.md), [architecture](architecture.md), [security](security.md), [restricted account contract](production-api.md), [restricted scheduling contract](scheduling-api.md) for source context and limitations.
+- Actual source: [backend integration test](../rebuild/backend/tests/integration.test.ts), [browser test](../rebuild/frontend/tests/smoke.spec.ts), [unit tests](../rebuild/backend/tests/unit.test.ts), [P1 API test](../rebuild/backend/tests/patient-extended.integration.test.ts), [quality browser test](../rebuild/frontend/tests/quality.spec.ts), [migrations](../rebuild/database/migrations/), [backend source](../rebuild/backend/src/), [frontend source](../rebuild/frontend/src/). To inspect evidence at main rather than this branch, use the main reference above.
+
+## Acceptance units
+
+The major outcomes below group closely coupled subrequirements that must pass together. Rows describing real medical capabilities deliberately remain distinct from explicitly labeled educational simulations. When adding a missing master requirement, document the denominator revision; do not retroactively adjust status percentages without stating the change.
+
+| ID | Master § | Outcome | Status | Evidence / outstanding acceptance |
+|---|---|---|---|---|
+| A001 | 1–5 | Existing source/history analysis, architecture and roadmap | verified | existing-project-analysis.md |
+| A002 | 1–5 | Original source and deployment preserved by normal merges | verified | main f1a7b913; CI 52163337860 and 52163337972 |
+| A003 | 2 | Legacy route compatibility and actual migration mapping | missing | Original preserved, not migrated |
+| A004 | 2 | Authorized existing database migration and recovery | external_blocked | No authorized live legacy database access |
+| A005 | 4–5 | React Vite TypeScript Express MySQL functional runtime | verified | phase10 CI 52154118907, Compose |
+| A006 | 4–5 | Requested remaining stack and modular architecture justified/adopted | missing | Missing requested frontend libraries and worker/repository architecture |
+| A007 | 6 | Original brand/token and reduced-motion baseline | verified | Local design source and compiled UI; B01/B14 inspect public/dashboard baseline. Complete theme and visual acceptance separately incomplete |
+| A008 | 6 | Complete brand export asset suite and desktop/mobile mockups | missing | Canva brief and local branding only |
+| A009 | 6 | Interactive medical illustration/ECG and lightweight motion fallback | missing | Not complete |
+| A010 | 7 | Responsive public nav home and directory entrypoints | verified | B01 |
+| A011 | 7 | Full 23 landing sections with appropriate empty states | missing | Partial public home |
+| A012 | 7 | Newsletter persisted consent and unsubscribe | missing | No newsletter module |
+| A013 | 7 | Trusted real medical landing content verified stats and reviews | external_blocked | Requires verified provider/content sources |
+| A014 | 8–9 | Ten-role RBAC patient-only signup and no self-elevation | verified | I01 no escalation; role enum/seed and scoped integration tests; ten role dashboard acceptance separately incomplete |
+| A015 | 8 | Ten dedicated dashboards/sidebar/profile/security/activity experience | missing | Existing scoped workspaces partial |
+| A016 | 8 | Organization/record-level isolation | verified | I05 I07 I08 I13 I16 I17 I18 |
+| A017 | 9 | Password login/logout/rotating cookies/persistence and timeout | verified | I01 I24, restricted CI |
+| A018 | 9 | Reviewed local provisioning and required initial rotation | verified | CI 52161459343 |
+| A019 | 9 | Synthetic doctor/org onboarding request and scoped review | verified | I09 |
+| A020 | 9 | Actual credential/identity verification and professional onboarding | external_blocked | Approved identity/licensure authority |
+| A021 | 9 | Hash-only email verification/recovery local workflow | verified | I35, local capture fixture |
+| A022 | 9 | Real verification/recovery email service | external_blocked | SMTP and recipient authority |
+| A023 | 9 | Google OAuth | external_blocked | Authorized client credentials |
+| A024 | 9 | Mobile OTP verification | external_blocked | SMS provider/phone authority |
+| A025 | 9 | Local TOTP enrollment/replay prevention/backup codes/recovery | verified | I37 B19 |
+| A026 | 9 | Production-grade MFA recovery/key management | external_blocked | Independent operational security and KMS |
+| A027 | 9 | Password change/logout-all/device/session revoke/login history | verified | I25 B12 |
+| A028 | 9 | Suspicious login alerts/account locking/recovery policy | missing | Throttle/history only |
+| A029 | 9 | Own export and deactivation | verified | I14 |
+| A030 | 9 | Legal account deletion and retention/disposition policy | external_blocked | Independent governance |
+| A031 | 10 | Patient dashboard connected profile and existing workflow entrypoints | verified | B02/B03/B04/B13, not full reminder statistics |
+| A032 | 10 | Full patient profile and accessibility/timezone preference fields | missing | Limited phone/city/language profile |
+| A033 | 10 | Vaccination management and overview | missing | No vaccination CRUD |
+| A034 | 10 | Saved doctors/hospitals | verified | I26 |
+| A035 | 10 | Full bento overview all requested clinical/billing summaries | missing | Existing partial dashboard |
+| A036 | 11 | Expiring scoped passport QR/revocation/audit | verified | I12 B04 |
+| A037 | 11 | Printable downloadable fictional health card and unique local ID | missing | QR fragment only |
+| A038 | 11 | Actual passport with governed identification/medical information | external_blocked | Clinical data/consent/identity authority |
+| A039 | 12–13 | Doctor own availability and stage changes | verified | I02 I04 B05 |
+| A040 | 12 | Doctor self profile/specialty/qualification/affiliation management | missing | Basic directory |
+| A041 | 12 | Verified professional qualification documents | external_blocked | Licensed professional authority/private storage |
+| A042 | 12–13 | Own date-range leave and conflict rejection | verified | I36 B18 |
+| A043 | 12–13 | Holiday, follow-up, referral, calendar views and full provider statistics | missing | Leave and limited queue only |
+| A044 | 12 | Actual clinician documentation/certificate/payout | external_blocked | Licensed clinician and financial/signature authority |
+| A045 | 13 | Slot booking/cancel/reschedule and double-booking protection | verified | I02 I03 I11; scheduling CI |
+| A046 | 13 | Nonclinical provider listing review and private scheduling views | verified | CI 52159701044 |
+| A047 | 13 | Private local ICS appointment export | verified | I36 B18 |
+| A048 | 13 | Waitlist and queue ticket lifecycle | verified | I29 I30 B15 |
+| A049 | 13 | One-use QR check-in and waiting estimates | missing | Queue present no QR check-in |
+| A050 | 13 | Full booking review/calendar/family/attachment flow | missing | Basic booking only |
+| A051 | 13 | Google Calendar synchronization | external_blocked | Authorized OAuth/calendar integration |
+| A052 | 13 | Payment reservation/refund and actual consultations | external_blocked | Gateway/verified providers |
+| A053 | 14 | Owner records and scoped doctor consent/revocation | verified | I05 I14 |
+| A054 | 14 | Synthetic private text attachment/integrity | verified | I19 B06 |
+| A055 | 14 | Record categories timeline/search/date filtering/version amendments | missing | Notes only |
+| A056 | 14 | Actual private PDF/images storage/scanner/signed URLs | external_blocked | Authorized private infrastructure |
+| A057 | 14 | Governed clinical diagnoses and reports/imaging/history | external_blocked | Clinical authority/privacy review |
+| A058 | 15 | Author-only educational prescription/consultation drafts and explicit sharing | verified | I16 B07 |
+| A059 | 15 | Synthetic draft history and educational PDF/print metadata | missing | No PDF package |
+| A060 | 15 | Clinical prescription finalization/authorized amendment/signature | external_blocked | Licensed authority |
+| A061 | 15 | Validated drug interaction/allergy data | external_blocked | Licensed data, qualified clinical validation |
+| A062 | 16 | Fixed-topic Gemini help adapter, validation, opt-in and disabled default | verified | I33 U07–09 |
+| A063 | 16 | Actual live AI call consent/audit/deletion workflow | external_blocked | Restricted key and safeguards |
+| A064 | 16 | Conversational healthcare navigation with sources/history | missing | Fixed-topic help only |
+| A065 | 16 | Symptom education/urgency/warning sign model | external_blocked | Qualified clinical validation |
+| A066 | 16 | Medical report OCR/confidence/review | external_blocked | Approved private records/clinical validation |
+| A067 | 16 | Prescription extraction/verification before reminders | external_blocked | Pharmacist validation |
+| A068 | 16 | Explainable provider recommendation filters | missing | Basic filters |
+| A069 | 16–17 | Descriptive own patient-entered measurement trends | verified | I06 I27 B13 |
+| A070 | 16 | Clinical health summary and diagnosis inference validation | external_blocked | Authorized clinical review |
+| A071 | 16 | AI voice/medical translation and consultation summary | external_blocked | Approved provider/clinician review |
+| A072 | 17 | Full measurement repertoire and advanced chart modes | missing | Only ten metrics/basic trends |
+| A073 | 17 | Custom date report, CSV/PDF and goal CRUD/owner controls | verified | P1 I38/B20: real MySQL owner goals CRUD overlap/archive checks and browser save/edit/report CSV/PDF downloads; green 52168554207 |
+| A074 | 17 | Historical comparison, goal/chart variety and measurement reminders | missing | Advanced gaps |
+| A075 | 17 | Wearable integration | external_blocked | Authorized wearable API consent |
+| A076 | 18 | Own fictional family profile CRUD/relationship | verified | I12 B04 |
+| A077 | 18 | Verified guardian/delegation and family record consent | external_blocked | Actual guardian verification |
+| A078 | 18 | Family bookings/schedules/shared overview | missing | Not complete |
+| A079 | 19 | Persistent medication reminders and taken/skipped logs | verified | P1 I39/B21 direct reminder persistence and skip log browser/API; green 52168554207 |
+| A080 | 19 | Snooze/missed timeline/refill dates | verified | P1 I39/B21 IST adherence/missed/snooze/refill API and browser; green 52168554207 |
+| A081 | 19 | Adherence percentage, medicine expiry and prescription import | missing | Incomplete |
+| A082 | 19/29 | Opt-in in-app due delivery category inbox/quiet hours/receipts | verified | P1 I41/B26 opt-in preferences/inbox filtering/quiet hours/receipt repeat-safe and ownership; green 52168554207 |
+| A083 | 19/29 | External browser push/email/SMS/WhatsApp delivery | external_blocked | Credentials and recipient consent |
+| A084 | 20 | Synthetic pharmacy catalog, requests and scoped review | verified | I07 B03 |
+| A085 | 20 | Cart/wishlist/pricing/availability/order lifecycle | missing | Request not cart/checkout |
+| A086 | 20 | Inventory batches expiry stock suppliers purchases analytics | missing | No full inventory |
+| A087 | 20 | Real pharmacy licensing/dispensing/prescription approval | external_blocked | Licensed regulator/provider authority |
+| A088 | 21 | Synthetic lab catalog request/draft sharing | verified | I08 I17 B08 |
+| A089 | 21 | Sample chain-of-custody assignment/status | missing | Request only |
+| A090 | 21 | Test packages/pricing/preparation/calendar | missing | Incomplete |
+| A091 | 21 | Actual verified results/ref ranges/report/home collection | external_blocked | Lab authority |
+| A092 | 22 | Hospital directory/onboarding/membership and synthetic bed reservation | verified | I13 B04 |
+| A093 | 22 | Departments/branches/staff shifts/workforce management | missing | Membership only |
+| A094 | 22 | Synthetic OPD/walk-in/admission/discharge workflow | missing | Queue and intake only |
+| A095 | 22 | Equipment maintenance/OT/occupancy analytics | missing | Absent |
+| A096 | 22 | Actual admissions/ICU/blood bank/treatment/billing | external_blocked | Authorized healthcare facility |
+| A097 | 23 | Persisted scoped appointment messages and support threads | verified | I16 I18 B06 B07 |
+| A098 | 23 | Authenticated real-time sockets/typing/receipts/presence and revocation | missing | Persisted explicit refresh only |
+| A099 | 23 | Local WebRTC controls/waiting room/reconnect/media consent | missing | No working local call |
+| A100 | 23 | Operational telemedicine/authorized TURN/STUN | external_blocked | Media/clinical/privacy review |
+| A101 | 24 | Verified India 112 link and educational fixed-choice training | verified | I22 B11 |
+| A102 | 24 | Emergency contact and nonclinical readiness/card | missing | Incomplete |
+| A103 | 24 | GPS sharing and actual emergency/ambulance dispatch | external_blocked | Permissions and verified dispatch operators |
+| A104 | 24 | Actual blood donor/bank information network | external_blocked | Trusted sources/consent |
+| A105 | 25 | Persisted educational local payment simulation | verified | I34 B16, no actual money |
+| A106 | 25 | Merchant sandbox signature/webhook/reconcile/refund test | external_blocked | Authorized merchant sandbox credentials |
+| A107 | 25 | Local invoices/payment history/report metadata | missing | Payment events only |
+| A108 | 25 | Real payment/payout/refund/UPI | external_blocked | Provider approval |
+| A109 | 26 | Synthetic insurance request/scoped review | verified | I09 B03 |
+| A110 | 26 | Own policy tracking/validity/renewal and claim workflow | missing | Incomplete |
+| A111 | 26 | Actual coverage/settlement/document review | external_blocked | Approved insurer |
+| A112 | 27 | IST/UTC, INR, India emergency and language preference | verified | I27 I36 B11 |
+| A113 | 27 | Full English Hindi Marathi Gujarati UI/address validation | missing | Not complete |
+| A114 | 27 | Authorized govt directory/state-district-PIN sources | external_blocked | Licensing and authoritative data |
+| A115 | 27 | ABHA/ABDM sandbox/FHIR governed exchange | external_blocked | Authorized APIs and review |
+| A116 | 28 | Public directory facets and catalog queries | verified | B01 actual doctor directory, I07/I08 catalog validation |
+| A117 | 28 | Typed public/private search keyboard shortcut pagination | verified | P1 I40/B25 typed public/own search, keyboard and pagination, isolation and case-variant no-store; green 52168554207 |
+| A118 | 28 | Fulltext search/distance/advanced filters/sort/recent suggestions | missing | Typed search partial |
+| A119 | 28 | Map provider and real location consent | external_blocked | Approved mapped datasets/permission |
+| A120 | 29 | In-app own notification list/read/mark all/display prefs | verified | I31 B15 |
+| A121 | 29 | Full event coverage/retries and worker monitoring | missing | Local ticker only |
+| A122 | 29 | Realtime notification delivery | missing | No socket infrastructure |
+| A123 | 30 | Super-admin onboarding and redacted audit summary | verified | I09 I32 B15 |
+| A124 | 30 | Comprehensive role/user/org and verification administration | missing | Partial scoped review |
+| A125 | 30 | Full authorized stats and CSV/PDF/Excel exports | missing | P2 staged synthetic admin counts/import receipts view; full stats and CSV/PDF/Excel reporting remain absent. No exact candidate CI. |
+| A126 | 30 | Feature flags/maintenance/job/backup/import oversight | missing | P2 staged import receipt summaries, no full maintenance flags/job/backup monitoring. No exact candidate CI. |
+| A127 | 31 | Scoped receptionist waitlist/queue and hospital staff membership | verified | I29 I30 B15 |
+| A128 | 31 | Ticket assignment/priority/escalation/resolution analytics | missing | P2 staged consent-scoped claims/assignments, priority/escalation with audit; resolution analytics still missing. No exact candidate CI. |
+| A129 | 31 | Org operating hours/service settings/workforce/branch reporting | missing | Membership only |
+| A130 | 32 | Nonclinical help article author/edit/publish/archive | verified | I20 B09 |
+| A131 | 32 | CMS categories/bookmarks/history/scheduled review/publish/references | missing | P2 staged explicit private library bookmarks/history and content-hash reviewed schedule; complete CMS references/editorial feature set still missing. No exact candidate CI. |
+| A132 | 32 | Trusted clinical editorial library and reviewer credentials | external_blocked | Independent qualified review |
+| A133 | 33 | Eligible synthetic completed-appointment reviews/moderation/withdrawal/aggregates | verified | I21 B10 |
+| A134 | 33 | Review editing/report/provider reply and other services | missing | P2 staged current-revision edit/report/independently moderated provider reply for eligible synthetic appointments, other services absent. No exact candidate CI. |
+| A135 | 33 | Genuine eligible real provider/service testimonials | external_blocked | Actual services and consent |
+| A136 | 34 | Strict offline versioned synthetic dataset validator | verified | CI 52161459343, 13 tests |
+| A137 | 34 | Isolated transactional importer receipt/idempotence/no overwrite | verified | CI 52161459343 |
+| A138 | 34 | Approved 267-row fictional sample and API/browser import verification | verified | CI 52162919831; main f1a7b913 |
+| A139 | 34 | Idempotent ten-role seed and stable migrations | verified | phase10 & ops repeat seed CI |
+| A140 | 34 | Suggested large synthetic domain dataset incl prescriptions/reports/transactions | missing | Sample different counts/categories |
+| A141 | 34 | Licensed real public source registration/import | external_blocked | Permitted source review and data authority |
+| A142 | 34 | Source refresh/normalization/errors/batch snapshot pipeline | missing | Importer only |
+| A143 | 35 | Normalized implemented MySQL schema/constraints/indexes and dictionary | verified | 001–013, 60 tables, ops CI |
+| A144 | 35 | Complete logical entity coverage | missing | Missing domains |
+| A145 | 35/38 | Encrypted isolated backup/restore and integrity/rollback rehearsal | verified | P1 actual isolated TLS restore: 54 tables/672 rows identical, encrypted AES-GCM archive, integrity/rollback/corruption/no-overwrite tests; green 52168554207 |
+| A146 | 36 | Versioned REST/Zod/auth/ownership/errors implemented routes | verified | phase10 I01–I37; documentation source-match; not claim every path tested |
+| A147 | 36 | Remaining REST domain groups and comprehensive pagination/sorting | missing | Missing domain operations |
+| A148 | 36 | Source-derived OpenAPI demo and restricted profiles | verified | phase10 I28; account/scheduling specs |
+| A149 | 36 | Offline Postman collection matching three specs | verified | P1 exact Postman parity across 220 operations in three specs, two tests; green 52168554207 |
+| A150 | 37 | Responsive baseline and mobile nav public/patient | verified | B01 B14 |
+| A151 | 37/39 | Nine widths, ten-role keyboard/axe test evidence | verified | P1 nine viewport sizes, ten demo roles keyboard and measured axe no serious/critical (landing/dashboard zero); green 52168554207; not WCAG certification |
+| A152 | 37 | Install manifest / public-only offline cache and update | implemented_unverified | P1 green 52168554207 verifies manifest/icons, public-only offline cache/fallback and denial of private offline navigation; source auto-cleans old cache version, explicit update notification/lifecycle acceptance remains unverified. |
+| A153 | 38 | Session/security guards, scoped SQL, CSRF, rate limits | verified | I01 I23 I24 I37 |
+| A154 | 38 | Trusted TLS exact grants and deny-by-default startup | verified | CI 52158152695 52159701044 |
+| A155 | 38 | Demo consent/revoke and access audit | verified | I05 I12 I14 |
+| A156 | 38 | Field-level encryption production KMS/PHI retention/private upload safety | external_blocked | Independent review/approved infrastructure |
+| A157 | 39 | Baseline semantic labels/focus/reduced motion and two-view axe | verified | B14 |
+| A158 | 39 | Manual screen reader and independent WCAG 2.2 AA assessment | external_blocked | Qualified independent review |
+| A159 | 40 | Route splitting lazy resources and measured Lighthouse targets | verified | P1 code split and actual measured Lighthouse desktop 100/100/96/100 mobile 98/100/96/100 performance/accessibility/best practices/SEO; green 52168554207 |
+| A160 | 40 | Production load/cache/long-list optimization | missing | No comprehensive load tests |
+| A161 | 41 | Baseline public title/description/icon | verified | Source, verified build |
+| A162 | 41 | Public dynamic SEO/canonical/sitemap/robots/noindex private | implemented_unverified | P1 green 52168554207 verifies public canonical/metadata and private noindex; robots and OG in source. XML sitemap and complete accurate structured data still absent; no complete SEO row credit. |
+| A163 | 42 | Validated secret-free environment, fail-closed optional flags | verified | config/unit and production tests |
+| A164 | 42 | Complete external integration settings and live secrets | external_blocked | Provider credentials |
+| A165 | 43 | Automated unit/MySQL/browser tests for implemented workflows | verified | phase10 67 cases, later operations 94 + sample |
+| A166 | 43 | Full master reliability/workflow test matrix | missing | Clinical/gateway and unimplemented modules missing |
+| A167 | 44 | Workspace dev/build/typecheck/migrate/seed/verify/format | verified | package.json/CI |
+| A168 | 44 | Root aliases ESLint backup/restore tooling | implemented_unverified | P1 green 52168554207 verifies actual workspace ESLint and demo backup/restore scripts, but original repository root does not expose full requested aliases (legacy package unchanged); keep unverified for stated root scope. |
+| A169 | 45 | Docker demo build TLS MySQL Nginx and runtime smoke | verified | phase10 and restricted CI |
+| A170 | 45 | Worker Docker/Redis/monitoring | missing | No complete worker topology |
+| A171 | 45 | Approved live deployment/HTTPS domain/monitoring | external_blocked | No hosting activation |
+| A172 | 46 | GitHub integration preserve history and authorized merges | verified | main f1a7b913 |
+| A173 | 47 | Existing automated GitHub checks build/test/dependency | verified | main 52163337860 |
+| A174 | 47 | ESLint/source scan/backup/quality CI expansion | verified | P1 exact six CI jobs green: ESLint, source secret-pattern scan, backup, browser quality checks, dependency audit zero reported vulnerabilities; green 52168554207 |
+| A175 | 47 | Protected deployment with live credentials and independent review | external_blocked | Authorized environments |
+| A176 | 48 | Source audit architecture schema API/design/run instructions limitations | verified | docs and CI |
+| A177 | 48 | Complete README standalone docs/screenshots/permissions/data source | missing | Partial documentation suite |
+
+## How to close an outcome
+
+For application functionality, §50 requires actual usable frontend, schema and persisted MySQL API, server validation and correct owner/role checks, loading/empty/error/success feedback, refresh persistence, keyboard/mobile operation, relevant automated regression tests and documentation. Record test names/exact run and revision. For security, infrastructure or content artifacts record concrete verification, scope and applicable approval. A code-only implementation may transition missing → implemented_unverified. It becomes verified only on actual satisfying evidence at the stated scope. A blocked real service remains blocked until the relevant external prerequisites and review are fulfilled; demonstration code does not count as a real service.
+
+Near-term priority: finish outstanding bounded SEO/PWA/root tooling criteria, verify P2 support/administration and editorial workflow, typed search, synthetic scheduling and reliable administrative state transitions, and remaining first-party feature gaps. Do not create deceptive clinical or payment stubs simply to increase the index.

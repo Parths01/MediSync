@@ -1,3 +1,4 @@
+import { startDemoArticlePublication } from "./editorial-extended.js";
 import { startDemoReminderDelivery } from "./inapp-delivery.js";
 import { createServer } from "node:https";
 import { createApp } from "./app.js";
@@ -26,10 +27,12 @@ async function start() {
       : app.listen(config.PORT, config.BIND_HOST, () =>
           console.log("MediSync API listening on port " + config.PORT),
         );
-  const stopDelivery = startDemoReminderDelivery();
+  const stopDelivery = startDemoReminderDelivery(),
+    stopPublication = startDemoArticlePublication();
   for (const signal of ["SIGINT", "SIGTERM"] as const)
     process.on(signal, () => {
       stopDelivery();
+      stopPublication();
       server.close(() => pool.end().finally(() => process.exit(0)));
     });
 }
