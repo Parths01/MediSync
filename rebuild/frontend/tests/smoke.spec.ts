@@ -1,10 +1,48 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 test.setTimeout(60_000);
 
 const baseURL = process.env.MEDISYNC_TEST_URL || "http://localhost:5173";
 const password = process.env.DEMO_PASSWORD;
+async function confirmReviewedBooking(page: Page): Promise<number> {
+  const panel = page.getByRole("region", {
+    name: "Fictional booking review",
+    exact: true,
+  });
+  const preview = page.waitForResponse(
+    (r) =>
+      new URL(r.url()).pathname === "/api/v1/demo-booking-review/preview" &&
+      r.request().method() === "POST",
+  );
+  await panel
+    .getByRole("button", { name: "Review fictional booking", exact: true })
+    .click();
+  const reviewed = await preview;
+  expect(reviewed.ok()).toBeTruthy();
+  const review = (await reviewed.json()).data;
+  expect(review.scope).toBe("self");
+  await panel
+    .getByRole("checkbox", {
+      name: /I confirm the exact reviewed fictional reservation/,
+    })
+    .check();
+  const confirmed = page.waitForResponse(
+    (r) =>
+      new URL(r.url()).pathname ===
+        "/api/v1/demo-booking-review/" + review.reviewId + "/confirm" &&
+      r.request().method() === "POST",
+  );
+  await panel
+    .getByRole("button", {
+      name: "Confirm reviewed fictional booking",
+      exact: true,
+    })
+    .click();
+  const response = await confirmed;
+  expect(response.status()).toBe(201);
+  return Number((await response.json()).data.appointmentId);
+}
 
 test("public home and directory adapt to mobile without overflow", async ({
   page,
@@ -411,11 +449,7 @@ test("synthetic appointment reschedules with the same provider and can be cancel
   const slots = page.locator('input[name="slot"]');
   await expect(slots.first()).toBeVisible();
   await slots.first().check();
-  const reason = "Synthetic reschedule smoke " + Date.now();
-  await page.getByLabel("Reason for visit").fill(reason);
-  await page
-    .getByRole("button", { name: "Request appointment", exact: true })
-    .click();
+  const reviewedAppointmentId = await confirmReviewedBooking(page);
   await expect(
     page.getByText(
       "Appointment request saved. Check your appointments for its current status.",
@@ -423,7 +457,9 @@ test("synthetic appointment reschedules with the same provider and can be cancel
     ),
   ).toBeVisible();
   await nav.getByRole("link", { name: "Appointments", exact: true }).click();
-  const appointment = page.locator(".record-row").filter({ hasText: reason });
+  const appointment = page.getByTestId(
+    "appointment-record-" + reviewedAppointmentId,
+  );
   await expect(appointment).toBeVisible();
   await appointment
     .getByRole("button", { name: "Reschedule", exact: true })
@@ -577,10 +613,10 @@ test("synthetic appointment participant messages and explicitly shared doctor dr
   page.setDefaultTimeout(15_000);
   if (!password) throw new Error("DEMO_PASSWORD required for synthetic smoke.");
   const stamp = Date.now(),
-    reason = "Synthetic consultation workflow " + stamp,
     patientMessage = "Demo administrative message " + stamp,
     title = "Demo shared note " + stamp,
     label = "Demo shared draft " + stamp;
+  let reviewedAppointmentId = 0;
   await test.step("Patient books synthetic appointment and sends an authorized administrative message", async () => {
     await page.goto(baseURL + "/login");
     await page.getByLabel("Email address").fill("patient@demo.invalid");
@@ -599,10 +635,7 @@ test("synthetic appointment participant messages and explicitly shared doctor dr
       timeout: 15_000,
     });
     await page.locator('input[name="slot"]').first().check();
-    await page.getByLabel("Reason for visit").fill(reason);
-    await page
-      .getByRole("button", { name: "Request appointment", exact: true })
-      .click();
+    reviewedAppointmentId = await confirmReviewedBooking(page);
     await expect(
       page.getByText(
         "Appointment request saved. Check your appointments for its current status.",
@@ -610,7 +643,9 @@ test("synthetic appointment participant messages and explicitly shared doctor dr
       ),
     ).toBeVisible({ timeout: 15_000 });
     await nav.getByRole("link", { name: "Appointments", exact: true }).click();
-    const request = page.locator(".record-row").filter({ hasText: reason });
+    const request = page.getByTestId(
+      "appointment-record-" + reviewedAppointmentId,
+    );
     await expect(request.getByText("Pending", { exact: true })).toBeVisible({
       timeout: 15_000,
     });
@@ -651,7 +686,9 @@ test("synthetic appointment participant messages and explicitly shared doctor dr
       await nav
         .getByRole("link", { name: "Appointments", exact: true })
         .click();
-      const row = doctorPage.locator(".record-row").filter({ hasText: reason });
+      const row = doctorPage.getByTestId(
+        "appointment-record-" + reviewedAppointmentId,
+      );
       await expect(row.getByText("Pending", { exact: true })).toBeVisible({
         timeout: 15_000,
       });
@@ -796,7 +833,9 @@ test("synthetic lab request reviewed by scoped technician and shared report", as
   page.setDefaultTimeout(15_000);
   page.setDefaultNavigationTimeout(15_000);
   if (!password) throw new Error("DEMO_PASSWORD required for synthetic smoke.");
-  const date = new Date(Date.now() + 37 * 86400000 + 19800000).toISOString().slice(0, 10);
+  const date = new Date(Date.now() + 37 * 86400000 + 19800000)
+    .toISOString()
+    .slice(0, 10);
   const title = "Demo lab report " + Date.now();
   let requestId = "";
   await test.step("Owner books the scoped seeded synthetic laboratory and verifies request receipt", async () => {
@@ -804,70 +843,156 @@ test("synthetic lab request reviewed by scoped technician and shared report", as
     await page.getByLabel("Email address").fill("patient@demo.invalid");
     await page.getByLabel("Password", { exact: true }).fill(password);
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
-    await page.getByRole("navigation", { name: "Workspace navigation" }).getByRole("link", { name: "Lab requests", exact: true }).click();
+    await page
+      .getByRole("navigation", { name: "Workspace navigation" })
+      .getByRole("link", { name: "Lab requests", exact: true })
+      .click();
     const labs = await page.request.get(baseURL + "/api/v1/laboratories");
     expect(labs.ok()).toBeTruthy();
-    const seeded = (await labs.json()).data.find((l:{name:string;isDemo:boolean})=>l.name==="Demo Testing Laboratory"&&l.isDemo);
+    const seeded = (await labs.json()).data.find(
+      (l: { name: string; isDemo: boolean }) =>
+        l.name === "Demo Testing Laboratory" && l.isDemo,
+    );
     expect(seeded).toBeTruthy();
-    const lab=page.getByRole("combobox",{name:"Laboratory",exact:true});
-    await expect(lab.locator("option").filter({hasText:"Demo Testing Laboratory"})).toHaveCount(1);
+    const lab = page.getByRole("combobox", { name: "Laboratory", exact: true });
+    await expect(
+      lab.locator("option").filter({ hasText: "Demo Testing Laboratory" }),
+    ).toHaveCount(1);
     await lab.selectOption(String(seeded.id));
-    const item=page.getByRole("combobox",{name:"Test",exact:true});
+    const item = page.getByRole("combobox", { name: "Test", exact: true });
     await expect(item.locator("option").nth(1)).toBeAttached();
-    await item.selectOption({index:1});
+    await item.selectOption({ index: 1 });
     await page.getByLabel("Requested date", { exact: true }).fill(date);
-    const response=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/v1/lab-bookings"&&r.request().method()==="POST",{timeout:15000});
-    await page.getByRole("button",{name:"Save request",exact:true}).click();
-    const created=await response;
+    const response = page.waitForResponse(
+      (r) =>
+        new URL(r.url()).pathname === "/api/v1/lab-bookings" &&
+        r.request().method() === "POST",
+      { timeout: 15000 },
+    );
+    await page
+      .getByRole("button", { name: "Save request", exact: true })
+      .click();
+    const created = await response;
     expect(created.ok()).toBeTruthy();
-    requestId=String((await created.json()).data.id);
+    requestId = String((await created.json()).data.id);
     expect(requestId).toMatch(/^[1-9][0-9]*$/);
-    await expect(page.getByText("Request saved. This is not a confirmed purchase, appointment or payment.",{exact:true})).toBeVisible();
-    await expect(page.getByTestId("care-request-"+requestId)).toContainText(date);
+    await expect(
+      page.getByText(
+        "Request saved. This is not a confirmed purchase, appointment or payment.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await expect(page.getByTestId("care-request-" + requestId)).toContainText(
+      date,
+    );
   });
-  const context=await browser.newContext();
+  const context = await browser.newContext();
   let tech: Awaited<ReturnType<typeof context.newPage>> | undefined;
   try {
-    tech=await context.newPage();tech.setDefaultTimeout(15_000);tech.setDefaultNavigationTimeout(15_000);
-    const worker=tech;
-    await test.step("Scoped technician sees the exact issued request and reviews it",async()=>{
-      await worker.goto(baseURL+"/login");await worker.getByLabel("Email address").fill("lab_technician@demo.invalid");await worker.getByLabel("Password",{exact:true}).fill(password);
-      await worker.getByRole("button",{name:"Sign in",exact:true}).click();
-      await worker.getByRole("navigation",{name:"Workspace navigation"}).getByRole("link",{name:"Lab requests",exact:true}).click();
-      const row=worker.getByTestId("care-request-"+requestId);
-      await expect(row).toContainText(date);await expect(row.getByText("Requested",{exact:true})).toBeVisible();
-      const reviewed=worker.waitForResponse(r=>new URL(r.url()).pathname==="/api/v1/lab-bookings/"+requestId+"/status"&&r.request().method()==="PATCH",{timeout:15_000});
-      await row.getByRole("button",{name:"Mark reviewed",exact:true}).click();
+    tech = await context.newPage();
+    tech.setDefaultTimeout(15_000);
+    tech.setDefaultNavigationTimeout(15_000);
+    const worker = tech;
+    await test.step("Scoped technician sees the exact issued request and reviews it", async () => {
+      await worker.goto(baseURL + "/login");
+      await worker
+        .getByLabel("Email address")
+        .fill("lab_technician@demo.invalid");
+      await worker.getByLabel("Password", { exact: true }).fill(password);
+      await worker
+        .getByRole("button", { name: "Sign in", exact: true })
+        .click();
+      await worker
+        .getByRole("navigation", { name: "Workspace navigation" })
+        .getByRole("link", { name: "Lab requests", exact: true })
+        .click();
+      const row = worker.getByTestId("care-request-" + requestId);
+      await expect(row).toContainText(date);
+      await expect(row.getByText("Requested", { exact: true })).toBeVisible();
+      const reviewed = worker.waitForResponse(
+        (r) =>
+          new URL(r.url()).pathname ===
+            "/api/v1/lab-bookings/" + requestId + "/status" &&
+          r.request().method() === "PATCH",
+        { timeout: 15_000 },
+      );
+      await row
+        .getByRole("button", { name: "Mark reviewed", exact: true })
+        .click();
       expect((await reviewed).ok()).toBeTruthy();
-      await expect(row.getByText("Reviewed",{exact:true})).toBeVisible();
-      await row.getByRole("link",{name:"Demo report workspace",exact:true}).click();
+      await expect(row.getByText("Reviewed", { exact: true })).toBeVisible();
+      await row
+        .getByRole("link", { name: "Demo report workspace", exact: true })
+        .click();
     });
-    await test.step("Technician saves a fictional report and explicitly shares the issued draft",async()=>{
+    await test.step("Technician saves a fictional report and explicitly shares the issued draft", async () => {
       await worker.getByLabel("Fictional title").fill(title);
-      await worker.getByLabel("Synthetic summary").fill("Synthetic educational report summary; no actual laboratory result.");
-      const drafted=worker.waitForResponse(r=>new URL(r.url()).pathname==="/api/v1/lab-bookings/"+requestId+"/report"&&r.request().method()==="POST",{timeout:15_000});
-      await worker.getByRole("button",{name:"Save demo draft",exact:true}).click();
-      const draftResponse=await drafted;expect(draftResponse.ok()).toBeTruthy();
-      const reportId=String((await draftResponse.json()).data.id);
-      const draft=worker.locator(".record-row").filter({hasText:title});
-      await expect(draft.getByText("Draft",{exact:true})).toBeVisible();
-      const shared=worker.waitForResponse(r=>new URL(r.url()).pathname==="/api/v1/lab-bookings/"+requestId+"/report/"+reportId+"/share"&&r.request().method()==="PATCH",{timeout:15_000});
-      await draft.getByRole("button",{name:"Share demo draft",exact:true}).click();
+      await worker
+        .getByLabel("Synthetic summary")
+        .fill(
+          "Synthetic educational report summary; no actual laboratory result.",
+        );
+      const drafted = worker.waitForResponse(
+        (r) =>
+          new URL(r.url()).pathname ===
+            "/api/v1/lab-bookings/" + requestId + "/report" &&
+          r.request().method() === "POST",
+        { timeout: 15_000 },
+      );
+      await worker
+        .getByRole("button", { name: "Save demo draft", exact: true })
+        .click();
+      const draftResponse = await drafted;
+      expect(draftResponse.ok()).toBeTruthy();
+      const reportId = String((await draftResponse.json()).data.id);
+      const draft = worker.locator(".record-row").filter({ hasText: title });
+      await expect(draft.getByText("Draft", { exact: true })).toBeVisible();
+      const shared = worker.waitForResponse(
+        (r) =>
+          new URL(r.url()).pathname ===
+            "/api/v1/lab-bookings/" +
+              requestId +
+              "/report/" +
+              reportId +
+              "/share" && r.request().method() === "PATCH",
+        { timeout: 15_000 },
+      );
+      await draft
+        .getByRole("button", { name: "Share demo draft", exact: true })
+        .click();
       expect((await shared).ok()).toBeTruthy();
-      await expect(draft.getByText("Shared",{exact:true})).toBeVisible();
-      await expect(worker.getByText("Demo draft shared with the authorized recipient. No clinical decision or order was issued.",{exact:true})).toBeVisible();
+      await expect(draft.getByText("Shared", { exact: true })).toBeVisible();
+      await expect(
+        worker.getByText(
+          "Demo draft shared with the authorized recipient. No clinical decision or order was issued.",
+          { exact: true },
+        ),
+      ).toBeVisible();
     });
-    await test.step("Owner sees the shared report through the exact original request",async()=>{
+    await test.step("Owner sees the shared report through the exact original request", async () => {
       await page.reload();
-      const row=page.getByTestId("care-request-"+requestId);
-      await expect(row.getByText("Reviewed",{exact:true})).toBeVisible();
-      await row.getByRole("link",{name:"Demo report workspace",exact:true}).click();
-      await expect(page.getByText(title,{exact:true})).toBeVisible();
+      const row = page.getByTestId("care-request-" + requestId);
+      await expect(row.getByText("Reviewed", { exact: true })).toBeVisible();
+      await row
+        .getByRole("link", { name: "Demo report workspace", exact: true })
+        .click();
+      await expect(page.getByText(title, { exact: true })).toBeVisible();
     });
-  } catch(error) {
-    console.error("Synthetic lab report smoke UI alerts:",{owner:await page.getByRole("alert").allTextContents().catch(()=>[]),technician:await tech?.getByRole("alert").allTextContents().catch(()=>[])});
+  } catch (error) {
+    console.error("Synthetic lab report smoke UI alerts:", {
+      owner: await page
+        .getByRole("alert")
+        .allTextContents()
+        .catch(() => []),
+      technician: await tech
+        ?.getByRole("alert")
+        .allTextContents()
+        .catch(() => []),
+    });
     throw error;
-  } finally { await context.close().catch(()=>{}); }
+  } finally {
+    await context.close().catch(() => {});
+  }
 });
 
 test("demo administrator drafts, edits, publishes and archives original platform help", async ({
@@ -941,11 +1066,11 @@ test("synthetic completed appointment feedback is moderated, public, then withdr
   if (!password) throw new Error("DEMO_PASSWORD required for synthetic smoke.");
   page.setDefaultTimeout(15_000);
   const stamp = Date.now(),
-    reason = "Synthetic review workflow " + stamp,
     comment =
       "Demo platform coordination feedback " +
       stamp +
       "; no real patient or clinical experience.";
+  let reviewedAppointmentId = 0;
   await test.step("Patient requests an appointment to review only after completion", async () => {
     await page.goto(baseURL + "/login");
     await page.getByLabel("Email address").fill("patient@demo.invalid");
@@ -960,10 +1085,7 @@ test("synthetic completed appointment feedback is moderated, public, then withdr
       .getByRole("button", { name: "View available times", exact: true })
       .click();
     await page.locator('input[name="slot"]').first().check();
-    await page.getByLabel("Reason for visit").fill(reason);
-    await page
-      .getByRole("button", { name: "Request appointment", exact: true })
-      .click();
+    reviewedAppointmentId = await confirmReviewedBooking(page);
     await expect(
       page.getByText(
         "Appointment request saved. Check your appointments for its current status.",
@@ -972,12 +1094,11 @@ test("synthetic completed appointment feedback is moderated, public, then withdr
     ).toBeVisible();
     await nav.getByRole("link", { name: "Appointments", exact: true }).click();
     await expect(
-      page.locator(".record-row").filter({ hasText: reason }),
+      page.getByTestId("appointment-record-" + reviewedAppointmentId),
     ).toBeVisible();
   });
   const href = await page
-    .locator(".record-row")
-    .filter({ hasText: reason })
+    .getByTestId("appointment-record-" + reviewedAppointmentId)
     .getByRole("link", { name: "Demo consultation workspace", exact: true })
     .getAttribute("href");
   const appointmentId = href?.split("/").at(-2);
@@ -997,7 +1118,9 @@ test("synthetic completed appointment feedback is moderated, public, then withdr
         .getByRole("navigation", { name: "Workspace navigation" })
         .getByRole("link", { name: "Appointments", exact: true })
         .click();
-      const row = doctor.locator(".record-row").filter({ hasText: reason });
+      const row = doctor.getByTestId(
+        "appointment-record-" + reviewedAppointmentId,
+      );
       await row.getByRole("button", { name: "Confirm", exact: true }).click();
       await expect(row.getByText("Confirmed", { exact: true })).toBeVisible();
       await row.getByRole("button", { name: "Check in", exact: true }).click();
@@ -1577,7 +1700,6 @@ test("demo coordination requests, notification preferences and redacted audit", 
     month: "2-digit",
     day: "2-digit",
   }).format(new Date(Date.now() + 37 * 86400000));
-  const reason = "Synthetic queue workflow " + Date.now();
   async function login(p: typeof page, email: string) {
     await p.goto(baseURL + "/login");
     await p.getByLabel("Email address").fill(email);
@@ -1634,10 +1756,7 @@ test("demo coordination requests, notification preferences and redacted audit", 
     timeout: 15_000,
   });
   await page.locator('input[name="slot"]').first().check();
-  await page.getByLabel("Reason for visit").fill(reason);
-  await page
-    .getByRole("button", { name: "Request appointment", exact: true })
-    .click();
+  const reviewedAppointmentId = await confirmReviewedBooking(page);
   await expect(
     page.getByText(
       "Appointment request saved. Check your appointments for its current status.",
@@ -1655,13 +1774,15 @@ test("demo coordination requests, notification preferences and redacted audit", 
       timeout: 15_000,
     });
     await nav(doc, "Appointments");
-    const appt = doc.locator(".record-row").filter({ hasText: reason });
+    const appt = doc.getByTestId("appointment-record-" + reviewedAppointmentId);
     await appt.getByRole("button", { name: "Confirm", exact: true }).click();
     await expect(appt.getByText("Confirmed", { exact: true })).toBeVisible({
       timeout: 15_000,
     });
     await nav(page, "Appointments");
-    const pAppt = page.locator(".record-row").filter({ hasText: reason });
+    const pAppt = page.getByTestId(
+      "appointment-record-" + reviewedAppointmentId,
+    );
     await expect(pAppt.getByText("Confirmed", { exact: true })).toBeVisible({
       timeout: 15_000,
     });
@@ -1965,11 +2086,7 @@ test("appointment export is local and redacted; synthetic doctor leave records a
     timeout: 15_000,
   });
   await page.locator('input[name="slot"]').first().check();
-  const reason = "Demo export redaction " + Date.now();
-  await page.getByLabel("Reason for visit").fill(reason);
-  await page
-    .getByRole("button", { name: "Request appointment", exact: true })
-    .click();
+  const reviewedAppointmentId = await confirmReviewedBooking(page);
   await expect(
     page.getByText(
       "Appointment request saved. Check your appointments for its current status.",
@@ -1977,7 +2094,7 @@ test("appointment export is local and redacted; synthetic doctor leave records a
     ),
   ).toBeVisible({ timeout: 15_000 });
   await nav.getByRole("link", { name: "Appointments", exact: true }).click();
-  const row = page.locator(".record-row").filter({ hasText: reason });
+  const row = page.getByTestId("appointment-record-" + reviewedAppointmentId);
   const exportResponse = page.waitForResponse(
     (r) => r.url().endsWith("/calendar.ics") && r.request().method() === "GET",
   );
@@ -1989,7 +2106,13 @@ test("appointment export is local and redacted; synthetic doctor leave records a
   const content = await response.text();
   expect(content).toMatch(/BEGIN:VCALENDAR/);
   expect(content).toMatch(/BEGIN:VEVENT/);
-  expect(content).not.toContain(reason);
+  const appointments = await page.request.get(baseURL + "/api/v1/appointments");
+  expect(appointments.ok()).toBeTruthy();
+  const booked = (await appointments.json()).data.find(
+    (a: { id: number }) => Number(a.id) === reviewedAppointmentId,
+  );
+  expect(booked.reason).toBeTruthy();
+  expect(content).not.toContain(booked.reason);
   expect(content).not.toContain("patient@demo.invalid");
   expect(content).not.toContain("Demo doctor");
   await expect(

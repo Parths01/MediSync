@@ -424,6 +424,16 @@ selfAccount.get("/me/export", async (req, res) => {
   const result = await transaction(async (tx) => {
     const specs: [string, string, any[]][] = [
       [
+        "ownNavigationHelpHistory",
+        "SELECT id,topic,response_version AS version,created_at AS createdAt FROM demo_navigation_queries WHERE user_id=? ORDER BY id",
+        [u.id],
+      ],
+      [
+        "ownBookingReviewReceipts",
+        "SELECT r.appointment_id AS appointmentId,r.slot_id AS slotId,r.doctor_id AS doctorId,r.provider_name AS providerName,r.starts_at AS startsAt,r.ends_at AS endsAt,r.consultation_type AS consultationType,r.scope,CASE WHEN r.grant_id IS NULL OR EXISTS(SELECT 1 FROM demo_family_grants g WHERE g.id=r.grant_id AND g.delegate_id=r.patient_id AND g.revoked_at IS NULL AND g.expires_at>UTC_TIMESTAMP()) THEN r.family_name ELSE NULL END AS familyName,r.attachment_kind AS attachmentKind,r.booked_at AS bookedAt FROM demo_booking_reviews r WHERE r.patient_id=? AND r.appointment_id IS NOT NULL ORDER BY r.booked_at",
+        [u.id],
+      ],
+      [
         "ownHospitalJourneys",
         "SELECT id,hospital_id AS hospitalId,status,revision,created_at AS createdAt,updated_at AS updatedAt FROM demo_hospital_journeys WHERE patient_id=? ORDER BY id",
         [u.id],

@@ -84,7 +84,7 @@ async function active(tx: Sql, uid: number, write: boolean) {
 // Lock the actor/owner (and explicit delegate target if granting) in numeric
 // order, then verify the same family and grant under lock. Never act on a
 // grant or owner inferred from the initial nonlocking discovery.
-async function access(
+export async function familyBookingAccess(
   tx: Sql,
   u: User,
   fid: number,
@@ -165,7 +165,7 @@ async function audit(
   );
 }
 async function memberView(tx: Sql, u: User, fid: number) {
-  const a = await access(tx, u, fid, false);
+  const a = await familyBookingAccess(tx, u, fid, false);
   const grants =
     a.access === "OWNER"
       ? await rows<Grant>(
@@ -269,7 +269,7 @@ demoFamilySchedule.post("/members/:id/delegates", async (req, res) => {
     if (!target || Number(target.id) === u.id)
       fail(404, "Existing active synthetic patient delegate unavailable");
     const delegateId = Number(target.id);
-    await access(tx, u, fid, true, true, delegateId);
+    await familyBookingAccess(tx, u, fid, true, true, delegateId);
     // Revalidate exact email now that account row is locked.
     if (
       !(
@@ -332,7 +332,7 @@ demoFamilySchedule.patch(
       gid = id.parse(req.params.grantId);
     z.object({}).strict().parse(req.body);
     await transaction(async (tx) => {
-      await access(tx, u, fid, true, true);
+      await familyBookingAccess(tx, u, fid, true, true);
       const r = await execute(
         tx,
         "UPDATE demo_family_grants SET revoked_at=COALESCE(revoked_at,UTC_TIMESTAMP()) WHERE id=? AND family_id=?",
@@ -344,46 +344,53 @@ demoFamilySchedule.patch(
     send(res, { revoked: true }, "Fictional family scope revoked");
   },
 );
+export async function bookFamilyAppointment(
+  tx: Sql,
+  u: User,
+  fid: number,
+  b: { slotId: number; consultationType: "in_person" | "online" },
+) {
+  const a = await familyBookingAccess(tx, u, fid);
+  const existing = await rows(
+    tx,
+    "SELECT appointment_id FROM demo_family_bookings WHERE family_id=? ORDER BY appointment_id LIMIT 100 FOR UPDATE",
+    [fid],
+  );
+  if (existing.length >= 100)
+    fail(409, "Fictional family booking history limit reached");
+  // The authenticated actor is always the actual patient account on this
+  // synthetic appointment; family linkage never changes clinical ownership.
+  if (
+    !(
+      await rows(
+        tx,
+        "SELECT sl.id FROM appointment_slots sl JOIN doctors d ON d.id=sl.doctor_id AND d.is_demo=TRUE JOIN users du ON du.id=d.user_id AND du.role='doctor' AND du.is_demo=TRUE AND du.is_active=TRUE WHERE sl.id=? FOR UPDATE",
+        [b.slotId],
+      )
+    ).length
+  )
+    fail(404, "Synthetic provider slot unavailable");
+  const appointmentId = await bookOwnAppointment(tx, u, {
+    slotId: b.slotId,
+    consultationType: b.consultationType,
+    reason: "Demo fictional family scheduling exercise",
+  });
+  await execute(
+    tx,
+    "INSERT INTO demo_family_bookings(appointment_id,family_id,grant_id) VALUES(?,?,?)",
+    [appointmentId, fid, a.grantId],
+  );
+  await requireCurrentGrant(tx, a.grantId);
+  await audit(tx, u, "link_booking", "demo_family_booking", appointmentId);
+  return { appointmentId, status: "PENDING" };
+}
+
 demoFamilySchedule.post("/members/:id/bookings", async (req, res) => {
   const u = current(req, "patient");
   demo(u);
   const fid = id.parse(req.params.id),
     b = bookingInput.parse(req.body);
-  const data = await transaction(async (tx) => {
-    const a = await access(tx, u, fid);
-    const [n] = await rows<{ n: number }>(
-      tx,
-      "SELECT COUNT(*) AS n FROM demo_family_bookings WHERE family_id=?",
-      [fid],
-    );
-    if (Number(n?.n ?? 0) >= 100)
-      fail(409, "Fictional family booking history limit reached");
-    // The authenticated actor is always the actual patient account on this
-    // synthetic appointment; family linkage never changes clinical ownership.
-    if (
-      !(
-        await rows(
-          tx,
-          "SELECT sl.id FROM appointment_slots sl JOIN doctors d ON d.id=sl.doctor_id AND d.is_demo=TRUE JOIN users du ON du.id=d.user_id AND du.role='doctor' AND du.is_demo=TRUE AND du.is_active=TRUE WHERE sl.id=? FOR UPDATE",
-          [b.slotId],
-        )
-      ).length
-    )
-      fail(404, "Synthetic provider slot unavailable");
-    const appointmentId = await bookOwnAppointment(tx, u, {
-      slotId: b.slotId,
-      consultationType: b.consultationType,
-      reason: "Demo fictional family scheduling exercise",
-    });
-    await execute(
-      tx,
-      "INSERT INTO demo_family_bookings(appointment_id,family_id,grant_id) VALUES(?,?,?)",
-      [appointmentId, fid, a.grantId],
-    );
-    await requireCurrentGrant(tx, a.grantId);
-    await audit(tx, u, "link_booking", "demo_family_booking", appointmentId);
-    return { appointmentId, status: "PENDING" };
-  });
+  const data = await transaction((tx) => bookFamilyAppointment(tx, u, fid, b));
   send(
     res,
     data,
@@ -402,7 +409,7 @@ demoFamilySchedule.post("/members/:id/markers", async (req, res) => {
   )
     fail(400, "Choose a fictional schedule date within 365 days");
   const data = await transaction(async (tx) => {
-    const a = await access(tx, u, fid);
+    const a = await familyBookingAccess(tx, u, fid);
     const [n] = await rows<{ n: number }>(
       tx,
       "SELECT COUNT(*) AS n FROM demo_family_schedule_markers WHERE family_id=?",
@@ -440,7 +447,7 @@ demoFamilySchedule.patch(
       mid = id.parse(req.params.markerId),
       b = markerStatus.parse(req.body);
     const data = await transaction(async (tx) => {
-      const a = await access(tx, u, fid);
+      const a = await familyBookingAccess(tx, u, fid);
       const [m] = await rows<Marker>(
         tx,
         markerSelect + " WHERE id=? AND family_id=? FOR UPDATE",

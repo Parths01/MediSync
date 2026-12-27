@@ -1017,3 +1017,33 @@ CREATE TABLE demo_hospital_journey_events (
  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
  PRIMARY KEY(journey_id,revision),FOREIGN KEY(journey_id) REFERENCES demo_hospital_journeys(id),FOREIGN KEY(actor_id) REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE demo_booking_reviews (
+ review_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,patient_id BIGINT UNSIGNED NOT NULL,
+ slot_id BIGINT UNSIGNED NOT NULL,doctor_id BIGINT UNSIGNED NOT NULL,provider_name VARCHAR(120) NOT NULL,
+ starts_at DATETIME NOT NULL,ends_at DATETIME NOT NULL,consultation_type ENUM('in_person','online') NOT NULL,
+ scope ENUM('self','family') NOT NULL,family_id BIGINT UNSIGNED NULL,family_name VARCHAR(100) NULL,
+ family_access ENUM('OWNER','DELEGATE') NULL,grant_id BIGINT UNSIGNED NULL,grant_expires_at DATETIME NULL,
+ attachment_kind ENUM('none','training_checklist','schedule_context') NOT NULL,
+ expires_at DATETIME NOT NULL,appointment_id BIGINT UNSIGNED NULL UNIQUE,booked_at DATETIME NULL,
+ created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ CHECK((scope='self' AND family_id IS NULL AND family_name IS NULL AND family_access IS NULL AND grant_id IS NULL AND grant_expires_at IS NULL) OR (scope='family' AND family_id IS NOT NULL AND family_name IS NOT NULL AND family_access IS NOT NULL)),
+ FOREIGN KEY(patient_id) REFERENCES users(id),FOREIGN KEY(slot_id) REFERENCES appointment_slots(id),FOREIGN KEY(doctor_id) REFERENCES doctors(id),
+ -- Family/grant IDs are immutable snapshot metadata; current scope is rechecked at confirm.
+ FOREIGN KEY(appointment_id) REFERENCES appointments(id),INDEX(patient_id,expires_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Owner-only deterministic platform-navigation history. No free text or clinical input.
+CREATE TABLE demo_navigation_queries (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,user_id BIGINT UNSIGNED NOT NULL,
+ topic ENUM('appointments','account','privacy','records','delivery','security') NOT NULL,
+ response_version TINYINT UNSIGNED NOT NULL DEFAULT 1 CHECK(response_version=1),
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,INDEX(user_id,id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE demo_navigation_sources (
+ query_id BIGINT UNSIGNED NOT NULL,article_id BIGINT UNSIGNED NOT NULL,
+ reviewed_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ PRIMARY KEY(query_id,article_id),FOREIGN KEY(query_id) REFERENCES demo_navigation_queries(id) ON DELETE CASCADE,
+ FOREIGN KEY(article_id) REFERENCES demo_help_articles(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

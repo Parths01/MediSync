@@ -85,7 +85,12 @@ appointments.get("/", async (req, res) => {
   const u = current(req, "patient", "doctor");
   const data = await rows(
     pool,
-    listSql +
+    (u.role === "patient"
+      ? listSql.replace(
+          "SELECT a.id,",
+          "SELECT a.id,EXISTS(SELECT 1 FROM demo_booking_reviews br WHERE br.appointment_id=a.id AND br.patient_id=a.patient_id) AS hasReviewReceipt,",
+        )
+      : listSql) +
       (u.role === "patient"
         ? " WHERE a.patient_id=?"
         : " WHERE d.user_id=? AND (d.verified OR (d.is_demo AND ?))") +
@@ -137,7 +142,7 @@ appointments.get("/:id/calendar.ics", async (req, res) => {
   });
   res.send(ics);
 });
-export async function bookOwnAppointment(
+export async function validateOwnBooking(
   tx: Sql,
   u: User,
   b: {
@@ -197,16 +202,28 @@ export async function bookOwnAppointment(
     fail(503, "Online consultation integration not configured");
   const [active] = await rows(
     tx,
-    "SELECT id FROM appointments WHERE active_slot=?",
+    "SELECT id FROM appointments WHERE active_slot=? FOR UPDATE",
     [b.slotId],
   );
   if (active) fail(409, "Slot already reserved");
   const overlap = await rows(
     tx,
-    "SELECT a.id FROM appointments a JOIN appointment_slots existing ON existing.id=a.slot_id JOIN appointment_slots requested ON requested.id=? WHERE a.patient_id=? AND a.active_slot IS NOT NULL AND existing.starts_at<requested.ends_at AND existing.ends_at>requested.starts_at",
+    "SELECT a.id FROM appointments a JOIN appointment_slots existing ON existing.id=a.slot_id JOIN appointment_slots requested ON requested.id=? WHERE a.patient_id=? AND a.active_slot IS NOT NULL AND existing.starts_at<requested.ends_at AND existing.ends_at>requested.starts_at FOR UPDATE",
     [b.slotId, u.id],
   );
   if (overlap.length) fail(409, "You already have an overlapping appointment");
+  return slot;
+}
+export async function bookOwnAppointment(
+  tx: Sql,
+  u: User,
+  b: {
+    slotId: number;
+    consultationType: "in_person" | "online";
+    reason: string;
+  },
+) {
+  const slot = await validateOwnBooking(tx, u, b);
   const r = await execute(
     tx,
     "INSERT INTO appointments(patient_id,slot_id,consultation_type,reason,status) VALUES(?,?,?,?,'PENDING')",
@@ -347,9 +364,11 @@ appointments.patch("/:id/reschedule", async (req, res) => {
       fail(503, "Required booking integrations unavailable");
     if (
       (
-        await rows(tx, "SELECT id FROM appointments WHERE active_slot=?", [
-          b.slotId,
-        ])
+        await rows(
+          tx,
+          "SELECT id FROM appointments WHERE active_slot=? FOR UPDATE",
+          [b.slotId],
+        )
       ).length
     )
       fail(409, "New slot already reserved; original appointment unchanged");
@@ -357,7 +376,7 @@ appointments.patch("/:id/reschedule", async (req, res) => {
       (
         await rows(
           tx,
-          "SELECT a.id FROM appointments a JOIN appointment_slots existing ON existing.id=a.slot_id JOIN appointment_slots requested ON requested.id=? WHERE a.patient_id=? AND a.id<>? AND a.active_slot IS NOT NULL AND existing.starts_at<requested.ends_at AND existing.ends_at>requested.starts_at",
+          "SELECT a.id FROM appointments a JOIN appointment_slots existing ON existing.id=a.slot_id JOIN appointment_slots requested ON requested.id=? WHERE a.patient_id=? AND a.id<>? AND a.active_slot IS NOT NULL AND existing.starts_at<requested.ends_at AND existing.ends_at>requested.starts_at FOR UPDATE",
           [b.slotId, u.id, appointment],
         )
       ).length
