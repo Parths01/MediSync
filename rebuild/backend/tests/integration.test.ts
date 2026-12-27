@@ -1717,3 +1717,369 @@ test("machine readable OpenAPI published without authentication or secret values
   );
   assert.ok(!JSON.stringify(r.body).includes(config.JWT_ACCESS_SECRET));
 });
+
+test("demo administrative waitlist is unique, owner/provider scoped and never creates appointment", async () => {
+  const [provider] = await rows<{ id: number }>(
+    pool,
+    "SELECT d.id FROM doctors d JOIN users u ON u.id=d.user_id WHERE u.email='doctor@demo.invalid'",
+  );
+  assert.ok(provider);
+  const other = request.agent(app),
+    staff = request.agent(app),
+    seededDoctor = request.agent(app);
+  for (const [agent, email, password] of [
+    [other, uid + "-a@demo.invalid", pw],
+    [staff, "receptionist@demo.invalid", process.env.DEMO_PASSWORD],
+    [seededDoctor, "doctor@demo.invalid", process.env.DEMO_PASSWORD],
+  ] as const)
+    assert.equal(
+      (
+        await agent
+          .post("/api/v1/auth/login")
+          .set("Origin", origin)
+          .send({ email, password })
+      ).status,
+      200,
+    );
+  const requestedDate = new Date(Date.now() + 3 * 86400000 + 5.5 * 3600000)
+    .toISOString()
+    .slice(0, 10);
+  const body = { doctorId: provider.id, requestedDate };
+  const before = (
+    await rows<{ n: number }>(
+      pool,
+      "SELECT COUNT(*) AS n FROM appointments WHERE patient_id=?",
+      [p2],
+    )
+  )[0].n;
+  const create = () =>
+    b.post("/api/v1/appointment-waitlist").set("Origin", origin).send(body);
+  const concurrent = await Promise.all([create(), create()]);
+  assert.deepEqual(concurrent.map((x) => x.status).sort(), [201, 409]);
+  const entry = concurrent.find((x) => x.status === 201)!.body.data.id;
+  assert.equal(
+    (await other.get("/api/v1/appointment-waitlist")).body.data.some(
+      (x: any) => x.id === entry,
+    ),
+    false,
+  );
+  assert.equal(
+    (await doc.get("/api/v1/appointment-waitlist")).body.data.some(
+      (x: any) => x.id === entry,
+    ),
+    false,
+  );
+  const patch = (agent: ReturnType<typeof request.agent>, status: string) =>
+    agent
+      .patch("/api/v1/appointment-waitlist/" + entry + "/status")
+      .set("Origin", origin)
+      .send({ status });
+  assert.equal((await patch(other, "CANCELLED")).status, 404);
+  assert.equal((await patch(doc, "REVIEWED")).status, 404);
+  const staffHash = await bcrypt.hash(pw, 10);
+  const outsiderEmail = uid + "-outside-reception@demo.invalid";
+  const outsiderStaff = await execute(
+    pool,
+    "INSERT INTO users(email,password_hash,display_name,role,is_demo) VALUES(?,?,?,'receptionist',TRUE)",
+    [outsiderEmail, staffHash, "Demo outside receptionist"],
+  );
+  const outsiderHospital = await execute(
+    pool,
+    "INSERT INTO organizations(name,type,city,is_demo) VALUES(?,'hospital','Demo city',TRUE)",
+    ["Demo other hospital " + uid],
+  );
+  await execute(
+    pool,
+    "INSERT INTO organization_members(organization_id,user_id) VALUES(?,?)",
+    [outsiderHospital.insertId, outsiderStaff.insertId],
+  );
+  const outsider = request.agent(app);
+  assert.equal(
+    (
+      await outsider
+        .post("/api/v1/auth/login")
+        .set("Origin", origin)
+        .send({ email: outsiderEmail, password: pw })
+    ).status,
+    200,
+  );
+  assert.ok(
+    !(await outsider.get("/api/v1/appointment-waitlist")).body.data.some(
+      (x: any) => x.id === entry,
+    ),
+  );
+  assert.equal((await patch(outsider, "REVIEWED")).status, 404);
+
+  assert.equal((await patch(b, "REVIEWED")).status, 409);
+  assert.ok(
+    (await staff.get("/api/v1/appointment-waitlist")).body.data.some(
+      (x: any) => x.id === entry,
+    ),
+  );
+  assert.equal((await patch(staff, "REVIEWED")).status, 200);
+  assert.equal((await patch(seededDoctor, "DECLINED")).status, 409);
+  assert.equal((await patch(b, "CANCELLED")).status, 200);
+  assert.equal((await patch(staff, "REVIEWED")).status, 409);
+  assert.equal(
+    (
+      await rows<{ n: number }>(
+        pool,
+        "SELECT COUNT(*) AS n FROM appointments WHERE patient_id=?",
+        [p2],
+      )
+    )[0].n,
+    before,
+  );
+  assert.equal(
+    (
+      await b
+        .post("/api/v1/appointment-waitlist")
+        .set("Origin", origin)
+        .send({ ...body, requestedDate: "2000-01-01" })
+    ).status,
+    400,
+  );
+});
+
+test("demo appointment queue scoped transitions, duplicate guard and appointment state independence", async () => {
+  const [provider] = await rows<{ id: number }>(
+    pool,
+    "SELECT d.id FROM doctors d JOIN users u ON u.id=d.user_id WHERE u.email='doctor@demo.invalid'",
+  );
+  const staff = request.agent(app),
+    seededDoctor = request.agent(app),
+    other = request.agent(app);
+  for (const [agent, email, password] of [
+    [other, uid + "-a@demo.invalid", pw],
+    [staff, "receptionist@demo.invalid", process.env.DEMO_PASSWORD],
+    [seededDoctor, "doctor@demo.invalid", process.env.DEMO_PASSWORD],
+  ] as const)
+    assert.equal(
+      (
+        await agent
+          .post("/api/v1/auth/login")
+          .set("Origin", origin)
+          .send({ email, password })
+      ).status,
+      200,
+    );
+  const slot = await execute(
+    pool,
+    "INSERT INTO appointment_slots(doctor_id,starts_at,ends_at) VALUES(?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 15 DAY),DATE_ADD(DATE_ADD(UTC_TIMESTAMP(),INTERVAL 15 DAY),INTERVAL 30 MINUTE))",
+    [provider.id],
+  );
+  const booking = await b
+    .post("/api/v1/appointments")
+    .set("Origin", origin)
+    .send({
+      slotId: slot.insertId,
+      consultationType: "in_person",
+      reason: "Demo administrative practice",
+    });
+  assert.equal(booking.status, 201);
+  const appointmentId = booking.body.data.id;
+  const join = (agent: ReturnType<typeof request.agent>) =>
+    agent
+      .post("/api/v1/appointment-queue")
+      .set("Origin", origin)
+      .send({ appointmentId });
+  assert.equal((await join(b)).status, 409);
+  assert.equal(
+    (
+      await seededDoctor
+        .patch("/api/v1/appointments/" + appointmentId + "/status")
+        .set("Origin", origin)
+        .send({ status: "CONFIRMED" })
+    ).status,
+    200,
+  );
+  assert.equal((await join(other)).status, 404);
+  const duplicates = await Promise.all([join(b), join(b)]);
+  assert.deepEqual(duplicates.map((x) => x.status).sort(), [201, 409]);
+  let qid = duplicates.find((x) => x.status === 201)!.body.data.id;
+  const patch = (agent: ReturnType<typeof request.agent>, status: string) =>
+    agent
+      .patch("/api/v1/appointment-queue/" + qid + "/status")
+      .set("Origin", origin)
+      .send({ status });
+  assert.equal((await patch(doc, "CALLED")).status, 404);
+  assert.equal((await patch(other, "CANCELLED")).status, 404);
+  assert.equal((await patch(b, "CALLED")).status, 409);
+  // Cancel administrative ticket, then an actual reschedule, then join a fresh ticket.
+  const newSlot = await execute(
+    pool,
+    "INSERT INTO appointment_slots(doctor_id,starts_at,ends_at) VALUES(?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 16 DAY),DATE_ADD(DATE_ADD(UTC_TIMESTAMP(),INTERVAL 16 DAY),INTERVAL 30 MINUTE))",
+    [provider.id],
+  );
+  const reschedule = () =>
+    b
+      .patch("/api/v1/appointments/" + appointmentId + "/reschedule")
+      .set("Origin", origin)
+      .send({ slotId: newSlot.insertId });
+  assert.equal((await reschedule()).status, 409);
+  assert.equal((await patch(b, "CANCELLED")).status, 200);
+  assert.equal((await reschedule()).status, 200);
+  const rejoined = await join(b);
+  assert.equal(rejoined.status, 201);
+  assert.notEqual(rejoined.body.data.id, qid);
+  qid = rejoined.body.data.id;
+  assert.equal((await patch(staff, "COMPLETED")).status, 409);
+  assert.equal((await patch(staff, "CALLED")).status, 200);
+  assert.equal((await patch(b, "CANCELLED")).status, 409);
+  assert.equal((await patch(staff, "COMPLETED")).status, 200);
+  assert.equal((await patch(staff, "CALLED")).status, 409);
+  assert.equal((await join(b)).status, 409);
+  assert.equal(
+    (
+      await rows<{ status: string }>(
+        pool,
+        "SELECT status FROM appointments WHERE id=?",
+        [appointmentId],
+      )
+    )[0].status,
+    "CONFIRMED",
+  );
+  assert.ok(
+    (await b.get("/api/v1/appointment-queue")).body.data.some(
+      (x: any) => x.id === qid && x.status === "COMPLETED",
+    ),
+  );
+  assert.equal(
+    (
+      await b
+        .patch("/api/v1/appointments/" + appointmentId + "/cancel")
+        .set("Origin", origin)
+        .send({})
+    ).status,
+    200,
+  );
+});
+
+test("notification display preferences and bulk mark are owner private", async () => {
+  const other = request.agent(app);
+  assert.equal(
+    (
+      await other
+        .post("/api/v1/auth/login")
+        .set("Origin", origin)
+        .send({ email: uid + "-a@demo.invalid", password: pw })
+    ).status,
+    200,
+  );
+  await execute(
+    pool,
+    "INSERT INTO notification_events(user_id,title,body) VALUES(?,'Demo private B','Synthetic'),(?,'Demo private A','Synthetic')",
+    [p2, p],
+  );
+  assert.equal(
+    (
+      await b
+        .patch("/api/v1/notifications/preferences")
+        .set("Origin", origin)
+        .send({ unreadOnly: true, pageSize: 11 })
+    ).status,
+    400,
+  );
+  assert.equal(
+    (
+      await b
+        .patch("/api/v1/notifications/preferences")
+        .set("Origin", origin)
+        .send({ unreadOnly: true, pageSize: 25 })
+    ).status,
+    200,
+  );
+  assert.deepEqual(
+    (await b.get("/api/v1/notifications/preferences")).body.data,
+    { unreadOnly: true, pageSize: 25 },
+  );
+  assert.deepEqual(
+    (await other.get("/api/v1/notifications/preferences")).body.data,
+    { unreadOnly: false, pageSize: 100 },
+  );
+  let r = await b.get("/api/v1/notifications");
+  assert.ok(
+    r.body.data.some((x: any) => x.title === "Demo private B" && !x.readAt),
+  );
+  assert.ok(!r.body.data.some((x: any) => x.title === "Demo private A"));
+  r = await b
+    .patch("/api/v1/notifications/read-all")
+    .set("Origin", origin)
+    .send({});
+  assert.equal(r.status, 200);
+  assert.ok(r.body.data.markedRead >= 1);
+  assert.equal((await b.get("/api/v1/notifications")).body.data.length, 0);
+  assert.ok(
+    (await other.get("/api/v1/notifications")).body.data.some(
+      (x: any) => x.title === "Demo private A" && !x.readAt,
+    ),
+  );
+  assert.equal(
+    (
+      await b
+        .patch("/api/v1/notifications/preferences")
+        .set("Origin", origin)
+        .send({ unreadOnly: false, pageSize: 50 })
+    ).status,
+    200,
+  );
+  assert.ok(
+    (await b.get("/api/v1/notifications")).body.data.some(
+      (x: any) => x.title === "Demo private B" && x.readAt,
+    ),
+  );
+});
+
+test("redacted demo audit aggregates only for demo super admin", async () => {
+  const admin = request.agent(app);
+  assert.equal(
+    (
+      await admin.post("/api/v1/auth/login").set("Origin", origin).send({
+        email: "super_admin@demo.invalid",
+        password: process.env.DEMO_PASSWORD,
+      })
+    ).status,
+    200,
+  );
+  const [ordinary] = await rows<{ id: number }>(
+    pool,
+    "SELECT id FROM users WHERE email=?",
+    [uid + "-security@example.com"],
+  );
+  assert.ok(ordinary);
+  await execute(
+    pool,
+    "INSERT INTO audit_logs(actor_id,action,resource_type,resource_id) VALUES(?,'test','private_fixture_excluded','hidden-fixture')",
+    [ordinary.id],
+  );
+  assert.equal((await b.get("/api/v1/admin/audit/summary")).status, 403);
+  assert.equal((await doc.get("/api/v1/admin/audit/summary")).status, 403);
+  assert.equal(
+    (await admin.get("/api/v1/admin/audit/summary?periodDays=13")).status,
+    400,
+  );
+  const r = await admin.get("/api/v1/admin/audit/summary?periodDays=7");
+  assert.equal(r.status, 200);
+  assert.equal(r.body.data.periodDays, 7);
+  assert.ok(
+    r.body.data.groups.some((g: any) => g.resourceType === "demo_waitlist"),
+  );
+  assert.ok(
+    r.body.data.groups.some((g: any) => g.resourceType === "demo_queue"),
+  );
+  assert.ok(
+    r.body.data.loginEvents.some((g: any) => g.event === "LOGIN_SUCCESS"),
+  );
+  assert.ok(r.body.data.daily.length > 0);
+  const serialized = JSON.stringify(r.body.data);
+  for (const x of [
+    "private_fixture_excluded",
+    "hidden-fixture",
+    "actor_id",
+    "actorId",
+    "resourceId",
+    "email",
+    "password",
+  ])
+    assert.ok(!serialized.includes(x), x);
+});

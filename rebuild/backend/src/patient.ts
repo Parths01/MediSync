@@ -365,15 +365,71 @@ consents.patch("/:id/revoke", async (req, res) => {
   });
   send(res, null, "Access revoked");
 });
+async function notificationPreferences(uid: number) {
+  const [p] = await rows<{ unreadOnly: number; pageSize: number }>(
+    pool,
+    "SELECT unread_only AS unreadOnly,page_size AS pageSize FROM notification_preferences WHERE user_id=?",
+    [uid],
+  );
+  return { unreadOnly: Boolean(p?.unreadOnly), pageSize: p?.pageSize ?? 100 };
+}
 notifications.get("/", async (req, res) => {
   const u = current(req);
+  const p = await notificationPreferences(u.id);
   send(
     res,
     await rows(
       pool,
-      "SELECT id,title,body,CONCAT(DATE_FORMAT(read_at,'%Y-%m-%dT%H:%i:%s'),'Z') AS readAt,CONCAT(DATE_FORMAT(created_at,'%Y-%m-%dT%H:%i:%s'),'Z') AS createdAt FROM notification_events WHERE user_id=? ORDER BY created_at DESC LIMIT 100",
-      [u.id],
+      `SELECT id,title,body,CONCAT(DATE_FORMAT(read_at,'%Y-%m-%dT%H:%i:%s'),'Z') AS readAt,CONCAT(DATE_FORMAT(created_at,'%Y-%m-%dT%H:%i:%s'),'Z') AS createdAt FROM notification_events WHERE user_id=? AND (?=FALSE OR read_at IS NULL) ORDER BY created_at DESC,id DESC LIMIT ?`,
+      [u.id, p.unreadOnly, p.pageSize],
     ),
+  );
+});
+notifications.get("/preferences", async (req, res) =>
+  send(res, await notificationPreferences(current(req).id)),
+);
+notifications.patch("/preferences", async (req, res) => {
+  const u = current(req),
+    b = z
+      .object({
+        unreadOnly: z.boolean(),
+        pageSize: z.union([z.literal(25), z.literal(50), z.literal(100)]),
+      })
+      .strict()
+      .parse(req.body);
+  await transaction(async (tx) => {
+    if (
+      !(
+        await rows(
+          tx,
+          "SELECT id FROM users WHERE id=? AND is_active=TRUE FOR UPDATE",
+          [u.id],
+        )
+      ).length
+    )
+      fail(403, "Account inactive");
+    await execute(
+      tx,
+      "INSERT INTO notification_preferences(user_id,unread_only,page_size) VALUES(?,?,?) ON DUPLICATE KEY UPDATE unread_only=VALUES(unread_only),page_size=VALUES(page_size)",
+      [u.id, b.unreadOnly, b.pageSize],
+    );
+  });
+  send(res, b, "In-app notification display preferences saved");
+});
+notifications.patch("/read-all", async (req, res) => {
+  const u = current(req);
+  z.object({})
+    .strict()
+    .parse(req.body || {});
+  const result = await execute(
+    pool,
+    "UPDATE notification_events SET read_at=UTC_TIMESTAMP() WHERE user_id=? AND read_at IS NULL",
+    [u.id],
+  );
+  send(
+    res,
+    { markedRead: result.affectedRows },
+    "Own notifications marked read",
   );
 });
 notifications.patch("/:id/read", async (req, res) => {

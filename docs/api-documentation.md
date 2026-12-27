@@ -128,3 +128,8 @@ No live diagnosis, prescribing, clinical document upload, lab measurement, medic
 - GET/POST /api/v1/favorites for patient only; POST {entityType:"doctor"|"hospital",entityId}; idempotent save. DELETE /api/v1/favorites/:entityType/:entityId scope owner; visible verified non-demo vs synthetic demo targets only.
 - GET /api/v1/health-tracking/trends?metric=weight&periodDays=7 (7/30/90, default 30): own patient-entered metrics, numeric average/min/max/count by IST calendar date, no diagnosis or advice.
 - Raw OpenAPI 3.1 spec GET /api-docs or /openapi.json; [route matrix](api-route-matrix.md), [database dictionary](database-dictionary.md). No external docs CDN, authentication tokens, or fabricated endpoints.
+
+
+### Phase 7 administrative and notification operations
+
+See raw OpenAPI and route matrix for all status/error contracts. Demo-only GET/POST /api/v1/appointment-waitlist and PATCH /:id/status are administrative coordination, no booking or medical service. Demo-only GET/POST /api/v1/appointment-queue and PATCH /:id/status link an eligible own appointment to training ticket with scoped staff or own-provider review. No auto booking, actual day-of check-in, dispatch or clinical status change. Persistent GET/PATCH /api/v1/notifications/preferences controls own unread/page size; PATCH /api/v1/notifications/read-all is owner only. GET /api/v1/admin/audit/summary?periodDays=7|30|90 is demo super-admin only, aggregated counts from demo actors, no record identifiers.

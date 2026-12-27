@@ -1517,5 +1517,196 @@ test("measure automated accessibility of public landing and synthetic dashboard"
       .filter((rule) => rule.impact === "serious" || rule.impact === "critical")
       .map((rule) => ({ page: entry.page, id: rule.id, nodes: rule.nodes })),
   );
-  expect(highImpact, "Measured serious or critical accessibility violations").toEqual([]);
+  expect(
+    highImpact,
+    "Measured serious or critical accessibility violations",
+  ).toEqual([]);
+});
+
+test("demo coordination requests, notification preferences and redacted audit", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  if (!password)
+    throw new Error("DEMO_PASSWORD required for synthetic coordination");
+  const date = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(Date.now() + 37 * 86400000));
+  const reason = "Synthetic queue workflow " + Date.now();
+  async function login(p: typeof page, email: string) {
+    await p.goto(baseURL + "/login");
+    await p.getByLabel("Email address").fill(email);
+    await p.getByLabel("Password", { exact: true }).fill(password!);
+    await p.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(
+      p.getByRole("navigation", { name: "Workspace navigation" }),
+    ).toBeVisible({ timeout: 15_000 });
+  }
+  async function nav(p: typeof page, name: string) {
+    await p
+      .getByRole("navigation", { name: "Workspace navigation" })
+      .getByRole("link", { name, exact: true })
+      .click();
+  }
+  await login(page, "patient@demo.invalid");
+  await nav(page, "Appointment waitlist");
+  await expect(
+    page.getByRole("heading", { name: "Appointment waitlist." }),
+  ).toBeVisible();
+  const provider = page.getByLabel("Demo doctor", { exact: true });
+  const providerOption = provider
+    .locator("option")
+    .filter({ hasText: /^Demo doctor ·/ });
+  await expect(providerOption).toHaveCount(1, { timeout: 15_000 });
+  await provider.selectOption((await providerOption.getAttribute("value"))!);
+  await page.getByLabel("Preferred date (IST)").fill(date);
+  await page.getByRole("button", { name: "Request demo waitlist" }).click();
+  const waitrow = page.locator(".record-row").filter({ hasText: date });
+  await expect(waitrow.getByText("Waiting", { exact: true })).toBeVisible({
+    timeout: 15_000,
+  });
+  await nav(page, "Find doctors");
+  const doctor = page
+    .locator(".doctor-card")
+    .filter({
+      has: page.getByRole("heading", { name: "Demo doctor", exact: true }),
+    });
+  await doctor
+    .getByRole("button", { name: "View available times", exact: true })
+    .click();
+  await expect(page.locator('input[name="slot"]').first()).toBeVisible({
+    timeout: 15_000,
+  });
+  await page.locator('input[name="slot"]').first().check();
+  await page.getByLabel("Reason for visit").fill(reason);
+  await page
+    .getByRole("button", { name: "Request appointment", exact: true })
+    .click();
+  await expect(
+    page.getByText(
+      "Appointment request saved. Check your appointments for its current status.",
+      { exact: true },
+    ),
+  ).toBeVisible({ timeout: 15_000 });
+  const context = await browser.newContext();
+  try {
+    const doc = await context.newPage();
+    await login(doc, "doctor@demo.invalid");
+    await nav(doc, "Appointment waitlist");
+    const dWait = doc.locator(".record-row").filter({ hasText: date });
+    await dWait.getByRole("button", { name: "Review request" }).click();
+    await expect(dWait.getByText("Reviewed", { exact: true })).toBeVisible({
+      timeout: 15_000,
+    });
+    await nav(doc, "Appointments");
+    const appt = doc.locator(".record-row").filter({ hasText: reason });
+    await appt.getByRole("button", { name: "Confirm", exact: true }).click();
+    await expect(appt.getByText("Confirmed", { exact: true })).toBeVisible({
+      timeout: 15_000,
+    });
+    await nav(page, "Appointments");
+    const pAppt = page.locator(".record-row").filter({ hasText: reason });
+    await expect(pAppt.getByText("Confirmed", { exact: true })).toBeVisible({
+      timeout: 15_000,
+    });
+    const workspaceHref = await pAppt
+      .getByRole("link", { name: "Demo consultation workspace" })
+      .getAttribute("href");
+    const apptId = workspaceHref?.split("/").at(-2);
+    expect(apptId).toBeTruthy();
+    await nav(page, "Appointment queue");
+    const select = page.getByLabel("Eligible appointment");
+    await expect(select.locator('option[value="' + apptId + '"]')).toHaveCount(
+      1,
+      { timeout: 15_000 },
+    );
+    await select.selectOption(apptId!);
+    await page.getByRole("button", { name: "Join demo queue" }).click();
+    await expect(
+      page.getByText("Training request saved.", { exact: true }),
+    ).toBeVisible({ timeout: 15_000 });
+    await nav(doc, "Appointment queue");
+    const queue = doc
+      .locator(".record-row")
+      .filter({ has: doc.getByRole("button", { name: "Mark called" }) });
+    await expect(queue).toHaveCount(1, { timeout: 15_000 });
+    await queue.getByRole("button", { name: "Mark called" }).click();
+    const called = doc
+      .locator(".record-row")
+      .filter({
+        has: doc.getByRole("button", { name: "Complete training queue" }),
+      });
+    await called
+      .getByRole("button", { name: "Complete training queue" })
+      .click();
+    await expect(
+      doc.getByText("Training request status updated.", { exact: true }),
+    ).toBeVisible({ timeout: 15_000 });
+    await nav(page, "Appointment queue");
+    await expect(page.getByText("Completed", { exact: true })).toBeVisible({
+      timeout: 15_000,
+    });
+    await nav(page, "Appointments");
+    await expect(pAppt.getByText("Confirmed", { exact: true })).toBeVisible();
+    await nav(page, "Appointment waitlist");
+    await expect(waitrow.getByText("Reviewed", { exact: true })).toBeVisible({
+      timeout: 15_000,
+    });
+    await waitrow.getByRole("button", { name: "Cancel request" }).click();
+    await expect(waitrow.getByText("Cancelled", { exact: true })).toBeVisible({
+      timeout: 15_000,
+    });
+  } finally {
+    await context.close().catch(() => {});
+  }
+  await nav(page, "Notifications");
+  await page.getByLabel("Show unread only").check();
+  await page.getByLabel("Maximum updates").selectOption("50");
+  await page.getByRole("button", { name: "Save preferences" }).click();
+  await expect(
+    page.getByText("Notification preferences saved.", { exact: true }),
+  ).toBeVisible({ timeout: 15_000 });
+  await page.reload();
+  await expect(page.getByLabel("Show unread only")).toBeChecked({
+    timeout: 15_000,
+  });
+  await expect(page.getByLabel("Maximum updates")).toHaveValue("50");
+  await page.getByRole("button", { name: "Mark all read" }).click();
+  await expect(
+    page.getByText("All notifications marked read.", { exact: true }),
+  ).toBeVisible({ timeout: 15_000 });
+  await expect(
+    page.getByText("You’re all caught up", { exact: true }),
+  ).toBeVisible({ timeout: 15_000 });
+  await page.getByLabel("Show unread only").uncheck();
+  await page.getByLabel("Maximum updates").selectOption("25");
+  await page.getByRole("button", { name: "Save preferences" }).click();
+  await expect(
+    page.getByText("Notification preferences saved.", { exact: true }),
+  ).toBeVisible({ timeout: 15_000 });
+  const adminContext = await browser.newContext();
+  try {
+    const admin = await adminContext.newPage();
+    await login(admin, "super_admin@demo.invalid");
+    await nav(admin, "Audit summary");
+    await expect(
+      admin.getByRole("heading", { name: "Redacted audit summary." }),
+    ).toBeVisible();
+    await admin.getByLabel("Reporting period").selectOption("30");
+    await expect(
+      admin.getByRole("table", { name: "Daily aggregate counts" }),
+    ).toBeVisible({ timeout: 15_000 });
+    await expect(
+      admin.getByRole("table", { name: "Aggregated login event counts" }),
+    ).toBeVisible();
+    await expect(
+      admin.getByText("patient@demo.invalid", { exact: true }),
+    ).toHaveCount(0);
+  } finally {
+    await adminContext.close().catch(() => {});
+  }
 });

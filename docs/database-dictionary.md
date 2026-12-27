@@ -640,4 +640,45 @@ ALTER TABLE sessions ADD COLUMN device_label VARCHAR(40) NOT NULL DEFAULT 'Unkno
 ```
 
 
-**Application tables declared: 45.** The migration runner also maintains the separate `schema_migrations` ledger (not patient data): `version VARCHAR(100) PRIMARY KEY`, `checksum CHAR(64) NOT NULL`, and `applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`. See the migration SQL for exact definition and rollback/backup instructions.
+## Migration `007_administrative_operations.sql`
+
+### `demo_appointment_waitlist`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `patient_id` | `BIGINT UNSIGNED NOT NULL` |
+| `doctor_id` | `BIGINT UNSIGNED NOT NULL` |
+| `requested_date` | `DATE NOT NULL` |
+| `status` | `ENUM('WAITING','REVIEWED','DECLINED','CANCELLED') NOT NULL DEFAULT 'WAITING'` |
+| `active_date` | `DATE GENERATED ALWAYS AS (CASE WHEN status IN ('WAITING','REVIEWED') THEN requested_date ELSE NULL END) STORED` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+| `updated_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `FOREIGN KEY(patient_id) REFERENCES users(id)`; `FOREIGN KEY(doctor_id) REFERENCES doctors(id)`; `UNIQUE(patient_id,doctor_id,active_date)`; `INDEX(doctor_id,status,requested_date)`.
+
+### `demo_appointment_queue`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `appointment_id` | `BIGINT UNSIGNED NOT NULL` |
+| `status` | `ENUM('WAITING','CALLED','COMPLETED','CANCELLED') NOT NULL DEFAULT 'WAITING'` |
+| `active_appointment_id` | `BIGINT UNSIGNED GENERATED ALWAYS AS (CASE WHEN status IN ('WAITING','CALLED') THEN appointment_id ELSE NULL END) STORED` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+| `updated_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `FOREIGN KEY(appointment_id) REFERENCES appointments(id)`; `UNIQUE(active_appointment_id)`; `INDEX(appointment_id,status)`; `INDEX(status,created_at)`.
+
+### `notification_preferences`
+
+| Column | SQL type / definition |
+|---|---|
+| `user_id` | `BIGINT UNSIGNED PRIMARY KEY` |
+| `unread_only` | `BOOLEAN NOT NULL DEFAULT FALSE` |
+| `page_size` | `SMALLINT UNSIGNED NOT NULL DEFAULT 100` |
+| `updated_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `CHECK(page_size IN (25,50,100))`; `FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE`.
+
+**Application tables declared: 48.** The migration runner also maintains the separate `schema_migrations` ledger (not patient data): `version VARCHAR(100) PRIMARY KEY`, `checksum CHAR(64) NOT NULL`, and `applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`. See the migration SQL for exact definition and rollback/backup instructions.

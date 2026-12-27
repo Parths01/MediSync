@@ -1,6 +1,7 @@
 import express from "express";
 import { readFile } from "node:fs/promises";
 import { favorites } from "./favorites.js";
+import { waitlist, queue, auditSummary } from "./administration.js";
 import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
@@ -126,6 +127,9 @@ export function createApp(testLimits?: {
       res.json(spec);
     });
   app.use("/api/v1/favorites", favorites);
+  app.use("/api/v1/appointment-waitlist", waitlist);
+  app.use("/api/v1/appointment-queue", queue);
+  app.use("/api/v1/admin/audit/summary", auditSummary);
   app.get("/health", (_req, res) => send(res, { status: "alive" }));
   app.get("/health/ready", async (_req, res) => {
     await pool.query("SELECT 1");

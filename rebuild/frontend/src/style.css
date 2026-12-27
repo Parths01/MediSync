@@ -2046,3 +2046,39 @@ small {
 .trend-table thead {
   background: var(--bg);
 }
+
+.coordination-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 14px;
+  margin-top: 16px;
+}
+.coordination-form label {
+  display: grid;
+  gap: 6px;
+  flex: 1 1 180px;
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+.coordination-form .checkline {
+  display: flex;
+  align-items: center;
+  flex: 1 1 190px;
+  min-height: 44px;
+}
+.coordination-form input[type="date"],
+.coordination-form select {
+  width: 100%;
+  min-width: 0;
+}
+.audit-panel > h2 {
+  margin-top: 24px;
+  margin-bottom: 12px;
+}
+.audit-panel > label {
+  display: grid;
+  gap: 8px;
+  max-width: 240px;
+  font-weight: 650;
+}

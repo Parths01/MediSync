@@ -54,3 +54,6 @@ See versioned SQL in rebuild/database/migrations for complete columns, types, co
 
 
 Phase 6: users 1:N sessions (generation, coarse browser, last activity), users 1:N login_history; patients N:M doctors via favorite_doctors and N:M hospitals via favorite_hospitals. Both link tables enforce unique composite primary keys; read/write scopes check role and visibility. See [database dictionary](database-dictionary.md) for all implemented tables.
+
+
+Phase 7: patients and doctors 1:N demo_appointment_waitlist with generated active-date uniqueness; appointments 1:N demo_appointment_queue historical tickets, generated unique active_appointment_id only for WAITING/CALLED. Completed training exercise cannot be recreated; cancelled ticket may be rejoined if eligible. Users 1:1 notification_preferences for own unread/page size. No clinical state altered from administrative queue.

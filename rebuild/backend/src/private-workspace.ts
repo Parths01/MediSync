@@ -411,6 +411,11 @@ selfAccount.get("/me/export", async (req, res) => {
         [u.id],
       ],
       [
+        "notificationPreferences",
+        "SELECT unread_only AS unreadOnly,page_size AS pageSize FROM notification_preferences WHERE user_id=?",
+        [u.id],
+      ],
+      [
         "notifications",
         "SELECT title,body,read_at AS readAt,created_at AS createdAt FROM notification_events WHERE user_id=? ORDER BY id",
         [u.id],
@@ -433,6 +438,16 @@ selfAccount.get("/me/export", async (req, res) => {
     ];
     if (u.role === "patient")
       specs.push(
+        [
+          "demoAppointmentWaitlist",
+          "SELECT id,doctor_id AS doctorId,requested_date AS requestedDate,status,created_at AS createdAt FROM demo_appointment_waitlist WHERE patient_id=? ORDER BY id",
+          [u.id],
+        ],
+        [
+          "demoAppointmentQueue",
+          "SELECT q.id,q.appointment_id AS appointmentId,q.status,q.created_at AS createdAt FROM demo_appointment_queue q JOIN appointments a ON a.id=q.appointment_id WHERE a.patient_id=? ORDER BY q.id",
+          [u.id],
+        ],
         [
           "favoriteDoctors",
           "SELECT doctor_id AS doctorId,created_at AS createdAt FROM favorite_doctors WHERE patient_id=?",
@@ -605,6 +620,16 @@ selfAccount.post("/me/deactivate", async (req, res) => {
     );
     if (Number(blocked?.n || 0) > 0)
       fail(409, "Resolve active appointments or requests before deactivation");
+    await execute(
+      tx,
+      "UPDATE demo_appointment_waitlist SET status='CANCELLED' WHERE patient_id=? AND status IN ('WAITING','REVIEWED')",
+      [u.id],
+    );
+    await execute(
+      tx,
+      "UPDATE demo_appointment_queue q JOIN appointments a ON a.id=q.appointment_id SET q.status='CANCELLED' WHERE a.patient_id=? AND q.status IN ('WAITING','CALLED')",
+      [u.id],
+    );
     await execute(tx, "UPDATE users SET is_active=FALSE WHERE id=?", [u.id]);
     await execute(
       tx,

@@ -1,6 +1,6 @@
 # Implemented API route matrix and verification guide
 
-This is the source-derived contract for isolated development/demo use, not a clinical readiness claim. Routes below are mounted in the rebuilt Express app, not the legacy server. The machine-readable [OpenAPI 3.1 definition](../rebuild/openapi.json) declares request constraints, success envelopes and error shapes, role/ownership and synthetic-only boundaries. Generated-state transitions and SQL visibility predicates still apply. Runtime tests are authoritative. Structural validation checks 115 mounted method/path operations against source (no missing or extra paths), 692 local references, unique operation IDs, matching path parameters, and 942 JSON Schema Draft 2020-12 shapes. This does not replace full OpenAPI validator or runtime contract testing.
+This is the source-derived contract for isolated development/demo use, not a clinical readiness claim. Routes below are mounted in the rebuilt Express app, not the legacy server. The machine-readable [OpenAPI 3.1 definition](../rebuild/openapi.json) declares request constraints, success envelopes and error shapes, role/ownership and synthetic-only boundaries. Generated-state transitions and SQL visibility predicates still apply. Runtime tests are authoritative. Structural validation checks 125 mounted method/path operations against source (no missing or extra paths), 758 local references, unique operation IDs, matching path parameters, and 1,034 JSON Schema Draft 2020-12 shapes. This does not replace full OpenAPI validator or runtime contract testing.
 
 ## Consumption
 
@@ -26,9 +26,9 @@ This is the source-derived contract for isolated development/demo use, not a cli
 | GET `/api/v1/doctors/{id}/slots` | Public | — | 200 | Available future enabled slot; excludes active reservations |
 | GET `/api/v1/appointments` | Patient owner or own qualified doctor | — | 200 | Standard scope rules |
 | POST `/api/v1/appointments` | Patient, owner | slotId, consultationType, reason | 201 | Same demo/non-demo cohort; real paid/online and unverified email booking gated. Conflicts and overlaps checked. |
-| PATCH `/api/v1/appointments/{id}/cancel` | Patient, owner | — | 200 | PENDING or CONFIRMED only |
-| PATCH `/api/v1/appointments/{id}/reschedule` | Patient, owner | slotId | 200 | Future PENDING/CONFIRMED same provider, original unchanged on failure, new status PENDING |
-| PATCH `/api/v1/appointments/{id}/status` | Doctor, own verified or explicitly eligible demo provider | status | 200 | Server state machine; cannot reopen terminal states |
+| PATCH `/api/v1/appointments/{id}/cancel` | Patient, owner | — | 200 | Patient, owner. PENDING or CONFIRMED only; cancellation also cancels active synthetic queue entry. |
+| PATCH `/api/v1/appointments/{id}/reschedule` | Patient, owner | slotId | 200 | Patient, owner. Future PENDING/CONFIRMED same provider; active synthetic queue ticket must be cancelled before rescheduling. Original unchanged on failure, new appointment status PENDING. |
+| PATCH `/api/v1/appointments/{id}/status` | Doctor, own verified or explicitly eligible demo provider | status | 200 | Doctor, own verified or explicitly eligible demo provider. Server state machine; cannot reopen terminal states. CANCELLED/NO_SHOW/COMPLETED also closes active synthetic queue entry. |
 | GET `/api/v1/availability` | Doctor, own schedule | — | 200 | Standard scope rules |
 | POST `/api/v1/availability` | Doctor, own verified or explicitly eligible demo provider | startsAt, endsAt | 201 | Nonoverlapping future slot |
 | GET `/api/v1/patients/profile` | Patient, owner | — | 200 | Standard scope rules |
@@ -44,7 +44,7 @@ This is the source-derived contract for isolated development/demo use, not a cli
 | GET `/api/v1/consents` | Patient, owner | — | 200 | Standard scope rules |
 | POST `/api/v1/consents` | Patient, owner | doctorId, scope, expiresAt | 201 | Same cohort, eligible provider, future expiry within 30 days; prescriptions scope does not enable live prescribing |
 | PATCH `/api/v1/consents/{id}/revoke` | Patient, owner | — | 200 | Standard scope rules |
-| GET `/api/v1/notifications` | Authenticated account | — | 200 | Standard scope rules |
+| GET `/api/v1/notifications` | Authenticated account | — | 200 | Saved unreadOnly and pageSize filter; newest first |
 | PATCH `/api/v1/notifications/{id}/read` | Authenticated account | — | 200 | Standard scope rules |
 | GET `/api/v1/support` | Authenticated account | — | 200 | Standard scope rules |
 | POST `/api/v1/support` | Authenticated account | subject, message, shareWithSupport | 201 | Staff sharing only for demo accounts; default private |
@@ -80,7 +80,7 @@ This is the source-derived contract for isolated development/demo use, not a cli
 | POST `/api/v1/hospital-intake` | Demo patient, owner | hospitalId, bedId, requestedDate, notes | 201 | Date within 90 days IST, synthetic request only, no admission |
 | PATCH `/api/v1/hospital-intake/{id}/status` | Demo patient owner or organization-scoped hospital_admin/receptionist | status | 200 | Patient cancel REQUESTED; reviewer reserve/decline REQUESTED or release RESERVED. Unique active bed reservation, no clinical admission. |
 | GET `/api/v1/users/me/export` | Authenticated account | — | 200 | Bounded own-account snapshot only, no credential hashes, tokens or other patients' records; see limitedSections. |
-| POST `/api/v1/users/me/deactivate` | Patient, owner | password, confirm | 200 | Resolve active requests first; disable, revoke sessions, consents and passport shares; records retained |
+| POST `/api/v1/users/me/deactivate` | Patient, owner | password, confirm | 200 | Patient, owner. Resolve active requests first; disable, revoke sessions, consents and passport shares, cancel active synthetic waitlist/queue entries; records retained. |
 | GET `/api/v1/appointment-messages/{appointmentId}` | Demo owning patient or owning doctor | — | 200 | Latest 250 in chronological order; audited, synthetic |
 | POST `/api/v1/appointment-messages/{appointmentId}` | Demo owning patient or owning doctor | message | 201 | Chat open in PENDING, CONFIRMED, CHECKED_IN, IN_PROGRESS, COMPLETED only |
 | GET `/api/v1/consultation-notes/{appointmentId}` | Demo owning patient or owning doctor | — | 200 | Patient sees shared only, doctor authored records only |
@@ -129,12 +129,22 @@ This is the source-derived contract for isolated development/demo use, not a cli
 | GET `/api/v1/health-tracking/trends` | Patient owner | — | 200 | Daily IST aggregate of patient-entered matching metric/unit; no diagnostic inference. |
 | GET `/api-docs` | Public | — | 200 | Machine-readable local documentation |
 | GET `/openapi.json` | Public | — | 200 | Machine-readable local documentation |
+| GET `/api/v1/appointment-waitlist` | Demo owning patient or owning doctor or same-hospital member hospital_admin/receptionist | — | 200 | Only active synthetic patient and provider; owner/provider/org scope, latest 100; no automated booking. |
+| POST `/api/v1/appointment-waitlist` | Demo owning patient | doctorId, requestedDate | 201 | Synthetic provider only; requestedDate today through 90 days IST, unique active request per patient/provider/date; no reservation. |
+| PATCH `/api/v1/appointment-waitlist/{id}/status` | Demo owning patient or owning doctor or same-hospital member hospital_admin/receptionist | status | 200 | Patient WAITING/REVIEWED → CANCELLED; scoped staff WAITING → REVIEWED/DECLINED; REVIEWED cannot be past date. No appointment reserved. |
+| GET `/api/v1/appointment-queue` | Demo owning patient or owning doctor or same-hospital member hospital_admin/receptionist | — | 200 | Active synthetic participants, scope-filtered; ascending created_at then id, limit 100. No clinical status or care guarantee. |
+| POST `/api/v1/appointment-queue` | Demo owning patient | appointmentId | 201 | Demo owning patient. Own synthetic CONFIRMED/CHECKED_IN appointment only; one active queue entry per appointment. Rejoin after CANCELLED allowed if still eligible; no rejoin after COMPLETED. No change to booking or care guarantee. |
+| PATCH `/api/v1/appointment-queue/{id}/status` | Demo owning patient or owning doctor or same-hospital member hospital_admin/receptionist | status | 200 | Patient WAITING → CANCELLED; staff WAITING → CALLED/CANCELLED, CALLED → COMPLETED/CANCELLED. CALLED requires appointment still CONFIRMED/CHECKED_IN/IN_PROGRESS. No clinical appointment status changes. |
+| GET `/api/v1/notifications/preferences` | Authenticated account, self only | — | 200 | Own in-app display defaults unreadOnly false, pageSize 100; no external notification service. |
+| PATCH `/api/v1/notifications/preferences` | Authenticated account, self only | unreadOnly, pageSize | 200 | Persist own in-app filtering and page size; no email, SMS or push settings. |
+| PATCH `/api/v1/notifications/read-all` | Authenticated account, self only |  | 200 | Idempotently marks all own unread in-app notifications read; empty JSON object or no body accepted. |
+| GET `/api/v1/admin/audit/summary` | Demo super_admin | — | 200 | Aggregate-only synthetic actor audit counts grouped by resource/action (top 100), IST days and login event; no raw audit records, actor IDs, health data, or real account events. |
 
 ## Verification inventory (tests defined in source)
 
 These tests exercise workflows and boundaries, not necessarily every branch of every route. Source test names are listed without implying they ran in the current commit. See the exact GitHub Actions run and logs for execution evidence.
 
-### Backend integration suite (28 declared)
+### Backend integration suite (32 declared)
 
 - **I01:** auth: no self-escalation, origin gate, protected session
 - **I02:** concurrent booking and cancellation isolate patient records
@@ -164,6 +174,10 @@ These tests exercise workflows and boundaries, not necessarily every branch of e
 - **I26:** favorites: account scoping, matching visible provider, idempotent add and remove
 - **I27:** health trends: own patient-entered samples, IST calendar window, numeric aggregation
 - **I28:** machine readable OpenAPI published without authentication or secret values
+- **I29:** demo administrative waitlist is unique, owner/provider scoped and never creates appointment
+- **I30:** demo appointment queue scoped transitions, duplicate guard and appointment state independence
+- **I31:** notification display preferences and bulk mark are owner private
+- **I32:** redacted demo audit aggregates only for demo super admin
 
 ### Backend unit suite (6 declared)
 
@@ -174,7 +188,7 @@ These tests exercise workflows and boundaries, not necessarily every branch of e
 - **U05:** service request review cannot imply fulfillment or reopen a completed request
 - **U06:** demo hospital reserved bed only released by reviewer and request never admits patient
 
-### Browser suite (14 declared)
+### Browser suite (15 declared)
 
 - **B01:** public home and directory adapt to mobile without overflow
 - **B02:** seeded synthetic patient logs in, reads profile and saves personal note
@@ -189,7 +203,8 @@ These tests exercise workflows and boundaries, not necessarily every branch of e
 - **B11:** emergency information is real 112 link only, training exercise is synthetic scoped review
 - **B12:** own sessions revoke, sign-out everywhere and password change on an isolated synthetic account
 - **B13:** saved synthetic providers, actual trend aggregation and keyboard navigation
-- **B14:** measure automated accessibility of public landing and synthetic dashboard (axe WCAG A/AA tags; measured report, not certification)
+- **B14:** measure automated accessibility of public landing and synthetic dashboard
+- **B15:** demo coordination requests, notification preferences and redacted audit
 
 ### Direct HTTP-call references in integration test source
 
@@ -200,7 +215,7 @@ This companion matrix is a conservative static trace of literal calls and common
 | GET `/health` | — |
 | GET `/health/ready` | — |
 | POST `/api/v1/auth/register` | I01, I10, I25, I26, I27 |
-| POST `/api/v1/auth/login` | I01, I04, I07, I08, I09, I13, I14, I15, I17, I18, I20, I21, I22, I25 |
+| POST `/api/v1/auth/login` | I01, I04, I07, I08, I09, I13, I14, I15, I17, I18, I20, I21, I22, I25, I29, I30, I31, I32 |
 | GET `/api/v1/auth/me` | I01, I09, I14, I24, I25, I27 |
 | POST `/api/v1/auth/refresh` | I14, I24, I25 |
 | POST `/api/v1/auth/logout` | I24 |
@@ -208,10 +223,10 @@ This companion matrix is a conservative static trace of literal calls and common
 | GET `/api/v1/doctors` | — |
 | GET `/api/v1/doctors/{id}/slots` | — |
 | GET `/api/v1/appointments` | I01, I02, I04 |
-| POST `/api/v1/appointments` | I02, I03 |
-| PATCH `/api/v1/appointments/{id}/cancel` | I02 |
+| POST `/api/v1/appointments` | I02, I03, I30 |
+| PATCH `/api/v1/appointments/{id}/cancel` | I02, I30 |
 | PATCH `/api/v1/appointments/{id}/reschedule` | I11 |
-| PATCH `/api/v1/appointments/{id}/status` | I02, I16, I21 |
+| PATCH `/api/v1/appointments/{id}/status` | I02, I16, I21, I30 |
 | GET `/api/v1/availability` | — |
 | POST `/api/v1/availability` | — |
 | GET `/api/v1/patients/profile` | — |
@@ -225,7 +240,7 @@ This companion matrix is a conservative static trace of literal calls and common
 | GET `/api/v1/consents` | — |
 | POST `/api/v1/consents` | I05, I14 |
 | PATCH `/api/v1/consents/{id}/revoke` | I05 |
-| GET `/api/v1/notifications` | — |
+| GET `/api/v1/notifications` | I31 |
 | PATCH `/api/v1/notifications/{id}/read` | — |
 | GET `/api/v1/support` | — |
 | POST `/api/v1/support` | I18 |
@@ -312,6 +327,16 @@ This companion matrix is a conservative static trace of literal calls and common
 | GET `/api/v1/health-tracking/trends` | I27 |
 | GET `/api-docs` | I28 |
 | GET `/openapi.json` | — |
+| GET `/api/v1/appointment-waitlist` | I29 |
+| POST `/api/v1/appointment-waitlist` | I29 |
+| PATCH `/api/v1/appointment-waitlist/{id}/status` | I29 |
+| GET `/api/v1/appointment-queue` | I30 |
+| POST `/api/v1/appointment-queue` | I30 |
+| PATCH `/api/v1/appointment-queue/{id}/status` | I30 |
+| GET `/api/v1/notifications/preferences` | I31 |
+| PATCH `/api/v1/notifications/preferences` | I31 |
+| PATCH `/api/v1/notifications/read-all` | I31 |
+| GET `/api/v1/admin/audit/summary` | I32 |
 
 ### Remaining verification
 

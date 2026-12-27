@@ -1131,6 +1131,13 @@ const navItems = [
   { name: "Overview", to: "/dashboard", icon: House },
   { name: "Find doctors", to: "/dashboard/doctors", icon: Stethoscope },
   { name: "Appointments", to: "/dashboard/appointments", icon: CalendarDays },
+  {
+    name: "Appointment waitlist",
+    to: "/dashboard/waitlist",
+    icon: CalendarClock,
+  },
+  { name: "Appointment queue", to: "/dashboard/queue", icon: ClipboardList },
+  { name: "Audit summary", to: "/dashboard/audit", icon: ShieldCheck },
   { name: "Saved providers", to: "/dashboard/favorites", icon: Bookmark },
   { name: "Health tracking", to: "/dashboard/health", icon: Activity },
   { name: "Health trends", to: "/dashboard/trends", icon: TrendingUp },
@@ -1214,6 +1221,10 @@ function DashboardShell() {
             "Support demo queue",
             "Help article editor",
             "Review moderation",
+            "Audit summary",
+            ...(!user.isDemo
+              ? ["Appointment waitlist", "Appointment queue"]
+              : []),
           ].includes(i.name),
       )
     : isDoctor
@@ -1222,6 +1233,9 @@ function DashboardShell() {
             [
               "Overview",
               "Appointments",
+              ...(user.isDemo
+                ? ["Appointment waitlist", "Appointment queue"]
+                : []),
               "Notifications",
               "Support",
               "Account and data",
@@ -1246,7 +1260,14 @@ function DashboardShell() {
             "Support",
             "Account and data",
             "Security and sessions",
-            ...(hospitalStaff ? ["Hospital intake"] : []),
+            ...(hospitalStaff
+              ? [
+                  "Hospital intake",
+                  ...(user.isDemo
+                    ? ["Appointment waitlist", "Appointment queue"]
+                    : []),
+                ]
+              : []),
             ...(supportWorker ? ["Support demo queue"] : []),
             ...(pharmacist ? ["Pharmacy requests"] : []),
             ...(labTech ? ["Lab requests"] : []),
@@ -1255,7 +1276,11 @@ function DashboardShell() {
               ? [
                   "Organization application",
                   ...(user.isDemo
-                    ? ["Help article editor", "Review moderation"]
+                    ? [
+                        "Help article editor",
+                        "Review moderation",
+                        "Audit summary",
+                      ]
                     : []),
                 ]
               : []),
@@ -1270,6 +1295,8 @@ function DashboardShell() {
         [
           "Find doctors",
           "Appointments",
+          "Appointment waitlist",
+          "Appointment queue",
           "Saved providers",
           "Pharmacy requests",
           "Lab requests",
@@ -1315,6 +1342,7 @@ function DashboardShell() {
           "Organization application",
           "Help article editor",
           "Review moderation",
+          "Audit summary",
           "Support demo queue",
         ].includes(x.name),
       ),
@@ -1588,6 +1616,32 @@ function DashboardShell() {
               path="admin-reviews"
               element={
                 superAdmin && user.isDemo ? <AdminReviews /> : <Unavailable />
+              }
+            />
+            <Route
+              path="waitlist"
+              element={
+                user.isDemo && (patient || isDoctor || hospitalStaff) ? (
+                  <CoordinationRequests key="waitlist" type="waitlist" />
+                ) : (
+                  <Unavailable />
+                )
+              }
+            />
+            <Route
+              path="queue"
+              element={
+                user.isDemo && (patient || isDoctor || hospitalStaff) ? (
+                  <CoordinationRequests key="queue" type="queue" />
+                ) : (
+                  <Unavailable />
+                )
+              }
+            />
+            <Route
+              path="audit"
+              element={
+                user.isDemo && superAdmin ? <AuditSummary /> : <Unavailable />
               }
             />
             <Route path="account" element={<AccountData />} />
@@ -2595,15 +2649,33 @@ function Reminders() {
     </>
   );
 }
+type NoticePrefs = { unreadOnly: boolean; pageSize: 25 | 50 | 100 };
 function Notifications() {
-  const l = useLoad<Row[]>("/notifications"),
+  const prefs = useLoad<NoticePrefs>("/notifications/preferences"),
+    l = useLoad<Row[]>("/notifications"),
     [error, setError] = useState(""),
-    [busy, setBusy] = useState(false);
-  async function mark(id: unknown) {
+    [success, setSuccess] = useState(""),
+    [busy, setBusy] = useState(false),
+    [unreadOnly, setUnreadOnly] = useState(false),
+    [pageSize, setPageSize] = useState<25 | 50 | 100>(25);
+  useEffect(() => {
+    if (prefs.data) {
+      setUnreadOnly(prefs.data.unreadOnly);
+      setPageSize(prefs.data.pageSize);
+    }
+  }, [prefs.data]);
+  async function update(
+    path: string,
+    data?: unknown,
+    done = "Notification updated.",
+  ) {
     setBusy(true);
     setError("");
+    setSuccess("");
     try {
-      await api("/notifications/" + id + "/read", "PATCH");
+      await api(path, "PATCH", data);
+      setSuccess(done);
+      if (path.endsWith("/preferences")) await prefs.reload();
       await l.reload();
     } catch (e) {
       setError(message(e));
@@ -2621,9 +2693,80 @@ function Notifications() {
         </div>
       </div>
       <section className="panel">
-        <Feedback error={error || l.error} />
+        <h2>Display preferences</h2>
+        <Feedback error={error || prefs.error || l.error} success={success} />
+        {prefs.loading ? (
+          <Waiting />
+        ) : prefs.error ? (
+          <button className="button outline" onClick={prefs.reload}>
+            Retry preferences
+          </button>
+        ) : (
+          prefs.data && (
+            <form
+              className="coordination-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void update(
+                  "/notifications/preferences",
+                  { unreadOnly, pageSize },
+                  "Notification preferences saved.",
+                );
+              }}
+            >
+              <label className="checkline">
+                <input
+                  type="checkbox"
+                  checked={unreadOnly}
+                  onChange={(e) => setUnreadOnly(e.target.checked)}
+                />{" "}
+                Show unread only
+              </label>
+              <label>
+                Maximum updates
+                <select
+                  value={pageSize}
+                  onChange={(e) =>
+                    setPageSize(Number(e.target.value) as 25 | 50 | 100)
+                  }
+                >
+                  {[25, 50, 100].map((n) => (
+                    <option key={n} value={n}>
+                      {n}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button className="button primary" disabled={busy}>
+                Save preferences
+              </button>
+            </form>
+          )
+        )}
+      </section>
+      <section className="panel">
+        <div className="page-heading">
+          <h2>Account updates</h2>
+          <button
+            className="button outline"
+            disabled={busy || l.loading || !!l.error}
+            onClick={() =>
+              update(
+                "/notifications/read-all",
+                undefined,
+                "All notifications marked read.",
+              )
+            }
+          >
+            Mark all read
+          </button>
+        </div>
         {l.loading ? (
           <Waiting />
+        ) : l.error ? (
+          <button className="button outline" onClick={l.reload}>
+            Retry updates
+          </button>
         ) : (
           (l.data || []).map((row) => (
             <div className="record-row" key={asText(row.id)}>
@@ -2641,7 +2784,7 @@ function Notifications() {
                 <button
                   className="button outline"
                   disabled={busy}
-                  onClick={() => mark(row.id)}
+                  onClick={() => update("/notifications/" + row.id + "/read")}
                 >
                   Mark read
                 </button>
@@ -2652,7 +2795,7 @@ function Notifications() {
         {!l.loading && !l.error && l.data?.length === 0 && (
           <Empty
             title="You’re all caught up"
-            body="New account updates will appear here."
+            body="No updates match your display preferences."
           />
         )}
       </section>
@@ -7574,6 +7717,372 @@ function HealthTrends() {
                 Record a measurement
               </Link>
             </Empty>
+          )
+        )}
+      </section>
+    </>
+  );
+}
+type CoordinationRecord = {
+  id: string;
+  doctorId: string;
+  doctorName: string;
+  requestedDate?: string;
+  appointmentId?: string;
+  startsAt?: string;
+  status: string;
+  createdAt: string;
+};
+function indiaDate(offset = 0) {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(Date.now() + offset * 86400000));
+}
+function CoordinationRequests({ type }: { type: "waitlist" | "queue" }) {
+  const { user } = useContext(Auth),
+    patient = user?.role === "patient",
+    waitlist = type === "waitlist";
+  const path = waitlist ? "/appointment-waitlist" : "/appointment-queue";
+  const list = useLoad<CoordinationRecord[]>(path);
+  const doctors = useLoad<Doctor[]>(patient && waitlist ? "/doctors" : null);
+  const appts = useLoad<Appt[]>(patient && !waitlist ? "/appointments" : null);
+  const [selected, setSelected] = useState(""),
+    [date, setDate] = useState(indiaDate());
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    [success, setSuccess] = useState("");
+  const candidates = waitlist
+    ? (doctors.data || [])
+        .filter((d) => d.isDemo)
+        .map((d) => ({
+          id: String(d.id),
+          name: d.displayName + " · " + d.specialty,
+        }))
+    : (appts.data || [])
+        .filter(
+          (x) =>
+            ["CONFIRMED", "CHECKED_IN"].includes(x.status) &&
+            !list.data?.some(
+              (q) =>
+                String(q.appointmentId) === String(x.id) &&
+                q.status !== "CANCELLED",
+            ),
+        )
+        .map((x) => ({
+          id: String(x.id),
+          name: x.doctorName + " · " + localTime(x.startsAt),
+        }));
+  async function change(id?: string, status?: string) {
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      if (id) await api(path + "/" + id + "/status", "PATCH", { status });
+      else {
+        await api(
+          path,
+          "POST",
+          waitlist
+            ? { doctorId: selected, requestedDate: date }
+            : { appointmentId: selected },
+        );
+        setSelected("");
+      }
+      setSuccess(
+        id ? "Training request status updated." : "Training request saved.",
+      );
+      await list.reload();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  function actions(row: CoordinationRecord): Array<[string, string]> {
+    if (patient)
+      return (
+        waitlist
+          ? ["WAITING", "REVIEWED"].includes(row.status)
+          : row.status === "WAITING"
+      )
+        ? [["CANCELLED", "Cancel request"]]
+        : [];
+    if (waitlist && row.status === "WAITING")
+      return [
+        ["REVIEWED", "Review request"],
+        ["DECLINED", "Decline request"],
+      ];
+    if (!waitlist && row.status === "WAITING")
+      return [
+        ["CALLED", "Mark called"],
+        ["CANCELLED", "Cancel request"],
+      ];
+    if (!waitlist && row.status === "CALLED")
+      return [
+        ["COMPLETED", "Complete training queue"],
+        ["CANCELLED", "Cancel request"],
+      ];
+    return [];
+  }
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <span className="kicker">Care coordination · Demo only</span>
+          <h1>
+            {waitlist ? "Appointment waitlist." : "Appointment training queue."}
+          </h1>
+          <p>
+            {waitlist
+              ? "Record a preferred date for review, not a real slot or booking."
+              : "Practice administrative queue transitions without changing the appointment record."}
+          </p>
+        </div>
+      </div>
+      <div className="notice">
+        <strong>Educational simulation only.</strong>{" "}
+        {waitlist
+          ? "Review does not allocate an appointment, guarantee availability or automatically book any slot."
+          : "Queue states do not represent clinical attendance, care delivery, actual waiting time or a guaranteed appointment."}{" "}
+        Do not enter real patient information.
+      </div>
+      <Feedback
+        error={error || list.error || doctors.error || appts.error}
+        success={success}
+      />
+      {patient && (
+        <section className="panel">
+          <h2>
+            {waitlist ? "Request a preferred date" : "Join a training queue"}
+          </h2>
+          {doctors.loading || appts.loading || list.loading ? (
+            <Waiting />
+          ) : doctors.error || appts.error || list.error ? (
+            <button
+              className="button outline"
+              onClick={() => {
+                void (waitlist ? doctors.reload() : appts.reload());
+                void list.reload();
+              }}
+            >
+              Retry available choices
+            </button>
+          ) : candidates.length === 0 ? (
+            <Empty
+              title="No eligible choices"
+              body={
+                waitlist
+                  ? "No demo doctors are available."
+                  : "An eligible confirmed or checked-in appointment without an active or completed queue record is required."
+              }
+            />
+          ) : (
+            <form
+              className="coordination-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void change();
+              }}
+            >
+              <label>
+                {waitlist ? "Demo doctor" : "Eligible appointment"}
+                <select
+                  required
+                  value={selected}
+                  onChange={(e) => setSelected(e.target.value)}
+                >
+                  <option value="">Choose an option</option>
+                  {candidates.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {waitlist && (
+                <label>
+                  Preferred date (IST)
+                  <input
+                    type="date"
+                    min={indiaDate()}
+                    max={indiaDate(90)}
+                    required
+                    value={date}
+                    onChange={(e) => setDate(e.target.value)}
+                  />
+                </label>
+              )}
+              <button className="button primary" disabled={busy || !selected}>
+                {waitlist ? "Request demo waitlist" : "Join demo queue"}
+              </button>
+            </form>
+          )}
+        </section>
+      )}
+      <section className="panel">
+        <h2>{waitlist ? "Waitlist requests" : "Queue records"}</h2>
+        {list.loading ? (
+          <Waiting />
+        ) : list.error ? (
+          <button className="button outline" onClick={list.reload}>
+            Retry records
+          </button>
+        ) : list.data?.length === 0 ? (
+          <Empty
+            title="Nothing recorded yet"
+            body="Scoped training requests appear here."
+          />
+        ) : (
+          (list.data || []).map((row) => (
+            <div key={row.id} className="record-row">
+              <div className="row-main">
+                <strong>{row.doctorName}</strong>
+                <p>{waitlist ? row.requestedDate : localTime(row.startsAt)}</p>
+                <small>Recorded {localTime(row.createdAt)}</small>
+              </div>
+              <span className="badge">{statusLabel(row.status)}</span>
+              {actions(row).map(([status, label]) => (
+                <button
+                  key={status}
+                  className="button outline"
+                  disabled={busy}
+                  onClick={() => change(row.id, status)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          ))
+        )}
+      </section>
+    </>
+  );
+}
+type AuditStats = {
+  periodDays: number;
+  groups: Array<{ resourceType: string; action: string; count: number }>;
+  daily: Array<{ date: string; count: number }>;
+  loginEvents: Array<{ event: string; count: number }>;
+};
+function AuditSummary() {
+  const [period, setPeriod] = useState(7),
+    l = useLoad<AuditStats>("/admin/audit/summary?periodDays=" + period);
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <span className="kicker">Operations · Demo only</span>
+          <h1>Redacted audit summary.</h1>
+          <p>
+            Aggregated scoped event counts, not individual identities, logs or
+            patient records.
+          </p>
+        </div>
+      </div>
+      <section className="panel audit-panel">
+        <label>
+          Reporting period
+          <select
+            value={period}
+            onChange={(e) => setPeriod(Number(e.target.value))}
+          >
+            {[7, 30, 90].map((n) => (
+              <option key={n} value={n}>
+                {n} days
+              </option>
+            ))}
+          </select>
+        </label>
+        <Feedback error={l.error} />
+        {l.loading ? (
+          <Waiting />
+        ) : l.error ? (
+          <button className="button outline" onClick={l.reload}>
+            Retry audit summary
+          </button>
+        ) : (
+          l.data && (
+            <>
+              <h2>Resource activity</h2>
+              {l.data.groups.length === 0 ? (
+                <Empty
+                  title="No resource activity"
+                  body="No matching events were recorded for this period."
+                />
+              ) : (
+                <div className="table-scroll">
+                  <table className="trend-table">
+                    <caption>Event count by resource and action</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Resource</th>
+                        <th scope="col">Action</th>
+                        <th scope="col">Count</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {l.data.groups.map((g) => (
+                        <tr key={g.resourceType + ":" + g.action}>
+                          <td>{g.resourceType}</td>
+                          <td>{g.action}</td>
+                          <td>{g.count}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              <h2>Daily activity</h2>
+              <div className="table-scroll">
+                <table className="trend-table">
+                  <caption>Daily aggregate counts</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Date</th>
+                      <th scope="col">Count</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {l.data.daily.map((g) => (
+                      <tr key={g.date}>
+                        <th scope="row">{g.date}</th>
+                        <td>{g.count}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <h2>Login activity</h2>
+              {l.data.loginEvents.length === 0 ? (
+                <Empty
+                  title="No login activity"
+                  body="No matching login events."
+                />
+              ) : (
+                <div className="table-scroll">
+                  <table className="trend-table">
+                    <caption>Aggregated login event counts</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Event</th>
+                        <th scope="col">Count</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {l.data.loginEvents.map((g) => (
+                        <tr key={g.event}>
+                          <th scope="row">{statusLabel(g.event)}</th>
+                          <td>{g.count}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </>
           )
         )}
       </section>

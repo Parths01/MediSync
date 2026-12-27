@@ -583,6 +583,18 @@ workspace.get("/", async (req, res) => {
       );
     if (u.role === "patient") {
       await add(
+        "My active demo waitlist",
+        "SELECT COUNT(*) AS value FROM demo_appointment_waitlist WHERE patient_id=? AND status IN ('WAITING','REVIEWED')",
+        [u.id],
+      );
+      await add(
+        "My active demo queue",
+        "SELECT COUNT(*) AS value FROM demo_appointment_queue q JOIN appointments a ON a.id=q.appointment_id WHERE a.patient_id=? AND q.status IN ('WAITING','CALLED')",
+        [u.id],
+      );
+    }
+    if (u.role === "patient") {
+      await add(
         "My demo reviews",
         "SELECT COUNT(*) AS value FROM demo_appointment_reviews WHERE patient_id=?",
         [u.id],

@@ -166,6 +166,11 @@ appointments.patch("/:id/cancel", async (req, res) => {
     ]);
     await execute(
       tx,
+      "UPDATE demo_appointment_queue SET status='CANCELLED' WHERE appointment_id=? AND status IN ('WAITING','CALLED')",
+      [appointment],
+    );
+    await execute(
+      tx,
       "INSERT INTO notification_events(user_id,title,body) VALUES(?,'Appointment cancelled','Your appointment was cancelled')",
       [u.id],
     );
@@ -198,6 +203,17 @@ appointments.patch("/:id/reschedule", async (req, res) => {
       fail(409, "Appointment cannot be rescheduled from this state");
     if (Number(existing.slotId) === b.slotId)
       fail(409, "Choose a different slot");
+    if (
+      (
+        await rows(
+          tx,
+          "SELECT id FROM demo_appointment_queue WHERE appointment_id=? AND status IN ('WAITING','CALLED') FOR UPDATE",
+          [appointment],
+        )
+      ).length
+    )
+      fail(409, "Cancel the active demo queue ticket before rescheduling");
+
     const [slot] = await rows<{
       id: number;
       doctorOwner: number;
@@ -284,6 +300,12 @@ appointments.patch("/:id/status", async (req, res) => {
       next,
       appointment,
     ]);
+    if (["CANCELLED", "NO_SHOW", "COMPLETED"].includes(next))
+      await execute(
+        tx,
+        "UPDATE demo_appointment_queue SET status='CANCELLED' WHERE appointment_id=? AND status IN ('WAITING','CALLED')",
+        [appointment],
+      );
     await execute(
       tx,
       "INSERT INTO notification_events(user_id,title,body) VALUES(?,'Appointment updated','Your appointment status has changed')",
