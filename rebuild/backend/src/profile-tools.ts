@@ -38,7 +38,10 @@ async function language(uid: number) {
     "SELECT preferred_language AS language FROM patient_profiles WHERE user_id=?",
     [uid],
   );
-  return { language: x?.language ?? p?.language ?? "en" };
+  const chosen = x?.language ?? p?.language ?? "en";
+  return {
+    language: ["en", "hi", "mr", "gu"].includes(chosen) ? chosen : "en",
+  };
 }
 uiPreferences.get("/", async (req, res) =>
   send(res, await language(actor(req).id)),

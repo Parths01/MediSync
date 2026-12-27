@@ -88,6 +88,7 @@ async function view(tx: Sql, uid: number) {
     "SELECT preferred_language AS language FROM patient_profiles WHERE user_id=?",
     [uid],
   );
+  const language = l?.language ?? legacy?.language ?? "en";
   return {
     timezone: p?.timezone ?? "Asia/Kolkata",
     textScale: p?.textScale ?? "standard",
@@ -97,7 +98,9 @@ async function view(tx: Sql, uid: number) {
       p?.city && p.state && p.pin
         ? { city: p.city, state: p.state, pin: p.pin }
         : null,
-    preferredLanguage: l?.language ?? legacy?.language ?? "en",
+    preferredLanguage: ["en", "hi", "mr", "gu"].includes(language)
+      ? language
+      : "en",
     cityOptions,
   };
 }

@@ -82,7 +82,7 @@ test("owner-only actual Gujarati, accessibility, timezone and bounded fictional 
   );
   assert.equal((await other.get(prefs)).body.data.preferredLanguage, "en");
   assert.equal((await admin.get(prefs)).status, 403);
-  const exported = await owner.get("/api/v1/me/export");
+  const exported = await owner.get("/api/v1/users/me/export");
   assert.equal(exported.status, 200);
   assert.ok(exported.body.data.ownAccessibilityAddressPreferences);
   assert.equal(
