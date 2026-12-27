@@ -1,3 +1,9 @@
+import { demoRecordTools } from "./demo-record-tools.js";
+import { demoDraftHistory } from "./demo-draft-history.js";
+import {
+  insurancePolicies,
+  insuranceClaims,
+} from "./demo-insurance-tracking.js";
 import { adminReports, supportWorkflowAnalytics } from "./admin-reports.js";
 import { demoReadiness, demoBilling } from "./demo-readiness-billing.js";
 import {
@@ -404,6 +410,10 @@ export function createApp(
   app.use("/api/v1/ui-preferences", uiPreferences);
   app.use("/api/v1/profile-tools", profileTools);
   app.use("/api/v1/demo-readiness", demoReadiness);
+  app.use("/api/v1/demo-record-tools", demoRecordTools);
+  app.use("/api/v1/demo-draft-history", demoDraftHistory);
+  app.use("/api/v1/insurance-policies", insurancePolicies);
+  app.use("/api/v1/insurance-claims", insuranceClaims);
   app.use("/api/v1/demo-billing", demoBilling);
   app.use("/api/v1/demo-directory-match", demoDirectoryMatch);
   app.use("/api/v1/demo-queue-estimates", demoQueueEstimates);

@@ -546,3 +546,53 @@ CREATE TABLE IF NOT EXISTS demo_readiness_cards (
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   FOREIGN KEY(patient_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+-- Owner-authored fictional personal administrative notes only. Legacy note
+-- content remains the canonical latest version for existing consent readers.
+CREATE TABLE IF NOT EXISTS demo_record_note_metadata (
+ record_id BIGINT UNSIGNED PRIMARY KEY,
+ category ENUM('personal_note','appointment_planning','document_checklist','account_and_access','reflection') NOT NULL,
+ current_revision SMALLINT UNSIGNED NOT NULL CHECK(current_revision BETWEEN 1 AND 100),
+ updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY(record_id) REFERENCES medical_records(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS demo_record_note_revisions (
+ record_id BIGINT UNSIGNED NOT NULL,
+ revision SMALLINT UNSIGNED NOT NULL CHECK(revision BETWEEN 1 AND 100),
+ category ENUM('personal_note','appointment_planning','document_checklist','account_and_access','reflection') NOT NULL,
+ title VARCHAR(160) NOT NULL,content TEXT NOT NULL,
+ amended_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ PRIMARY KEY(record_id,revision),
+ FOREIGN KEY(record_id) REFERENCES demo_record_note_metadata(record_id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS demo_consultation_revisions (
+ draft_id BIGINT UNSIGNED NOT NULL, revision TINYINT UNSIGNED NOT NULL,
+ label VARCHAR(160) NOT NULL, body VARCHAR(2000) NOT NULL,
+ created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ PRIMARY KEY(draft_id,revision), FOREIGN KEY(draft_id) REFERENCES consultation_demo_notes(id) ON DELETE CASCADE,
+ CHECK(revision BETWEEN 1 AND 100)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS demo_prescription_revisions (
+ draft_id BIGINT UNSIGNED NOT NULL, revision TINYINT UNSIGNED NOT NULL,
+ label VARCHAR(160) NOT NULL, body VARCHAR(1000) NOT NULL, demo_item VARCHAR(160) NOT NULL,
+ created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ PRIMARY KEY(draft_id,revision), FOREIGN KEY(draft_id) REFERENCES prescription_demo_drafts(id) ON DELETE CASCADE,
+ CHECK(revision BETWEEN 1 AND 100)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS demo_insurance_policies (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, patient_id BIGINT UNSIGNED NOT NULL, insurer_id BIGINT UNSIGNED NOT NULL,
+ reference CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL UNIQUE,
+ valid_from DATE NOT NULL, valid_to DATE NOT NULL, renewal_reminder_date DATE NOT NULL,
+ status ENUM('TRACKING','ARCHIVED') NOT NULL DEFAULT 'TRACKING', created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ CHECK(valid_to>=valid_from),CHECK(renewal_reminder_date BETWEEN valid_from AND valid_to),
+ FOREIGN KEY(patient_id) REFERENCES users(id), FOREIGN KEY(insurer_id) REFERENCES organizations(id),INDEX(patient_id,status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS demo_insurance_claims (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, policy_id BIGINT UNSIGNED NOT NULL,
+ reference CHAR(35) CHARACTER SET ascii COLLATE ascii_bin NOT NULL UNIQUE,
+ scenario ENUM('document_check','eligibility_exercise','status_training') NOT NULL,
+ status ENUM('REQUESTED','REVIEWED','NEEDS_INFORMATION','CANCELLED') NOT NULL DEFAULT 'REQUESTED',
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ active_policy BIGINT UNSIGNED GENERATED ALWAYS AS (CASE WHEN status IN ('REQUESTED','NEEDS_INFORMATION') THEN policy_id ELSE NULL END) STORED,
+ UNIQUE(active_policy), FOREIGN KEY(policy_id) REFERENCES demo_insurance_policies(id),INDEX(policy_id,status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

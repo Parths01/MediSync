@@ -1213,4 +1213,97 @@ Constraints: `FOREIGN KEY(ticket_id) REFERENCES support_demo_scope(ticket_id) ON
 
 Constraints: `FOREIGN KEY(patient_id) REFERENCES users(id) ON DELETE CASCADE`. Stable random local non-bearer fictional training card ID, repeat create preserves prior ID. Owner-only self-marked educational readiness checkboxes, owner export/PDF, not official health ID, medical assessment, identity or emergency dispatch. No additional actual payment, medical record or directory credential data stored in these migrations.
 
-**Application tables declared: 85.** The migration runner also maintains the separate `schema_migrations` ledger (not patient data): `version VARCHAR(100) PRIMARY KEY`, `checksum CHAR(64) NOT NULL`, and `applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`. See the migration SQL for exact definition and rollback/backup instructions.
+## Migration `024_demo_personal_note_revisions.sql`
+
+Owner-authored fictional personal administrative notes only. Canonical latest text remains in existing `medical_records` patient_note for authorized existing consent readers; historical revisions strictly self-author/owner.
+
+### `demo_record_note_metadata`
+
+| Column | SQL type / definition |
+|---|---|
+| `record_id` | `BIGINT UNSIGNED PRIMARY KEY` |
+| `category` | `ENUM('personal_note','appointment_planning','document_checklist','account_and_access','reflection') NOT NULL` |
+| `current_revision` | `SMALLINT UNSIGNED NOT NULL CHECK(current_revision BETWEEN 1 AND 100)` |
+| `updated_at` | `DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP` |
+
+Constraints: `FOREIGN KEY(record_id) REFERENCES medical_records(id) ON DELETE CASCADE`.
+
+### `demo_record_note_revisions`
+
+| Column | SQL type / definition |
+|---|---|
+| `record_id` | `BIGINT UNSIGNED NOT NULL` |
+| `revision` | `SMALLINT UNSIGNED NOT NULL CHECK(revision BETWEEN 1 AND 100)` |
+| `category` | same enum as note metadata, NOT NULL |
+| `title` | `VARCHAR(160) NOT NULL` |
+| `content` | `TEXT NOT NULL` |
+| `amended_at` | `DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP` |
+
+Constraints: `PRIMARY KEY(record_id,revision)`; `FOREIGN KEY(record_id) REFERENCES demo_record_note_metadata(record_id) ON DELETE CASCADE`. Transaction guard optimistic current revision and canonical latest integrity, append-only history. Existing legacy self-authored patient_note fallback rev1; first amendment preserves exact original text if within bounds, not reconstructed earlier revisions. Revision cap 100; no-change/stale/integrity failures refuse. Owner export includes bounded own material; no provider access to history. Synthetic personal notes, not medical documentation.
+
+## Migration `025_demo_draft_revisions.sql`
+
+Educational nonclinical draft amendment history. Doctor-author may amend only eligible unshared draft, preserve initial text and append exact revisions; current canonical draft row updated. Exact share revision (omitted valid only on original revision 1) prevents stale shared content. Patient sees latest shared version only; no clinical prescription or signature.
+
+### `demo_consultation_revisions`
+
+| Column | SQL type / definition |
+|---|---|
+| `draft_id` | `BIGINT UNSIGNED NOT NULL` |
+| `revision` | `TINYINT UNSIGNED NOT NULL` |
+| `label` | `VARCHAR(160) NOT NULL` |
+| `body` | `VARCHAR(2000) NOT NULL` |
+| `created_at` | `DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP` |
+
+Constraints: `PRIMARY KEY(draft_id,revision)`; `FOREIGN KEY(draft_id) REFERENCES consultation_demo_notes(id) ON DELETE CASCADE`; `CHECK(revision BETWEEN 1 AND 100)`.
+
+### `demo_prescription_revisions`
+
+| Column | SQL type / definition |
+|---|---|
+| `draft_id` | `BIGINT UNSIGNED NOT NULL` |
+| `revision` | `TINYINT UNSIGNED NOT NULL` |
+| `label` | `VARCHAR(160) NOT NULL` |
+| `body` | `VARCHAR(1000) NOT NULL` |
+| `demo_item` | `VARCHAR(160) NOT NULL` |
+| `created_at` | `DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP` |
+
+Constraints: `PRIMARY KEY(draft_id,revision)`; `FOREIGN KEY(draft_id) REFERENCES prescription_demo_drafts(id) ON DELETE CASCADE`; `CHECK(revision BETWEEN 1 AND 100)`. Both history tables projected only to authorized author own history or final shared patient version; owner export of authored histories excludes other author records. Educational PDF metadata has only kind/revision/state/time, no content, patient identity, instructions/signature or official clinical document.
+
+## Migration `026_demo_insurance_tracking.sql`
+
+Synthetic local tracking and administrative exercises, no actual policy, eligibility, claim approval, insurer coverage, document verification or settlement.
+
+### `demo_insurance_policies`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `patient_id` | `BIGINT UNSIGNED NOT NULL` |
+| `insurer_id` | `BIGINT UNSIGNED NOT NULL` |
+| `reference` | `CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL UNIQUE` |
+| `valid_from` | `DATE NOT NULL` |
+| `valid_to` | `DATE NOT NULL` |
+| `renewal_reminder_date` | `DATE NOT NULL` |
+| `status` | `ENUM('TRACKING','ARCHIVED') NOT NULL DEFAULT 'TRACKING'` |
+| `created_at` | `TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP` |
+| `updated_at` | `TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `CHECK(valid_to>=valid_from)`; `CHECK(renewal_reminder_date BETWEEN valid_from AND valid_to)`; `FOREIGN KEY(patient_id) REFERENCES users(id)`; `FOREIGN KEY(insurer_id) REFERENCES organizations(id)`; `INDEX(patient_id,status)`. Own local synthetic insurer association/validity/reminder dates, no renewal dispatch. Edit/archive barred during active claim; archive retains all tracking history, not real contract cancellation.
+
+### `demo_insurance_claims`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `policy_id` | `BIGINT UNSIGNED NOT NULL` |
+| `reference` | `CHAR(35) CHARACTER SET ascii COLLATE ascii_bin NOT NULL UNIQUE` |
+| `scenario` | `ENUM('document_check','eligibility_exercise','status_training') NOT NULL` |
+| `status` | `ENUM('REQUESTED','REVIEWED','NEEDS_INFORMATION','CANCELLED') NOT NULL DEFAULT 'REQUESTED'` |
+| `created_at` | `TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP` |
+| `updated_at` | `TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+| `active_policy` | `BIGINT UNSIGNED GENERATED ALWAYS AS (CASE WHEN status IN ('REQUESTED','NEEDS_INFORMATION') THEN policy_id ELSE NULL END) STORED` |
+
+Constraints/indexes: `UNIQUE(active_policy)`; `FOREIGN KEY(policy_id) REFERENCES demo_insurance_policies(id)`; `INDEX(policy_id,status)`. Transactional state guards: one active administrative exercise per policy, date-active tracking required to create. Owner cancel or same synthetic insurer member reviewer review/request information as authorized; no reopening terminal status, no actual eligibility determination. Both policy and claim metadata owner export limited to own records, per-section 1000 cap with limitedSections; active REQUESTED/NEEDS_INFORMATION scenario prevents owner account deactivation until resolved/cancelled.
+
+**Application tables declared: 91.** The migration runner also maintains the separate `schema_migrations` ledger (not patient data): `version VARCHAR(100) PRIMARY KEY`, `checksum CHAR(64) NOT NULL`, and `applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`. See the migration SQL for exact definition and rollback/backup instructions.

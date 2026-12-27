@@ -80,3 +80,7 @@ P2 first isolated exact [52169319075](https://github.com/Parths01/MediSync/actio
 ### P5 candidate verification scope
 
 Additional concrete first-party work targets A037/A049/A068/A098/A102/A107/A125/A128 from the unchanged 177-outcome [master acceptance matrix](master-acceptance-matrix.md): actual scoped aggregate exports and resolution timing, owner fictional readiness card/checklist, synthetic statements/CSV ledger, explicit directory filter explanation, queue estimate and counterpart presence. Candidate source is not acceptance credit until exact CI and main promotion.
+
+### P6 candidate verification scope
+
+Targets A055/A059/A110: owner versioned personal fictional notes and latest-only consent, educational author draft version/stale-share/metadata PDF, own policy validity/renewal date and synthetic claim review. No acceptance credit until exact integrated CI and normal promotion.

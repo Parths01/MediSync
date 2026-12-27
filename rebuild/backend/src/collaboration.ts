@@ -203,9 +203,13 @@ for (const [router, table, proj, body, resource] of [
       aid = id.parse(req.params.appointmentId);
     const data = await transaction(async (tx) => {
       await appointmentAccess(tx, u, aid);
+      const historyTable =
+        table === "consultation_demo_notes"
+          ? "demo_consultation_revisions"
+          : "demo_prescription_revisions";
       const data = await rows(
         tx,
-        `SELECT r.id,${proj},r.status,${stamp("r", "created_at")} AS createdAt FROM ${table} r WHERE r.appointment_id=? AND r.is_demo=TRUE${u.role === "patient" ? " AND r.status='SHARED'" : " AND r.author_id=?"} ORDER BY r.id LIMIT 100`,
+        `SELECT r.id,${proj},r.status,COALESCE((SELECT MAX(h.revision) FROM ${historyTable} h WHERE h.draft_id=r.id),1) AS revision,${stamp("r", "created_at")} AS createdAt FROM ${table} r WHERE r.appointment_id=? AND r.is_demo=TRUE${u.role === "patient" ? " AND r.status='SHARED'" : " AND r.author_id=?"} ORDER BY r.id LIMIT 100`,
         u.role === "patient" ? [aid] : [aid, u.id],
       );
       await audit(tx, u, "read", resource, aid);
@@ -252,6 +256,10 @@ for (const [router, table, proj, body, resource] of [
     const u = current(req, "doctor"),
       aid = id.parse(req.params.appointmentId),
       rid = id.parse(req.params.id);
+    const expected = z
+      .object({ expectedRevision: z.number().int().min(1).max(100).optional() })
+      .strict()
+      .parse(req.body ?? {});
     await transaction(async (tx) => {
       const a = await appointmentAccess(tx, u, aid, true);
       if (!clinicalStage(a.status))
@@ -263,6 +271,18 @@ for (const [router, table, proj, body, resource] of [
       );
       if (!r) fail(404, "Draft not found");
       if (r.status !== "DRAFT") fail(409, "Draft already shared");
+      const tableHistory =
+        table === "consultation_demo_notes"
+          ? "demo_consultation_revisions"
+          : "demo_prescription_revisions";
+      const [v] = await rows<{ revision: number }>(
+        tx,
+        `SELECT revision FROM ${tableHistory} WHERE draft_id=? ORDER BY revision DESC LIMIT 1 FOR SHARE`,
+        [rid],
+      );
+      const revision = Number(v?.revision ?? 1);
+      if ((expected.expectedRevision ?? 1) !== revision)
+        fail(409, "Draft changed; review the latest revision before sharing");
       await execute(
         tx,
         `UPDATE ${table} SET status='SHARED',shared_at=UTC_TIMESTAMP() WHERE id=?`,

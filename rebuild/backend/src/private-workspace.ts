@@ -441,6 +441,31 @@ selfAccount.get("/me/export", async (req, res) => {
         [u.id],
       ],
       [
+        "ownSyntheticNoteRevisions",
+        "SELECT v.record_id AS recordId,v.revision,v.category,v.title,v.content,v.amended_at AS amendedAt FROM demo_record_note_revisions v JOIN medical_records r ON r.id=v.record_id WHERE r.patient_id=? AND r.created_by=r.patient_id ORDER BY v.record_id,v.revision",
+        [u.id],
+      ],
+      [
+        "ownSyntheticPolicyTracking",
+        "SELECT id,insurer_id AS insurerId,reference,valid_from AS validFrom,valid_to AS validTo,renewal_reminder_date AS renewalReminderDate,status FROM demo_insurance_policies WHERE patient_id=? ORDER BY id",
+        [u.id],
+      ],
+      [
+        "ownSyntheticClaimTracking",
+        "SELECT c.id,c.policy_id AS policyId,c.reference,c.scenario,c.status,c.created_at AS createdAt FROM demo_insurance_claims c JOIN demo_insurance_policies p ON p.id=c.policy_id WHERE p.patient_id=? ORDER BY c.id",
+        [u.id],
+      ],
+      [
+        "ownAuthoredConsultationRevisions",
+        "SELECT v.draft_id AS draftId,v.revision,v.label,v.body AS text,v.created_at AS createdAt FROM demo_consultation_revisions v JOIN consultation_demo_notes d ON d.id=v.draft_id WHERE d.author_id=? AND d.is_demo=TRUE ORDER BY v.draft_id,v.revision",
+        [u.id],
+      ],
+      [
+        "ownAuthoredPrescriptionRevisions",
+        "SELECT v.draft_id AS draftId,v.revision,v.label,v.body AS text,v.demo_item AS demoItem,v.created_at AS createdAt FROM demo_prescription_revisions v JOIN prescription_demo_drafts d ON d.id=v.draft_id WHERE d.author_id=? AND d.is_demo=TRUE ORDER BY v.draft_id,v.revision",
+        [u.id],
+      ],
+      [
         "syntheticReadinessCard",
         "SELECT card_id AS cardId,know_emergency_number AS knowEmergencyNumber,know_contact_plan AS knowContactPlan,know_demo_limits AS knowDemoLimits,updated_at AS updatedAt FROM demo_readiness_cards WHERE patient_id=?",
         [u.id],
@@ -710,8 +735,8 @@ selfAccount.post("/me/deactivate", async (req, res) => {
       fail(401, "Password did not match");
     const [blocked] = await rows<{ n: number }>(
       tx,
-      "SELECT ((SELECT COUNT(*) FROM appointments a JOIN appointment_slots s ON s.id=a.slot_id WHERE a.patient_id=? AND a.active_slot IS NOT NULL AND s.ends_at>UTC_TIMESTAMP())+(SELECT COUNT(*) FROM pharmacy_requests WHERE patient_id=? AND status='REQUESTED')+(SELECT COUNT(*) FROM lab_requests WHERE patient_id=? AND status='REQUESTED')+(SELECT COUNT(*) FROM insurance_requests WHERE patient_id=? AND status='REQUESTED')+(SELECT COUNT(*) FROM organization_applications WHERE applicant_id=? AND status='REQUESTED')+(SELECT COUNT(*) FROM hospital_intake_requests WHERE patient_id=? AND status IN ('REQUESTED','RESERVED'))) AS n",
-      [u.id, u.id, u.id, u.id, u.id, u.id],
+      "SELECT ((SELECT COUNT(*) FROM appointments a JOIN appointment_slots s ON s.id=a.slot_id WHERE a.patient_id=? AND a.active_slot IS NOT NULL AND s.ends_at>UTC_TIMESTAMP())+(SELECT COUNT(*) FROM pharmacy_requests WHERE patient_id=? AND status='REQUESTED')+(SELECT COUNT(*) FROM lab_requests WHERE patient_id=? AND status='REQUESTED')+(SELECT COUNT(*) FROM insurance_requests WHERE patient_id=? AND status='REQUESTED')+(SELECT COUNT(*) FROM organization_applications WHERE applicant_id=? AND status='REQUESTED')+(SELECT COUNT(*) FROM hospital_intake_requests WHERE patient_id=? AND status IN ('REQUESTED','RESERVED'))+(SELECT COUNT(*) FROM demo_insurance_claims c JOIN demo_insurance_policies p ON p.id=c.policy_id WHERE p.patient_id=? AND c.status IN ('REQUESTED','NEEDS_INFORMATION'))) AS n",
+      [u.id, u.id, u.id, u.id, u.id, u.id, u.id],
     );
     if (Number(blocked?.n || 0) > 0)
       fail(409, "Resolve active appointments or requests before deactivation");
