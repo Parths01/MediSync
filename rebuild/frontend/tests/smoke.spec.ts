@@ -324,14 +324,46 @@ test("synthetic family, temporary passport, private export and hospital intake",
     name: "Hospital",
     exact: true,
   });
-  await expect(hospital.locator("option").nth(1)).toBeAttached();
-  await hospital.selectOption({ index: 1 });
+  // Choose a real seeded demo hospital with an available bed, rather than the
+  // first directory option (another fixture can add a hospital with no beds).
+  const hospitalsResponse = await page.request.get(
+    baseURL + "/api/v1/hospitals",
+  );
+  expect(hospitalsResponse.ok()).toBeTruthy();
+  const hospitals = (await hospitalsResponse.json()).data as {
+    id: number;
+    name: string;
+    isDemo: boolean;
+  }[];
+  const demoHospital = hospitals.find(
+    (h) => h.isDemo && h.name === "Demo City Hospital",
+  );
+  expect(demoHospital, "Seeded demo hospital is present").toBeTruthy();
+  const bedsResponse = await page.request.get(
+    baseURL + "/api/v1/hospital-beds?hospitalId=" + demoHospital!.id,
+  );
+  expect(bedsResponse.ok()).toBeTruthy();
+  const beds = (await bedsResponse.json()).data as {
+    id: number;
+    status: string;
+  }[];
+  const availableBed = beds.find((b) => b.status === "AVAILABLE");
+  expect(
+    availableBed,
+    "Seeded hospital has an available training bed",
+  ).toBeTruthy();
+  await expect(
+    hospital.locator('option[value="' + demoHospital!.id + '"]'),
+  ).toBeAttached({ timeout: 15000 });
+  await hospital.selectOption(String(demoHospital!.id));
   const bed = page.getByRole("combobox", {
     name: "Available demo bed",
     exact: true,
   });
-  await expect(bed.locator("option").nth(1)).toBeAttached();
-  await bed.selectOption({ index: 1 });
+  await expect(
+    bed.locator('option[value="' + availableBed!.id + '"]'),
+  ).toBeAttached({ timeout: 15000 });
+  await bed.selectOption(String(availableBed!.id));
   await page
     .getByLabel("Requested date")
     .fill(new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10));

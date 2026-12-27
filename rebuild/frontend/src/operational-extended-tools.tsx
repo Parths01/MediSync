@@ -354,6 +354,7 @@ export function PharmacyInventoryTools({ api }: { api: Api }) {
                 <label>
                   Movement
                   <select
+                    aria-label="Movement"
                     value={action}
                     onChange={(e) =>
                       setAction(e.target.value as "ADD" | "REMOVE")
@@ -377,6 +378,7 @@ export function PharmacyInventoryTools({ api }: { api: Api }) {
                 <label>
                   Reason
                   <select
+                    aria-label="Reason"
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
                   >
