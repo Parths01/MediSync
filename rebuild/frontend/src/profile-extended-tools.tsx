@@ -213,6 +213,7 @@ export function PatientProfileTools({
               <label>
                 Fictional relationship
                 <select
+                  aria-label="Fictional relationship"
                   value={draft.relationship || ""}
                   onChange={(e) =>
                     setDraft({
@@ -250,6 +251,7 @@ export function PatientProfileTools({
               <label>
                 Preferred demo contact method
                 <select
+                  aria-label="Preferred demo contact method"
                   value={draft.preferredContact}
                   onChange={(e) =>
                     setDraft({
