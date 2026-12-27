@@ -219,11 +219,13 @@ async function history(
   event: HistoryEvent,
   device: string,
 ) {
-  await execute(
-    tx,
-    "INSERT INTO login_history(user_id,event,device_label) VALUES(?,?,?)",
-    [uid, event, device],
-  );
+  return (
+    await execute(
+      tx,
+      "INSERT INTO login_history(user_id,event,device_label) VALUES(?,?,?)",
+      [uid, event, device],
+    )
+  ).insertId;
 }
 const dummyHash = bcrypt.hashSync(randomBytes(24).toString("hex"), 12);
 async function issueSession(
@@ -576,12 +578,23 @@ async function revokeAll(
       "UPDATE sessions SET revoked_at=UTC_TIMESTAMP() WHERE user_id=? AND revoked_at IS NULL",
       [u.id],
     );
-    await history(
+    const eventId = await history(
       tx,
       u.id,
       nextHash ? "PASSWORD_CHANGED" : "LOGOUT_ALL",
       deviceLabel(req),
     );
+    // Only a non-secret numeric audit event ID is used for deduplication.
+    // No session ID, password, token or user-supplied text enters the outbox.
+    if (
+      nextHash &&
+      u.isDemo &&
+      config.ENABLE_DEMO_DATA &&
+      config.NODE_ENV !== "production"
+    ) {
+      const { enqueueDemoEvent } = await import("./demo-event-delivery.js");
+      await enqueueDemoEvent(tx, u.id, "PASSWORD_CHANGED", String(eventId));
+    }
   });
   clearCookies(res);
   send(

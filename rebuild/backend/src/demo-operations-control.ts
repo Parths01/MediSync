@@ -1,3 +1,4 @@
+import { runAutomaticEventBatch } from "./demo-event-delivery.js";
 import { Router } from "express";
 import { z } from "zod";
 import { config } from "./config.js";
@@ -22,7 +23,11 @@ import { join } from "node:path";
 
 export const demoOperationsControl = Router();
 demoOperationsControl.use(requireAuth);
-const jobs = z.enum(["reminder_delivery", "article_publication"]);
+const jobs = z.enum([
+  "reminder_delivery",
+  "article_publication",
+  "event_delivery",
+]);
 const controls = z
   .object({
     expectedRevision: z.number().int().min(0).max(2147483646),
@@ -161,6 +166,7 @@ async function backupEvidence() {
 }
 let manualCursor = 0;
 async function manualWork(job: LocalJob) {
+  if (job === "event_delivery") return runAutomaticEventBatch();
   if (job === "article_publication") {
     const x = await publishDueArticles();
     return {
@@ -215,8 +221,9 @@ demoOperationsControl.get("/", async (req, res) => {
           automaticEnabled:
             !c.maintenancePaused &&
             c.reminderChecksEnabled &&
-            config.NODE_ENV === "development" &&
-            config.ENABLE_DEMO_LOCAL_REMINDER_DELIVERY,
+            (config.ENABLE_DEMO_QUEUE ||
+              (config.NODE_ENV === "development" &&
+                config.ENABLE_DEMO_LOCAL_REMINDER_DELIVERY)),
         },
         {
           job: "article_publication",
@@ -224,8 +231,14 @@ demoOperationsControl.get("/", async (req, res) => {
           automaticEnabled:
             !c.maintenancePaused &&
             c.articlePublicationEnabled &&
-            config.NODE_ENV === "development" &&
-            config.ENABLE_DEMO_LOCAL_ARTICLE_PUBLICATION,
+            (config.ENABLE_DEMO_QUEUE ||
+              (config.NODE_ENV === "development" &&
+                config.ENABLE_DEMO_LOCAL_ARTICLE_PUBLICATION)),
+        },
+        {
+          job: "event_delivery",
+          manualEnabled: !c.maintenancePaused && config.ENABLE_DEMO_QUEUE,
+          automaticEnabled: !c.maintenancePaused && config.ENABLE_DEMO_QUEUE,
         },
       ],
       recentRuns,

@@ -118,6 +118,9 @@ import { takeActionToken } from "./action-fragment";
 import { lazyPanel } from "./lazy-panel";
 
 // Dashboard-only features are fetched on demand; public-shared modules remain eager.
+const SyntheticMediaRehearsal = lazyPanel(() =>
+  import("./synthetic-media-rehearsal").then((x) => x.SyntheticMediaRehearsal),
+);
 const NavigationHelpTools = lazyPanel(() =>
   import("./navigation-help-tools").then((x) => x.NavigationHelpTools),
 );
@@ -6428,6 +6431,16 @@ function AppointmentWorkspace() {
         Appointment status: {statusLabel(appointment.status)}. Doctor drafts may
         be created/shared only in progress or completed.
       </p>
+      {appointment.consultationType === "online" &&
+        ["CONFIRMED", "CHECKED_IN", "IN_PROGRESS"].includes(
+          appointment.status,
+        ) && (
+          <SyntheticMediaRehearsal
+            key={String(user.id) + ":" + appointmentId}
+            api={api}
+            appointmentId={Number(appointmentId)}
+          />
+        )}
       <MessageThread
         enabled={mayMessage}
         path={"/appointment-messages/" + appointmentId}

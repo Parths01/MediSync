@@ -84,6 +84,18 @@ test("opted-in fictional invoice events are delivered once by explicit owner che
       ).toBeVisible();
     }
     await expect(disable).toBeVisible();
+    const auto = panel.getByRole("checkbox", {
+      name: "Opt in to automatic local fictional event delivery",
+      exact: true,
+    });
+    expect((await read(page, root)).automaticAvailable).toBe(false);
+    await expect(auto).not.toBeChecked();
+    await expect(auto).toBeDisabled();
+    await expect(
+      panel.getByText(
+        /Automatic local delivery is unavailable because the local queue is not configured/,
+      ),
+    ).toBeVisible();
     // Create actual invoice through its existing owner API; no payment attempt or external message.
     const priorIds = new Set((before.items as EventItem[]).map((x) => x.id));
     await invoice(page);
@@ -206,7 +218,7 @@ test("opted-in fictional invoice events are delivered once by explicit owner che
     });
     await expect(
       aggregate.getByText(
-        "Manual owner checks only; no external transport or live service",
+        "Local queue availability only; automatic delivery requires explicit owner opt-in and running worker, no external transport or live service",
         { exact: true },
       ),
     ).toBeVisible();
@@ -225,7 +237,7 @@ test("opted-in fictional invoice events are delivered once by explicit owner che
     await page.request
       .patch(base + root + "/preference", {
         headers,
-        data: { enabled: before.enabled },
+        data: { enabled: before.enabled, automatic: before.automatic },
       })
       .catch(() => {});
     await page.request

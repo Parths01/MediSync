@@ -1,3 +1,4 @@
+import { enqueueDemoEvent } from "./demo-event-delivery.js";
 import { Router } from "express";
 import { z } from "zod";
 import { current, requireAuth, type User } from "./auth.js";
@@ -139,10 +140,11 @@ waitlist.patch("/:id/status", async (req, res) => {
     const [r] = await rows<{
       status: string;
       requestedDate: string;
+      patientId: number;
       orgId: number | null;
     }>(
       tx,
-      `SELECT w.status,d.organization_id AS orgId,DATE_FORMAT(w.requested_date,'%Y-%m-%d') AS requestedDate ${waitFrom} WHERE w.id=? AND ${visible} AND ${s.where} FOR UPDATE`,
+      `SELECT w.status,w.patient_id AS patientId,d.organization_id AS orgId,DATE_FORMAT(w.requested_date,'%Y-%m-%d') AS requestedDate ${waitFrom} WHERE w.id=? AND ${visible} AND ${s.where} FOR UPDATE`,
       [target, ...s.args],
     );
     if (!r) fail(404, "Waitlist request not found");
@@ -165,6 +167,12 @@ waitlist.patch("/:id/status", async (req, res) => {
       "status_" + b.status.toLowerCase(),
       "demo_waitlist",
       target,
+    );
+    await enqueueDemoEvent(
+      tx,
+      Number(r.patientId),
+      "WAITLIST_STATUS",
+      target + ":" + b.status,
     );
   });
   send(res, null, "Demo waitlist status updated; no appointment reserved");
@@ -235,10 +243,11 @@ queue.patch("/:id/status", async (req, res) => {
     const [r] = await rows<{
       status: string;
       appointmentStatus: string;
+      patientId: number;
       orgId: number | null;
     }>(
       tx,
-      `SELECT q.status,d.organization_id AS orgId,a.status AS appointmentStatus ${queueFrom} WHERE q.id=? AND ${visible} AND ${s.where} FOR UPDATE`,
+      `SELECT q.status,a.patient_id AS patientId,d.organization_id AS orgId,a.status AS appointmentStatus ${queueFrom} WHERE q.id=? AND ${visible} AND ${s.where} FOR UPDATE`,
       [target, ...s.args],
     );
     if (!r) fail(404, "Queue entry not found");
@@ -266,6 +275,12 @@ queue.patch("/:id/status", async (req, res) => {
       "status_" + b.status.toLowerCase(),
       "demo_queue",
       target,
+    );
+    await enqueueDemoEvent(
+      tx,
+      Number(r.patientId),
+      "QUEUE_STATUS",
+      target + ":" + b.status,
     );
   });
   send(

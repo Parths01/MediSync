@@ -75,6 +75,10 @@ const schema = z.object({
     .max(65535)
     .default(6379),
   DEMO_QUEUE_REDIS_PASSWORD: z.string().optional(),
+  ENABLE_DEMO_WEBRTC: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((x) => x === "true"),
   ENABLE_DEMO_REALTIME: z
     .enum(["true", "false"])
     .default("false")
@@ -126,6 +130,7 @@ export function configuration(input = process.env) {
       cfg.ENABLE_DEMO_LOCAL_REMINDER_DELIVERY ||
       cfg.ENABLE_DEMO_LOCAL_ARTICLE_PUBLICATION ||
       cfg.ENABLE_DEMO_REALTIME ||
+      cfg.ENABLE_DEMO_WEBRTC ||
       cfg.ENABLE_DEMO_QUEUE ||
       cfg.DEMO_QUEUE_ROLE === "worker" ||
       cfg.ENABLE_GEMINI_PLATFORM_HELP ||
@@ -264,7 +269,7 @@ export function configuration(input = process.env) {
     );
   }
   if (
-    cfg.ENABLE_DEMO_REALTIME &&
+    (cfg.ENABLE_DEMO_REALTIME || cfg.ENABLE_DEMO_WEBRTC) &&
     (!cfg.ENABLE_DEMO_DATA ||
       !(
         (cfg.NODE_ENV === "development" &&

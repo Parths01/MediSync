@@ -16,6 +16,10 @@ const messages = {
   CLAIM_CREATED: "Fictional insurance scenario created",
   CLAIM_STATUS: "Fictional insurance scenario updated",
   HOSPITAL_JOURNEY: "Fictional hospital workflow updated",
+  EMERGENCY_EXERCISE: "Fictional training log updated",
+  WAITLIST_STATUS: "Fictional waitlist workflow updated",
+  QUEUE_STATUS: "Fictional queue workflow updated",
+  PASSWORD_CHANGED: "Synthetic account password changed",
 } as const;
 export type DemoEvent = keyof typeof messages;
 const local = () => config.NODE_ENV !== "production" && config.ENABLE_DEMO_DATA;
@@ -51,17 +55,18 @@ function actor(req: AuthRequest, admin = false) {
   if (!local() || !u.isDemo) fail(403, "Synthetic workspace required");
   return u;
 }
-async function lock(tx: Sql, uid: number) {
-  if (
-    !(
+async function lock(tx: Sql, uid: number, required = true) {
+  const active = Boolean(
+    (
       await rows(
         tx,
         "SELECT id FROM users WHERE id=? AND is_demo=TRUE AND is_active=TRUE FOR UPDATE",
         [uid],
       )
-    ).length
-  )
-    fail(403, "Synthetic account unavailable");
+    ).length,
+  );
+  if (!active && required) fail(403, "Synthetic account unavailable");
+  return active;
 }
 async function pref(tx: Sql, uid: number) {
   const [p] = await rows<{ enabled: number }>(
@@ -75,12 +80,23 @@ async function history(uid: number) {
   return transaction(async (tx) => {
     await lock(tx, uid);
     const enabled = await pref(tx, uid);
+    const [automatic] = await rows<{ enabled: number }>(
+      tx,
+      "SELECT automatic_enabled AS enabled FROM demo_event_delivery_preferences WHERE user_id=?",
+      [uid],
+    );
     const items = await rows(
       tx,
       "SELECT id,event_type AS event,status,attempts,CONCAT(DATE_FORMAT(created_at,'%Y-%m-%dT%H:%i:%s'),'Z') AS createdAt,CONCAT(DATE_FORMAT(updated_at,'%Y-%m-%dT%H:%i:%s'),'Z') AS updatedAt FROM demo_event_outbox WHERE user_id=? ORDER BY id DESC LIMIT 100",
       [uid],
     );
-    return { enabled, items, availableEvents: Object.keys(messages) };
+    return {
+      enabled,
+      automatic: enabled && Boolean(automatic?.enabled),
+      automaticAvailable: config.ENABLE_DEMO_QUEUE,
+      items,
+      availableEvents: Object.keys(messages),
+    };
   });
 }
 demoEventDelivery.get("/", async (req, res) =>
@@ -88,13 +104,18 @@ demoEventDelivery.get("/", async (req, res) =>
 );
 demoEventDelivery.patch("/preference", async (req, res) => {
   const u = actor(req),
-    b = z.object({ enabled: z.boolean() }).strict().parse(req.body);
+    b = z
+      .object({ enabled: z.boolean(), automatic: z.boolean().optional() })
+      .strict()
+      .parse(req.body);
+  if (b.automatic === true && (!b.enabled || !config.ENABLE_DEMO_QUEUE))
+    fail(409, "Automatic local delivery is not configured");
   await transaction(async (tx) => {
     await lock(tx, u.id);
     await execute(
       tx,
-      "INSERT INTO demo_event_delivery_preferences(user_id,enabled) VALUES(?,?) ON DUPLICATE KEY UPDATE enabled=VALUES(enabled)",
-      [u.id, b.enabled],
+      "INSERT INTO demo_event_delivery_preferences(user_id,enabled,automatic_enabled) VALUES(?,?,?) ON DUPLICATE KEY UPDATE enabled=VALUES(enabled),automatic_enabled=CASE WHEN VALUES(enabled)=FALSE THEN FALSE WHEN ? IS NULL THEN automatic_enabled ELSE VALUES(automatic_enabled) END",
+      [u.id, b.enabled, b.enabled && Boolean(b.automatic), b.automatic ?? null],
     );
     if (!b.enabled)
       await execute(
@@ -105,9 +126,21 @@ demoEventDelivery.patch("/preference", async (req, res) => {
   });
   send(res, await history(u.id));
 });
-async function eligible(tx: Sql, uid: number, at: number) {
-  await lock(tx, uid);
+async function eligible(tx: Sql, uid: number, at: number, automatic = false) {
+  if (!(await lock(tx, uid, !automatic))) return false;
   if (!(await pref(tx, uid)) || (await readLocalControls(tx)).maintenancePaused)
+    return false;
+  if (
+    automatic &&
+    (!config.ENABLE_DEMO_QUEUE ||
+      !(
+        await rows(
+          tx,
+          "SELECT user_id FROM demo_event_delivery_preferences WHERE user_id=? AND enabled=TRUE AND automatic_enabled=TRUE FOR UPDATE",
+          [uid],
+        )
+      ).length)
+  )
     return false;
   const [quiet] = await rows<{ start: string | null; end: string | null }>(
     tx,
@@ -129,12 +162,13 @@ export async function runOwnerEventCheck(
   uid: number,
   now?: number,
   testFail = false,
+  automatic = false,
 ) {
   if (!local() || (testFail && config.NODE_ENV !== "test"))
     return { checked: 0, delivered: 0, retry: 0, failed: 0 };
   const clock = () => now ?? Date.now();
   const selected = await transaction(async (tx) => {
-    if (!(await eligible(tx, uid, clock()))) return [];
+    if (!(await eligible(tx, uid, clock(), automatic))) return [];
     return rows<{ id: number; attempts: number }>(
       tx,
       "SELECT id,attempts FROM demo_event_outbox WHERE user_id=? AND status IN ('PENDING','RETRY') AND attempts<3 AND next_attempt_at<=? ORDER BY id LIMIT 20",
@@ -150,7 +184,7 @@ export async function runOwnerEventCheck(
   for (const item of selected) {
     try {
       const delivered = await transaction(async (tx) => {
-        if (!(await eligible(tx, uid, clock()))) return false;
+        if (!(await eligible(tx, uid, clock(), automatic))) return false;
         const [r] = await rows<{ event: DemoEvent; attempts: number }>(
           tx,
           "SELECT event_type AS event,attempts FROM demo_event_outbox WHERE id=? AND user_id=? AND status IN ('PENDING','RETRY') AND attempts=? AND attempts<3 AND next_attempt_at<=? FOR UPDATE",
@@ -177,7 +211,7 @@ export async function runOwnerEventCheck(
       if (delivered) result.delivered++;
     } catch {
       const status = await transaction(async (tx) => {
-        if (!(await eligible(tx, uid, clock()))) return null;
+        if (!(await eligible(tx, uid, clock(), automatic))) return null;
         const [r] = await rows<{ attempts: number }>(
           tx,
           "SELECT attempts FROM demo_event_outbox WHERE id=? AND user_id=? AND status IN ('PENDING','RETRY') AND attempts=? AND attempts<3 AND next_attempt_at<=? FOR UPDATE",
@@ -214,7 +248,38 @@ demoEventStatus.get("/", async (req, res) => {
   );
   send(res, {
     statuses: data,
-    automatic: false,
-    notice: "Manual owner checks only; no external transport or live service",
+    automatic: config.ENABLE_DEMO_QUEUE,
+    notice:
+      "Local queue availability only; automatic delivery requires explicit owner opt-in and running worker, no external transport or live service",
   });
 });
+
+let eventCursor = 0;
+export async function runAutomaticEventBatch() {
+  if (!local() || !config.ENABLE_DEMO_QUEUE)
+    return {
+      processedCount: 0,
+      createdCount: 0,
+      publishedCount: 0,
+      cancelledCount: 0,
+    };
+  const batch = await rows<{ id: number }>(
+    pool,
+    "SELECT u.id FROM users u JOIN demo_event_delivery_preferences p ON p.user_id=u.id WHERE u.id>? AND u.is_demo=TRUE AND u.is_active=TRUE AND p.enabled=TRUE AND p.automatic_enabled=TRUE ORDER BY u.id LIMIT 50",
+    [eventCursor],
+  );
+  let createdCount = 0;
+  for (const u of batch) {
+    const id = Number(u.id);
+    eventCursor = id;
+    createdCount += (await runOwnerEventCheck(id, undefined, false, true))
+      .delivered;
+  }
+  if (batch.length < 50) eventCursor = 0;
+  return {
+    processedCount: batch.length,
+    createdCount,
+    publishedCount: 0,
+    cancelledCount: 0,
+  };
+}

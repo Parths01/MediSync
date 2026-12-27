@@ -37,7 +37,7 @@ test("admin local operation controls use optimistic revision and actual blocked 
   try {
     await form
       .getByRole("checkbox", {
-        name: "Pause both local demo jobs (maintenance)",
+        name: "Pause all local demo jobs (maintenance)",
       })
       .check();
     await form
@@ -56,9 +56,21 @@ test("admin local operation controls use optimistic revision and actual blocked 
       .click();
     expect((await saved).ok()).toBeTruthy();
     await expect(
-      panel.getByText("The two demo jobs are paused.", { exact: true }),
+      panel.getByText("Local demo jobs are paused.", { exact: true }),
     ).toBeVisible();
-    const current = (await get()).controls;
+    const paused = await get();
+    expect(paused.jobs.map((job: { job: string }) => job.job).sort()).toEqual([
+      "article_publication",
+      "event_delivery",
+      "reminder_delivery",
+    ]);
+    expect(
+      paused.jobs.every(
+        (job: { manualEnabled: boolean; automaticEnabled: boolean }) =>
+          !job.manualEnabled && !job.automaticEnabled,
+      ),
+    ).toBe(true);
+    const current = paused.controls;
     expect(current.revision).toBe(original.revision + 1);
     const stale = await page.request.patch(base + root + "/controls", {
       headers,
@@ -95,7 +107,7 @@ test("admin local operation controls use optimistic revision and actual blocked 
     await expect(blockedRow).toContainText("Blocked");
     await form
       .getByRole("checkbox", {
-        name: "Pause both local demo jobs (maintenance)",
+        name: "Pause all local demo jobs (maintenance)",
       })
       .uncheck();
     const restored = page.waitForResponse(

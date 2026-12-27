@@ -11,6 +11,8 @@ type EventItem = {
 };
 type Delivery = {
   enabled: boolean;
+  automatic: boolean;
+  automaticAvailable: boolean;
   items: EventItem[];
   availableEvents: string[];
 };
@@ -22,7 +24,7 @@ type Check = {
 };
 type Status = {
   statuses: { status: string; count: number }[];
-  automatic: false;
+  automatic: boolean;
   notice: string;
 };
 const path = "/demo-event-delivery";
@@ -35,6 +37,10 @@ const names: Record<string, string> = {
   CLAIM_CREATED: "Fictional insurance scenario creation",
   CLAIM_STATUS: "Fictional insurance scenario update",
   HOSPITAL_JOURNEY: "Fictional hospital workflow update",
+  EMERGENCY_EXERCISE: "Fictional emergency exercise update",
+  WAITLIST_STATUS: "Fictional waitlist update",
+  QUEUE_STATUS: "Fictional queue update",
+  PASSWORD_CHANGED: "Synthetic password change",
 };
 const human = (value: string) =>
   value
@@ -94,7 +100,7 @@ export function DemoEventDeliveryTools({
     [error, setError] = useState(""),
     [result, setResult] = useState<Check | null>(null),
     [success, setSuccess] = useState("");
-  async function preference(enabled: boolean) {
+  async function preference(enabled: boolean, automatic?: boolean) {
     setBusy(true);
     setError("");
     setSuccess("");
@@ -103,12 +109,17 @@ export function DemoEventDeliveryTools({
     try {
       const updated = await api<Delivery>(path + "/preference", "PATCH", {
         enabled,
+        ...(automatic === undefined ? {} : { automatic }),
       });
       q.setData(updated);
       setSuccess(
-        updated.enabled
-          ? "Local fictional event delivery is on."
-          : "Local fictional event delivery is off; pending or retrying events were cancelled.",
+        automatic !== undefined
+          ? updated.automatic
+            ? "Automatic local delivery opted in."
+            : "Automatic local delivery opted out."
+          : updated.enabled
+            ? "Local fictional event delivery is on."
+            : "Local fictional event delivery is off; pending or retrying events were cancelled.",
       );
     } catch (e) {
       setError(asError(e));
@@ -157,8 +168,9 @@ export function DemoEventDeliveryTools({
       </div>
       <p>
         Opt in to create a local event from supported fictional account or
-        workflow changes made after opting in. Events are processed only when
-        you run a manual check. Quiet hours (IST), maintenance pause,
+        workflow changes made after opting in. Manual checks are available;
+        automatic processing additionally requires explicit opt-in, configured
+        queue and a running worker. Quiet hours (IST), maintenance pause,
         eligibility and bounded retries apply. No email, SMS, push, external
         transport, real care or payment.
       </p>
@@ -188,6 +200,28 @@ export function DemoEventDeliveryTools({
           <p>
             Turning off cancels pending and retrying events; delivered inbox
             entries remain. Turning on does not replay earlier changes.
+          </p>
+          <label className="ed-check">
+            <input
+              type="checkbox"
+              checked={q.data.automatic}
+              disabled={
+                busy ||
+                q.loading ||
+                !q.data.enabled ||
+                (!q.data.automaticAvailable && !q.data.automatic)
+              }
+              onChange={(e) => void preference(true, e.target.checked)}
+            />
+            Opt in to automatic local fictional event delivery
+          </label>
+          <p>
+            {q.data.automaticAvailable
+              ? "Local queue configured; actual processing requires a running worker."
+              : "Automatic local delivery is unavailable because the local queue is not configured."}{" "}
+            {q.data.automatic
+              ? "Automatic consent is on."
+              : "Automatic consent is off."}
           </p>
           <details>
             <summary>Supported fictional events</summary>
@@ -297,13 +331,19 @@ export function DemoEventStatusTools({ api }: { api: Api }) {
       </div>
       <p>
         Aggregate statuses only. No account identities, message content,
-        external transport, automatic job or live delivery claims.
+        external transport or live delivery claims. Queue configuration does not
+        establish worker health.
       </p>
       {q.loading && <p role="status">Loading event status…</p>}
       {q.error && <p role="alert">{q.error}</p>}
       {q.data && (
         <>
           <p>{q.data.notice}</p>
+          <p>
+            {q.data.automatic
+              ? "Local queue configured (worker health not verified)."
+              : "Local queue not configured."}
+          </p>
           {q.data.statuses.length === 0 ? (
             <p>No recorded local events.</p>
           ) : (
