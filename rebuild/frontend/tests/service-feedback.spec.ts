@@ -151,18 +151,22 @@ test("eligible pharmacy training feedback, independent reply moderation, revisio
     await admin
       .getByRole("button", { name: "Refresh service feedback moderation" })
       .click();
+    const publishReply = admin.waitForResponse(
+      r => new URL(r.url()).pathname === "/api/v1/demo-service-feedback/admin/reviews/" + id + "/reply" && r.request().method() === "PATCH",
+      {timeout:15_000},
+    );
     await mod
       .getByRole("button", { name: "Publish fictional response" })
       .click();
-    await expect(mod.getByText(/Published training response:/)).toContainText(
-      "The training workflow feedback is noted.",
-    );
+    expect((await publishReply).ok()).toBeTruthy();
+    const publishedReply = /^Published training response:\s*The training workflow feedback is noted\.$/;
+    await expect(mod.locator("p").filter({hasText:publishedReply})).toBeVisible();
+    const publicResponse=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/v1/demo-service-feedback/public"&&r.request().method()==="GET",{timeout:15_000});
     await page
       .getByRole("button", { name: "Refresh published feedback" })
       .click();
-    await expect(
-      publicEntry.getByText(/Published training response:/),
-    ).toContainText("The training workflow feedback is noted.");
+    expect((await publicResponse).ok()).toBeTruthy();
+    await expect(publicEntry.locator("p").filter({hasText:publishedReply})).toBeVisible();
     await owner
       .getByRole("button", { name: "Refresh your fictional feedback" })
       .click();

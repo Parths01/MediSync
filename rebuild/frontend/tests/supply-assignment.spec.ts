@@ -19,7 +19,14 @@ async function login(page: Page, role: string) {
     .getByLabel("Email address", { exact: true })
     .fill(role + "@demo.invalid");
   await page.getByLabel("Password", { exact: true }).fill(password);
+  const loginReceipt = page.waitForResponse(
+    r => new URL(r.url()).pathname === "/api/v1/auth/login" && r.request().method() === "POST",
+    { timeout: 15_000 },
+  );
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  const loginResponse = await loginReceipt;
+  expect(loginResponse.ok(), "Synthetic fixture sign-in HTTP status: " + loginResponse.status()).toBeTruthy();
+  await expect(page.getByRole("navigation", { name: "Workspace navigation" })).toBeVisible({timeout: 15_000});
   await expect(
     page.getByRole("navigation", { name: "Workspace navigation" }),
   ).toBeVisible();
