@@ -53,7 +53,7 @@ before(async () => {
       200,
     );
   }
-  assert.ok(config.DEMO_PASSWORD);
+  assert.ok(process.env.DEMO_PASSWORD);
   for (const [client, role] of [
     [admin, "super_admin"],
     [doctor, "doctor"],
@@ -62,7 +62,7 @@ before(async () => {
       (
         await post(client, "/auth/login", {
           email: role + "@demo.invalid",
-          password: config.DEMO_PASSWORD,
+          password: process.env.DEMO_PASSWORD,
         })
       ).status,
       200,
