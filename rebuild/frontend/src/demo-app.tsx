@@ -2717,7 +2717,7 @@ async function downloadTrainingReport(
       ? "medisync-training-payment-statement.pdf"
       : path === "/demo-billing/report.csv"
         ? "medisync-training-payment-report.csv"
-        : `medisync-training-admin-report.${format}`;
+        : `medisync-synthetic-aggregate.${format}`;
   document.body.appendChild(a);
   a.click();
   a.remove();
