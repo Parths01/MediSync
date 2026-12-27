@@ -2,7 +2,7 @@
   "info": {
     "name": "MediSync — offline contract collection",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Read-only offline generation from exact checked-in API contracts. No live host, authentication data, clinical data or request execution. All base/origin variables intentionally blank. Configure only approved targets, use manually, and do not run state-changing operations in bulk. Cookie authentication uses the private local cookie jar; do not share/export cookies.\n\nopenapi.json: SHA-256 341f63c4017502ba226e544cb2a85d8af67a8e232fb9e928206eb12d15bd76f0\nopenapi.production.json: SHA-256 7014cf386638dcabc46a4522aa8b45efa92df3fa6b8aab2c3960b39899fabb3e\nopenapi.scheduling.json: SHA-256 bd106e7efb1372e1b45abe5478f321ff401b34a6a6dd93f94d084926ffdaf936"
+    "description": "Read-only offline generation from exact checked-in API contracts. No live host, authentication data, clinical data or request execution. All base/origin variables intentionally blank. Configure only approved targets, use manually, and do not run state-changing operations in bulk. Cookie authentication uses the private local cookie jar; do not share/export cookies.\n\nopenapi.json: SHA-256 8b911ba1ad0359d8a930242743a906eaf9af7865fa50f83708650349ca561f80\nopenapi.production.json: SHA-256 7014cf386638dcabc46a4522aa8b45efa92df3fa6b8aab2c3960b39899fabb3e\nopenapi.scheduling.json: SHA-256 bd106e7efb1372e1b45abe5478f321ff401b34a6a6dd93f94d084926ffdaf936"
   },
   "variable": [
     {
@@ -12555,7 +12555,7 @@
                   "query": [],
                   "variable": []
                 },
-                "description": "Source: openapi.json — GET /api/v1/demo-reminder-completion\n\nGET /api/v1/demo-reminder-completion\n\nSynthetic demo only; unavailable in either restricted production profile. Own newest 100 medications and latest eligible shared fictional draft metadata max100; no clinical instructions.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here."
+                "description": "Source: openapi.json — GET /api/v1/demo-reminder-completion\n\nGET /api/v1/demo-reminder-completion\n\nSynthetic demo only; unavailable in either restricted production profile. Own newest 100 medications and latest eligible shared fictional draft metadata max100; no clinical instructions. Own safe exact nonclinical source template or null, copied immutable training text or null; no arbitrary instructions.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here."
               },
               "response": []
             },
@@ -12642,7 +12642,7 @@
                   "query": [],
                   "variable": []
                 },
-                "description": "Source: openapi.json — POST /api/v1/demo-reminder-completion/import\n\nPOST /api/v1/demo-reminder-completion/import\n\nSynthetic demo only; unavailable in either restricted production profile. Exact latest own shared fictional draft revision with explicit confirmation, start today through +90 IST days, time user selected. New reminder disabled; no dose or frequency inferred. Same revision replay returns existing state, no duplicate.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\ndraftId (required) — integer\nexpectedRevision (required) — integer\nreminderTime (required) — string\nstartDate (required) — string\nconfirmedTraining (required) — schema-defined",
+                "description": "Source: openapi.json — POST /api/v1/demo-reminder-completion/import\n\nPOST /api/v1/demo-reminder-completion/import\n\nSynthetic demo only; unavailable in either restricted production profile. Exact latest own shared fictional draft revision with explicit confirmation, start today through +90 IST days, time user selected. New reminder disabled; no dose or frequency inferred. Same revision replay returns existing state, no duplicate. Optional explicit copyFictionalInstructions:true requires exact allowlisted shared nonclinical item/instruction template and current immutable revision. Copy stored exactly alongside provenance; mismatching source 400, different import mode replay 409. Default generic disabled placeholder unchanged; all imports disabled, never actual medicine/dose/treatment/timing or inferred schedule.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\ndraftId (required) — integer\nexpectedRevision (required) — integer\nreminderTime (required) — string\nstartDate (required) — string\nconfirmedTraining (required) — schema-defined\ncopyFictionalInstructions (optional) — boolean",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"draftId\": null,\n  \"expectedRevision\": null,\n  \"reminderTime\": null,\n  \"startDate\": null,\n  \"confirmedTraining\": null\n}",
@@ -15526,6 +15526,451 @@
                     }
                   }
                 }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Synthetic Role Dashboard",
+          "item": [
+            {
+              "name": "GET /api/v1/demo-role-dashboard",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-role-dashboard",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-role-dashboard"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — GET /api/v1/demo-role-dashboard\n\nGET /api/v1/demo-role-dashboard\n\nSynthetic demo only; unavailable in either restricted production profile. Actual role-specific own, scoped organization (max100 memberships), consented support queue or redacted synthetic-admin aggregate counts; no cross-role/private records. Own actor activity newest15 without resource ID, owner unread count and patient next own appointment only; null if absent. No clinical conclusions/real revenue.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Synthetic Administrative Oversight",
+          "item": [
+            {
+              "name": "GET /api/v1/admin/demo-oversight/accounts",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/admin/demo-oversight/accounts",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "demo-oversight",
+                    "accounts"
+                  ],
+                  "query": [
+                    {
+                      "key": "q",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string"
+                    },
+                    {
+                      "key": "page",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  integer"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  integer"
+                    },
+                    {
+                      "key": "role",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string; allowed: all, patient, doctor, hospital_admin, receptionist, pharmacist, lab_technician, ambulance_operator, insurance_manager, support_executive, super_admin"
+                    },
+                    {
+                      "key": "state",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string; allowed: all, active, inactive"
+                    }
+                  ],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — GET /api/v1/admin/demo-oversight/accounts\n\nGET /api/v1/admin/demo-oversight/accounts\n\nSynthetic demo only; unavailable in either restricted production profile. Redacted synthetic account IDs, role/active/revision/member counts, exact ID or case-insensitive role substring, page1–100 limit1–50 default25. No personal contact/medical content.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: query q (optional) — string\nquery page (optional) — integer\nquery limit (optional) — integer\nquery role (optional) — string; allowed: all, patient, doctor, hospital_admin, receptionist, pharmacist, lab_technician, ambulance_operator, insurance_manager, support_executive, super_admin\nquery state (optional) — string; allowed: all, active, inactive"
+              },
+              "response": []
+            },
+            {
+              "name": "PATCH /api/v1/admin/demo-oversight/accounts/{id}/status",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/admin/demo-oversight/accounts/:id/status",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "demo-oversight",
+                    "accounts",
+                    ":id",
+                    "status"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "Required; fill a synthetic or explicitly authorized reference. schema-defined"
+                    }
+                  ]
+                },
+                "description": "Source: openapi.json — PATCH /api/v1/admin/demo-oversight/accounts/{id}/status\n\nPATCH /api/v1/admin/demo-oversight/accounts/{id}/status\n\nSynthetic demo only; unavailable in either restricted production profile. Exact optimistic revision, immutable super_admin accounts, only previously admin-suspended account reactivation. Suspension refuses existing linked/active workflows, revokes sessions/consents/tokens and clears opt-ins/recents; reactivation never restores them. No actual role escalation. Suspension preserves private unshared support history, only shared support/active assignment grants revoked; inactive provider consent grant and reminder delivery blocked under current account lock.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: path id (required) — schema-defined\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\nactive (required) — boolean\nexpectedRevision (required) — integer\nreason (required) — string; allowed: TRAINING_REVIEW, ACCOUNT_ACCESS, OPERATOR_CORRECTION\nconfirmedTraining (required) — schema-defined",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"active\": null,\n  \"expectedRevision\": null,\n  \"reason\": null,\n  \"confirmedTraining\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "GET /api/v1/admin/demo-oversight/accounts/{id}/history",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/admin/demo-oversight/accounts/:id/history",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "demo-oversight",
+                    "accounts",
+                    ":id",
+                    "history"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "Required; fill a synthetic or explicitly authorized reference. schema-defined"
+                    }
+                  ]
+                },
+                "description": "Source: openapi.json — GET /api/v1/admin/demo-oversight/accounts/{id}/history\n\nGET /api/v1/admin/demo-oversight/accounts/{id}/history\n\nSynthetic demo only; unavailable in either restricted production profile. Own synthetic administrative target history newest max1000; redacted actor ID, fixed action/reason and timestamp, no private content.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: path id (required) — schema-defined"
+              },
+              "response": []
+            },
+            {
+              "name": "GET /api/v1/admin/demo-oversight/organizations",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/admin/demo-oversight/organizations",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "demo-oversight",
+                    "organizations"
+                  ],
+                  "query": [
+                    {
+                      "key": "q",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string"
+                    },
+                    {
+                      "key": "page",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  integer"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  integer"
+                    },
+                    {
+                      "key": "type",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string; allowed: all, hospital, pharmacy, laboratory, ambulance, insurer"
+                    }
+                  ],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — GET /api/v1/admin/demo-oversight/organizations\n\nGET /api/v1/admin/demo-oversight/organizations\n\nSynthetic demo only; unavailable in either restricted production profile. Synthetic organization ID/type, unchanged canonical verified flag, independent local review state, revision and member count; filter exact ID or type substring, bounded paging. No actual licensing.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: query q (optional) — string\nquery page (optional) — integer\nquery limit (optional) — integer\nquery type (optional) — string; allowed: all, hospital, pharmacy, laboratory, ambulance, insurer"
+              },
+              "response": []
+            },
+            {
+              "name": "GET /api/v1/admin/demo-oversight/organizations/{id}/members",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/admin/demo-oversight/organizations/:id/members",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "demo-oversight",
+                    "organizations",
+                    ":id",
+                    "members"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "Required; fill a synthetic or explicitly authorized reference. schema-defined"
+                    }
+                  ]
+                },
+                "description": "Source: openapi.json — GET /api/v1/admin/demo-oversight/organizations/{id}/members\n\nGET /api/v1/admin/demo-oversight/organizations/{id}/members\n\nSynthetic demo only; unavailable in either restricted production profile. Existing synthetic org scoped roster redacted ID/role/active, cap200 else 413. No contact or license.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: path id (required) — schema-defined"
+              },
+              "response": []
+            },
+            {
+              "name": "PATCH /api/v1/admin/demo-oversight/organizations/{id}/members/{userId}",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/admin/demo-oversight/organizations/:id/members/:userId",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "demo-oversight",
+                    "organizations",
+                    ":id",
+                    "members",
+                    ":userId"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "Required; fill a synthetic or explicitly authorized reference. schema-defined"
+                    },
+                    {
+                      "key": "userId",
+                      "value": "",
+                      "description": "Required; fill a synthetic or explicitly authorized reference. schema-defined"
+                    }
+                  ]
+                },
+                "description": "Source: openapi.json — PATCH /api/v1/admin/demo-oversight/organizations/{id}/members/{userId}\n\nPATCH /api/v1/admin/demo-oversight/organizations/{id}/members/{userId}\n\nSynthetic demo only; unavailable in either restricted production profile. Exact optimistic shared organization revision; existing active compatible role only, cap200, removal refuses linked history/current active work/last active same-role member. Changing membership cannot change global role; removal revokes sessions to prevent stale scope.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: path id (required) — schema-defined\npath userId (required) — schema-defined\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\nmember (required) — boolean\nexpectedRevision (required) — integer\nreason (required) — string; allowed: TRAINING_REVIEW, ACCOUNT_ACCESS, OPERATOR_CORRECTION\nconfirmedTraining (required) — schema-defined",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"member\": null,\n  \"expectedRevision\": null,\n  \"reason\": null,\n  \"confirmedTraining\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "PATCH /api/v1/admin/demo-oversight/organizations/{id}/review",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/admin/demo-oversight/organizations/:id/review",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "demo-oversight",
+                    "organizations",
+                    ":id",
+                    "review"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "Required; fill a synthetic or explicitly authorized reference. schema-defined"
+                    }
+                  ]
+                },
+                "description": "Source: openapi.json — PATCH /api/v1/admin/demo-oversight/organizations/{id}/review\n\nPATCH /api/v1/admin/demo-oversight/organizations/{id}/review\n\nSynthetic demo only; unavailable in either restricted production profile. Exact optimistic shared organization revision; training reviewed/needs changes only; unchanged actual verified flag and global roles.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: path id (required) — schema-defined\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\nreviewStatus (required) — string; allowed: REVIEWED, NEEDS_CHANGES\nexpectedRevision (required) — integer\nreason (required) — string; allowed: TRAINING_REVIEW, ACCOUNT_ACCESS, OPERATOR_CORRECTION\nconfirmedTraining (required) — schema-defined",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reviewStatus\": null,\n  \"expectedRevision\": null,\n  \"reason\": null,\n  \"confirmedTraining\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "GET /api/v1/admin/demo-oversight/organizations/{id}/history",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/admin/demo-oversight/organizations/:id/history",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "demo-oversight",
+                    "organizations",
+                    ":id",
+                    "history"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "Required; fill a synthetic or explicitly authorized reference. schema-defined"
+                    }
+                  ]
+                },
+                "description": "Source: openapi.json — GET /api/v1/admin/demo-oversight/organizations/{id}/history\n\nGET /api/v1/admin/demo-oversight/organizations/{id}/history\n\nSynthetic demo only; unavailable in either restricted production profile. Newest max1000 append-only synthetic organization review and membership history with fixed action/reason, admin actor and optional member ID, no personal content.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: path id (required) — schema-defined"
               },
               "response": []
             }

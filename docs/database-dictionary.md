@@ -1831,4 +1831,44 @@ CREATE TABLE demo_realtime_notification_preferences (
 
 Synthetic city anchors are only exercise city-center geometry, never stored user/clinic coordinates. Recents store only explicit public category/item IDs and timestamp, revalidate visibility; cap20, deactivation clears, private raw search text never persisted. Notification metadata opt-in default false, independent in-app delivery preference, deactivation disables. Socket carries owner unread count/latest ID only.
 
-**Application tables declared: 140.** The migration runner also maintains the separate `schema_migrations` ledger (not patient data): `version VARCHAR(100) PRIMARY KEY`, `checksum CHAR(64) NOT NULL`, and `applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`. See the migration SQL for exact definition and rollback/backup instructions.
+## Migration `046_demo_reminder_instruction_copies.sql`
+
+Exact source table declarations (synthetic only):
+
+```sql
+-- Exact nonclinical training template copy only, never real medication instructions.
+CREATE TABLE IF NOT EXISTS demo_reminder_instruction_copies (
+ reminder_id BIGINT UNSIGNED PRIMARY KEY,source_item VARCHAR(160) NOT NULL,source_instructions VARCHAR(1000) NOT NULL,
+ copied_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ CHECK(source_item='Demo training item A' AND source_instructions='Demo workflow instruction: record one fictional completion event in MediSync. No medication, dose, treatment or timing.'),
+ FOREIGN KEY(reminder_id) REFERENCES demo_reminder_imports(reminder_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+```
+
+## Migration `047_demo_admin_oversight.sql`
+
+Exact source table declarations (synthetic only):
+
+```sql
+-- Synthetic oversight history; does not confer licensing or change global roles.
+CREATE TABLE demo_admin_account_events (
+ user_id BIGINT UNSIGNED NOT NULL, revision INT UNSIGNED NOT NULL CHECK(revision BETWEEN 1 AND 1000),
+ actor_id BIGINT UNSIGNED NOT NULL, action ENUM('SUSPENDED','REACTIVATED') NOT NULL,
+ reason ENUM('TRAINING_REVIEW','ACCOUNT_ACCESS','OPERATOR_CORRECTION') NOT NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ PRIMARY KEY(user_id,revision),FOREIGN KEY(user_id) REFERENCES users(id),FOREIGN KEY(actor_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE demo_admin_organization_events (
+ organization_id BIGINT UNSIGNED NOT NULL, revision INT UNSIGNED NOT NULL CHECK(revision BETWEEN 1 AND 1000),
+ actor_id BIGINT UNSIGNED NOT NULL, member_id BIGINT UNSIGNED NULL,
+ action ENUM('MEMBER_ADDED','MEMBER_REMOVED','REVIEWED','NEEDS_CHANGES') NOT NULL,
+ reason ENUM('TRAINING_REVIEW','ACCOUNT_ACCESS','OPERATOR_CORRECTION') NOT NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ PRIMARY KEY(organization_id,revision),FOREIGN KEY(organization_id) REFERENCES organizations(id),FOREIGN KEY(actor_id) REFERENCES users(id),FOREIGN KEY(member_id) REFERENCES users(id),
+ CHECK((action IN ('MEMBER_ADDED','MEMBER_REMOVED'))=(member_id IS NOT NULL))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+```
+
+Exact allowlisted nonclinical instruction template copied only after explicit patient confirmation from latest shared immutable source revision; new reminder disabled, never actual medication instruction. Admin append-only account/org revision history bounds optimistic mutations; no real license verification or role escalation. Suspension refuses active/linked work then revokes sessions, grants and safe preference/recents; reactivation never restores these. Compatible membership only, removal blocked while linked work/history/last active same-role member.
+
+**Application tables declared: 143.** The migration runner also maintains the separate `schema_migrations` ledger (not patient data): `version VARCHAR(100) PRIMARY KEY`, `checksum CHAR(64) NOT NULL`, and `applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`. See the migration SQL for exact definition and rollback/backup instructions.
