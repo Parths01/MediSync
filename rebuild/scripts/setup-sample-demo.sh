@@ -6,8 +6,11 @@ set -euo pipefail
 [[ -f package.json && -f scripts/import-demo-dataset.mjs && -f database/examples/fictional-demo-dataset.json ]] || { echo 'Run from rebuild/.'; exit 2; }
 for cmd in node docker openssl; do command -v "$cmd" >/dev/null || { echo "Required tool unavailable: $cmd"; exit 2; }; done
 [[ -d node_modules ]] || { echo 'Run npm ci in rebuild/ first.'; exit 2; }
+[[ -z "${DOCKER_CONTEXT:-}" || -z "${DOCKER_HOST:-}" ]] || { echo 'Refusing ambiguous Docker context/host overrides.'; exit 2; }
 daemon=${DOCKER_HOST:-$(docker context inspect "$(docker context show)" --format '{{.Endpoints.docker.Host}}')}
 [[ "$daemon" == unix://* ]] || { echo 'Refusing nonlocal Docker daemon.'; exit 2; }
+unset DOCKER_CONTEXT
+export DOCKER_HOST="$daemon"
 port=${MEDISYNC_SAMPLE_DB_PORT:-3308}
 [[ "$port" =~ ^[0-9]{4,5}$ ]] || { echo 'Invalid private local DB port'; exit 2; }
 port=$((10#$port))
@@ -16,7 +19,9 @@ state="$(pwd -P)/.sample-local"
 [[ "$state" != *','* && "$state" != *'"'* && "$state" != *$'\n'* && ! -e "$state" && ! -L "$state" ]] || { echo 'Private sample state already exists or path is unsupported; refusing overwrite. See README.'; exit 2; }
 node scripts/validate-demo-dataset.mjs database/examples/fictional-demo-dataset.json >/dev/null
 umask 077
-mkdir -p "$state/tls"
+mkdir -- "$state"
+mkdir -- "$state/tls"
+printf '%s\n' "$daemon" > "$state/docker-daemon"
 name="medisync-sample-$(openssl rand -hex 6)"
 if docker container inspect "$name" >/dev/null 2>&1 || docker volume inspect "$name-tls" >/dev/null 2>&1 || docker volume inspect "$name-data" >/dev/null 2>&1; then echo 'Unexpected local resource collision; refusing overwrite.'; exit 2; fi
 printf '%s\n' "$name" > "$state/container-name"
@@ -64,7 +69,7 @@ docker volume create --label medisync.local-sample=true "$name-data" >/dev/null
 docker run --rm --user 0 --entrypoint sh --mount "type=bind,src=$state/tls,dst=/source,readonly" --mount "type=volume,src=$name-tls,dst=/target" mysql:8.4 -ec 'cp /source/ca.pem /source/server-cert.pem /source/server-key.pem /target/; chown -R mysql:mysql /target; chmod 755 /target; chmod 644 /target/ca.pem /target/server-cert.pem; chmod 600 /target/server-key.pem'
 docker run -d --name "$name" --label medisync.local-sample=true -p "127.0.0.1:$port:3306" --env-file "$state/mysql.env" --mount "type=volume,src=$name-data,dst=/var/lib/mysql" --mount "type=volume,src=$name-tls,dst=/run/medisync-tls,readonly" mysql:8.4 --ssl-ca=/run/medisync-tls/ca.pem --ssl-cert=/run/medisync-tls/server-cert.pem --ssl-key=/run/medisync-tls/server-key.pem --require_secure_transport=ON >/dev/null
 for i in {1..60}; do
- if docker exec -e MYSQL_PWD="$dbpw" "$name" mysql --protocol=tcp --host=localhost --user=medisync_sample --database=medisync_rebuild --ssl-mode=VERIFY_IDENTITY --ssl-ca=/run/medisync-tls/ca.pem --execute='SELECT 1' >/dev/null 2>&1; then break; fi
+ if env -i PATH="$PATH" HOME="$HOME" node --env-file="$state/runtime.env" --input-type=module -e 'import mysql from "mysql2/promise"; import {readFile} from "node:fs/promises"; const c=await mysql.createConnection({host:"localhost",port:Number(process.env.DB_PORT),user:process.env.DB_USER,password:process.env.DB_PASSWORD,database:process.env.DB_NAME,ssl:{ca:await readFile(process.env.DB_TLS_CA_PATH),rejectUnauthorized:true,verifyIdentity:true,minVersion:"TLSv1.2"}}); try {await c.query("SELECT 1")} finally {await c.end()}' >/dev/null 2>&1; then break; fi
  if [[ "$i" == 60 ]]; then echo 'Private sample DB unavailable; saved state preserved for inspection.'; exit 1; fi
  sleep 2
 done
