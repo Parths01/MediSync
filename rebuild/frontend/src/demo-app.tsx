@@ -1472,6 +1472,7 @@ function DashboardShell() {
           ...navItems.filter((i) =>
             [
               "Overview",
+              ...(user.isDemo ? ["Profile"] : []),
               "Appointments",
               ...(user.isDemo
                 ? ["Appointment waitlist", "Appointment queue"]
@@ -1800,7 +1801,15 @@ function DashboardShell() {
             />
             <Route
               path="profile"
-              element={patient ? <ProfilePage /> : <Unavailable />}
+              element={
+                patient ? (
+                  <ProfilePage />
+                ) : isDoctor && user.isDemo ? (
+                  <ProviderProfilePage />
+                ) : (
+                  <Unavailable />
+                )
+              }
             />
             <Route
               path="orders"
@@ -2906,6 +2915,30 @@ async function downloadProfileSummary(path: string) {
   anchor.click();
   anchor.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function ProviderProfilePage() {
+  const { user } = useContext(Auth);
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <span className="kicker">Fictional provider profile</span>
+          <h1>Provider profile.</h1>
+          <p>
+            Manage your own fictional presentation metadata. Independent review
+            is a training exercise, not professional verification or clinical
+            authorization.
+          </p>
+        </div>
+      </div>
+      {user?.isDemo && user.role === "doctor" && (
+        <>
+          <ProviderProfileTools api={api} />
+          <NewsletterPreferenceTools api={api} />
+        </>
+      )}
+    </>
+  );
 }
 function ProfilePage() {
   const auth = useContext(Auth);
