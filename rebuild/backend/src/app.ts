@@ -174,6 +174,12 @@ export function createApp(
     rateLimit({
       windowMs: 15 * 60_000,
       limit: authenticationLimit,
+      // Read-only account status and sign-out must not exhaust the sensitive
+      // authentication operation budget. They retain the general API throttle.
+      skip: (req) =>
+        req.method === "GET" ||
+        req.method === "HEAD" ||
+        (req.method === "POST" && req.path === "/logout"),
       standardHeaders: "draft-8",
       legacyHeaders: false,
       message: { success: false, message: "Too many authentication requests" },

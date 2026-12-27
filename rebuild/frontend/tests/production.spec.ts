@@ -202,8 +202,20 @@ test("restricted HTTPS account portal only exposes and performs authorized accou
       q.getByRole("heading", { name: "Sign in", exact: true }),
     ).toBeVisible({ timeout: 15_000 });
     await signIn(p, password);
+    const logoutResult = p.waitForResponse(
+      (r) =>
+        r.url().endsWith("/api/v1/auth/logout") &&
+        r.request().method() === "POST",
+    );
     await p.getByRole("button", { name: "Sign out", exact: true }).click();
-    await expect(p.getByText("Signed out.", { exact: true })).toBeVisible();
+    expect((await logoutResult).status()).toBe(200);
+    await expect(p.getByText("Signed out.", { exact: true })).toBeVisible({
+      timeout: 15_000,
+    });
+    await p.reload();
+    await expect(
+      p.getByRole("heading", { name: "Sign in", exact: true }),
+    ).toBeVisible({ timeout: 15_000 });
     expect(forbiddenRequests).toEqual([]);
   } finally {
     await first.close().catch(() => {});
