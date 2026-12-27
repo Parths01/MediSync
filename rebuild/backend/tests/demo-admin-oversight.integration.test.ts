@@ -415,10 +415,7 @@ test("suspended provider rejects new consent; reactivation does not restore prev
       .send({
         doctorId,
         scope: "medical_records",
-        expiresAt: new Date(Date.now() + 86400000)
-          .toISOString()
-          .slice(0, 19)
-          .replace("T", " "),
+        expiresAt: new Date(Date.now() + 86400000).toISOString(),
       });
   const first = await grant();
   assert.equal(first.status, 201);
