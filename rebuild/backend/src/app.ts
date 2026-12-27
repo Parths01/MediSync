@@ -1,3 +1,6 @@
+import { search } from "./search.js";
+import { notificationDelivery } from "./inapp-delivery.js";
+import { healthExtended, remindersExtended } from "./patient-extended.js";
 import { productionScheduling } from "./production-scheduling.js";
 import express from "express";
 import { fileURLToPath } from "node:url";
@@ -100,7 +103,8 @@ export function createApp(
   app.use(express.json({ limit: "128kb" }));
   app.use(cookieParser());
   app.use((req, res, next) => {
-    if (req.path.startsWith("/api/v1/")) res.set("Cache-Control", "no-store");
+    if (/^\/api\/v1(?:\/|$)/i.test(req.path))
+      res.set("Cache-Control", "no-store");
     if (["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) {
       const o = req.get("origin");
       if (o !== config.CLIENT_URL && !(config.NODE_ENV === "test" && !o))
@@ -286,11 +290,12 @@ export function createApp(
   app.use("/api/v1/prescription-drafts", prescriptionDrafts);
   app.use("/api/v1/availability", availability);
   app.use("/api/v1/patients", patients);
-  app.use("/api/v1/health-tracking", health);
-  app.use("/api/v1/reminders", reminders);
+  app.use("/api/v1/health-tracking", healthExtended, health);
+  app.use("/api/v1/reminders", remindersExtended, reminders);
   app.use("/api/v1/medical-records", recordAttachments);
   app.use("/api/v1/medical-records", records);
-  app.use("/api/v1/notifications", notifications);
+  app.use("/api/v1/notifications", notificationDelivery, notifications);
+  app.use("/api/v1/search", search);
   app.use("/api/v1/support", supportExtended);
   app.use("/api/v1/support", support);
   app.use("/api/v1/consents", consents);

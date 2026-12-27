@@ -6,7 +6,6 @@ import {
   type FormEvent,
 } from "react";
 import {
-  CalendarClock,
   CalendarDays,
   Check,
   CircleAlert,

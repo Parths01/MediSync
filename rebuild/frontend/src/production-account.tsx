@@ -19,20 +19,8 @@ import {
 import { SchedulingPortal } from "./production-scheduling";
 import "./production-scheduling.css";
 
-export type Capabilities = {
-  mode:
-    | "restricted_account"
-    | "restricted_scheduling"
-    | "educational_demo"
-    | "development";
-  schedulingEnabled?: boolean;
-  production: boolean;
-  clinicalEnabled: boolean;
-  signupEnabled: boolean;
-  demoEnabled: boolean;
-  message: string;
-};
-
+import type { Capabilities } from "./capabilities";
+import "./production-account.css";
 class PortalError extends Error {
   constructor(
     public status: number,
@@ -79,39 +67,6 @@ async function request<T>(
         : "Request unavailable.",
     );
   return result.data;
-}
-
-export async function loadCapabilities(): Promise<Capabilities> {
-  const data = await request<Capabilities>("/system/capabilities");
-  if (
-    !data ||
-    ![
-      "restricted_account",
-      "restricted_scheduling",
-      "educational_demo",
-      "development",
-    ].includes(data.mode) ||
-    typeof data.production !== "boolean" ||
-    typeof data.clinicalEnabled !== "boolean" ||
-    typeof data.signupEnabled !== "boolean" ||
-    typeof data.demoEnabled !== "boolean" ||
-    typeof data.message !== "string"
-  )
-    throw new PortalError(0, "The service mode could not be verified.");
-  if (
-    data.mode === "restricted_account" || data.mode === "restricted_scheduling"
-      ? !data.production ||
-        data.clinicalEnabled ||
-        data.signupEnabled ||
-        data.demoEnabled ||
-        (data.mode === "restricted_scheduling"
-          ? data.schedulingEnabled !== true
-          : data.schedulingEnabled === true)
-      : data.production || data.schedulingEnabled === true
-  ) {
-    throw new PortalError(0, "The configured service mode is inconsistent.");
-  }
-  return data;
 }
 
 type Account = {

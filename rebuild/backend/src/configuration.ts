@@ -51,6 +51,10 @@ const schema = z.object({
     .transform((x) => x === "true"),
   GEMINI_API_KEY: z.string().optional(),
   GEMINI_MODEL: z.string().optional(),
+  ENABLE_DEMO_LOCAL_REMINDER_DELIVERY: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((x) => x === "true"),
   ENABLE_DEMO_DATA: z
     .enum(["true", "false"])
     .default("false")
@@ -94,6 +98,7 @@ export function configuration(input = process.env) {
       cfg.ENABLE_DEMO_DATA ||
       cfg.ENABLE_DEMO_SMTP ||
       cfg.ENABLE_DEMO_TOTP ||
+      cfg.ENABLE_DEMO_LOCAL_REMINDER_DELIVERY ||
       cfg.ENABLE_GEMINI_PLATFORM_HELP ||
       ["ENABLE_AI", "ENABLE_PAYMENTS", "ENABLE_SMS", "ENABLE_WHATSAPP"].some(
         (name) => input[name] === "true",
@@ -171,6 +176,18 @@ export function configuration(input = process.env) {
   )
     throw new Error(
       "Production schema/profile cannot be used by development or tests",
+    );
+  if (
+    cfg.ENABLE_DEMO_LOCAL_REMINDER_DELIVERY &&
+    (cfg.NODE_ENV !== "development" ||
+      !cfg.ENABLE_DEMO_DATA ||
+      cfg.BIND_HOST !== "127.0.0.1" ||
+      !/^http:\/\/(?:localhost|127\.0\.0\.1)(?::[0-9]{1,5})?$/.test(
+        cfg.CLIENT_URL,
+      ))
+  )
+    throw new Error(
+      "Local in-app reminder delivery requires isolated loopback demo development",
     );
   if (
     cfg.ENABLE_GEMINI_PLATFORM_HELP &&

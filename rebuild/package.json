@@ -21,11 +21,22 @@
     "data:verify": "node --env-file=.env scripts/verify.mjs",
     "db:setup": "npm run db:migrate",
     "format": "prettier --write backend/src backend/tests frontend/src frontend/tests frontend/vite.config.ts",
-    "lint": "prettier --check backend/src backend/tests frontend/src frontend/tests frontend/vite.config.ts"
+    "lint": "prettier --check backend/src backend/tests frontend/src frontend/tests frontend/vite.config.ts",
+    "lint:eslint": "eslint backend/src backend/tests frontend/src frontend/tests frontend/vite.config.ts scripts frontend/public",
+    "scan:secrets": "node scripts/scan-source-secrets.mjs",
+    "dataset:validate": "node scripts/validate-demo-dataset.mjs",
+    "dataset:import": "node scripts/import-demo-dataset.mjs",
+    "sample:setup": "bash scripts/setup-sample-demo.sh",
+    "db:backup:demo": "node scripts/demo-backup.mjs",
+    "db:restore:demo": "node scripts/demo-restore.mjs",
+    "api:postman": "node scripts/generate-postman.mjs"
   },
   "devDependencies": {
     "concurrently": "^9.2.1",
+    "eslint": "10.17.0",
+    "lighthouse": "13.9.1",
     "prettier": "^3.10.3",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "typescript-eslint": "8.77.0"
   }
 }

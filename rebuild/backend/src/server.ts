@@ -1,3 +1,4 @@
+import { startDemoReminderDelivery } from "./inapp-delivery.js";
 import { createServer } from "node:https";
 import { createApp } from "./app.js";
 import { config } from "./config.js";
@@ -25,10 +26,12 @@ async function start() {
       : app.listen(config.PORT, config.BIND_HOST, () =>
           console.log("MediSync API listening on port " + config.PORT),
         );
+  const stopDelivery = startDemoReminderDelivery();
   for (const signal of ["SIGINT", "SIGTERM"] as const)
-    process.on(signal, () =>
-      server.close(() => pool.end().finally(() => process.exit(0))),
-    );
+    process.on(signal, () => {
+      stopDelivery();
+      server.close(() => pool.end().finally(() => process.exit(0)));
+    });
 }
 start().catch(async (error) => {
   // Do not print raw database errors, certificate bytes or secret paths.

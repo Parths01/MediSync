@@ -1,7 +1,7 @@
 name: MediSync rebuild checks
 on:
   push:
-    branches: [rival/medisync-rebuild, rival/medisync-production-candidate, rival/medisync-scheduling-candidate, rival/medisync-operations-candidate, rival/medisync-sample-candidate, main]
+    branches: [rival/medisync-rebuild, rival/medisync-production-candidate, rival/medisync-scheduling-candidate, rival/medisync-operations-candidate, rival/medisync-sample-candidate, rival/medisync-completion-p1, main]
     paths: ["rebuild/**", ".github/workflows/rebuild-ci.yml", "docs/**"]
   workflow_dispatch:
 permissions:
@@ -9,7 +9,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: rebuild
@@ -35,6 +35,14 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      - name: Real ESLint safety and offline source secret scan
+        run: |
+          npm run lint:eslint -- --max-warnings=0
+          npm run scan:secrets
+      - name: Offline encrypted backup and exact Postman contract tests
+        run: |
+          node --test backend/tests/demo-backup.test.mjs backend/tests/postman-collection.test.mjs
+          node scripts/generate-postman.mjs --check
       - name: Isolated MySQL migration and repeatability
         shell: bash
         run: |
@@ -68,21 +76,38 @@ jobs:
         run: node --test backend/tests/dataset-validation.test.mjs
       - run: npm run test:integration
       - run: npx playwright install --with-deps chromium
-      - name: Browser smoke with isolated demo data
+      - run: npm run build
+      - name: Browser, accessibility, PWA and measured production-bundle Lighthouse checks
         shell: bash
         run: |
           set -a
           source .env
           set +a
-          npm run dev:backend > /tmp/medisync-api.log 2>&1 &
-          npm run dev:frontend > /tmp/medisync-web.log 2>&1 &
+          node --env-file=.env backend/dist/server.js > /tmp/medisync-api.log 2>&1 &
+          api_pid=$!
+          (cd frontend && npx vite --host 127.0.0.1 --strictPort) > /tmp/medisync-web.log 2>&1 &
+          web_pid=$!
+          preview_pid=''
+          trap 'kill "$api_pid" "$web_pid" ${preview_pid:+"$preview_pid"} 2>/dev/null || true; wait "$api_pid" "$web_pid" ${preview_pid:+"$preview_pid"} 2>/dev/null || true' EXIT
           for i in {1..40}; do
             if curl -fsS http://localhost:5000/health/ready >/dev/null && curl -fsS http://localhost:5173 >/dev/null; then break; fi
             sleep 1
           done
           curl -fsS http://localhost:5000/health/ready
           curl -fsS http://localhost:5173 >/dev/null
-          npx playwright test frontend/tests/smoke.spec.ts --workers=1
+          npx playwright test frontend/tests/smoke.spec.ts frontend/tests/quality.spec.ts frontend/tests/patient-extended.spec.ts frontend/tests/search-delivery.spec.ts --workers=1
+          (cd frontend && npx vite preview --host 127.0.0.1 --strictPort --port 4173) > /tmp/medisync-preview.log 2>&1 &
+          preview_pid=$!
+          for i in {1..40}; do
+            if curl -fsS http://localhost:4173/api/v1/system/capabilities >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://localhost:4173/api/v1/system/capabilities >/dev/null
+          mkdir -p ci-previews
+          export CHROME_PATH="$(node -e "console.log(require('playwright').chromium.executablePath())")"
+          npx lighthouse http://localhost:4173 --preset=desktop --only-categories=performance,accessibility,best-practices,seo --output=json --output-path=ci-previews/lighthouse-desktop.json --quiet --chrome-flags='--headless --no-sandbox --disable-dev-shm-usage'
+          npx lighthouse http://localhost:4173 --only-categories=performance,accessibility,best-practices,seo --output=json --output-path=ci-previews/lighthouse-mobile.json --quiet --chrome-flags='--headless --no-sandbox --disable-dev-shm-usage'
+          node --input-type=module -e 'import fs from "node:fs";const reports=Object.fromEntries(["desktop","mobile"].map(mode=>{const j=JSON.parse(fs.readFileSync(`ci-previews/lighthouse-${mode}.json`,"utf8"));return [mode,Object.fromEntries(Object.entries(j.categories).map(([k,v])=>[k,Math.round(v.score*100)]))]}));fs.writeFileSync("ci-previews/lighthouse-summary.json",JSON.stringify({scope:"local compiled educational public landing; private routes noindex",reports},null,2));console.log(JSON.stringify(reports))'
       - name: Upload synthetic UI previews
         if: always()
         uses: actions/upload-artifact@v4
@@ -92,9 +117,14 @@ jobs:
             rebuild/ci-previews/landing.png
             rebuild/ci-previews/dashboard.png
             rebuild/ci-previews/accessibility.json
+            rebuild/ci-previews/responsive-matrix.json
+            rebuild/ci-previews/role-accessibility.json
+            rebuild/ci-previews/pwa-safety.json
+            rebuild/ci-previews/lighthouse-desktop.json
+            rebuild/ci-previews/lighthouse-mobile.json
+            rebuild/ci-previews/lighthouse-summary.json
           retention-days: 3
           if-no-files-found: warn
-      - run: npm run build
       - name: Dependency audit
         run: npm audit --audit-level=high
   local-container-smoke:
@@ -244,7 +274,7 @@ jobs:
           api_pid=$!
           (cd frontend && npx vite --host 127.0.0.1 --strictPort) > /tmp/medisync-sample-web.log 2>&1 &
           web_pid=$!
-          trap 'kill "$api_pid" "$web_pid" 2>/dev/null || true' EXIT
+          trap 'kill "$api_pid" "$web_pid" 2>/dev/null || true; wait "$api_pid" "$web_pid" 2>/dev/null || true' EXIT
           for i in {1..40}; do
             if curl -fsS http://127.0.0.1:5000/health/ready >/dev/null && curl -fsS http://localhost:5173 >/dev/null; then break; fi
             sleep 1
@@ -253,6 +283,8 @@ jobs:
           curl -fsS http://localhost:5173 >/dev/null
           node --env-file=.sample-local/runtime.env --test backend/tests/sample-api.integration.mjs
           npx playwright test frontend/tests/sample-portfolio.spec.ts --workers=1
+      - name: Actual encrypted backup restore rehearsal into new isolated database (API stopped)
+        run: MEDISYNC_BACKUP_REHEARSAL_ACK=REHEARSE_NEW_LOCAL_SYNTHETIC_RESTORE MEDISYNC_BACKUP_MAINTENANCE_ACK=API_STOPPED_EXCLUSIVE_MAINTENANCE MEDISYNC_BACKUP_SYNTHETIC_ACK=ALL_ROWS_FICTIONAL_SAMPLE_ONLY bash docker/demo-backup-rehearsal.sh
       - name: Collect sample portfolio screenshots
         if: always()
         uses: actions/upload-artifact@v4
