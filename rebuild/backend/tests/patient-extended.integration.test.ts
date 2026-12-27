@@ -25,6 +25,7 @@ const app = createApp(),
 const origin = config.CLIENT_URL,
   day = 86400000;
 let patientId: number;
+let uppercaseAccessCookie = "";
 const today = todayIST(),
   yesterday = todayIST(Date.now() - day),
   tomorrow = todayIST(Date.now() + day);
@@ -42,15 +43,22 @@ before(async () => {
       [email, hash, "Synthetic extended patient", demo],
     );
     if (i === 1) patientId = inserted.insertId;
-    assert.equal(
-      (
-        await actor
-          .post("/api/v1/auth/login")
-          .set("Origin", origin)
-          .send({ email, password: pw })
-      ).status,
-      200,
-    );
+    const login = await actor
+      .post("/api/v1/auth/login")
+      .set("Origin", origin)
+      .send({ email, password: pw });
+    assert.equal(login.status, 200);
+    if (i === 1) {
+      const cookieHeaders = login.headers["set-cookie"] as unknown as string[];
+      uppercaseAccessCookie =
+        cookieHeaders
+          .find((value) => value.startsWith("ms_access="))
+          ?.split(";")[0] || "";
+      assert.ok(
+        uppercaseAccessCookie.length > 0,
+        "Expected synthetic access cookie",
+      );
+    }
   }
 });
 after(async () => pool.end());
@@ -343,7 +351,15 @@ test("typed global search literal escaping, pagination and private owner isolati
   assert.equal(first.body.data.items.length, 1);
   assert.equal(first.body.data.hasMore, true);
   assert.equal(first.body.data.items[0].category, "record");
-  const uppercase = await a.get("/API/V1/SEARCH/PRIVATE").query(q);
+  // Browser cookie path is case-sensitive, but a direct client can explicitly send the
+  // authenticated cookie to the case-insensitive development route. Both must be no-store.
+  const browserUppercase = await a.get("/API/V1/SEARCH/PRIVATE").query(q);
+  assert.equal(browserUppercase.status, 401);
+  assert.match(browserUppercase.headers["cache-control"], /no-store/);
+  const uppercase = await request(app)
+    .get("/API/V1/SEARCH/PRIVATE")
+    .set("Cookie", uppercaseAccessCookie)
+    .query(q);
   assert.equal(uppercase.status, 200);
   assert.match(uppercase.headers["cache-control"], /no-store/);
   assert.ok(!JSON.stringify(first.body).includes("Synthetic private text"));

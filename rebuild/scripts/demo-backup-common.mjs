@@ -628,15 +628,18 @@ export async function targetConfig(state) {
   );
   return target;
 }
-function grantsAllowed(statements, c, kind) {
+export function grantsAllowed(statements, c, kind) {
   const allowed = kind === "source" ? ["ALLPRIVILEGES"] : ["SELECT", "INSERT"];
   let scoped = false;
   for (const raw of statements) {
     const s = raw.replace(/`/g, "").replace(/\s+/g, " ").trim().toUpperCase();
     if (/WITH (GRANT|ADMIN) OPTION/.test(s)) return false;
     if (/^GRANT USAGE ON \*\.\* TO /.test(s)) continue;
-    const m = s.match(/^GRANT (.+?) ON ([A-Z0-9_]+)\.\* TO /);
-    if (!m || m[2] !== c.db.toUpperCase()) return false;
+    // The official MySQL image escapes underscores in schema grants because
+    // database-level GRANT names are wildcard patterns unless escaped.
+    const m = s.match(/^GRANT (.+?) ON ((?:[A-Z0-9]|\\_)+)\.\* TO /);
+    const exactSchema = c.db.toUpperCase().replace(/_/g, "\\_");
+    if (!m || m[2] !== exactSchema) return false;
     const priv = m[1]
       .split(",")
       .map((x) => x.replace(/\s/g, ""))

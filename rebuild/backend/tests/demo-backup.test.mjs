@@ -6,6 +6,7 @@ import { chmod, mkdtemp, readFile, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  grantsAllowed,
   makeManifest,
   validateManifest,
   encryptManifest,
@@ -181,4 +182,18 @@ test("private key/archive, no overwrite and bounded malformed key", async () => 
     raw.fill(0);
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+// SHOW GRANTS emits escaped underscores for exact schema grants; do not
+// accidentally accept unescaped database wildcard scope or broader grants.
+test("database grant verification accepts only exact escaped schema scope", () => {
+  const source = {db:"medisync_rebuild"}, target = {db:"medisync_rebuild_test"};
+  const usage = "GRANT USAGE ON *.* TO `medisync_sample`@`%`";
+  const scoped = String.raw`GRANT ALL PRIVILEGES ON medisync\_rebuild.* TO account`;
+  assert.equal(grantsAllowed([usage,scoped],source,"source"),true);
+  assert.equal(grantsAllowed([usage,String.raw`GRANT INSERT, SELECT ON medisync\_rebuild\_test.* TO account`],target,"target"),true);
+  assert.equal(grantsAllowed([usage,scoped.replace("\\_","_")],source,"source"),false);
+  assert.equal(grantsAllowed([usage,scoped+" WITH GRANT OPTION"],source,"source"),false);
+  assert.equal(grantsAllowed([usage,scoped,"GRANT SELECT ON *.* TO account"],source,"source"),false);
+  assert.equal(grantsAllowed([usage,scoped],target,"target"),false);
 });

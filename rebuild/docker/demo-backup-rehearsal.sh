@@ -125,7 +125,7 @@ done
 # No demo seed, external data, or application process uses this fresh target.
 env -i PATH="$PATH" HOME="$HOME" node --env-file="$state/migrate.env" scripts/migrate.mjs
 # Create narrow restore role and remove only the dedicated target's migrator.
-printf "CREATE USER 'medisync_restore'@'%%' IDENTIFIED BY '%s' REQUIRE SSL; GRANT SELECT, INSERT ON medisync_rebuild_test.* TO 'medisync_restore'@'%%'; DROP USER 'medisync_restore_migrator'@'%%';\n" "$writerpw" |
+printf "CREATE USER 'medisync_restore'@'%%' IDENTIFIED BY '%s' REQUIRE SSL; GRANT SELECT, INSERT ON \`medisync\\\\_rebuild\\\\_test\`.* TO 'medisync_restore'@'%%'; DROP USER 'medisync_restore_migrator'@'%%';\n" "$writerpw" |
  d exec -i "$name" sh -ec 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql --protocol=socket -uroot' >/dev/null
 rm -- "$state/migrate.env"
 # Construct an authenticated test-only artifact with an impossible FK to prove
