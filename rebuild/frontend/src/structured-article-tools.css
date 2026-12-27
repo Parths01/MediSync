@@ -1,0 +1,91 @@
+.structured-editor,
+.structured-article-body,
+.newsletter-preference {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.structured-editor {
+  display: grid;
+  gap: 0.75rem;
+}
+.structured-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  align-items: flex-end;
+}
+.structured-editor-actions label,
+.structured-editor label {
+  min-width: 0;
+  max-width: 100%;
+}
+.structured-editor-actions label input,
+.structured-editor-actions label select,
+.structured-editor textarea {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.structured-block-list {
+  display: grid;
+  gap: 0.7rem;
+}
+.structured-block,
+.structured-preview {
+  border: 1px solid var(--border, #cbd5e1);
+  border-radius: 10px;
+  padding: 1rem;
+  min-width: 0;
+  margin: 0;
+}
+.structured-block label {
+  display: block;
+}
+.structured-block .check-row,
+.newsletter-preference .check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.structured-block .check-row input,
+.newsletter-preference .check-row input {
+  width: auto;
+  flex: none;
+}
+.structured-editor button,
+.newsletter-preference button {
+  white-space: normal;
+  max-width: 100%;
+}
+.structured-validation {
+  font-size: 0.75rem;
+  opacity: 0.8;
+}
+.structured-validation input {
+  font-size: 0.75rem;
+}
+.structured-article-body {
+  white-space: normal;
+  line-height: 1.65;
+}
+.structured-article-body h3,
+.structured-article-body h4 {
+  margin: 1.1em 0 0.4em;
+}
+.structured-article-body p,
+.structured-article-body li {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.structured-article-body ul {
+  padding-inline-start: 1.3em;
+}
+.structured-article-body nav {
+  border-top: 1px solid var(--border, #cbd5e1);
+  margin-top: 1rem;
+  padding-top: 0.5rem;
+}
+.structured-article-body a {
+  text-decoration: underline;
+}
