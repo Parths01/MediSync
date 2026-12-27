@@ -21,6 +21,7 @@ values = {
     "JWT_REFRESH_SECRET": secrets.token_hex(48),
     "DEMO_PASSWORD": secrets.token_hex(24),
     "DEMO_WEB_PORT": "5173",
+    "DEMO_QUEUE_REDIS_PASSWORD": secrets.token_hex(32),
 }
 with target.open("x", encoding="utf-8") as handle:
     handle.write("# Local synthetic demo only; retain privately.\n")

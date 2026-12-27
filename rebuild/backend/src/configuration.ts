@@ -59,6 +59,22 @@ const schema = z.object({
     .enum(["true", "false"])
     .default("false")
     .transform((x) => x === "true"),
+  ENABLE_DEMO_QUEUE: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((x) => x === "true"),
+  DEMO_QUEUE_TOPOLOGY: z
+    .enum(["loopback", "private_container"])
+    .default("loopback"),
+  DEMO_QUEUE_ROLE: z.enum(["api", "worker"]).default("api"),
+  DEMO_QUEUE_PRIVATE_ACK: z.string().optional(),
+  DEMO_QUEUE_REDIS_PORT: z.coerce
+    .number()
+    .int()
+    .min(1024)
+    .max(65535)
+    .default(6379),
+  DEMO_QUEUE_REDIS_PASSWORD: z.string().optional(),
   ENABLE_DEMO_REALTIME: z
     .enum(["true", "false"])
     .default("false")
@@ -88,6 +104,7 @@ export function configuration(input = process.env) {
     "DB_PASSWORD",
     "JWT_ACCESS_SECRET",
     "JWT_REFRESH_SECRET",
+    "DEMO_QUEUE_REDIS_PASSWORD",
   ] as const) {
     const path = input[name + "_FILE"];
     if (path) {
@@ -109,6 +126,8 @@ export function configuration(input = process.env) {
       cfg.ENABLE_DEMO_LOCAL_REMINDER_DELIVERY ||
       cfg.ENABLE_DEMO_LOCAL_ARTICLE_PUBLICATION ||
       cfg.ENABLE_DEMO_REALTIME ||
+      cfg.ENABLE_DEMO_QUEUE ||
+      cfg.DEMO_QUEUE_ROLE === "worker" ||
       cfg.ENABLE_GEMINI_PLATFORM_HELP ||
       ["ENABLE_AI", "ENABLE_PAYMENTS", "ENABLE_SMS", "ENABLE_WHATSAPP"].some(
         (name) => input[name] === "true",
@@ -200,6 +219,50 @@ export function configuration(input = process.env) {
     throw new Error(
       "Local reminder delivery and reviewed editorial publication require isolated loopback demo development",
     );
+  if (cfg.ENABLE_DEMO_QUEUE) {
+    const isolatedLoopback =
+      cfg.DEMO_QUEUE_TOPOLOGY === "loopback" &&
+      ["127.0.0.1", "localhost"].includes(cfg.DB_HOST) &&
+      cfg.BIND_HOST === "127.0.0.1" &&
+      !cfg.DEMO_QUEUE_PRIVATE_ACK;
+    const privateContainer =
+      cfg.DEMO_QUEUE_TOPOLOGY === "private_container" &&
+      cfg.NODE_ENV === "development" &&
+      cfg.DB_HOST === "mysql" &&
+      cfg.DB_NAME === "medisync_rebuild" &&
+      cfg.DEMO_QUEUE_REDIS_PORT === 6379 &&
+      cfg.DEMO_QUEUE_PRIVATE_ACK === "ISOLATED_DEMO_REDIS_NETWORK" &&
+      Boolean(cfg.DB_TLS_CA_PATH) &&
+      (cfg.DEMO_QUEUE_ROLE === "worker"
+        ? cfg.BIND_HOST === "127.0.0.1"
+        : cfg.BIND_HOST === "0.0.0.0");
+    if (
+      !cfg.ENABLE_DEMO_DATA ||
+      cfg.NODE_ENV === "production" ||
+      cfg.PRODUCTION_PROFILE !== "disabled" ||
+      cfg.DB_NAME !==
+        (cfg.NODE_ENV === "test"
+          ? "medisync_rebuild_test"
+          : "medisync_rebuild") ||
+      !(isolatedLoopback || privateContainer) ||
+      !/^http:\/\/(?:localhost|127\.0\.0\.1)(?::[0-9]{1,5})?$/.test(
+        cfg.CLIENT_URL,
+      ) ||
+      !/^[a-fA-F0-9]{64}$/.test(cfg.DEMO_QUEUE_REDIS_PASSWORD ?? "") ||
+      cfg.DB_CONNECTION_LIMIT < 4 ||
+      cfg.ENABLE_DEMO_LOCAL_REMINDER_DELIVERY ||
+      cfg.ENABLE_DEMO_LOCAL_ARTICLE_PUBLICATION ||
+      cfg.ENABLE_DEMO_SMTP ||
+      cfg.ENABLE_GEMINI_PLATFORM_HELP
+    )
+      throw Error(
+        "Local demo queue requires isolated authenticated Redis, synthetic data, dedicated configuration, and no duplicate/external schedulers",
+      );
+  } else if (cfg.DEMO_QUEUE_ROLE === "worker" || cfg.DEMO_QUEUE_PRIVATE_ACK) {
+    throw Error(
+      "Demo queue worker/private topology requires explicit enablement",
+    );
+  }
   if (
     cfg.ENABLE_DEMO_REALTIME &&
     (!cfg.ENABLE_DEMO_DATA ||
