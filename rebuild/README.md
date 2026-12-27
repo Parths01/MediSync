@@ -110,7 +110,7 @@ mailpit --smtp 127.0.0.1:1025 --listen 127.0.0.1:8025 --smtp-allowed-recipients 
 
 Do not expose either listener publicly. Protect the UI/API with local operator access (on a shared machine, configure UI authentication according to Mailpit documentation). Account email recovery tokens are privileged. Do not forward capture messages, publish links, or retain them longer than needed. In the separate Node-based development setup (not the isolated Compose network), enable `ENABLE_DEMO_SMTP=true`, `DEMO_SMTP_PORT=1025`, the existing `ENABLE_DEMO_DATA=true` and loopback `CLIENT_URL`/`BIND_HOST`. No real user emails are eligible; only synthetic @demo.invalid accounts.
 
-Use the dedicated unverified `verification_patient@demo.invalid` seed account with configured DEMO_PASSWORD to see verification controls, or request synthetic recovery at login. Open the one-time link in the private local capture mailbox at 127.0.0.1:8025; the browser clears token fragment immediately. Account recovery changes the demo account password and revokes all its sessions; seed does not overwrite password on restart. Actual SMTP delivery into capture has not been tested here; isolated CI uses injected in-memory transport for the complete lifecycle. No real email, SMS, OTP/MFA or OAuth integration implemented.
+Use the dedicated unverified `verification_patient@demo.invalid` seed account with configured DEMO_PASSWORD to see verification controls, or request synthetic recovery at login. Open the one-time link in the private local capture mailbox at 127.0.0.1:8025; the browser clears token fragment immediately. Account recovery changes the demo account password and revokes all its sessions; seed does not overwrite password on restart. Actual SMTP delivery into capture has not been tested here; isolated CI uses injected in-memory transport for the complete lifecycle. No real email, SMS or OAuth integration implemented; optional synthetic TOTP is described below.
 
 Active future own appointments support private ICS download (generic event and UTC dates only, no reason/names); import it manually in your own calendar. Existing remote events are never automatically created, updated or deleted. Demo doctor can create/cancel date-range leave without altering active bookings.
 
@@ -132,3 +132,16 @@ Code commit [4ffa6e8](https://github.com/Parths01/MediSync/commit/4ffa6e816046fe
 ## Optional private synthetic dataset import
 
 [Offline dataset contract and guarded importer](../docs/demo-dataset-contract.md): default dry-run validates the complete source JSON without DB connection; explicit local demo-only apply uses a transaction and stable import receipts, never real health records or production. Do not commit raw data or credentials. For operator-only reviewed production account provisioning (not public signup or live activation), see [deployment prerequisites](../docs/production-deployment.md).
+
+### Completion P1 development tools
+
+Private demo-patient tools now include user-entered goals, date-range CSV/PDF measurement exports, current-schedule reminder adherence, snooze/refill tracking, and explicit opt-in local notification delivery with IST quiet hours. These are nonclinical tools for fictional exercises. No actual medication reminder delivery guarantee. Typed public directory/catalog/help search and owner-only synthetic patient metadata search use literal escaping and bounded pagination. The educational PWA caches only six static public offline resources and never API/private or authenticated data; restricted production profiles do not enable it.
+
+```bash
+npm run lint:eslint -- --max-warnings=0
+npm run scan:secrets
+node scripts/generate-postman.mjs --check
+node --test backend/tests/demo-backup.test.mjs backend/tests/postman-collection.test.mjs
+```
+
+See [encrypted synthetic backup and isolated restore rehearsal](../docs/backup-restore.md) and [offline Postman templates](../docs/postman-validation.md). The backup tooling requires explicit exclusive maintenance acknowledgement and never operates against a production account or schema. Current P1's exact runtime CI results are tracked in [implementation status](../docs/implementation-status.md).

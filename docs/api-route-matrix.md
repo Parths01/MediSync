@@ -1,18 +1,20 @@
 # Implemented API route matrix and verification guide
 
-This is the source-derived contract for isolated development/demo use, not a clinical readiness claim. Routes below are mounted in the rebuilt Express app, not the legacy server. The machine-readable [OpenAPI 3.1 definition](../rebuild/openapi.json) declares request constraints, success envelopes and error shapes, role/ownership and synthetic-only boundaries. Generated-state transitions and SQL visibility predicates still apply. Runtime tests are authoritative. Structural validation checks 143 mounted method/path operations against source (no missing or extra paths), 871 local references, unique operation IDs, matching path parameters, and 1,196 JSON Schema Draft 2020-12 shapes. This does not replace full OpenAPI validator or runtime contract testing.
+This is the source-derived contract for isolated development/demo use, not a clinical readiness claim. Routes below are mounted in the rebuilt Express app, not the legacy server. The machine-readable [OpenAPI 3.1 definition](../rebuild/openapi.json) declares request constraints, success envelopes and error shapes, role/ownership and synthetic-only boundaries. Generated-state transitions and SQL visibility predicates still apply. Runtime tests are authoritative. Structural validation checks 159 documented method/path operations (including shared capabilities and P1 extensions), local references, unique operation IDs, matching path parameters and JSON Schema Draft 2020-12 shapes. This does not replace full OpenAPI validator or runtime contract testing.
 
 ## Consumption
 
 - Import `rebuild/openapi.json` in Postman (Import → File) or local Swagger Editor/UI with demo data; the spec is portable and creates no external service. Use a trusted local editor rather than uploading a medical dataset.
 - Set server URL to backend port from `rebuild/.env.example` / local configuration, not the legacy server. The standard local server defaults to port 5000. The backend serves the same raw OpenAPI document at `/api-docs` and `/openapi.json`. Importing creates a contract, not working credentials.
 - Use cookies from a legitimate demo login. `ms_access` is HttpOnly, rotating `ms_refresh` is needed for refresh. Swagger running on a different origin may be unable to set/send these cookies; prefer same-origin client or cookie-aware local Postman/curl. Mutations require exact configured `CLIENT_URL` Origin and JSON body where applicable. Do not disable protections to make a test pass. Enabled demo MFA accounts fail closed with HTTP 503 on login, refresh and protected session requests if MFA configuration is unavailable. MFA runs only on configured localhost/127.0.0.1 HTTP client origin and loopback backend bind in isolated demo development/test. Do not use actual patient data, external payment credentials or real provider identity.
-- OPs are API-relative to `/api/v1` except health and documentation endpoints. Success: `{success:true,message,data}`; normal failure: `{success:false,message}`, validation may include issues. Downloads may return text/plain (synthetic attachment) or text/calendar (local ICS); documentation endpoints return raw JSON; all errors remain JSON. ID strings or positive safe integers accepted as validated. Database boolean fields may arrive as 0/1; DECIMAL measurement values may be strings. Lists bounded (usually 100, 250, export 1,000); not a pagination guarantee.
+- OPs are API-relative to `/api/v1` except health and documentation endpoints. Success: `{success:true,message,data}`; normal failure: `{success:false,message}`, validation may include issues. Downloads may return text/plain (synthetic attachment), text/calendar (local ICS), text/csv or application/pdf (private synthetic measurement exports); documentation endpoints return raw JSON; all errors remain JSON. ID strings or positive safe integers accepted as validated. Database boolean fields may arrive as 0/1; DECIMAL measurement values may be strings. Lists bounded (usually 100, 250, export 1,000); not a pagination guarantee. API responses under /api/v1, including case variants in development, set Cache-Control no-store; private exports never enter public offline caches.
 - Clinical records, official prescriptions, real dispensing, emergency dispatch, insurer claims, live payments and required external integrations are not implemented as operational services. SMS and OAuth are not implemented. Local synthetic account actions use private one-time links from a local mail capture only (not actual email delivery). Optional Gemini is limited to a fixed platform-help ID selection, development only with explicit confirmation; no clinical inference or unrestricted AI. Payment training is explicitly local and simulated.
+
+Optional scheduled in-app reminder delivery runs only in explicitly enabled development demo mode (minute ticker; at most 100 opted-in synthetic patients per scan). Tests and API manual check can invoke the same transactional due-occurrence logic. No background process in production, no external alert and no claim of an SLA. Quiet hours, snooze, logs and existing receipt suppress creation.
 
 ## Restricted production profiles (separate offline contracts)
 
-This historical educational/demo contract for 143 source-matched operations is not the restricted production allowlist. The shared capability endpoint now reports schedulingEnabled by profile. The account-only profile allows [20 method/path operations across 13 paths](production-api.md) (including HEAD); the separately opted-in scheduling coordination profile [allows 41 operations across 24 paths](scheduling-api.md) (including account routes and HEAD). These restricted profiles are account/coordination-only, never clinical or publicly deployed by this documentation. Their offline contracts remain separate. Migration 011 adds four separate coordination tables guarded by profile-specific runtime grants; no access through the default account-only profile. Separate profile source checks include 3 restricted-account API, 3 restricted-account Chromium, 1 restricted-scheduling API and 1 restricted-scheduling Chromium scenario, in addition to 16 current unit, 13 offline dataset validation, 37 demo API integration, 1 isolated dataset importer integration and 19 demo Chromium tests; source declarations are not runtime pass claims. Migrations 012/013 add three tables for demo import receipts/mapping and reviewed production account provenance respectively. Both production profiles require mandatory initial password rotation; the local operator provisioning and synthetic dataset CLI tools do not add any HTTP routes. See the separate profile contracts.
+This educational/demo contract for 159 documented operations is not the restricted production allowlist. The shared capability endpoint now reports schedulingEnabled by profile. The account-only profile allows [20 method/path operations across 13 paths](production-api.md) (including HEAD); the separately opted-in scheduling coordination profile [allows 41 operations across 24 paths](scheduling-api.md) (including account routes and HEAD). These restricted profiles are account/coordination-only, never clinical or publicly deployed by this documentation. Their offline contracts remain separate. Migration 011 adds four separate coordination tables guarded by profile-specific runtime grants; no access through the default account-only profile. Separate profile source checks include 3 restricted-account API, 3 restricted-account Chromium, 1 restricted-scheduling API and 1 restricted-scheduling Chromium scenario, in addition to 16 current unit, 13 offline dataset validation, 42 demo API integration (37 base plus 5 extensions), 1 isolated dataset importer, 2 sample import/API integration, 24 demo/quality Chromium scenarios (19 base, 2 tracking/reminder, 3 quality), and 1 separate sample Chromium scenario; source declarations are not runtime pass claims. Migrations 012/013 add three tables for demo import receipts/mapping and reviewed production account provenance respectively. Both production profiles require mandatory initial password rotation; the local operator provisioning and synthetic dataset CLI tools do not add any HTTP routes. See the separate profile contracts.
 
 ## Access and payload matrix
 
@@ -83,7 +85,7 @@ This historical educational/demo contract for 143 source-matched operations is n
 | GET `/api/v1/hospital-intake` | Demo patient owner or organization-scoped hospital_admin/receptionist | — | 200 | Standard scope rules |
 | POST `/api/v1/hospital-intake` | Demo patient, owner | hospitalId, bedId, requestedDate, notes | 201 | Date within 90 days IST, synthetic request only, no admission |
 | PATCH `/api/v1/hospital-intake/{id}/status` | Demo patient owner or organization-scoped hospital_admin/receptionist | status | 200 | Patient cancel REQUESTED; reviewer reserve/decline REQUESTED or release RESERVED. Unique active bed reservation, no clinical admission. |
-| GET `/api/v1/users/me/export` | Authenticated account | — | 200 | Bounded own-account snapshot only, no credential hashes, tokens or other patients' records; see limitedSections. |
+| GET `/api/v1/users/me/export` | Authenticated account | — | 200 | Bounded own-account snapshot only, new own goals, refill/snooze and delivery preferences/receipts, notification category; no credential hashes, tokens or other patients' records. No-store; each section limited to 1000 with limitedSections. |
 | POST `/api/v1/users/me/deactivate` | Patient, owner | password, confirm | 200 | Patient, owner. Resolve active requests first; disable, revoke sessions, consents, passport shares and unconsumed account-action tokens, cancel active synthetic waitlist/queue entries; records retained. |
 | GET `/api/v1/appointment-messages/{appointmentId}` | Demo owning patient or owning doctor | — | 200 | Latest 250 in chronological order; audited, synthetic |
 | POST `/api/v1/appointment-messages/{appointmentId}` | Demo owning patient or owning doctor | message | 201 | Chat open in PENDING, CONFIRMED, CHECKED_IN, IN_PROGRESS, COMPLETED only |
@@ -161,12 +163,28 @@ This historical educational/demo contract for 143 source-matched operations is n
 | POST `/api/v1/auth/mfa/enable` | Authenticated active own synthetic account with MFA enabled in isolated configuration | code | 200 | Authenticated active own synthetic account with MFA enabled in isolated configuration. Pending unexpired enrollment only; verifies current TOTP and records accepted monotonic time step, generates eight private backup codes once, persists only keyed digests, clears all sessions/cookies and requires new login. Wrong or replayed code 401; no valid pending enrollment 409. Current session generation rechecked. |
 | POST `/api/v1/auth/mfa/cancel` | Authenticated active own synthetic account with MFA enabled in isolated configuration |  | 200 | Authenticated active own synthetic account with MFA enabled in isolated configuration. Deletes own pending enrollment only. If absent or enabled returns 404. Empty JSON object or no body. Locks active account and rechecks current session generation; cancellation audited. |
 | POST `/api/v1/auth/mfa/disable` | Authenticated active own synthetic account with MFA enabled in isolated configuration | password, code | 200 | Authenticated active own synthetic account with MFA enabled in isolated configuration. Enabled MFA requires current password and fresh valid authenticator or unused backup code; remove credential and backups, revoke all sessions, clear cookies. Already disabled 409. No real external account service. Current session generation rechecked. |
+| GET `/api/v1/system/capabilities` | Public | — | 200 | Runtime feature availability; development or educational_demo, no clinical, production or scheduling mode enabled. Restricted profiles have separate offline contracts. |
+| GET `/api/v1/health-tracking/goals` | Synthetic patient owner | — | 200 | Own synthetic demo patient only; unavailable in restricted production. Latest own patient-entered value during each goal interval; targetMet null until sample or track_only; up to 100 goals. No medical advice. |
+| POST `/api/v1/health-tracking/goals` | Synthetic patient owner | metric, target, unit, direction, startDate, endDate | 201 | Own synthetic demo patient only; unavailable in restricted production. Matching metric/unit and server numeric bounds (not clinical thresholds); self-entered target only, dates within supported one-year bounds, max 366 days. Active overlapping same-metric goals refused and 20-active-goal cap. |
+| PATCH `/api/v1/health-tracking/goals/{id}` | Synthetic patient owner | action; edit includes complete goal | 200 | Own synthetic demo patient only; unavailable in restricted production. Archive active goal or edit its complete target data; archived is read-only; owner and same-metric overlap guard. Matching metric/unit and server numeric bounds (not clinical thresholds); self-entered target only, dates within supported one-year bounds, max 366 days. Active overlapping same-metric goals refused and 20-active-goal cap. |
+| GET `/api/v1/health-tracking/report` | Synthetic patient owner | from, to, metric (optional) | 200 | Own synthetic demo patient only; unavailable in restricted production. Inclusive IST dates, maximum 366 days and no future end date; patient-entered values only, 1000-row cap (413 if exceeded), timestamps UTC, no clinical report or advice. |
+| GET `/api/v1/health-tracking/export.csv` | Synthetic patient owner | from, to, metric (optional) | 200 | Own synthetic demo patient only; unavailable in restricted production. Inclusive IST dates, maximum 366 days and no future end date; patient-entered values only, 1000-row cap (413 if exceeded), timestamps UTC, no clinical report or advice. Private no-store attachment; no names or identifiers included, only synthetic measurements. |
+| GET `/api/v1/health-tracking/export.pdf` | Synthetic patient owner | from, to, metric (optional) | 200 | Own synthetic demo patient only; unavailable in restricted production. Inclusive IST dates, maximum 366 days and no future end date; patient-entered values only, 1000-row cap (413 if exceeded), timestamps UTC, no clinical report or advice. Private no-store attachment; no names or identifiers included, only synthetic measurements. |
+| GET `/api/v1/reminders/adherence` | Synthetic patient owner | from, to | 200 | Own synthetic demo patient only; unavailable in restricted production. Up to 31 IST days ending today or earlier, max 100 reminder definitions (413 if exceeded); logs override snooze, past unlogged days MISSED, today DUE/UPCOMING/SNOOZED. Current configuration and logs, not clinical adherence verification. |
+| POST `/api/v1/reminders/{id}/snooze` | Synthetic patient owner | date, timespanMinutes | 200 | Own synthetic demo patient only; unavailable in restricted production. Enabled own scheduled due occurrence today only; no existing log; snooze 5/10/15/30/60 minutes and cannot span IST midnight. In-app metadata; no SMS, external delivery or missed-dose instruction. |
+| PATCH `/api/v1/reminders/{id}/refill` | Synthetic patient owner | refillDueDate | 200 | Own synthetic demo patient only; unavailable in restricted production. Own self-entered optional refill date within past 366 or next 730 days. Null clears date; no order or prescription. |
+| GET `/api/v1/search` | Public | q; category, page, limit optional | 200 | Literal escaped substring search with category filter, bounded pagination, title/category/id sorting, hasMore (not total). Verified non-demo directory or explicitly labeled demo results when enabled; synthetic catalog and published help only; no private records. |
+| GET `/api/v1/search/private` | Synthetic patient owner | q; category, page, limit optional | 200 | Own synthetic demo patient only; unavailable in restricted production. Literal escaped substring search with category filter, bounded pagination, title/category/id sorting, hasMore (not total). Own appointment provider/status, record title, reminder name and support subject metadata only; no cross-patient results or note bodies. |
+| GET `/api/v1/notifications/delivery-preferences` | Synthetic patient owner | — | 200 | Own synthetic demo patient only; unavailable in restricted production. Opt-in local in-app reminder creation defaults false with null quiet hours; both distinct HH:mm IST boundaries or both null, including overnight ranges. No external delivery. |
+| PATCH `/api/v1/notifications/delivery-preferences` | Synthetic patient owner | reminderDelivery, quietStart, quietEnd | 200 | Own synthetic demo patient only; unavailable in restricted production. Opt-in local in-app reminder creation defaults false with null quiet hours; both distinct HH:mm IST boundaries or both null, including overnight ranges. No external delivery. |
+| POST `/api/v1/notifications/check-reminders` | Synthetic patient owner | Empty object or absent | 200 | Own synthetic demo patient only; unavailable in restricted production. Explicit current-day local in-app check only; enabled opt-in, due unlogged and unsnoozed occurrence outside quiet hours. Transactional idempotent receipt: at most one event per reminder/date; max 100 per check. Generic notification, no external alerts. |
+| GET `/api/v1/notifications/inbox` | Synthetic account owner | category, page, limit, unreadOnly optional | 200 | Own synthetic authenticated account only. Existing untyped events general; generated local reminder events reminder. Category and unread filters, bounded newest-first pagination. No external delivery. |
 
 ## Verification inventory (tests defined in source)
 
 These tests exercise workflows and boundaries, not necessarily every branch of every route. Source test names are listed without implying they ran in the current commit. See the exact GitHub Actions run and logs for execution evidence.
 
-### Backend integration suite (37 declared)
+### Backend integration suite (42 declared; 37 base and 5 extensions)
 
 - **I01:** auth: no self-escalation, origin gate, protected session
 - **I02:** concurrent booking and cancellation isolate patient records
@@ -206,7 +224,14 @@ These tests exercise workflows and boundaries, not necessarily every branch of e
 - **I36:** private calendar export and provider leave exclusion, conflict, cancel and owner scope
 - **I37:** optional demo MFA enrollment, replay, single-use backups, fail-closed config, recovery and disable
 
-### Backend unit suite (11 declared)
+- **I38:** synthetic own goals, overlap guards, bounded custom report, private CSV/PDF.
+- **I39:** IST adherence, snooze, skip precedence, private refill.
+- **I40:** public and private typed search, literal escaping, owner isolation, pagination, uppercase API path no-store regression.
+- **I41:** local reminder opt-in, quiet hours, concurrency idempotence, category inbox and read ownership.
+
+- **I42:** own bounded export includes goal, refill/snooze, delivery preferences and receipt metadata; cross-owner denial.
+
+### Backend unit suite (16 declared; initial 11 below, plus 5 restricted-configuration/grant cases)
 
 - **U01:** appointment transitions prevent reopening closed statuses
 - **U02:** timestamp normalizes to UTC
@@ -220,7 +245,9 @@ These tests exercise workflows and boundaries, not necessarily every branch of e
 - **U10:** MFA encrypted secret is authenticated and bound to account, never interchangeable
 - **U11:** TOTP replay window and account-specific hashed backup codes
 
-### Browser suite (19 declared)
+- **U12–U16:** restricted production configuration, private file secrets, exact API allowlist, least-privilege grants, scheduling profile isolation.
+
+### Browser suite (24 declared; base 19 plus 5 extensions/quality)
 
 - **B01:** public home and directory adapt to mobile without overflow
 - **B02:** seeded synthetic patient logs in, reads profile and saves personal note
@@ -241,6 +268,9 @@ These tests exercise workflows and boundaries, not necessarily every branch of e
 - **B17:** sandbox account actions are disabled by default and action fragment is removed
 - **B18:** appointment export is local and redacted; synthetic doctor leave records and cancels
 - **B19:** dedicated synthetic account enrolls local MFA, uses one-time backups, and disables it
+
+- **B20–B21:** synthetic owner measurement goals, real exports, reminder adherence/snooze/skip/refill.
+- **B22–B24:** nine viewport matrix, ten-role keyboard/axe, public-only offline PWA cache and private exclusions.
 
 ### Direct HTTP-call references in integration test source
 
@@ -307,7 +337,7 @@ This companion matrix is a conservative static trace of literal calls and common
 | GET `/api/v1/hospital-intake` | — |
 | POST `/api/v1/hospital-intake` | I13 |
 | PATCH `/api/v1/hospital-intake/{id}/status` | I13 |
-| GET `/api/v1/users/me/export` | I14, I34, I35, I37 |
+| GET `/api/v1/users/me/export` | I14, I34, I35, I37, I42 |
 | POST `/api/v1/users/me/deactivate` | I14 |
 | GET `/api/v1/appointment-messages/{appointmentId}` | I16 |
 | POST `/api/v1/appointment-messages/{appointmentId}` | I16 |
@@ -391,6 +421,22 @@ This companion matrix is a conservative static trace of literal calls and common
 | POST `/api/v1/auth/mfa/enable` | I37 |
 | POST `/api/v1/auth/mfa/cancel` | I37 |
 | POST `/api/v1/auth/mfa/disable` | I37 |
+| GET `/api/v1/system/capabilities` | — |
+| GET `/api/v1/health-tracking/goals` | I38 |
+| POST `/api/v1/health-tracking/goals` | I38 |
+| PATCH `/api/v1/health-tracking/goals/{id}` | I38 |
+| GET `/api/v1/health-tracking/report` | I38 |
+| GET `/api/v1/health-tracking/export.csv` | I38 |
+| GET `/api/v1/health-tracking/export.pdf` | I38 |
+| GET `/api/v1/reminders/adherence` | I39 |
+| POST `/api/v1/reminders/{id}/snooze` | I39 |
+| PATCH `/api/v1/reminders/{id}/refill` | I39 |
+| GET `/api/v1/search` | I40 |
+| GET `/api/v1/search/private` | I40 |
+| GET `/api/v1/notifications/delivery-preferences` | I41 |
+| PATCH `/api/v1/notifications/delivery-preferences` | I41 |
+| POST `/api/v1/notifications/check-reminders` | I41 |
+| GET `/api/v1/notifications/inbox` | I41 |
 
 ### Remaining verification
 

@@ -1,0 +1,11 @@
+User-agent: *
+Disallow: /api/
+Disallow: /dashboard
+Disallow: /login
+Disallow: /register
+Disallow: /recover-password
+Disallow: /reset-password
+Disallow: /verify-email
+Disallow: /passport
+Disallow: /offline.html
+Disallow: /health

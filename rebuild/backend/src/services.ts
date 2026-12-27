@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { pool, rows, execute, transaction, type Sql } from "./database.js";
-import { current, requireAuth, type User, type Role } from "./auth.js";
+import { current, requireAuth, type User } from "./auth.js";
 import { fail, send } from "./errors.js";
 import { config } from "./config.js";
 import { id, text, date, canReviewRequest } from "./validation.js";

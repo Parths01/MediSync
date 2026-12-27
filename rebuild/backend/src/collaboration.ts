@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { createHash } from "node:crypto";
-import { pool, rows, execute, transaction, type Sql } from "./database.js";
+import { rows, execute, transaction, type Sql } from "./database.js";
 import { current, requireAuth, type User } from "./auth.js";
 import { config } from "./config.js";
 import { fail, send } from "./errors.js";

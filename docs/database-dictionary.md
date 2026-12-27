@@ -865,4 +865,84 @@ Constraints: `PRIMARY KEY(dataset_id,entity_type,external_id)`; `FOREIGN KEY(dat
 
 Constraints: `FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE RESTRICT`; `CHECK((must_rotate=TRUE AND rotated_at IS NULL) OR (must_rotate=FALSE AND rotated_at IS NOT NULL))`. Evidence_ref is an opaque reviewed operator reference, not a clinical credential document or externally validated identity. Initial password is hashed in users; no raw credential is stored in this table. Local operator provisioning sets expiry to 24 hours; successful password change atomically records rotation and revokes sessions. Runtime principal can SELECT and UPDATE only must_rotate/rotated_at columns, dedicated provisioning principal SELECT/INSERT; no network provisioning route. Evidence is not returned by user account export.
 
-**Application tables declared: 60.** The migration runner also maintains the separate `schema_migrations` ledger (not patient data): `version VARCHAR(100) PRIMARY KEY`, `checksum CHAR(64) NOT NULL`, and `applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`. See the migration SQL for exact definition and rollback/backup instructions.
+## Migration `014_demo_health_and_reminder_tools.sql`
+
+Synthetic owner-only self-entered targets and reminder metadata, not prescriptions, clinical thresholds or actual medication delivery.
+
+### `demo_health_goals`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `patient_id` | `BIGINT UNSIGNED NOT NULL` |
+| `metric` | `ENUM('weight','heart_rate','blood_glucose','temperature','oxygen_saturation','sleep','water','steps','systolic_bp','diastolic_bp') NOT NULL` |
+| `target` | `DECIMAL(10,3) NOT NULL` |
+| `unit` | `VARCHAR(24) NOT NULL` |
+| `direction` | `ENUM('at_least','at_most','track_only') NOT NULL` |
+| `start_date` | `DATE NOT NULL` |
+| `end_date` | `DATE NOT NULL` |
+| `status` | `ENUM('ACTIVE','ARCHIVED') NOT NULL DEFAULT 'ACTIVE'` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+| `updated_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `CHECK(target>=0)`; `CHECK(end_date>=start_date)`; `FOREIGN KEY(patient_id) REFERENCES users(id)`; `INDEX(patient_id,status,metric,start_date,end_date)`. Transaction locks and ownership checks enforce max 20 active goals/no intersecting active same-metric intervals. Targets are self-entered matching units within validation bounds, not recommendations. Owner export includes stored tracking metadata (not computed targetMet or latest measurement).
+
+### `demo_reminder_snoozes`
+
+| Column | SQL type / definition |
+|---|---|
+| `reminder_id` | `BIGINT UNSIGNED NOT NULL` |
+| `occurrence_date` | `DATE NOT NULL` |
+| `snoozed_until` | `DATETIME NOT NULL` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+| `updated_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints: `PRIMARY KEY(reminder_id,occurrence_date)`; `FOREIGN KEY(reminder_id) REFERENCES medication_reminders(id) ON DELETE CASCADE`. Only current due IST-date occurrence may snooze, cannot cross midnight; actual logged taken/skipped status wins.
+
+### `demo_reminder_refills`
+
+| Column | SQL type / definition |
+|---|---|
+| `reminder_id` | `BIGINT UNSIGNED PRIMARY KEY` |
+| `refill_due_date` | `DATE NULL` |
+| `updated_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints: `FOREIGN KEY(reminder_id) REFERENCES medication_reminders(id) ON DELETE CASCADE`. Self-entered date (null clears); no purchase, refill order or treatment.
+
+## Migration `015_demo_search_and_inapp_delivery.sql`
+
+Optional local demonstration notification creation only, default off. No external provider calls, SMS, email or push. Search uses existing tables and owner predicates, not a separate store or unrestricted index.
+
+### `demo_notification_delivery_preferences`
+
+| Column | SQL type / definition |
+|---|---|
+| `user_id` | `BIGINT UNSIGNED PRIMARY KEY` |
+| `reminder_delivery` | `BOOLEAN NOT NULL DEFAULT FALSE` |
+| `quiet_start` | `TIME NULL` |
+| `quiet_end` | `TIME NULL` |
+| `updated_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints: `CHECK((quiet_start IS NULL AND quiet_end IS NULL) OR (quiet_start IS NOT NULL AND quiet_end IS NOT NULL AND quiet_start<>quiet_end))`; `FOREIGN KEY(user_id) REFERENCES users(id)`. Both quiet boundaries null or distinct; overnight supported in IST.
+
+### `demo_notification_event_types`
+
+| Column | SQL type / definition |
+|---|---|
+| `notification_id` | `BIGINT UNSIGNED PRIMARY KEY` |
+| `category` | `ENUM('reminder') NOT NULL` |
+
+Constraints: `FOREIGN KEY(notification_id) REFERENCES notification_events(id) ON DELETE CASCADE`. Existing untyped events are presented as general in category-filtered owner inbox.
+
+### `demo_reminder_delivery_receipts`
+
+| Column | SQL type / definition |
+|---|---|
+| `reminder_id` | `BIGINT UNSIGNED NOT NULL` |
+| `occurrence_date` | `DATE NOT NULL` |
+| `notification_id` | `BIGINT UNSIGNED NOT NULL UNIQUE` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+
+Constraints: `PRIMARY KEY(reminder_id,occurrence_date)`; `FOREIGN KEY(reminder_id) REFERENCES medication_reminders(id) ON DELETE CASCADE`; `FOREIGN KEY(notification_id) REFERENCES notification_events(id) ON DELETE CASCADE`. Transactional owner lock and unique occurrence receipt avoid duplicate events; quiet hours, logs and active snooze suppress new delivery. Generic in-app message does not contain medication names. Owner export includes due-occurrence date, receipt creation time and reminder ID only, not linked notification ID or internal delivery state; owner delivery preference/refill/snooze metadata also included. Explicit optional minute ticker only in development demo; manual authenticated check available to synthetic patient.
+
+**Application tables declared: 66.** The migration runner also maintains the separate `schema_migrations` ledger (not patient data): `version VARCHAR(100) PRIMARY KEY`, `checksum CHAR(64) NOT NULL`, and `applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`. See the migration SQL for exact definition and rollback/backup instructions.

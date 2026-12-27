@@ -153,11 +153,14 @@ health.post("/", async (req, res) => {
     );
   if (b.measuredAt > new Date().toISOString().slice(0, 19).replace("T", " "))
     fail(400, "Measurement cannot be in the future");
-  const r = await execute(
-    pool,
-    "INSERT INTO health_measurements(patient_id,metric,value,unit,measured_at) VALUES(?,?,?,?,?)",
-    [u.id, b.metric, b.value, b.unit, b.measuredAt],
-  );
+  const r = await transaction(async (tx) => {
+    await lockActivePatient(tx, u.id);
+    return execute(
+      tx,
+      "INSERT INTO health_measurements(patient_id,metric,value,unit,measured_at) VALUES(?,?,?,?,?)",
+      [u.id, b.metric, b.value, b.unit, b.measuredAt],
+    );
+  });
   send(res, { id: r.insertId }, "Patient-entered measurement saved", 201);
 });
 reminders.get("/", async (req, res) => {
@@ -224,23 +227,32 @@ reminders.post("/:id/log", async (req, res) => {
     .strict()
     .parse(req.body);
   const reminderId = id.parse(req.params.id);
-  const [m] = await rows<{ startDate: string; endDate: string | null }>(
-    pool,
-    "SELECT DATE_FORMAT(start_date,'%Y-%m-%d') AS startDate,DATE_FORMAT(end_date,'%Y-%m-%d') AS endDate FROM medication_reminders WHERE id=? AND patient_id=?",
-    [reminderId, u.id],
-  );
-  if (!m) fail(404, "Reminder not found");
-  if (
-    b.date < m.startDate ||
-    (m.endDate && b.date > m.endDate) ||
-    b.date > new Date(Date.now() + 19800000).toISOString().slice(0, 10)
-  )
-    fail(400, "Date outside scheduled days");
-  await execute(
-    pool,
-    "INSERT INTO medication_logs(reminder_id,occurrence_date,status) VALUES(?,?,?) ON DUPLICATE KEY UPDATE status=VALUES(status)",
-    [reminderId, b.date, b.status],
-  );
+  await transaction(async (tx) => {
+    await lockActivePatient(tx, u.id);
+    const [m] = await rows<{ startDate: string; endDate: string | null }>(
+      tx,
+      "SELECT DATE_FORMAT(start_date,'%Y-%m-%d') AS startDate,DATE_FORMAT(end_date,'%Y-%m-%d') AS endDate FROM medication_reminders WHERE id=? AND patient_id=? FOR UPDATE",
+      [reminderId, u.id],
+    );
+    if (!m) fail(404, "Reminder not found");
+    if (
+      b.date < m.startDate ||
+      (m.endDate && b.date > m.endDate) ||
+      b.date > new Date(Date.now() + 19800000).toISOString().slice(0, 10)
+    )
+      fail(400, "Date outside scheduled days");
+    await execute(
+      tx,
+      "INSERT INTO medication_logs(reminder_id,occurrence_date,status) VALUES(?,?,?) ON DUPLICATE KEY UPDATE status=VALUES(status)",
+      [reminderId, b.date, b.status],
+    );
+    if (u.isDemo)
+      await execute(
+        tx,
+        "DELETE FROM demo_reminder_snoozes WHERE reminder_id=? AND occurrence_date=?",
+        [reminderId, b.date],
+      );
+  });
   send(res, null, "Medication log saved");
 });
 records.get("/", async (req, res) => {

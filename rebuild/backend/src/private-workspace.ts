@@ -1,4 +1,4 @@
-import { Router, type Request, type Response } from "express";
+import { Router } from "express";
 import { z } from "zod";
 import { createHash, randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
@@ -422,7 +422,7 @@ selfAccount.get("/me/export", async (req, res) => {
       ],
       [
         "notifications",
-        "SELECT title,body,read_at AS readAt,created_at AS createdAt FROM notification_events WHERE user_id=? ORDER BY id",
+        "SELECT n.title,n.body,COALESCE(t.category,'general') AS category,n.read_at AS readAt,n.created_at AS createdAt FROM notification_events n LEFT JOIN demo_notification_event_types t ON t.notification_id=n.id WHERE n.user_id=? ORDER BY n.id",
         [u.id],
       ],
       [
@@ -519,8 +519,33 @@ selfAccount.get("/me/export", async (req, res) => {
           [u.id],
         ],
         [
+          "demoHealthGoals",
+          "SELECT id,metric,target,unit,direction,start_date AS startDate,end_date AS endDate,status,created_at AS createdAt,updated_at AS updatedAt FROM demo_health_goals WHERE patient_id=? ORDER BY id",
+          [u.id],
+        ],
+        [
+          "demoNotificationDeliveryPreferences",
+          "SELECT reminder_delivery AS reminderDelivery,quiet_start AS quietStart,quiet_end AS quietEnd FROM demo_notification_delivery_preferences WHERE user_id=?",
+          [u.id],
+        ],
+        [
           "reminders",
-          "SELECT medicine_name AS medicineName,dose_text AS doseText,instructions,reminder_time AS reminderTime,start_date AS startDate,end_date AS endDate,enabled FROM medication_reminders WHERE patient_id=? ORDER BY id",
+          "SELECT id,medicine_name AS medicineName,dose_text AS doseText,instructions,reminder_time AS reminderTime,start_date AS startDate,end_date AS endDate,enabled FROM medication_reminders WHERE patient_id=? ORDER BY id",
+          [u.id],
+        ],
+        [
+          "demoReminderSnoozes",
+          "SELECT s.reminder_id AS reminderId,s.occurrence_date AS date,s.snoozed_until AS snoozedUntil FROM demo_reminder_snoozes s JOIN medication_reminders m ON m.id=s.reminder_id WHERE m.patient_id=? ORDER BY s.occurrence_date,s.reminder_id",
+          [u.id],
+        ],
+        [
+          "demoReminderRefills",
+          "SELECT f.reminder_id AS reminderId,f.refill_due_date AS refillDueDate FROM demo_reminder_refills f JOIN medication_reminders m ON m.id=f.reminder_id WHERE m.patient_id=? ORDER BY f.reminder_id",
+          [u.id],
+        ],
+        [
+          "demoReminderDeliveryReceipts",
+          "SELECT d.reminder_id AS reminderId,d.occurrence_date AS date,d.created_at AS createdAt FROM demo_reminder_delivery_receipts d JOIN medication_reminders m ON m.id=d.reminder_id WHERE m.patient_id=? ORDER BY d.occurrence_date,d.reminder_id",
           [u.id],
         ],
         [
