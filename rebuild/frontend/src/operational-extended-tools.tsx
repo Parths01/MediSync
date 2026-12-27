@@ -40,6 +40,8 @@ type Sample = {
   stage:
     null | "REGISTERED" | "RECEIVED" | "PROCESSING" | "COMPLETED" | "CANCELLED";
   sampleReference: null | string;
+  assignment: "UNASSIGNED" | "MINE" | "OTHER" | null;
+  assignedTechnicianId: number | null;
 };
 type Hospital = {
   organizations: Org[];
@@ -111,7 +113,10 @@ function useData<T>(api: Api, path: string, refreshKey?: string | number) {
   }, [reload, refreshKey]);
   return { data, loading, error, reload };
 }
-function useMutation(reload: () => Promise<void>) {
+function useMutation(
+  reload: () => Promise<void>,
+  kind?: "pharmacy" | "laboratory",
+) {
   const [busy, setBusy] = useState(false),
     [message, setMessage] = useState(""),
     [error, setError] = useState("");
@@ -123,6 +128,15 @@ function useMutation(reload: () => Promise<void>) {
       await action();
       setMessage(success);
       await reload();
+      if (kind)
+        window.dispatchEvent(
+          new CustomEvent("medisync:training-operations-changed", {
+            detail: {
+              kind,
+              source: kind === "pharmacy" ? "inventory" : "sample",
+            },
+          }),
+        );
     } catch (e) {
       setError(err(e));
     } finally {
@@ -195,7 +209,19 @@ function OrgSelect({
 }
 export function PharmacyInventoryTools({ api }: { api: Api }) {
   const q = useData<Pharmacy>(api, prefix + "/pharmacy"),
-    m = useMutation(q.reload);
+    m = useMutation(q.reload, "pharmacy");
+  useEffect(() => {
+    const onChange = (e: Event) => {
+      const d = (e as CustomEvent).detail;
+      if (d?.kind === "pharmacy" && d?.source === "supply") void q.reload();
+    };
+    window.addEventListener("medisync:training-operations-changed", onChange);
+    return () =>
+      window.removeEventListener(
+        "medisync:training-operations-changed",
+        onChange,
+      );
+  }, [q.reload]);
   const [organizationId, setOrg] = useState(""),
     [medicineId, setMedicine] = useState(""),
     [batchLabel, setLabel] = useState(""),
@@ -420,7 +446,20 @@ export function LabSampleTools({
       prefix + "/laboratory",
       refreshKey,
     ),
-    m = useMutation(q.reload);
+    m = useMutation(q.reload, "laboratory");
+  useEffect(() => {
+    const onChange = (e: Event) => {
+      const d = (e as CustomEvent).detail;
+      if (d?.kind === "laboratory" && d?.source === "assignment")
+        void q.reload();
+    };
+    window.addEventListener("medisync:training-operations-changed", onChange);
+    return () =>
+      window.removeEventListener(
+        "medisync:training-operations-changed",
+        onChange,
+      );
+  }, [q.reload]);
   const [selected, setSelected] = useState<Id | null>(null),
     [history, setHistory] = useState<
       { stage: string; createdAt: string }[] | null
@@ -472,6 +511,15 @@ export function LabSampleTools({
               {r.stage ? human(r.stage) : "Not registered"}
             </p>
             {r.sampleReference && <p>{r.sampleReference}</p>}
+            {r.stage && (
+              <p data-testid="sample-stage-assignment">
+                {r.assignment === "MINE"
+                  ? "Assigned to you"
+                  : r.assignment === "OTHER"
+                    ? "Assigned to another training technician"
+                    : "Unassigned — claim in the training assignment panel before advancing."}
+              </p>
+            )}
             <div className="operational-actions">
               {r.stage === null && (
                 <button
@@ -492,7 +540,7 @@ export function LabSampleTools({
                   Register fictional sample
                 </button>
               )}
-              {r.stage && next[r.stage] && (
+              {r.stage && next[r.stage] && r.assignment === "MINE" && (
                 <>
                   <button
                     type="button"

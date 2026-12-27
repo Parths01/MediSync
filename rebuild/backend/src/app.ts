@@ -1,3 +1,6 @@
+import { demoHospitalAdmin } from "./demo-hospital-admin.js";
+import { demoLabAssignment } from "./demo-lab-assignment.js";
+import { demoPharmacySupply } from "./demo-pharmacy-supply.js";
 import { demoRecordTools } from "./demo-record-tools.js";
 import { demoDraftHistory } from "./demo-draft-history.js";
 import {
@@ -420,6 +423,9 @@ export function createApp(
   app.use("/api/v1/provider-calendar", providerCalendar);
   app.use("/api/v1/demo-checkin", demoCheckin);
   app.use("/api/v1/operational-tools", operationalTools);
+  app.use("/api/v1/demo-hospital-admin", demoHospitalAdmin);
+  app.use("/api/v1/demo-lab-assignment", demoLabAssignment);
+  app.use("/api/v1/demo-pharmacy-supply", demoPharmacySupply);
   app.use("/api/v1/support-workflow", supportWorkflowAnalytics);
   app.use("/api/v1/support-workflow", supportWorkflow);
   app.use("/api/v1/admin/reports", adminReports);

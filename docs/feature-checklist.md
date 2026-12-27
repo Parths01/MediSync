@@ -78,3 +78,7 @@ Additional concrete first-party work targets A037/A049/A068/A098/A102/A107/A125/
 ### P6 candidate verification scope
 
 Targets A055/A059/A110: owner versioned personal fictional notes and latest-only consent, educational author draft version/stale-share/metadata PDF, own policy validity/renewal date and synthetic claim review. No acceptance credit until exact integrated CI and normal promotion.
+
+### P7 candidate verification scope
+
+Targets A086/A089/A093/A095/A129: actual local synthetic supplier/stock receipt analytics, explicit lab technician assignment/custody, branch/department/staff placement and scoped operational hours/service settings gates, maintenance, training room schedule and redacted occupancy/workforce aggregate reporting. Actual regulated care, equipment certification, licensing/real purchasing and external data remain blocked. No acceptance credit until exact CI and main promotion.

@@ -1,0 +1,62 @@
+.supply-assignment {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  margin-block: 1rem;
+}
+.supply-form,
+.supply-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.8rem;
+  align-items: end;
+  margin: 1rem 0;
+}
+.supply-form label,
+.supply-form select,
+.supply-form input {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+}
+.supply-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.55rem;
+}
+.supply-actions label {
+  min-width: 0;
+  max-width: 100%;
+}
+.supply-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 0.85rem;
+}
+.supply-list article,
+.supply-metrics div,
+.supply-detail {
+  min-width: 0;
+  border: 1px solid var(--border, #ccd6dd);
+  border-radius: 10px;
+  padding: 1rem;
+}
+.supply-detail {
+  margin-top: 0.75rem;
+}
+.supply-assignment h3 {
+  margin-top: 1.4rem;
+}
+.supply-list h4 {
+  margin-top: 0;
+}
+.supply-metrics dd {
+  font-size: 1.4rem;
+  font-weight: 650;
+  margin: 0;
+}
+.supply-assignment button {
+  white-space: normal;
+  max-width: 100%;
+}

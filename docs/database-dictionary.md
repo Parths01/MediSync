@@ -1306,4 +1306,170 @@ Constraints/indexes: `CHECK(valid_to>=valid_from)`; `CHECK(renewal_reminder_date
 
 Constraints/indexes: `UNIQUE(active_policy)`; `FOREIGN KEY(policy_id) REFERENCES demo_insurance_policies(id)`; `INDEX(policy_id,status)`. Transactional state guards: one active administrative exercise per policy, date-active tracking required to create. Owner cancel or same synthetic insurer member reviewer review/request information as authorized; no reopening terminal status, no actual eligibility determination. Both policy and claim metadata owner export limited to own records, per-section 1000 cap with limitedSections; active REQUESTED/NEEDS_INFORMATION scenario prevents owner account deactivation until resolved/cancelled.
 
-**Application tables declared: 91.** The migration runner also maintains the separate `schema_migrations` ledger (not patient data): `version VARCHAR(100) PRIMARY KEY`, `checksum CHAR(64) NOT NULL`, and `applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`. See the migration SQL for exact definition and rollback/backup instructions.
+## Migration `027_demo_lab_technician_assignments.sql`
+
+Scoped synthetic sample assignment, not actual specimen or clinical chain of custody.
+
+### `demo_lab_sample_assignments`
+
+| Column | SQL type / definition |
+|---|---|
+| `request_id` | `BIGINT UNSIGNED PRIMARY KEY` |
+| `assigned_technician_id` | `BIGINT UNSIGNED NULL` |
+| `updated_at` | `TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `FOREIGN KEY(request_id) REFERENCES demo_lab_samples(request_id) ON DELETE CASCADE`; `FOREIGN KEY(assigned_technician_id) REFERENCES users(id) ON DELETE SET NULL`; `INDEX(assigned_technician_id)`. Effective assignment requires active same-lab demo technician, stale assignment treated as UNASSIGNED until claim. Stage advances only by current eligible assigned technician, terminal samples cannot reassign.
+
+### `demo_lab_assignment_events`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `request_id` | `BIGINT UNSIGNED NOT NULL` |
+| `actor_id` | `BIGINT UNSIGNED NOT NULL` |
+| `previous_technician_id` | `BIGINT UNSIGNED NULL` |
+| `next_technician_id` | `BIGINT UNSIGNED NULL` |
+| `action` | `ENUM('REGISTER','CLAIM','TRANSFER','RELEASE') NOT NULL` |
+| `created_at` | `TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP` |
+
+Constraints/index: `FOREIGN KEY(request_id) REFERENCES demo_lab_samples(request_id)`; `FOREIGN KEY(actor_id) REFERENCES users(id)`; both technician IDs reference users(id); `INDEX(request_id,id)`. Append event and assignment atomically, historical previous/next technician ID retained; ordinary history omits actor ID or patient details.
+
+## Migration `028_demo_pharmacy_supply.sql`
+
+Synthetic supplier labels and stock receipt exercise, no actual purchase, money, contact or dispensing.
+
+### `demo_pharmacy_suppliers`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `organization_id` | `BIGINT UNSIGNED NOT NULL` |
+| `label` | `ENUM('DEMO-SUPPLIER-A','DEMO-SUPPLIER-B','DEMO-SUPPLIER-C') NOT NULL` |
+| `created_at` | `TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP` |
+
+Constraints: `UNIQUE(organization_id,label)`; `UNIQUE(id,organization_id)`; `FOREIGN KEY(organization_id) REFERENCES organizations(id)`.
+
+### `demo_pharmacy_purchases`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `organization_id` | `BIGINT UNSIGNED NOT NULL` |
+| `supplier_id` | `BIGINT UNSIGNED NOT NULL` |
+| `batch_id` | `BIGINT UNSIGNED NOT NULL` |
+| `quantity` | `INT UNSIGNED NOT NULL CHECK(quantity BETWEEN 1 AND 10000)` |
+| `status` | `ENUM('REQUESTED','RECEIVED','CANCELLED') NOT NULL DEFAULT 'REQUESTED'` |
+| `active_batch` | `BIGINT UNSIGNED GENERATED ALWAYS AS (CASE WHEN status='REQUESTED' THEN batch_id ELSE NULL END) STORED` |
+| `received_movement_id` | `BIGINT UNSIGNED NULL UNIQUE` |
+| `created_at` | `TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP` |
+| `updated_at` | `TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `CHECK((status='RECEIVED' AND received_movement_id IS NOT NULL) OR (status<>'RECEIVED' AND received_movement_id IS NULL))`; `UNIQUE(active_batch)`; organization FK to organizations; composite supplier_id,organization_id FK to demo_pharmacy_suppliers; batch FK to demo_pharmacy_batches; movement FK to demo_pharmacy_stock_movements; `INDEX(organization_id,status)`. Active request unique per batch; same-org nonprescription synthetic catalog, explicit expiry today through +730 IST days and bounded <=10000 stock enforced in transaction. Receipt atomically adjusts once and inserts unique linked movement, cancellation does not affect count. Actual stock procurement, payout and vendor contact not represented.
+
+## Migration `029_demo_hospital_administration.sql`
+
+Organization-scoped synthetic admin only. Operational flags affect only new demo actions; no actual hospital authority, workforce, clinical room/OT, medical device readiness, live capacity, or patient identity.
+
+### `demo_hospital_branches`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `hospital_id` | `BIGINT UNSIGNED NOT NULL` |
+| `label` | `VARCHAR(100) NOT NULL` |
+| `city` | `VARCHAR(40) NOT NULL` |
+| `status` | `ENUM('ACTIVE','ARCHIVED') NOT NULL DEFAULT 'ACTIVE'` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+
+Constraints/index: `UNIQUE(hospital_id,label)`; hospital FK organizations(id); `INDEX(hospital_id,status)`. Archive refuses active departments, rooms or staff placements.
+
+### `demo_hospital_departments`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `branch_id` | `BIGINT UNSIGNED NOT NULL` |
+| `label` | `VARCHAR(100) NOT NULL` |
+| `type` | `ENUM('administration','outpatient_training','lab_training','facility') NOT NULL` |
+| `status` | `ENUM('ACTIVE','ARCHIVED') NOT NULL DEFAULT 'ACTIVE'` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+
+Constraints/index: `UNIQUE(branch_id,label)`; branch FK demo_hospital_branches(id); `INDEX(branch_id,status)`. Archive refuses active staff placements.
+
+### `demo_hospital_hours`
+
+| Column | SQL type / definition |
+|---|---|
+| `hospital_id` | `BIGINT UNSIGNED NOT NULL` |
+| `day` | `TINYINT UNSIGNED NOT NULL CHECK(day<=6)` |
+| `closed` | `BOOLEAN NOT NULL` |
+| `opens_at` | `TIME NULL` |
+| `closes_at` | `TIME NULL` |
+
+Constraints: `PRIMARY KEY(hospital_id,day)`; hospital FK organizations(id); `CHECK((closed=TRUE AND opens_at IS NULL AND closes_at IS NULL) OR (closed=FALSE AND opens_at IS NOT NULL AND closes_at>opens_at))`. Informational IST hours, no actual availability control.
+
+### `demo_hospital_service_settings`
+
+| Column | SQL type / definition |
+|---|---|
+| `hospital_id` | `BIGINT UNSIGNED PRIMARY KEY` |
+| `appointments_open` | `BOOLEAN NOT NULL DEFAULT TRUE` |
+| `training_intake_open` | `BOOLEAN NOT NULL DEFAULT TRUE` |
+| `staff_scheduling_open` | `BOOLEAN NOT NULL DEFAULT TRUE` |
+| `updated_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraint: hospital FK organizations(id). Actual synthetic gates check new appointment/reschedule and closed slot visibility, new training intake, new shifts. Defaults open; existing records retained; not real hospital closure.
+
+### `demo_hospital_staff_assignments`
+
+| Column | SQL type / definition |
+|---|---|
+| `hospital_id` | `BIGINT UNSIGNED NOT NULL` |
+| `staff_id` | `BIGINT UNSIGNED NOT NULL` |
+| `branch_id` | `BIGINT UNSIGNED NOT NULL` |
+| `department_id` | `BIGINT UNSIGNED NOT NULL` |
+| `status` | `ENUM('ACTIVE','RELEASED') NOT NULL DEFAULT 'ACTIVE'` |
+| `updated_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `PRIMARY KEY(hospital_id,staff_id)`; composite hospital_id,staff_id FK organization_members(organization_id,user_id); branch FK demo_hospital_branches(id); department FK demo_hospital_departments(id); indexes `(branch_id,status)`, `(department_id,status)`. Active same-org eligible synthetic role, same-branch department enforced at write. No new privileged membership or role. Own staff placement export; active placement releases on deactivation.
+
+### `demo_hospital_maintenance`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `equipment_id` | `BIGINT UNSIGNED NOT NULL` |
+| `planned_date` | `DATE NOT NULL` |
+| `status` | `ENUM('PLANNED','COMPLETED','CANCELLED') NOT NULL DEFAULT 'PLANNED'` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+| `active_equipment` | `BIGINT UNSIGNED GENERATED ALWAYS AS (CASE WHEN status='PLANNED' THEN equipment_id ELSE NULL END) STORED` |
+
+Constraints/index: `UNIQUE(active_equipment)`; equipment FK demo_hospital_equipment(id); `INDEX(equipment_id,planned_date)`. One active planned exercise, no equipment retirement while planned. Completion administrative only, no actual device readiness.
+
+### `demo_hospital_training_rooms`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `branch_id` | `BIGINT UNSIGNED NOT NULL` |
+| `label` | `VARCHAR(100) NOT NULL` |
+| `status` | `ENUM('ACTIVE','ARCHIVED') NOT NULL DEFAULT 'ACTIVE'` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+
+Constraints: `UNIQUE(branch_id,label)`; branch FK demo_hospital_branches(id). Archive refuses planned training sessions.
+
+### `demo_hospital_training_room_sessions`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `room_id` | `BIGINT UNSIGNED NOT NULL` |
+| `session_date` | `DATE NOT NULL` |
+| `starts_at` | `TIME NOT NULL` |
+| `ends_at` | `TIME NOT NULL` |
+| `status` | `ENUM('PLANNED','COMPLETED','CANCELLED') NOT NULL DEFAULT 'PLANNED'` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+
+Constraints/index: room FK demo_hospital_training_rooms(id); `CHECK(ends_at>starts_at)`; `INDEX(room_id,session_date,status)`. Transaction prevents overlapping planned same-room/date intervals. Completion only after planned IST end, cancel while planned. No actual operation theatre or medical room use.
+
+**Application tables declared: 103.** The migration runner also maintains the separate `schema_migrations` ledger (not patient data): `version VARCHAR(100) PRIMARY KEY`, `checksum CHAR(64) NOT NULL`, and `applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`. See the migration SQL for exact definition and rollback/backup instructions.
