@@ -31,10 +31,26 @@ async function screenWidth(page: Page, width: number) {
     await new Promise<void>((resolve) =>
       requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
     );
-    return {
-      width: innerWidth,
-      scrollWidth: document.documentElement.scrollWidth,
-    };
+    const scrollWidth = document.documentElement.scrollWidth;
+    const offenders =
+      scrollWidth > innerWidth + 1
+        ? Array.from(document.querySelectorAll("body *"))
+            .map((element) => ({
+              element,
+              box: element.getBoundingClientRect(),
+            }))
+            .filter(({ box }) => box.width > 0 && box.right > innerWidth + 1)
+            .sort((a, b) => b.box.right - a.box.right)
+            .slice(0, 12)
+            .map(({ element, box }) => ({
+              tag: element.tagName,
+              className:
+                typeof element.className === "string" ? element.className : "",
+              right: Math.round(box.right),
+              width: Math.round(box.width),
+            }))
+        : [];
+    return { width: innerWidth, scrollWidth, offenders };
   });
 }
 
@@ -42,8 +58,17 @@ test("nine viewport matrix measures public and patient dashboard layouts, with r
   page,
 }) => {
   test.setTimeout(120_000);
-  const results: Array<{ page: string; width: number; scrollWidth: number }> =
-    [];
+  const results: Array<{
+    page: string;
+    width: number;
+    scrollWidth: number;
+    offenders: Array<{
+      tag: string;
+      className: string;
+      right: number;
+      width: number;
+    }>;
+  }> = [];
   await page.goto(base);
   await expect(
     page.getByRole("heading", { name: /your health/i, level: 1 }),
@@ -283,7 +308,7 @@ test("educational public-only PWA has an install manifest, exact cache allowlist
     ).toBeVisible();
     await expect(
       page.getByText(
-        /No personal records, account information or health data are stored/,
+        /No\s+personal records, account information or health data are stored/,
       ),
     ).toBeVisible();
     let privateNavigationFailed = false;

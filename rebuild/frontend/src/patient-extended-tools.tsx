@@ -1114,9 +1114,16 @@ export function ReminderExtendedTools({
                 <>
                   <div className="extended-list">
                     {list.data.reminders.map((r) => (
-                      <div
+                      <article
                         key={r.id}
                         className="extended-record extended-heading"
+                        aria-label={
+                          "Refill tracking for " +
+                          r.medicineName +
+                          " at " +
+                          r.reminderTime +
+                          " IST"
+                        }
                       >
                         <div>
                           <strong>
@@ -1128,12 +1135,12 @@ export function ReminderExtendedTools({
                               : "No refill tracking date"}
                           </small>
                         </div>
-                      </div>
+                      </article>
                     ))}
                   </div>
                   <form
                     className="form extended-filters"
-                    aria-label="Refill tracking date"
+                    aria-label="Manage refill tracking"
                     onSubmit={(e) => {
                       e.preventDefault();
                       if (selected && refillDate)

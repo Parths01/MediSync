@@ -199,13 +199,14 @@ export function GlobalSearchTools({
         type="button"
         className="button outline global-search-trigger"
         ref={trigger}
-        aria-label="Open global search"
+        aria-label="Open global search Ctrl K"
+        aria-keyshortcuts="Control+K Meta+K"
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >
         <Search size={18} />
         <span>Search</span>
-        <kbd>Ctrl K</kbd>
+        <kbd aria-hidden="true">Ctrl K</kbd>
       </button>
       <dialog
         className="global-search-dialog"

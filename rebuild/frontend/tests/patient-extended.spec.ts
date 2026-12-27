@@ -192,25 +192,33 @@ test("demo patient reads due adherence, snoozes, logs skipped and tracks refill 
     .textContent();
   if (!label) throw Error("New reminder unavailable for refill");
   await selector.selectOption({ label });
+  const refill = panel.getByRole("article", {
+    name: "Refill tracking for " + name + " at 00:00 IST",
+    exact: true,
+  });
   await panel
+    .getByRole("form", { name: "Manage refill tracking" })
     .getByLabel("Refill tracking date", { exact: true })
     .fill(today(10));
   await panel.getByRole("button", { name: "Save refill date" }).click();
   await expect(
-    panel
-      .getByText("Refill tracking date: " + today(10), { exact: true })
-      .first(),
+    refill.getByText("Refill tracking date: " + today(10), { exact: true }),
   ).toBeVisible();
   await page.reload();
   await expect(row.getByText("Skipped", { exact: true })).toBeVisible();
   await expect(
-    panel
-      .getByText("Refill tracking date: " + today(10), { exact: true })
-      .first(),
+    refill.getByText("Refill tracking date: " + today(10), { exact: true }),
   ).toBeVisible();
   await selector.selectOption({ label });
   await panel.getByRole("button", { name: "Clear refill date" }).click();
   await expect(
     panel.getByText("Refill tracking date cleared.", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    refill.getByText("No refill tracking date", { exact: true }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(
+    refill.getByText("No refill tracking date", { exact: true }),
   ).toBeVisible();
 });

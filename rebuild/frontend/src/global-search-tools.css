@@ -175,3 +175,14 @@
     max-width: 64px;
   }
 }
+@media (min-width: 761px) and (max-width: 1050px) {
+  .app-actions .global-search-trigger {
+    min-width: 40px;
+    width: 40px;
+    padding: 8px;
+  }
+  .app-actions .global-search-trigger span,
+  .app-actions .global-search-trigger kbd {
+    display: none;
+  }
+}

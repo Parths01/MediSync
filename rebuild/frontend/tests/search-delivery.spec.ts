@@ -125,7 +125,9 @@ test("own synthetic in-app delivery settings persist, due check is repeat-safe, 
   await page
     .getByRole("button", { name: "Save reminder", exact: true })
     .click();
-  await expect(page.getByText(name, { exact: true })).toBeVisible({
+  await expect(
+    page.locator(".record-row").getByText(name, { exact: true }),
+  ).toBeVisible({
     timeout: 15_000,
   });
   await nav.getByRole("link", { name: "Notifications", exact: true }).click();

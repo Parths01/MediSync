@@ -1,13 +1,19 @@
 .patient-extended {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem;
   min-width: 0;
+  width: 100%;
+  max-width: 100%;
   margin-top: 1.5rem;
 }
 .patient-extended .extended-panel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   min-width: 0;
+  width: 100%;
+  max-width: 100%;
   align-content: start;
 }
 .patient-extended .extended-heading {
@@ -30,18 +36,22 @@
 .patient-extended .extended-form {
   margin: 0;
   padding: 1rem;
+  min-width: 0;
+  max-width: 100%;
   border: 1px solid var(--soft);
   border-radius: 14px;
   align-self: start;
 }
 .patient-extended .extended-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
   align-content: start;
   min-width: 0;
 }
 .patient-extended .extended-record {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.4rem;
   border: 1px solid var(--soft);
   padding: 0.85rem 1rem;
@@ -54,7 +64,9 @@
 }
 .patient-extended .extended-datum {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.35rem;
+  min-width: 0;
   background: var(--bg);
   border-radius: 8px;
   padding: 0.65rem;
@@ -99,9 +111,11 @@
   align-self: flex-end;
 }
 .patient-extended .extended-table {
+  width: 100%;
   max-width: 100%;
   min-width: 0;
   max-height: 35rem;
+  overflow: auto;
 }
 .patient-extended .extended-table .trend-table {
   min-width: 580px;
@@ -166,7 +180,9 @@
 }
 .patient-extended .extended-refill {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.9rem;
+  min-width: 0;
   border-top: 1px solid var(--soft);
   padding-top: 1.25rem;
   margin-top: 0.5rem;
@@ -177,10 +193,12 @@
 .patient-extended button {
   min-height: 44px;
   white-space: normal;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 @media (max-width: 820px) {
   .patient-extended .extended-two {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .patient-extended .extended-filters label {
     flex-basis: 100%;
@@ -196,5 +214,33 @@
   }
   .patient-extended .extended-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.patient-extended .extended-panel > *,
+.patient-extended .extended-form > *,
+.patient-extended .extended-filters > *,
+.patient-extended .extended-heading > *,
+.patient-extended .extended-record > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.patient-extended label,
+.patient-extended p,
+.patient-extended small,
+.patient-extended h2,
+.patient-extended h3 {
+  overflow-wrap: anywhere;
+}
+.patient-extended .extended-form :is(input, select),
+.patient-extended .extended-filters :is(input, select) {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+}
+@media (max-width: 480px) {
+  .patient-extended .extended-heading,
+  .patient-extended .extended-filters {
+    align-items: stretch;
   }
 }
