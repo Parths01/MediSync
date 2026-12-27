@@ -12,9 +12,11 @@ type Update = {
   otherReadThrough: number | null;
 };
 type Typing = { kind: Kind; threadId: number; typing: boolean };
+type Presence = { kind: Kind; threadId: number; otherOnline: boolean };
 type ServerEvents = {
   "thread:update": (value: Update) => void;
   "thread:typing": (value: Typing) => void;
+  "thread:presence": (value: Presence) => void;
 };
 type ClientEvents = {
   watch: (
@@ -63,6 +65,7 @@ export function RealtimeThreadTools({
 }) {
   const [status, setStatus] = useState<Status>("checking");
   const [otherTyping, setOtherTyping] = useState(false);
+  const [presence, setPresence] = useState<Presence | null>(null);
   const [readThrough, setReadThrough] = useState<number | null>(null);
   const [retryKey, setRetryKey] = useState(0);
   const latest = useRef(lastMessageId);
@@ -129,6 +132,7 @@ export function RealtimeThreadTools({
       stopTyping();
       clearTimers();
       setReadThrough(null);
+      setPresence(null);
       setStatus("unavailable");
       if (socket?.connected || socket?.active) socket.disconnect();
       if (refreshRest) refresh();
@@ -238,6 +242,7 @@ export function RealtimeThreadTools({
     window.addEventListener("pagehide", pageHide);
     setStatus("checking");
     setOtherTyping(false);
+    setPresence(null);
     setReadThrough(null);
     void (async () => {
       try {
@@ -290,6 +295,7 @@ export function RealtimeThreadTools({
           lastSentRead = null;
           readPending = null;
           ownTyping = false;
+          setPresence(null);
           setStatus("connecting");
           watch();
         });
@@ -318,6 +324,17 @@ export function RealtimeThreadTools({
             remoteTimer = setTimeout(stopTyping, 3000);
           }
         });
+        client.on("thread:presence", (data) => {
+          if (
+            disposed ||
+            !data ||
+            data.kind !== kind ||
+            data.threadId !== threadId ||
+            typeof data.otherOnline !== "boolean"
+          )
+            return;
+          setPresence({ kind, threadId, otherOnline: data.otherOnline });
+        });
         client.on("disconnect", (reason) => {
           if (disposed) return;
           watched = false;
@@ -330,6 +347,7 @@ export function RealtimeThreadTools({
             typingEnd = null;
           }
           setReadThrough(null);
+          setPresence(null);
           if (reason === "io server disconnect") hardUnavailable(true);
           else if (client.active) setStatus("reconnecting");
           else setStatus("unavailable");
@@ -393,6 +411,15 @@ export function RealtimeThreadTools({
           </button>
         )}
       </div>
+      {status === "live" &&
+        presence?.kind === kind &&
+        presence.threadId === threadId && (
+          <small role="status" className="realtime-presence">
+            {presence.otherOnline
+              ? "Other participant is online in this thread."
+              : "Other participant is not currently connected to this thread."}
+          </small>
+        )}
       {status === "live" && otherTyping && (
         <small className="realtime-typing" role="status">
           Other participant is typing…
@@ -405,8 +432,8 @@ export function RealtimeThreadTools({
       )}
       <small>
         Messages are saved and loaded through private REST requests. Live
-        updates send only generic thread activity and read metadata; use Refresh
-        whenever needed.
+        updates send only generic thread presence, activity and read metadata;
+        use Refresh whenever needed.
       </small>
     </div>
   );

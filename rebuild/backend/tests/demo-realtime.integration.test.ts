@@ -175,6 +175,26 @@ test("strict origin/cookie, scoped real REST message metadata, typing and monoto
     await emit(d, "watch", { kind: "appointment", threadId: aid }),
     { ok: true },
   );
+  await waitUntil(
+    () =>
+      seen(
+        p,
+        "thread:presence",
+        (x) => x.threadId === aid && x.otherOnline === true,
+      ),
+    "Current authorized counterpart presence missing",
+  );
+  assert.ok(!seen(o, "thread:presence", (x) => x.threadId === aid));
+  const presence = captures
+    .get(p)!
+    .find(
+      (v) => v.name === "thread:presence" && v.payload.otherOnline === true,
+    )!.payload;
+  assert.deepEqual(Object.keys(presence).sort(), [
+    "kind",
+    "otherOnline",
+    "threadId",
+  ]);
   const text = "Demo confidential realtime regression " + tag;
   const first = await patient
     .post("/api/v1/appointment-messages/" + aid)
@@ -241,6 +261,14 @@ test("strict origin/cookie, scoped real REST message metadata, typing and monoto
     200,
   );
   await waitUntil(() => !d.connected, "Revoked session remained connected");
+  await waitUntil(
+    () =>
+      captures
+        .get(p)!
+        .filter((x) => x.name === "thread:presence")
+        .at(-1)?.payload.otherOnline === false,
+    "Removed counterpart still appears online",
+  );
   p.disconnect();
   o.disconnect();
 });

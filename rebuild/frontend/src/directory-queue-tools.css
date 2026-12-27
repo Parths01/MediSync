@@ -1,0 +1,36 @@
+.directory-queue-panel {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  margin-block: 1rem;
+}
+.directory-match-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.75rem;
+  align-items: end;
+  margin: 1rem 0;
+}
+.directory-match-form label,
+.directory-match-form select,
+.directory-match-form input {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+}
+.directory-match-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+.directory-match-list article {
+  border: 1px solid var(--border, #cbd5e1);
+  border-radius: 10px;
+  padding: 1rem;
+  min-width: 0;
+}
+.directory-match-list h3 {
+  margin-top: 0;
+}

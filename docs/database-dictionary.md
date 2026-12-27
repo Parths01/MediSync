@@ -1187,4 +1187,30 @@ Constraints: `FOREIGN KEY(user_id) REFERENCES users(id)`. Default language en; e
 
 Constraints: `CHECK((contact_label IS NULL AND relationship IS NULL AND contact_email IS NULL) OR (contact_label IS NOT NULL AND relationship IS NOT NULL AND contact_email IS NOT NULL))`; `FOREIGN KEY(patient_id) REFERENCES users(id)`. API permits only fixed demo-contact label and demo.invalid pattern, all three fields filled or all null. Private owner export includes fictional fields; summary PDF exposes only contact-configured boolean and placeholder preference, not actual name/email or medical values.
 
-**Application tables declared: 83.** The migration runner also maintains the separate `schema_migrations` ledger (not patient data): `version VARCHAR(100) PRIMARY KEY`, `checksum CHAR(64) NOT NULL`, and `applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`. See the migration SQL for exact definition and rollback/backup instructions.
+## Migration `022_demo_support_resolution_metrics.sql`
+
+### `demo_support_ticket_resolutions`
+
+| Column | SQL type / definition |
+|---|---|
+| `ticket_id` | `BIGINT UNSIGNED PRIMARY KEY` |
+| `resolved_at` | `DATETIME NOT NULL` |
+
+Constraints: `FOREIGN KEY(ticket_id) REFERENCES support_demo_scope(ticket_id) ON DELETE CASCADE`. Actual UTC timestamp written on a new eligible consent-scoped synthetic ticket IN_PROGRESS→RESOLVED transition. No historical backfill or inferred dates. Scope revocation cascades the metric. Bounded creation-date cohort current-state aggregate reports count resolutions with/without valid timestamp separately and compute average/min/max only from actual timestamp; no row content or identity in output.
+
+## Migration `023_demo_readiness.sql`
+
+### `demo_readiness_cards`
+
+| Column | SQL type / definition |
+|---|---|
+| `patient_id` | `BIGINT UNSIGNED PRIMARY KEY` |
+| `card_id` | `CHAR(33) CHARACTER SET ascii COLLATE ascii_bin NOT NULL UNIQUE` |
+| `know_emergency_number` | `BOOLEAN NOT NULL DEFAULT FALSE` |
+| `know_contact_plan` | `BOOLEAN NOT NULL DEFAULT FALSE` |
+| `know_demo_limits` | `BOOLEAN NOT NULL DEFAULT FALSE` |
+| `updated_at` | `TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints: `FOREIGN KEY(patient_id) REFERENCES users(id) ON DELETE CASCADE`. Stable random local non-bearer fictional training card ID, repeat create preserves prior ID. Owner-only self-marked educational readiness checkboxes, owner export/PDF, not official health ID, medical assessment, identity or emergency dispatch. No additional actual payment, medical record or directory credential data stored in these migrations.
+
+**Application tables declared: 85.** The migration runner also maintains the separate `schema_migrations` ledger (not patient data): `version VARCHAR(100) PRIMARY KEY`, `checksum CHAR(64) NOT NULL`, and `applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`. See the migration SQL for exact definition and rollback/backup instructions.

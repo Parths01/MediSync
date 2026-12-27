@@ -70,6 +70,7 @@ type Peer = {
   actorId: number;
   watch: Watch | null;
   last: string;
+  lastPresence: boolean | null;
   busy: boolean;
   events: number;
   windowStart: number;
@@ -319,6 +320,39 @@ export function attachDemoRealtime(
         const s = await scope(tx, actor, w);
         const meta = await snapshot(tx, w, s);
         const signature = JSON.stringify(meta);
+        // Only current authorized opposite participants of the exact watched
+        // thread count as online. Revalidate both scopes before any signal.
+        let otherOnline = false;
+        for (const peer of peers.values()) {
+          if (peer === p || !peer.socket.connected || !sameWatch(w, peer.watch))
+            continue;
+          try {
+            const counterpart = await verify(tx, peer.cookie);
+            const counterpartScope = await scope(tx, counterpart, w);
+            if (
+              opposite(s, counterpartScope) &&
+              peer.socket.connected &&
+              sameWatch(w, peer.watch)
+            ) {
+              otherOnline = true;
+              break;
+            }
+          } catch (error) {
+            if (!(
+              error instanceof InvalidSession || error instanceof DeniedScope
+            ))
+              throw error;
+            /* No stale or unauthorized presence signal. */
+          }
+        }
+        if (
+          p.socket.connected &&
+          sameWatch(w, p.watch) &&
+          (force || p.lastPresence !== otherOnline)
+        ) {
+          p.socket.emit("thread:presence", { ...w, otherOnline });
+          p.lastPresence = otherOnline;
+        }
         // Emit while the authorization rows remain locked; no queued unauthenticated
         // room broadcasts or application message text.
         if (
@@ -400,6 +434,7 @@ export function attachDemoRealtime(
       actorId,
       watch: null,
       last: "",
+      lastPresence: null,
       busy: false,
       events: 0,
       windowStart: Date.now(),
@@ -431,6 +466,7 @@ export function attachDemoRealtime(
           const requested = watchShape.parse(input);
           p.watch = null;
           p.last = "";
+          p.lastPresence = null;
           const s = await scope(tx, actor, requested),
             meta = await snapshot(tx, requested, s);
           if (!socket.connected) throw new InvalidSession();

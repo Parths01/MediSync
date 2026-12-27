@@ -1,3 +1,12 @@
+import {
+  DirectoryMatchTools,
+  QueueEstimateTools,
+} from "./directory-queue-tools";
+import {
+  DemoReadinessTools,
+  DemoBillingTools,
+} from "./readiness-billing-tools";
+import { AdminReportTools, SupportAnalyticsTools } from "./admin-report-tools";
 import { RealtimeThreadTools } from "./realtime-tools";
 import { PatientProfileTools, DemoPassportPdf } from "./profile-extended-tools";
 import {
@@ -1036,6 +1045,7 @@ function Doctors({ inside = false }: { inside?: boolean }) {
           {t("Search")}
         </button>
       </form>
+      {list.data?.some((d) => d.isDemo) && <DirectoryMatchTools api={api} />}
       <Feedback
         error={list.error || favorites.error}
         success={favorites.success}
@@ -2667,6 +2677,51 @@ function Support() {
       </div>
     </>
   );
+}
+async function downloadTrainingReport(
+  path: string,
+  format: "pdf" | "csv" | "xlsx",
+) {
+  const allowed =
+    path === "/demo-readiness/card.pdf" ||
+    /^\/demo-billing\/\d+\/statement\.pdf$/.test(path) ||
+    path === "/demo-billing/report.csv" ||
+    /^\/admin\/reports\/download\?/.test(path);
+  if (!allowed) throw Error("Invalid training report path.");
+  const mime = {
+    pdf: "application/pdf",
+    csv: "text/csv",
+    xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  }[format];
+  const get = () =>
+    fetch("/api/v1" + path, {
+      credentials: "include",
+      cache: "no-store",
+      headers: { Accept: mime },
+    });
+  let r = await get();
+  if (r.status === 401) {
+    await refreshSession();
+    r = await get();
+  }
+  if (!r.ok || !r.headers.get("content-type")?.toLowerCase().startsWith(mime))
+    throw Error("Private training report unavailable.");
+  const blob = await r.blob();
+  if (blob.size > 5 * 1024 * 1024) throw Error("Report too large.");
+  const url = URL.createObjectURL(blob),
+    a = document.createElement("a");
+  a.href = url;
+  a.download = path.startsWith("/demo-readiness")
+    ? "medisync-training-readiness-card.pdf"
+    : path.includes("/statement.pdf")
+      ? "medisync-training-payment-statement.pdf"
+      : path === "/demo-billing/report.csv"
+        ? "medisync-training-payment-report.csv"
+        : `medisync-synthetic-aggregate.${format}`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 async function downloadProfileSummary(path: string) {
   if (path !== "/profile-tools/summary.pdf")
@@ -4876,6 +4931,9 @@ function HealthPassport() {
           )}
         </section>
       </div>
+      {user?.isDemo && user.role === "patient" && (
+        <DemoReadinessTools api={api} download={downloadTrainingReport} />
+      )}
     </>
   );
 }
@@ -6072,6 +6130,15 @@ function SupportQueue() {
             />
           )}
       </section>
+      {user?.isDemo && user.role === "support_executive" && (
+        <SupportAnalyticsTools
+          api={api}
+          refreshKey={JSON.stringify(
+            workflow.data?.map((x) => [x.ticketId, x.status, x.assignment]) ||
+              [],
+          )}
+        />
+      )}
     </>
   );
 }
@@ -8519,6 +8586,14 @@ function CoordinationRequests({ type }: { type: "waitlist" | "queue" }) {
           ))
         )}
       </section>
+      {!waitlist && user?.isDemo && patient && (
+        <QueueEstimateTools
+          api={api}
+          refreshKey={JSON.stringify(
+            list.data?.map((x) => [x.id, x.status]) || [],
+          )}
+        />
+      )}
       {!waitlist && user?.isDemo && user.role === "receptionist" && (
         <DemoCheckInStaff api={api} onChanged={() => void list.reload()} />
       )}
@@ -8653,7 +8728,10 @@ function AuditSummary() {
         )}
       </section>
       {user?.isDemo && user.role === "super_admin" && (
-        <AdminOperationsTools api={api} />
+        <>
+          <AdminOperationsTools api={api} />
+          <AdminReportTools api={api} download={downloadTrainingReport} />
+        </>
       )}
     </>
   );
@@ -8959,6 +9037,13 @@ function IntegrationStatus() {
             )}
           </>
         )
+      )}
+      {patient && (
+        <DemoBillingTools
+          api={api}
+          download={downloadTrainingReport}
+          refreshKey={records.data?.length}
+        />
       )}
     </>
   );
