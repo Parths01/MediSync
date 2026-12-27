@@ -390,3 +390,7 @@ npm run build
   PostgreSQL internal TLS cannot satisfy the app's `verify-full` production
   setting. Do not deploy it with `APP_ENV=production` until an approved
   connection and migration design is configured.
+
+## MediSync rebuild branch
+
+The rebuild work is isolated under [rebuild/](rebuild/README.md) with React/Vite, Express/TypeScript and MySQL 8. The existing Next.js/FastAPI/PostgreSQL application above is preserved. Read the [implementation checkpoint](docs/implementation-status.md) for verified scope, limitations, and the remaining master-specification modules. This branch is not a production healthcare deployment.

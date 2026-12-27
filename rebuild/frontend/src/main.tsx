@@ -1,0 +1,2425 @@
+import React, {
+  useState,
+  useEffect,
+  useCallback,
+  useRef,
+  createContext,
+  useContext,
+  type ReactNode,
+  type FormEvent,
+} from "react";
+import { createRoot } from "react-dom/client";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Link,
+  NavLink,
+  Navigate,
+  useNavigate,
+  useLocation,
+} from "react-router-dom";
+import {
+  Activity,
+  ArrowRight,
+  Bell,
+  CalendarDays,
+  Check,
+  ChevronRight,
+  CircleHelp,
+  ClipboardList,
+  Clock3,
+  HeartPulse,
+  House,
+  LogOut,
+  Menu,
+  Pill,
+  Search,
+  ShieldCheck,
+  Stethoscope,
+  UserRound,
+  X,
+  FileText,
+  Plus,
+  CalendarClock,
+  MapPin,
+  Sparkles,
+  CircleAlert,
+  Moon,
+  Sun,
+  HeartHandshake,
+} from "lucide-react";
+import "./style.css";
+
+type User = {
+  id: number | string;
+  email: string;
+  displayName: string;
+  role: string;
+  isDemo: boolean;
+  emailVerified?: boolean;
+};
+type Doctor = {
+  id: number | string;
+  displayName: string;
+  specialty: string;
+  city: string;
+  bio: string;
+  feePaise: number;
+  isDemo: boolean;
+};
+type Slot = { id: number | string; startsAt: string; endsAt: string };
+type Appt = {
+  id: number | string;
+  doctorName: string;
+  patientName?: string;
+  startsAt: string;
+  endsAt: string;
+  status: string;
+  consultationType: string;
+  reason: string;
+};
+type Row = Record<string, unknown>;
+type Profile = { phone: string; city: string; preferredLanguage: string };
+class ApiError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+  ) {
+    super(message);
+  }
+}
+async function rawApi<T>(
+  path: string,
+  method = "GET",
+  data?: unknown,
+): Promise<T> {
+  const opts: RequestInit = {
+    method,
+    credentials: "include",
+    headers: {
+      Accept: "application/json",
+      ...(data !== undefined ? { "Content-Type": "application/json" } : {}),
+    },
+    ...(data !== undefined ? { body: JSON.stringify(data) } : {}),
+  };
+  let response: Response;
+  try {
+    response = await fetch("/api/v1" + path, opts);
+  } catch {
+    throw new ApiError(
+      "Could not connect to MediSync. Check your connection and try again.",
+      0,
+    );
+  }
+  let result: any;
+  try {
+    result = await response.json();
+  } catch {
+    throw new ApiError(
+      "MediSync is temporarily unavailable. Please try again.",
+      response.status,
+    );
+  }
+  if (!response.ok || result.success === false)
+    throw new ApiError(
+      result.message || "The request could not be completed.",
+      response.status,
+    );
+  return result.data as T;
+}
+let refreshFlight: Promise<unknown> | null = null;
+async function refreshSession() {
+  if (!refreshFlight) {
+    refreshFlight = rawApi("/auth/refresh", "POST").finally(() => {
+      refreshFlight = null;
+    });
+  }
+  return refreshFlight;
+}
+async function api<T>(
+  path: string,
+  method = "GET",
+  data?: unknown,
+): Promise<T> {
+  try {
+    return await rawApi<T>(path, method, data);
+  } catch (e) {
+    if (
+      e instanceof ApiError &&
+      e.status === 401 &&
+      !path.startsWith("/auth/")
+    ) {
+      await refreshSession();
+      return rawApi<T>(path, method, data);
+    }
+    throw e;
+  }
+}
+function useLoad<T>(path: string | null) {
+  const seq = useRef(0);
+  const [state, setState] = useState<{
+    path: string | null;
+    data: T | null;
+    loading: boolean;
+    error: string;
+  }>({ path, data: null, loading: Boolean(path), error: "" });
+  const reload = useCallback(async () => {
+    const run = ++seq.current;
+    if (!path) {
+      setState({ path, data: null, loading: false, error: "" });
+      return;
+    }
+    setState({ path, data: null, loading: true, error: "" });
+    try {
+      const data = await api<T>(path);
+      if (run === seq.current)
+        setState({ path, data, loading: false, error: "" });
+    } catch (e) {
+      if (run === seq.current)
+        setState({ path, data: null, loading: false, error: message(e) });
+    }
+  }, [path]);
+  useEffect(() => {
+    void reload();
+    return () => {
+      seq.current++;
+    };
+  }, [reload]);
+  return {
+    ...(state.path === path
+      ? state
+      : { path, data: null, loading: Boolean(path), error: "" }),
+    reload,
+  };
+}
+const message = (e: unknown) =>
+  e instanceof Error ? e.message : "Something went wrong. Please try again.";
+const asText = (value: unknown, fallback = "—") =>
+  value === null || value === undefined || value === ""
+    ? fallback
+    : String(value);
+const localTime = (value: unknown) => {
+  if (!value) return "—";
+  const dt = new Date(String(value));
+  return Number.isNaN(dt.getTime())
+    ? String(value)
+    : dt.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+};
+const statusLabel = (value: unknown) =>
+  asText(value)
+    .replace(/_/g, " ")
+    .toLowerCase()
+    .replace(/^./, (c) => c.toUpperCase());
+const formatINR = (paise: number) =>
+  Number.isFinite(Number(paise))
+    ? new Intl.NumberFormat("en-IN", {
+        style: "currency",
+        currency: "INR",
+        maximumFractionDigits: 2,
+      }).format(Number(paise) / 100)
+    : "Fee unavailable";
+function Logo() {
+  return (
+    <Link to="/" className="logo">
+      <img src="/assets/medisync-mark.svg" alt="" />
+      <span>
+        Medi<span>Sync</span>
+        <small>Healthcare, connected.</small>
+      </span>
+    </Link>
+  );
+}
+type AuthValue = {
+  user: User | null;
+  loading: boolean;
+  refresh: () => Promise<void>;
+  logout: () => Promise<void>;
+};
+const Auth = createContext<AuthValue>({
+  user: null,
+  loading: true,
+  refresh: async () => {},
+  logout: async () => {},
+});
+function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<User | null>(null),
+    [loading, setLoading] = useState(true);
+  const refresh = useCallback(async () => {
+    try {
+      setUser(await api<User>("/auth/me"));
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) {
+        try {
+          await refreshSession();
+          setUser(await api<User>("/auth/me"));
+        } catch {
+          setUser(null);
+        }
+      } else setUser(null);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+  return (
+    <Auth.Provider
+      value={{
+        user,
+        loading,
+        refresh,
+        logout: async () => {
+          await api("/auth/logout", "POST");
+          setUser(null);
+        },
+      }}
+    >
+      {children}
+    </Auth.Provider>
+  );
+}
+function LogoHero() {
+  return (
+    <div className="hero-art" aria-hidden="true">
+      <div className="orbit orbit-one" />
+      <div className="orbit orbit-two" />
+      <div className="heart-illustration">
+        <HeartPulse strokeWidth={1.3} />
+      </div>
+      <div className="hero-float float-top">
+        <div className="glyph">
+          <CalendarDays />
+        </div>
+        <div>
+          <strong>Appointments</strong>
+          <small>Choose a time that works</small>
+        </div>
+      </div>
+      <div className="hero-float float-right">
+        <div className="glyph blue">
+          <ShieldCheck />
+        </div>
+        <div>
+          <strong>Your privacy</strong>
+          <small>Control how you share</small>
+        </div>
+      </div>
+      <div className="hero-float float-bottom">
+        <div className="glyph mint">
+          <Activity />
+        </div>
+        <div>
+          <strong>Your daily wellbeing</strong>
+          <small>Track your own health readings</small>
+        </div>
+      </div>
+    </div>
+  );
+}
+function ThemeToggle() {
+  const [dark, setDark] = useState(
+    () => localStorage.getItem("medisync-theme") === "dark",
+  );
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    localStorage.setItem("medisync-theme", dark ? "dark" : "light");
+  }, [dark]);
+  return (
+    <button
+      className="icon-button"
+      aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
+      onClick={() => setDark((v) => !v)}
+    >
+      {dark ? <Sun size={19} /> : <Moon size={19} />}
+    </button>
+  );
+}
+function Header() {
+  const { user } = useContext(Auth);
+  const [open, setOpen] = useState(false);
+  return (
+    <header className="public-header">
+      <div className="header-inner">
+        <Logo />
+        <button
+          className="icon-button mobile-menu"
+          onClick={() => setOpen((v) => !v)}
+          aria-label="Toggle navigation"
+          aria-expanded={open}
+        >
+          {open ? <X /> : <Menu />}
+        </button>
+        <nav
+          className={open ? "public-nav show" : "public-nav"}
+          aria-label="Main navigation"
+          onClick={() => setOpen(false)}
+        >
+          <NavLink to="/" end>
+            Home
+          </NavLink>
+          <NavLink to="/doctors">Find doctors</NavLink>
+          <NavLink to="/hospitals">Hospitals</NavLink>
+          <a href="/#care">Care services</a>
+        </nav>
+        <div className="header-actions">
+          <ThemeToggle />
+          {user ? (
+            <Link className="button primary" to="/dashboard">
+              My dashboard <ArrowRight size={17} />
+            </Link>
+          ) : (
+            <>
+              <Link className="text-link" to="/login">
+                Sign in
+              </Link>
+              <Link className="button primary" to="/register">
+                Get started <ArrowRight size={16} />
+              </Link>
+            </>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+}
+function Footer() {
+  return (
+    <footer className="footer">
+      <div>
+        <Logo />
+        <p>Better-organized healthcare, one step at a time.</p>
+      </div>
+      <div>
+        <strong>Explore</strong>
+        <Link to="/doctors">Find doctors</Link>
+        <Link to="/register">Create an account</Link>
+        <Link to="/login">Sign in</Link>
+      </div>
+      <div>
+        <strong>Important</strong>
+        <span>Not an emergency or diagnostic service.</span>
+        <span>Use only supported, verified care services.</span>
+        <span>Never enter another person's private data.</span>
+      </div>
+      <p className="copyright">© {new Date().getFullYear()} MediSync</p>
+    </footer>
+  );
+}
+const features = [
+  {
+    icon: Stethoscope,
+    title: "Find a doctor",
+    body: "Explore the available directory and appointment slots.",
+    to: "/doctors",
+    cta: "Explore doctors",
+  },
+  {
+    icon: CalendarDays,
+    title: "Manage appointments",
+    body: "Book, review and cancel your consultations in one place.",
+    to: "/dashboard/appointments",
+    cta: "View appointments",
+  },
+  {
+    icon: ClipboardList,
+    title: "Your health record",
+    body: "Organize your personal notes and manage your information.",
+    to: "/dashboard/records",
+    cta: "Open records",
+  },
+  {
+    icon: HeartPulse,
+    title: "Everyday wellbeing",
+    body: "Keep your own measurements and medicine reminders together.",
+    to: "/dashboard/health",
+    cta: "Track wellbeing",
+  },
+];
+function Home() {
+  const navigate = useNavigate();
+  const [q, setQ] = useState("");
+  return (
+    <>
+      <Header />
+      <main>
+        <section className="hero container">
+          <div className="hero-copy">
+            <div className="pill">
+              <span className="dot" /> Your personal healthcare workspace
+            </div>
+            <h1>
+              Your health.
+              <br />
+              Connected.
+              <br />
+              <span>Simplified.</span>
+            </h1>
+            <p>
+              Manage appointments, personal health notes and everyday wellbeing
+              in one intelligent, organized platform.
+            </p>
+            <form
+              className="hero-search"
+              onSubmit={(e) => {
+                e.preventDefault();
+                navigate("/doctors?q=" + encodeURIComponent(q));
+              }}
+            >
+              <Search size={21} />
+              <input
+                aria-label="Search doctors and specialties"
+                placeholder="Search doctors, specialties or cities"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+              />
+              <button className="button primary" type="submit">
+                Search <ArrowRight size={18} />
+              </button>
+            </form>
+            <div className="hero-actions">
+              <Link to="/register" className="button primary large">
+                Get started <ArrowRight size={18} />
+              </Link>
+              <Link to="/doctors" className="button outline large">
+                Explore MediSync
+              </Link>
+            </div>
+            <p className="small-note">
+              <ShieldCheck size={17} /> Your information stays within authorized
+              account workflows.
+            </p>
+          </div>
+          <LogoHero />
+        </section>
+        <section className="service-section container" id="care">
+          <div className="section-heading">
+            <div>
+              <span className="kicker">In one place</span>
+              <h2>Make your healthcare simpler.</h2>
+              <p>Practical tools for the moments that matter.</p>
+            </div>
+            <Link to="/dashboard" className="text-link">
+              Your workspace <ChevronRight size={17} />
+            </Link>
+          </div>
+          <div className="feature-grid">
+            {features.map(({ icon: Icon, title, body, to, cta }) => (
+              <article className="feature" key={title}>
+                <span className="glyph">
+                  <Icon />
+                </span>
+                <h3>{title}</h3>
+                <p>{body}</p>
+                <Link className="inline-link" to={to}>
+                  {cta}
+                  <ChevronRight size={17} />
+                </Link>
+              </article>
+            ))}
+          </div>
+        </section>
+        <section className="care-band container">
+          <div>
+            <div className="pill light">
+              <ShieldCheck size={17} /> Designed around your privacy
+            </div>
+            <h2>Care belongs in your hands.</h2>
+            <p>
+              Start with your account, explore your care options and keep your
+              health information organized. Clinical and external services are
+              enabled only where verified.
+            </p>
+          </div>
+          <Link className="button pale large" to="/register">
+            Create an account <ArrowRight />
+          </Link>
+        </section>
+      </main>
+      <Footer />
+    </>
+  );
+}
+function Feedback({ error, success }: { error?: string; success?: string }) {
+  return (
+    <>
+      {error && (
+        <div className="feedback error" role="alert">
+          <CircleAlert size={19} />
+          {error}
+        </div>
+      )}
+      {success && (
+        <div className="feedback success" role="status">
+          <Check size={19} />
+          {success}
+        </div>
+      )}
+    </>
+  );
+}
+function Waiting() {
+  return (
+    <div className="waiting" role="status">
+      <span className="spinner" /> Loading your information…
+    </div>
+  );
+}
+function Empty({
+  title,
+  body,
+  children,
+}: {
+  title: string;
+  body: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="empty">
+      <span className="glyph">
+        <ClipboardList />
+      </span>
+      <h3>{title}</h3>
+      <p>{body}</p>
+      {children}
+    </div>
+  );
+}
+function Login({ register = false }: { register?: boolean }) {
+  const navigate = useNavigate(),
+    auth = useContext(Auth),
+    location = useLocation();
+  const [error, setError] = useState(""),
+    [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    setBusy(true);
+    setError("");
+    try {
+      await api("/auth/" + (register ? "register" : "login"), "POST", {
+        email: form.get("email"),
+        password: form.get("password"),
+        ...(register ? { displayName: form.get("name") } : {}),
+      });
+      await auth.refresh();
+      navigate((location.state as any)?.from || "/dashboard", {
+        replace: true,
+      });
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (auth.user) return <Navigate to="/dashboard" replace />;
+  return (
+    <>
+      <Header />
+      <main className="auth-layout container">
+        <aside className="auth-aside">
+          <div className="pill light">
+            <HeartHandshake size={19} /> Welcome to MediSync
+          </div>
+          <h1>
+            All your health,
+            <br />
+            one place.
+          </h1>
+          <p>
+            Find care, organize information and keep track of your everyday
+            wellbeing.
+          </p>
+          <div className="auth-art">
+            <HeartPulse strokeWidth={1.2} />
+          </div>
+        </aside>
+        <section className="auth-card">
+          <span className="kicker">
+            {register ? "Your account starts here" : "Good to see you"}
+          </span>
+          <h1>{register ? "Create your account" : "Welcome back"}</h1>
+          <p>
+            {register
+              ? "Register a patient account to get started."
+              : "Sign in to your MediSync workspace."}
+          </p>
+          <Feedback error={error} />
+          <form className="form" onSubmit={submit}>
+            {register && (
+              <label>
+                Full name
+                <input
+                  name="name"
+                  autoComplete="name"
+                  required
+                  minLength={2}
+                  maxLength={120}
+                />
+              </label>
+            )}
+            <label>
+              Email address
+              <input name="email" type="email" autoComplete="email" required />
+            </label>
+            <label>
+              Password
+              <input
+                name="password"
+                type="password"
+                autoComplete={register ? "new-password" : "current-password"}
+                required
+                minLength={register ? 12 : 1}
+                maxLength={72}
+              />
+              {register && (
+                <small>
+                  Use a strong, unique password of at least 12 characters.
+                </small>
+              )}
+            </label>
+            <button
+              type="submit"
+              className="button primary large"
+              disabled={busy}
+            >
+              {busy
+                ? "Please wait…"
+                : register
+                  ? "Create patient account"
+                  : "Sign in"}
+              <ArrowRight size={18} />
+            </button>
+          </form>
+          <p>
+            {register ? "Already have an account?" : "New to MediSync?"}{" "}
+            <Link
+              className="inline-link"
+              to={register ? "/login" : "/register"}
+            >
+              {register ? "Sign in" : "Create an account"}
+            </Link>
+          </p>
+          <p className="fine-print">
+            <ShieldCheck size={16} /> Do not use real sensitive medical
+            information in a demo environment.
+          </p>
+        </section>
+      </main>
+      <Footer />
+    </>
+  );
+}
+function Doctors({ inside = false }: { inside?: boolean }) {
+  const navigate = useNavigate(),
+    location = useLocation(),
+    auth = useContext(Auth);
+  const initial = new URLSearchParams(location.search).get("q") || "";
+  const [q, setQ] = useState(initial),
+    [city, setCity] = useState(""),
+    [specialty, setSpecialty] = useState(""),
+    [criteria, setCriteria] = useState(
+      initial ? "?q=" + encodeURIComponent(initial) : "",
+    ),
+    [doctor, setDoctor] = useState<Doctor | null>(null),
+    [slot, setSlot] = useState(""),
+    [reason, setReason] = useState(""),
+    [consultation, setConsultation] = useState("in_person"),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    [success, setSuccess] = useState("");
+  const list = useLoad<Doctor[]>("/doctors" + criteria),
+    slots = useLoad<Slot[]>(doctor ? "/doctors/" + doctor.id + "/slots" : null);
+  const search = (e: FormEvent) => {
+    e.preventDefault();
+    const p = new URLSearchParams();
+    if (q.trim()) p.set("q", q.trim());
+    if (city.trim()) p.set("city", city.trim());
+    if (specialty.trim()) p.set("specialty", specialty.trim());
+    setCriteria(p.size ? "?" + p : "");
+    setDoctor(null);
+  };
+  const book = async (e: FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setSuccess("");
+    if (!auth.user) {
+      navigate("/login", { state: { from: "/dashboard/doctors" } });
+      return;
+    }
+    if (auth.user.role.toLowerCase() !== "patient") {
+      setError("Only patient accounts can book an appointment.");
+      return;
+    }
+    if (!slot || !slots.data?.some((x) => String(x.id) === slot)) {
+      setError("Choose a currently available time slot first.");
+      return;
+    }
+    setBusy(true);
+    try {
+      await api("/appointments", "POST", {
+        slotId: slot,
+        consultationType: consultation,
+        reason,
+      });
+      setSuccess(
+        "Appointment request saved. Check your appointments for its current status.",
+      );
+      setSlot("");
+      setReason("");
+      void slots.reload();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const contents = (
+    <>
+      <div className="page-heading">
+        <div>
+          <span className="kicker">Care directory</span>
+          <h1>Find the right doctor.</h1>
+          <p>
+            Search the available directory and choose a suitable appointment
+            time.
+          </p>
+        </div>
+      </div>
+      <form className="filter-bar" onSubmit={search}>
+        <label>
+          <Search size={18} />{" "}
+          <input
+            aria-label="Name or keyword"
+            placeholder="Name or keyword"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+        </label>
+        <label>
+          <MapPin size={18} />
+          <input
+            aria-label="City"
+            placeholder="City"
+            value={city}
+            onChange={(e) => setCity(e.target.value)}
+          />
+        </label>
+        <label>
+          <Stethoscope size={18} />
+          <input
+            aria-label="Specialty"
+            placeholder="Specialty"
+            value={specialty}
+            onChange={(e) => setSpecialty(e.target.value)}
+          />
+        </label>
+        <button className="button primary" type="submit">
+          Search
+        </button>
+      </form>
+      <Feedback error={list.error} />
+      {list.error && (
+        <button className="button outline" onClick={list.reload}>
+          Retry
+        </button>
+      )}
+      {list.loading ? (
+        <Waiting />
+      ) : (
+        <div className="directory-grid">
+          {(list.data || []).map((d) => (
+            <article className="doctor-card" key={d.id}>
+              <div className="doctor-icon">
+                <Stethoscope size={30} />
+              </div>
+              <div className="doctor-info">
+                <h3>{d.displayName}</h3>
+                <p className="inline-link">{d.specialty}</p>
+                <p>
+                  <MapPin size={15} /> {d.city || "Location not provided"}
+                </p>
+                {d.isDemo && (
+                  <span className="badge warning">
+                    Demo profile — not verified clinical care
+                  </span>
+                )}
+                <p>{d.bio}</p>
+                <div className="doctor-footer">
+                  <strong>{formatINR(d.feePaise)}</strong>
+                  <button
+                    className="button primary"
+                    onClick={() => {
+                      setDoctor(d);
+                      setSlot("");
+                      setError("");
+                      setSuccess("");
+                    }}
+                  >
+                    View available times
+                  </button>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+      {!list.loading && !list.error && list.data?.length === 0 && (
+        <Empty
+          title="No doctors found"
+          body="Try a different name, specialty or city."
+        />
+      )}
+      {doctor && (
+        <section className="panel booking-panel">
+          <div className="section-heading">
+            <div>
+              <span className="kicker">Choose your appointment</span>
+              <h2>{doctor.displayName}</h2>
+              <p>
+                {doctor.specialty} · {formatINR(doctor.feePaise)}
+              </p>
+            </div>
+            <button
+              className="icon-button"
+              aria-label="Close booking panel"
+              onClick={() => setDoctor(null)}
+            >
+              <X />
+            </button>
+          </div>
+          <Feedback error={error || slots.error} success={success} />
+          {doctor.isDemo && (
+            <p className="notice">
+              Demo listings are for testing only. They are not verified medical
+              professionals.
+            </p>
+          )}
+          {slots.loading ? (
+            <Waiting />
+          ) : (
+            <form className="form" onSubmit={book}>
+              <fieldset className="slot-set">
+                <legend>Available times</legend>
+                {(slots.data || []).map((s) => (
+                  <label
+                    className={slot === String(s.id) ? "slot active" : "slot"}
+                    key={s.id}
+                  >
+                    <input
+                      type="radio"
+                      name="slot"
+                      required
+                      value={s.id}
+                      checked={slot === String(s.id)}
+                      onChange={(e) => setSlot(e.target.value)}
+                    />
+                    {localTime(s.startsAt)}
+                  </label>
+                ))}
+                {slots.data?.length === 0 && (
+                  <p>No appointment slots are available right now.</p>
+                )}
+              </fieldset>
+              <label>
+                Consultation type
+                <select
+                  value={consultation}
+                  onChange={(e) => setConsultation(e.target.value)}
+                >
+                  <option value="in_person">In person</option>
+                  <option value="online" disabled={!doctor.isDemo}>
+                    Online (demo only)
+                  </option>
+                </select>
+              </label>
+              <label>
+                Reason for visit
+                <textarea
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  required
+                  maxLength={1000}
+                  placeholder="Briefly tell the care provider why you want to visit."
+                />
+              </label>
+              {Boolean(auth.user) &&
+                Boolean(doctor.isDemo) !== Boolean(auth.user?.isDemo) && (
+                  <p className="notice">
+                    Demo and ordinary user accounts cannot book each other's
+                    listings.
+                  </p>
+                )}
+              {Number(doctor.feePaise) > 0 && (
+                <p className="notice">
+                  This appointment requires payment; online payment is not
+                  configured.
+                </p>
+              )}
+              {Boolean(auth.user) &&
+                !doctor.isDemo &&
+                auth.user?.emailVerified === false && (
+                  <p className="notice">
+                    Account email verification is required before real bookings;
+                    this integration is not configured.
+                  </p>
+                )}
+              <button
+                className="button primary"
+                type="submit"
+                disabled={
+                  !slot ||
+                  busy ||
+                  Number(doctor.feePaise) > 0 ||
+                  (Boolean(auth.user) &&
+                    (Boolean(doctor.isDemo) !== Boolean(auth.user?.isDemo) ||
+                      (!doctor.isDemo && auth.user?.emailVerified === false) ||
+                      (!doctor.isDemo && consultation === "online")))
+                }
+              >
+                {busy
+                  ? "Saving…"
+                  : auth.user
+                    ? "Request appointment"
+                    : "Sign in to book"}
+              </button>
+            </form>
+          )}
+          {success && (
+            <Link className="button outline" to="/dashboard/appointments">
+              View my appointments
+            </Link>
+          )}
+        </section>
+      )}
+    </>
+  );
+  return inside ? (
+    <>{contents}</>
+  ) : (
+    <>
+      <Header />
+      <main className="container public-page">{contents}</main>
+      <Footer />
+    </>
+  );
+}
+const navItems = [
+  { name: "Overview", to: "/dashboard", icon: House },
+  { name: "Find doctors", to: "/dashboard/doctors", icon: Stethoscope },
+  { name: "Appointments", to: "/dashboard/appointments", icon: CalendarDays },
+  { name: "Health tracking", to: "/dashboard/health", icon: Activity },
+  { name: "Medicine reminders", to: "/dashboard/reminders", icon: Pill },
+  { name: "Health notes", to: "/dashboard/records", icon: FileText },
+  { name: "Sharing permissions", to: "/dashboard/consents", icon: ShieldCheck },
+  { name: "Notifications", to: "/dashboard/notifications", icon: Bell },
+  { name: "Profile", to: "/dashboard/profile", icon: UserRound },
+  { name: "Support", to: "/dashboard/support", icon: CircleHelp },
+];
+function DashboardShell() {
+  const auth = useContext(Auth),
+    loc = useLocation(),
+    navigate = useNavigate();
+  const [open, setOpen] = useState(false),
+    [error, setError] = useState("");
+  if (auth.loading) return <Waiting />;
+  if (!auth.user)
+    return <Navigate to="/login" state={{ from: loc.pathname }} replace />;
+  const user = auth.user,
+    patient = user.role.toLowerCase() === "patient";
+  const isDoctor = user.role.toLowerCase() === "doctor";
+  const nav = patient
+    ? navItems
+    : isDoctor
+      ? [
+          ...navItems.filter((i) =>
+            ["Overview", "Appointments", "Notifications", "Support"].includes(
+              i.name,
+            ),
+          ),
+          {
+            name: "Availability",
+            to: "/dashboard/availability",
+            icon: CalendarClock,
+          },
+          {
+            name: "Consented health notes",
+            to: "/dashboard/provider-records",
+            icon: FileText,
+          },
+        ]
+      : navItems.filter((i) =>
+          ["Overview", "Notifications", "Support"].includes(i.name),
+        );
+  return (
+    <div className="app-shell">
+      <aside className={open ? "sidebar open" : "sidebar"}>
+        <div className="side-brand">
+          <Logo />
+          <button
+            className="icon-button mobile-menu"
+            onClick={() => setOpen(false)}
+            aria-label="Close menu"
+          >
+            <X />
+          </button>
+        </div>
+        <div className="side-label">Your workspace</div>
+        <nav aria-label="Workspace navigation">
+          {nav.map(({ name, to, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={to === "/dashboard"}
+              onClick={() => setOpen(false)}
+            >
+              <Icon size={19} />
+              {name}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="sidebar-bottom">
+          <div className="privacy-note">
+            <ShieldCheck size={20} />
+            <p>
+              Your health information should remain private.
+              <small>Use only authorized account access.</small>
+            </p>
+          </div>
+          <button
+            onClick={async () => {
+              try {
+                await auth.logout();
+                navigate("/login");
+              } catch (e) {
+                setError(message(e));
+              }
+            }}
+            className="side-logout"
+          >
+            <LogOut size={18} /> Sign out
+          </button>
+          <Feedback error={error} />
+        </div>
+      </aside>
+      <div className="app-body">
+        <header className="app-header">
+          <button
+            className="icon-button mobile-menu"
+            aria-label="Open menu"
+            onClick={() => setOpen(!open)}
+          >
+            <Menu />
+          </button>
+          <span className="app-breadcrumb">
+            MediSync <ChevronRight size={16} /> Workspace
+          </span>
+          <div className="app-actions">
+            <ThemeToggle />
+            <Link
+              className="icon-button"
+              aria-label="Notifications"
+              to="/dashboard/notifications"
+            >
+              <Bell size={21} />
+            </Link>
+            <div className="user-chip">
+              <span className="avatar">
+                {user.displayName?.slice(0, 1).toUpperCase() || "U"}
+              </span>
+              <div>
+                <strong>{user.displayName}</strong>
+                <small>
+                  {statusLabel(user.role)}
+                  {user.isDemo ? " · demo" : ""}
+                </small>
+              </div>
+            </div>
+          </div>
+        </header>
+        <main className="app-content">
+          {user.isDemo && (
+            <div className="demo-banner">
+              <CircleAlert size={18} /> Demo workspace. Do not enter real
+              patient information.
+            </div>
+          )}
+          <Routes>
+            <Route index element={<Overview />} />
+            <Route
+              path="appointments"
+              element={patient || isDoctor ? <Appointments /> : <Unavailable />}
+            />
+            <Route
+              path="availability"
+              element={isDoctor ? <Availability /> : <Unavailable />}
+            />
+            <Route
+              path="consents"
+              element={patient ? <Consents /> : <Unavailable />}
+            />
+            <Route
+              path="provider-records"
+              element={isDoctor ? <ProviderRecords /> : <Unavailable />}
+            />
+            <Route
+              path="doctors"
+              element={patient ? <Doctors inside /> : <Unavailable />}
+            />
+            <Route
+              path="health"
+              element={patient ? <Health /> : <Unavailable />}
+            />
+            <Route
+              path="reminders"
+              element={patient ? <Reminders /> : <Unavailable />}
+            />
+            <Route
+              path="records"
+              element={patient ? <Records /> : <Unavailable />}
+            />
+            <Route
+              path="profile"
+              element={patient ? <ProfilePage /> : <Unavailable />}
+            />
+            <Route path="notifications" element={<Notifications />} />
+            <Route path="support" element={<Support />} />
+            <Route path="*" element={<Unavailable />} />
+          </Routes>
+        </main>
+      </div>
+    </div>
+  );
+}
+function Unavailable() {
+  return (
+    <Empty
+      title="This service is unavailable for your account"
+      body="Use the services listed in your workspace. Verified professional access is required for clinical services."
+    >
+      <Link to="/dashboard" className="button primary">
+        Back to overview
+      </Link>
+    </Empty>
+  );
+}
+function Overview() {
+  const { user } = useContext(Auth);
+  const patient = user?.role.toLowerCase() === "patient";
+  const clinical = patient || user?.role.toLowerCase() === "doctor";
+  const a = useLoad<Appt[]>(clinical ? "/appointments" : null),
+    r = useLoad<Row[]>(patient ? "/reminders" : null),
+    h = useLoad<Row[]>(patient ? "/health-tracking" : null);
+  const active = (a.data || []).filter(
+    (x) =>
+      !["cancelled", "completed", "expired", "no_show"].includes(
+        x.status.toLowerCase(),
+      ),
+  );
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <span className="kicker">Your health at a glance</span>
+          <h1>Hello, {user?.displayName.split(" ")[0] || "there"}.</h1>
+          <p>
+            {patient
+              ? "Here’s your personal healthcare workspace."
+              : "Review the workflows available to your account."}
+          </p>
+        </div>
+        {patient && (
+          <Link className="button primary" to="/dashboard/doctors">
+            <Plus size={19} /> Book appointment
+          </Link>
+        )}
+      </div>
+      <div className="dashboard-grid">
+        <section className="welcome-panel">
+          <div className="welcome-text">
+            <span className="pill light">
+              <HeartPulse size={18} /> Health workspace
+            </span>
+            <h2>Small steps toward better organization.</h2>
+            <p>Manage appointments and personal health details in one place.</p>
+            <Link
+              className="button pale"
+              to={
+                patient
+                  ? "/dashboard/doctors"
+                  : clinical
+                    ? "/dashboard/appointments"
+                    : "/dashboard/support"
+              }
+            >
+              {patient
+                ? "Find a doctor"
+                : clinical
+                  ? "View appointments"
+                  : "Contact support"}
+              <ArrowRight size={18} />
+            </Link>
+          </div>
+          <HeartPulse className="welcome-icon" strokeWidth={1} />
+        </section>
+        <section className="panel quick-panel">
+          <h2>Quick actions</h2>
+          {navItems
+            .filter((x) =>
+              patient
+                ? [
+                    "Appointments",
+                    "Health tracking",
+                    "Medicine reminders",
+                    "Health notes",
+                  ].includes(x.name)
+                : (clinical
+                    ? ["Appointments", "Notifications", "Support"]
+                    : ["Notifications", "Support"]
+                  ).includes(x.name),
+            )
+            .map(({ name, to, icon: Icon }) => (
+              <Link key={to} className="action-row" to={to}>
+                <span className="glyph">
+                  <Icon size={20} />
+                </span>
+                {name}
+                <ChevronRight size={18} />
+              </Link>
+            ))}
+        </section>
+        {clinical && (
+          <section className="stat-card">
+            <span className="glyph blue">
+              <CalendarClock />
+            </span>
+            <p>Active appointments</p>
+            <strong>{a.loading ? "…" : a.error ? "—" : active.length}</strong>
+            <Link to="/dashboard/appointments">View appointments</Link>
+          </section>
+        )}
+        {patient && (
+          <>
+            <section className="stat-card">
+              <span className="glyph">
+                <Pill />
+              </span>
+              <p>Medicine reminders</p>
+              <strong>
+                {r.loading ? "…" : r.error ? "—" : (r.data?.length ?? 0)}
+              </strong>
+              <Link to="/dashboard/reminders">Manage reminders</Link>
+            </section>
+            <section className="stat-card">
+              <span className="glyph mint">
+                <Activity />
+              </span>
+              <p>Health readings</p>
+              <strong>
+                {h.loading ? "…" : h.error ? "—" : (h.data?.length ?? 0)}
+              </strong>
+              <Link to="/dashboard/health">View readings</Link>
+            </section>
+          </>
+        )}
+      </div>
+      {clinical && (
+        <section className="panel">
+          <div className="section-heading">
+            <div>
+              <h2>Upcoming appointments</h2>
+              <p>Your current appointment requests and bookings.</p>
+            </div>
+            <Link to="/dashboard/appointments" className="inline-link">
+              View all <ChevronRight size={18} />
+            </Link>
+          </div>
+          <Feedback error={a.error} />
+          {a.loading ? (
+            <Waiting />
+          ) : active.length ? (
+            active.slice(0, 4).map((x) => <AppointmentRow key={x.id} x={x} />)
+          ) : (
+            !a.error && (
+              <Empty
+                title="Nothing scheduled yet"
+                body={
+                  patient
+                    ? "When you request an appointment, it will appear here."
+                    : "New appointment requests will appear here."
+                }
+              >
+                {patient && (
+                  <Link className="button outline" to="/dashboard/doctors">
+                    Explore doctors
+                  </Link>
+                )}
+              </Empty>
+            )
+          )}
+        </section>
+      )}
+      {!patient && (
+        <div className="notice">
+          Professional dashboard features are limited to verified permissions
+          and available integrations.
+        </div>
+      )}
+      {patient && user?.emailVerified === false && (
+        <div className="notice">
+          Email verification is not configured yet. Real clinical bookings
+          remain disabled until account verification is available.
+        </div>
+      )}
+      <section className="panel service-status">
+        <h2>Service availability</h2>
+        <p>
+          These integrations are not enabled: video consultation, payments,
+          prescription services, emergency dispatch, insurance, AI medical
+          guidance, pharmacy and laboratory ordering. Do not rely on MediSync
+          for urgent care.
+        </p>
+      </section>
+    </>
+  );
+}
+function AppointmentRow({ x, children }: { x: Appt; children?: ReactNode }) {
+  return (
+    <div className="record-row">
+      <span className="glyph blue">
+        <CalendarDays size={20} />
+      </span>
+      <div className="row-main">
+        <strong>
+          {(x.patientName
+            ? x.patientName + " · " + x.doctorName
+            : x.doctorName) || "Appointment"}
+        </strong>
+        <small>
+          {localTime(x.startsAt)} · {statusLabel(x.consultationType)}
+        </small>
+        {x.reason && <small>{x.reason}</small>}
+      </div>
+      <span
+        className={
+          "badge " + (x.status.toLowerCase() === "confirmed" ? "good" : "")
+        }
+      >
+        {statusLabel(x.status)}
+      </span>
+      {children}
+    </div>
+  );
+}
+function Appointments() {
+  const auth = useContext(Auth),
+    l = useLoad<Appt[]>("/appointments"),
+    [error, setError] = useState(""),
+    [success, setSuccess] = useState(""),
+    [busy, setBusy] = useState<string | null>(null),
+    [cancel, setCancel] = useState<string | null>(null);
+  const patient = auth.user?.role.toLowerCase() === "patient";
+  async function change(
+    id: number | string,
+    kind: "cancel" | "status",
+    status?: string,
+  ) {
+    setBusy(String(id));
+    setError("");
+    setSuccess("");
+    try {
+      await api(
+        "/appointments/" + id + "/" + kind,
+        "PATCH",
+        kind === "status" ? { status } : undefined,
+      );
+      setSuccess("Appointment updated.");
+      setCancel(null);
+      void l.reload();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(null);
+    }
+  }
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <span className="kicker">Appointments</span>
+          <h1>Your care schedule.</h1>
+          <p>See appointment requests, bookings and their current status.</p>
+        </div>
+        {patient && (
+          <Link to="/dashboard/doctors" className="button primary">
+            <Plus size={18} /> Book appointment
+          </Link>
+        )}
+      </div>
+      <section className="panel">
+        <Feedback error={error || l.error} success={success} />
+        {l.loading ? (
+          <Waiting />
+        ) : (
+          (l.data || []).map((x) => (
+            <AppointmentRow key={x.id} x={x}>
+              {patient &&
+                ["pending", "confirmed"].includes(x.status.toLowerCase()) &&
+                (cancel === String(x.id) ? (
+                  <div className="row-actions">
+                    <button
+                      className="button danger"
+                      disabled={busy === String(x.id)}
+                      onClick={() => change(x.id, "cancel")}
+                    >
+                      Confirm cancel
+                    </button>
+                    <button
+                      className="button outline"
+                      onClick={() => setCancel(null)}
+                    >
+                      Keep booking
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    className="button outline"
+                    onClick={() => setCancel(String(x.id))}
+                  >
+                    Cancel
+                  </button>
+                ))}
+              {!patient &&
+                auth.user?.role.toLowerCase() === "doctor" &&
+                ["pending", "confirmed", "checked_in", "in_progress"].includes(
+                  x.status.toLowerCase(),
+                ) && (
+                  <button
+                    className="button outline"
+                    disabled={busy === String(x.id)}
+                    onClick={() =>
+                      change(
+                        x.id,
+                        "status",
+                        {
+                          pending: "CONFIRMED",
+                          confirmed: "CHECKED_IN",
+                          checked_in: "IN_PROGRESS",
+                          in_progress: "COMPLETED",
+                        }[x.status.toLowerCase()] || "",
+                      )
+                    }
+                  >
+                    {{
+                      pending: "Confirm",
+                      confirmed: "Check in",
+                      checked_in: "Start consultation",
+                      in_progress: "Mark completed",
+                    }[x.status.toLowerCase()] || "Update status"}
+                  </button>
+                )}
+            </AppointmentRow>
+          ))
+        )}
+        {!l.loading && !l.error && l.data?.length === 0 && (
+          <Empty
+            title="No appointments yet"
+            body="Your appointment history will appear here."
+          />
+        )}
+      </section>
+    </>
+  );
+}
+type Field = {
+  name: string;
+  label: string;
+  type?: string;
+  placeholder?: string;
+  options?: [string, string][];
+  step?: string;
+  required?: boolean;
+};
+function Module({
+  title,
+  subtitle,
+  kicker,
+  endpoint,
+  fields,
+  render,
+  emptyTitle,
+  emptyBody,
+  submitLabel = "Save",
+  transform,
+}: {
+  title: string;
+  subtitle: string;
+  kicker: string;
+  endpoint: string;
+  fields: Field[];
+  render: (row: Row) => ReactNode;
+  emptyTitle: string;
+  emptyBody: string;
+  submitLabel?: string;
+  transform?: (d: Record<string, FormDataEntryValue>) => unknown;
+}) {
+  const l = useLoad<Row[]>(endpoint),
+    [error, setError] = useState(""),
+    [success, setSuccess] = useState(""),
+    [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    const form = e.currentTarget,
+      raw = Object.fromEntries(new FormData(form));
+    try {
+      await api(endpoint, "POST", transform ? transform(raw) : raw);
+      form.reset();
+      setSuccess("Saved successfully.");
+      void l.reload();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <span className="kicker">{kicker}</span>
+          <h1>{title}</h1>
+          <p>{subtitle}</p>
+        </div>
+      </div>
+      <div className="module-grid">
+        <section className="panel">
+          <h2>Add new</h2>
+          <Feedback error={error} success={success} />
+          <form className="form" onSubmit={submit}>
+            {fields.map((f) => (
+              <label key={f.name}>
+                {f.label}
+                {f.options ? (
+                  <select name={f.name} required={f.required !== false}>
+                    {f.options.map(([v, t]) => (
+                      <option value={v} key={v}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                ) : f.type === "textarea" ? (
+                  <textarea
+                    name={f.name}
+                    placeholder={f.placeholder}
+                    required={f.required !== false}
+                  />
+                ) : (
+                  <input
+                    name={f.name}
+                    step={f.step}
+                    type={f.type || "text"}
+                    placeholder={f.placeholder}
+                    required={f.required !== false}
+                  />
+                )}
+              </label>
+            ))}
+            <button type="submit" className="button primary" disabled={busy}>
+              {busy ? "Saving…" : submitLabel}
+            </button>
+          </form>
+        </section>
+        <section className="panel">
+          <h2>Your history</h2>
+          <Feedback error={l.error} />
+          {l.loading ? (
+            <Waiting />
+          ) : (
+            (l.data || []).map((row, i) => (
+              <React.Fragment key={asText(row.id, String(i))}>
+                {render(row)}
+              </React.Fragment>
+            ))
+          )}
+          {!l.loading && !l.error && l.data?.length === 0 && (
+            <Empty title={emptyTitle} body={emptyBody} />
+          )}
+        </section>
+      </div>
+    </>
+  );
+}
+const metricUnits: Record<string, string> = {
+  weight: "kg",
+  heart_rate: "bpm",
+  blood_glucose: "mg/dL",
+  temperature: "°C",
+  oxygen_saturation: "%",
+  sleep: "h",
+  water: "mL",
+  steps: "steps",
+  systolic_bp: "mmHg",
+  diastolic_bp: "mmHg",
+};
+function Health() {
+  return (
+    <Module
+      title="Track your wellbeing."
+      kicker="Health tracking"
+      subtitle="Record your own measurements over time. This is not diagnostic advice; choose the displayed measurement and use its unit."
+      endpoint="/health-tracking"
+      fields={[
+        {
+          name: "metric",
+          label: "Measurement (unit)",
+          options: Object.entries(metricUnits).map(([key, unit]) => [
+            key,
+            statusLabel(key) + " (" + unit + ")",
+          ]),
+        },
+        {
+          name: "value",
+          label: "Measured value in the listed unit",
+          type: "number",
+          step: "any",
+        },
+        { name: "measuredAt", label: "Measured at", type: "datetime-local" },
+      ]}
+      transform={(d) => ({
+        ...d,
+        value: Number(d.value),
+        unit: metricUnits[String(d.metric)],
+        measuredAt: new Date(String(d.measuredAt)).toISOString(),
+      })}
+      submitLabel="Save reading"
+      emptyTitle="No measurements yet"
+      emptyBody="Add your first health reading."
+      render={(row) => (
+        <div className="record-row">
+          <span className="glyph mint">
+            <Activity />
+          </span>
+          <div className="row-main">
+            <strong>{statusLabel(row.metric)}</strong>
+            <small>{localTime(row.measuredAt)}</small>
+          </div>
+          <strong>
+            {asText(row.value)} {asText(row.unit, "")}
+          </strong>
+        </div>
+      )}
+    />
+  );
+}
+function Records() {
+  return (
+    <Module
+      title="Your personal health notes."
+      kicker="Health notes"
+      subtitle="Organize personal notes. This feature does not create verified clinical records."
+      endpoint="/medical-records"
+      fields={[
+        { name: "title", label: "Note title" },
+        {
+          name: "category",
+          label: "Category",
+          options: [["patient_note", "Personal note"]],
+        },
+        { name: "content", label: "Note content", type: "textarea" },
+      ]}
+      submitLabel="Save note"
+      emptyTitle="No notes yet"
+      emptyBody="Keep a personal note for your next consultation."
+      render={(row) => (
+        <div className="record-row">
+          <span className="glyph">
+            <FileText />
+          </span>
+          <div className="row-main">
+            <strong>{asText(row.title)}</strong>
+            <small>{statusLabel(row.category)}</small>
+            <p>{asText(row.content, "")}</p>
+          </div>
+        </div>
+      )}
+    />
+  );
+}
+function Support() {
+  return (
+    <Module
+      title="How can we help?"
+      kicker="Support"
+      subtitle="Create a support request and view its status. For emergencies, contact local emergency services directly."
+      endpoint="/support"
+      fields={[
+        { name: "subject", label: "Subject" },
+        { name: "message", label: "Message", type: "textarea" },
+      ]}
+      submitLabel="Create support request"
+      emptyTitle="No support requests"
+      emptyBody="Requests you create will appear here."
+      render={(row) => (
+        <div className="record-row">
+          <span className="glyph">
+            <CircleHelp />
+          </span>
+          <div className="row-main">
+            <strong>{asText(row.subject)}</strong>
+            <small>{asText(row.message, "")}</small>
+          </div>
+          <span className="badge">{statusLabel(row.status)}</span>
+        </div>
+      )}
+    />
+  );
+}
+function ProfilePage() {
+  const auth = useContext(Auth);
+  const l = useLoad<Profile>("/patients/profile"),
+    [draft, setDraft] = useState<Profile>({
+      phone: "",
+      city: "",
+      preferredLanguage: "en",
+    }),
+    [error, setError] = useState(""),
+    [success, setSuccess] = useState(""),
+    [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (l.data)
+      setDraft({
+        phone: l.data.phone || "",
+        city: l.data.city || "",
+        preferredLanguage: l.data.preferredLanguage || "en",
+      });
+  }, [l.data]);
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      await api("/patients/profile", "PATCH", {
+        ...draft,
+        phone: draft.phone.trim() || null,
+        city: draft.city.trim() || null,
+      });
+      setSuccess("Profile saved.");
+      void l.reload();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <span className="kicker">Account settings</span>
+          <h1>Your profile.</h1>
+          <p>Manage the information you share with MediSync.</p>
+        </div>
+      </div>
+      <section className="panel narrow">
+        <p>
+          <strong>Account reference:</strong> {auth.user?.id}. Share it only
+          with a provider when you have explicitly granted access.
+        </p>
+        <Feedback error={error || l.error} success={success} />
+        {l.loading ? (
+          <Waiting />
+        ) : (
+          <form className="form" onSubmit={submit}>
+            <label>
+              Phone number
+              <input
+                type="tel"
+                value={draft.phone}
+                onChange={(e) => setDraft({ ...draft, phone: e.target.value })}
+                autoComplete="tel"
+              />
+            </label>
+            <label>
+              City
+              <input
+                value={draft.city}
+                autoComplete="address-level2"
+                onChange={(e) => setDraft({ ...draft, city: e.target.value })}
+              />
+            </label>
+            <label>
+              Preferred language
+              <select
+                value={draft.preferredLanguage}
+                onChange={(e) =>
+                  setDraft({ ...draft, preferredLanguage: e.target.value })
+                }
+              >
+                <option value="en">English</option>
+                <option value="hi">Hindi</option>
+                <option value="mr">Marathi</option>
+              </select>
+              <small>
+                This saves your preference; translated interface availability
+                may vary.
+              </small>
+            </label>
+            <button
+              className="button primary"
+              disabled={busy || Boolean(l.error)}
+            >
+              {busy ? "Saving…" : "Save changes"}
+            </button>
+          </form>
+        )}
+      </section>
+    </>
+  );
+}
+function Reminders() {
+  const l = useLoad<Row[]>("/reminders"),
+    [error, setError] = useState(""),
+    [success, setSuccess] = useState(""),
+    [busy, setBusy] = useState(false);
+  async function action(
+    path: string,
+    method: string,
+    data: unknown,
+    ok: string,
+  ) {
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      await api(path, method, data);
+      setSuccess(ok);
+      await l.reload();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = e.currentTarget,
+      raw = Object.fromEntries(new FormData(form));
+    await action(
+      "/reminders",
+      "POST",
+      { ...raw, endDate: raw.endDate || null },
+      "Reminder saved.",
+    );
+  };
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <span className="kicker">Medicine reminders</span>
+          <h1>Stay on track.</h1>
+          <p>
+            Record a schedule you have already been instructed to follow.
+            Reminders are not prescribing instructions.
+          </p>
+        </div>
+      </div>
+      <Feedback error={error || l.error} success={success} />
+      <div className="module-grid">
+        <section className="panel">
+          <h2>New reminder</h2>
+          <form onSubmit={submit} className="form">
+            <label>
+              Medicine name
+              <input name="medicineName" required />
+            </label>
+            <label>
+              Dose as instructed
+              <input name="doseText" required placeholder="As prescribed" />
+            </label>
+            <label>
+              Notes
+              <textarea name="instructions" />
+            </label>
+            <label>
+              Reminder time
+              <input name="reminderTime" type="time" required />
+            </label>
+            <label>
+              Start date
+              <input name="startDate" type="date" required />
+            </label>
+            <label>
+              End date
+              <input name="endDate" type="date" />
+            </label>
+            <button className="button primary" disabled={busy}>
+              {busy ? "Saving…" : "Save reminder"}
+            </button>
+          </form>
+        </section>
+        <section className="panel">
+          <h2>Your reminders</h2>
+          {l.loading ? (
+            <Waiting />
+          ) : (
+            (l.data || []).map((row) => (
+              <div className="record-row stacked" key={asText(row.id)}>
+                <span className="glyph">
+                  <Pill />
+                </span>
+                <div className="row-main">
+                  <strong>{asText(row.medicineName)}</strong>
+                  <small>
+                    {asText(row.doseText)} · {asText(row.reminderTime)}
+                  </small>
+                  <small>{asText(row.instructions, "")}</small>
+                  {Boolean(row.todayStatus) && (
+                    <span className="badge good">
+                      Today: {statusLabel(row.todayStatus)}
+                    </span>
+                  )}
+                  <div className="row-actions">
+                    <button
+                      className="button outline"
+                      disabled={busy}
+                      onClick={() =>
+                        action(
+                          "/reminders/" + row.id,
+                          "PATCH",
+                          { enabled: !row.enabled },
+                          "Reminder updated.",
+                        )
+                      }
+                    >
+                      {row.enabled ? "Disable" : "Enable"}
+                    </button>
+                    {Boolean(row.enabled) && (
+                      <button
+                        className="button primary"
+                        disabled={busy}
+                        onClick={() =>
+                          action(
+                            "/reminders/" + row.id + "/log",
+                            "POST",
+                            {
+                              date: new Date(Date.now() + 19800000)
+                                .toISOString()
+                                .slice(0, 10),
+                              status: "taken",
+                            },
+                            "Logged as taken.",
+                          )
+                        }
+                      >
+                        Log taken today
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <span className="badge">
+                  {row.enabled ? "Enabled" : "Disabled"}
+                </span>
+              </div>
+            ))
+          )}
+          {!l.loading && !l.error && l.data?.length === 0 && (
+            <Empty
+              title="No reminders yet"
+              body="Add a schedule to keep your medicine reminders together."
+            />
+          )}
+        </section>
+      </div>
+    </>
+  );
+}
+function Notifications() {
+  const l = useLoad<Row[]>("/notifications"),
+    [error, setError] = useState(""),
+    [busy, setBusy] = useState(false);
+  async function mark(id: unknown) {
+    setBusy(true);
+    setError("");
+    try {
+      await api("/notifications/" + id + "/read", "PATCH");
+      await l.reload();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <span className="kicker">Stay informed</span>
+          <h1>Notifications.</h1>
+          <p>Updates associated with your MediSync account.</p>
+        </div>
+      </div>
+      <section className="panel">
+        <Feedback error={error || l.error} />
+        {l.loading ? (
+          <Waiting />
+        ) : (
+          (l.data || []).map((row) => (
+            <div className="record-row" key={asText(row.id)}>
+              <span className="glyph">
+                <Bell />
+              </span>
+              <div className="row-main">
+                <strong>{asText(row.title, "Update")}</strong>
+                <p>{asText(row.message || row.body, "")}</p>
+                <small>{localTime(row.createdAt)}</small>
+              </div>
+              {row.readAt || row.isRead || row.read ? (
+                <span className="badge">Read</span>
+              ) : (
+                <button
+                  className="button outline"
+                  disabled={busy}
+                  onClick={() => mark(row.id)}
+                >
+                  Mark read
+                </button>
+              )}
+            </div>
+          ))
+        )}
+        {!l.loading && !l.error && l.data?.length === 0 && (
+          <Empty
+            title="You’re all caught up"
+            body="New account updates will appear here."
+          />
+        )}
+      </section>
+    </>
+  );
+}
+function Hospitals() {
+  const l = useLoad<Row[]>("/hospitals");
+  return (
+    <>
+      <Header />
+      <main className="container public-page">
+        <div className="page-heading">
+          <div>
+            <span className="kicker">Care directory</span>
+            <h1>Explore hospitals.</h1>
+            <p>Only available hospital directory entries are displayed.</p>
+          </div>
+        </div>
+        <Feedback error={l.error} />
+        {l.loading ? (
+          <Waiting />
+        ) : (
+          <div className="directory-grid">
+            {(l.data || []).map((row) => (
+              <article className="doctor-card" key={asText(row.id)}>
+                <span className="doctor-icon">
+                  <HeartPulse />
+                </span>
+                <div className="doctor-info">
+                  <h3>{asText(row.name)}</h3>
+                  <p>
+                    <MapPin size={16} />
+                    {asText(row.city)}
+                  </p>
+                  {Boolean(row.isDemo) && (
+                    <span className="badge warning">Demonstration only</span>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+        {!l.loading && !l.error && l.data?.length === 0 && (
+          <Empty
+            title="No available hospitals"
+            body="This directory will list authorized hospitals when available."
+          />
+        )}
+      </main>
+      <Footer />
+    </>
+  );
+}
+function Availability() {
+  return (
+    <Module
+      title="Manage availability."
+      kicker="Provider schedule"
+      subtitle="Add future time slots. The server checks provider verification and overlapping slots."
+      endpoint="/availability"
+      fields={[
+        { name: "startsAt", label: "Start time", type: "datetime-local" },
+        { name: "endsAt", label: "End time", type: "datetime-local" },
+      ]}
+      transform={(d) => ({
+        startsAt: new Date(String(d.startsAt)).toISOString(),
+        endsAt: new Date(String(d.endsAt)).toISOString(),
+      })}
+      submitLabel="Add available slot"
+      emptyTitle="No slots created"
+      emptyBody="Add a future slot to set your availability."
+      render={(row) => (
+        <div className="record-row">
+          <span className="glyph blue">
+            <CalendarClock />
+          </span>
+          <div className="row-main">
+            <strong>{localTime(row.startsAt)}</strong>
+            <small>Until {localTime(row.endsAt)}</small>
+          </div>
+          <span className="badge">{row.enabled ? "Enabled" : "Disabled"}</span>
+        </div>
+      )}
+    />
+  );
+}
+function Consents() {
+  const l = useLoad<Row[]>("/consents"),
+    d = useLoad<Doctor[]>("/doctors"),
+    [error, setError] = useState(""),
+    [success, setSuccess] = useState(""),
+    [busy, setBusy] = useState(false);
+  const auth = useContext(Auth);
+  async function change(path: string, method: string, data?: unknown) {
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      await api(path, method, data);
+      setSuccess(
+        method === "PATCH" ? "Access revoked." : "Sharing permission granted.",
+      );
+      void l.reload();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const raw = Object.fromEntries(new FormData(e.currentTarget));
+    await change("/consents", "POST", {
+      doctorId: raw.doctorId,
+      scope: raw.scope,
+      expiresAt: new Date(String(raw.expiresAt)).toISOString(),
+    });
+  };
+  const doctors = (d.data || []).filter(
+    (x) => Boolean(x.isDemo) === Boolean(auth.user?.isDemo),
+  );
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <span className="kicker">Privacy controls</span>
+          <h1>Manage sharing permissions.</h1>
+          <p>
+            Choose a provider and expiry; revoke access whenever you choose.
+            Only share information intentionally.
+          </p>
+        </div>
+      </div>
+      <Feedback error={error || l.error || d.error} success={success} />
+      <div className="module-grid">
+        <section className="panel">
+          <h2>Grant time-limited access</h2>
+          <form onSubmit={submit} className="form">
+            <label>
+              Provider
+              <select name="doctorId" required>
+                <option value="">Choose a provider</option>
+                {doctors.map((x) => (
+                  <option value={x.id} key={x.id}>
+                    {x.displayName}
+                    {x.isDemo ? " (Demo)" : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Scope
+              <select name="scope">
+                <option value="medical_records">Health notes</option>
+              </select>
+            </label>
+            <label>
+              Expires at (within 30 days)
+              <input name="expiresAt" type="datetime-local" required />
+            </label>
+            <button
+              className="button primary"
+              disabled={busy || d.loading || !doctors.length}
+            >
+              Grant permission
+            </button>
+          </form>
+          {!d.loading && !d.error && !doctors.length && (
+            <p>No eligible providers available for sharing.</p>
+          )}
+        </section>
+        <section className="panel">
+          <h2>Sharing history</h2>
+          {l.loading ? (
+            <Waiting />
+          ) : (
+            (l.data || []).map((row) => (
+              <div className="record-row" key={asText(row.id)}>
+                <span className="glyph">
+                  <ShieldCheck />
+                </span>
+                <div className="row-main">
+                  <strong>{asText(row.granteeName)}</strong>
+                  <small>
+                    {statusLabel(row.scope)} · Expires{" "}
+                    {localTime(row.expiresAt)}
+                  </small>
+                  <small>
+                    {Boolean(row.revokedAt)
+                      ? "Revoked"
+                      : new Date(String(row.expiresAt)).getTime() <= Date.now()
+                        ? "Expired"
+                        : "Active"}
+                  </small>
+                </div>
+                {!row.revokedAt &&
+                  new Date(String(row.expiresAt)).getTime() > Date.now() && (
+                    <button
+                      className="button danger"
+                      disabled={busy}
+                      onClick={() =>
+                        change("/consents/" + row.id + "/revoke", "PATCH")
+                      }
+                    >
+                      Revoke
+                    </button>
+                  )}
+              </div>
+            ))
+          )}
+          {!l.loading && !l.error && l.data?.length === 0 && (
+            <Empty
+              title="No sharing permissions"
+              body="Your active and revoked grants will appear here."
+            />
+          )}
+        </section>
+      </div>
+    </>
+  );
+}
+function ProviderRecords() {
+  const [patient, setPatient] = useState(""),
+    [reference, setReference] = useState("");
+  const l = useLoad<Row[]>(
+    reference
+      ? "/medical-records?patientId=" + encodeURIComponent(reference)
+      : null,
+  );
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <span className="kicker">Consent-protected information</span>
+          <h1>Consented health notes.</h1>
+          <p>
+            Enter the patient's account reference after they have explicitly
+            granted your account access. The server checks active grants and
+            access authorization before returning records.
+          </p>
+        </div>
+      </div>
+      <section className="panel">
+        <form
+          className="form narrow"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setReference(patient);
+          }}
+        >
+          <label>
+            Patient account reference
+            <input
+              type="number"
+              min="1"
+              step="1"
+              required
+              value={patient}
+              onChange={(e) => setPatient(e.target.value)}
+            />
+          </label>
+          <button className="button primary">Check authorized records</button>
+        </form>
+        <Feedback error={l.error} />
+        {l.loading ? (
+          <Waiting />
+        ) : (
+          (l.data || []).map((row) => (
+            <div key={asText(row.id)} className="record-row">
+              <span className="glyph">
+                <FileText />
+              </span>
+              <div className="row-main">
+                <strong>{asText(row.title)}</strong>
+                <small>{localTime(row.createdAt)} · Personal note</small>
+                <p>{asText(row.content, "")}</p>
+              </div>
+            </div>
+          ))
+        )}
+        {reference && !l.loading && !l.error && l.data?.length === 0 && (
+          <Empty
+            title="No shared notes"
+            body="The patient has no notes available under this grant."
+          />
+        )}
+      </section>
+    </>
+  );
+}
+function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/doctors" element={<Doctors />} />
+          <Route path="/hospitals" element={<Hospitals />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Login register />} />
+          <Route path="/dashboard/*" element={<DashboardShell />} />
+          <Route
+            path="*"
+            element={
+              <>
+                <Header />
+                <main className="container public-page">
+                  <Empty
+                    title="Page not found"
+                    body="This page is not available."
+                  >
+                    <Link to="/" className="button primary">
+                      Return home
+                    </Link>
+                  </Empty>
+                </main>
+                <Footer />
+              </>
+            }
+          />
+        </Routes>
+      </AuthProvider>
+    </BrowserRouter>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);

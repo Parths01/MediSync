@@ -1,0 +1,26 @@
+# Core MySQL entity relationships
+
+```mermaid
+erDiagram
+ USERS ||--o{ SESSIONS : authenticates
+ USERS ||--o| PATIENT_PROFILES : owns
+ USERS ||--o| DOCTORS : provider_account
+ SPECIALTIES ||--o{ DOCTORS : categorizes
+ ORGANIZATIONS ||--o{ ORGANIZATION_MEMBERS : membership
+ USERS ||--o{ ORGANIZATION_MEMBERS : belongs
+ ORGANIZATIONS ||--o{ DOCTORS : affiliation
+ DOCTORS ||--o{ APPOINTMENT_SLOTS : opens
+ APPOINTMENT_SLOTS ||--o{ APPOINTMENTS : reserves
+ USERS ||--o{ APPOINTMENTS : patient
+ USERS ||--o{ HEALTH_MEASUREMENTS : tracks
+ USERS ||--o{ MEDICATION_REMINDERS : sets
+ MEDICATION_REMINDERS ||--o{ MEDICATION_LOGS : tracks
+ USERS ||--o{ MEDICAL_RECORDS : owns
+ USERS ||--o{ CONSENT_RECORDS : grants
+ USERS ||--o{ CONSENT_RECORDS : receives
+ USERS ||--o{ NOTIFICATION_EVENTS : receives
+ USERS ||--o{ SUPPORT_TICKETS : opens
+ USERS ||--o{ AUDIT_LOGS : actor
+```
+
+See versioned SQL in rebuild/database/migrations for complete columns, types, constraints. Core only; full master entity list is not yet implemented.

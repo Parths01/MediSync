@@ -1,0 +1,36 @@
+import { z } from "zod";
+const schema = z.object({
+  NODE_ENV: z
+    .enum(["development", "test", "production"])
+    .default("development"),
+  PORT: z.coerce.number().int().min(1024).max(65535).default(5000),
+  CLIENT_URL: z.url().default("http://localhost:5173"),
+  DB_HOST: z.string().default("127.0.0.1"),
+  DB_PORT: z.coerce.number().int().positive().default(3306),
+  DB_USER: z.string().min(1),
+  DB_PASSWORD: z.string().min(1),
+  DB_NAME: z.enum(["medisync_rebuild", "medisync_rebuild_test"]),
+  DB_CONNECTION_LIMIT: z.coerce.number().int().min(1).max(50).default(10),
+  JWT_ACCESS_SECRET: z.string().min(32),
+  JWT_REFRESH_SECRET: z.string().min(32),
+  ENABLE_DEMO_DATA: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((x) => x === "true"),
+});
+export function configuration(input = process.env) {
+  const cfg = schema.parse(input);
+  if (cfg.JWT_ACCESS_SECRET === cfg.JWT_REFRESH_SECRET)
+    throw new Error("Use distinct access and refresh secrets");
+  if (
+    cfg.NODE_ENV === "production" &&
+    (cfg.ENABLE_DEMO_DATA || !cfg.CLIENT_URL.startsWith("https://"))
+  )
+    throw new Error("Production requires HTTPS and demo data disabled");
+  if (cfg.NODE_ENV === "production")
+    throw new Error(
+      "Production use is blocked pending independent clinical/privacy and operational security review. Run development mode only with synthetic/test data.",
+    );
+  return cfg;
+}
+export const config = configuration();

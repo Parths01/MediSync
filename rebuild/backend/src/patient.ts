@@ -1,0 +1,351 @@
+import { Router } from "express";
+import { z } from "zod";
+import { pool, rows, execute, transaction } from "./database.js";
+import { requireAuth, current } from "./auth.js";
+import { fail, send } from "./errors.js";
+import {
+  id,
+  text,
+  date,
+  timestamp,
+  unitFor,
+  metricBounds,
+} from "./validation.js";
+export const patients = Router(),
+  health = Router(),
+  reminders = Router(),
+  records = Router(),
+  notifications = Router(),
+  support = Router(),
+  consents = Router();
+for (const r of [
+  patients,
+  health,
+  reminders,
+  records,
+  notifications,
+  support,
+  consents,
+])
+  r.use(requireAuth);
+patients.get("/profile", async (req, res) => {
+  const u = current(req, "patient");
+  const [p] = await rows(
+    pool,
+    "SELECT phone,city,preferred_language AS preferredLanguage FROM patient_profiles WHERE user_id=?",
+    [u.id],
+  );
+  send(res, p || { phone: null, city: null, preferredLanguage: "en" });
+});
+patients.patch("/profile", async (req, res) => {
+  const u = current(req, "patient");
+  const b = z
+    .object({
+      phone: z
+        .string()
+        .trim()
+        .regex(/^\+?[0-9 -]{7,20}$/)
+        .nullable(),
+      city: z.string().trim().max(100).nullable(),
+      preferredLanguage: z.enum(["en", "hi", "gu", "mr"]),
+    })
+    .strict()
+    .parse(req.body);
+  await execute(
+    pool,
+    "INSERT INTO patient_profiles(user_id,phone,city,preferred_language) VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE phone=VALUES(phone),city=VALUES(city),preferred_language=VALUES(preferred_language)",
+    [u.id, b.phone, b.city, b.preferredLanguage],
+  );
+  send(res, b, "Profile updated");
+});
+health.get("/", async (req, res) => {
+  const u = current(req, "patient");
+  send(
+    res,
+    await rows(
+      pool,
+      "SELECT id,metric,value,unit,source,CONCAT(DATE_FORMAT(measured_at,'%Y-%m-%dT%H:%i:%s'),'Z') AS measuredAt FROM health_measurements WHERE patient_id=? ORDER BY measured_at DESC LIMIT 250",
+      [u.id],
+    ),
+  );
+});
+health.post("/", async (req, res) => {
+  const u = current(req, "patient");
+  const b = z
+    .object({
+      metric: z.enum(
+        Object.keys(unitFor) as [
+          keyof typeof unitFor,
+          ...(keyof typeof unitFor)[],
+        ],
+      ),
+      value: z.number().finite(),
+      unit: z.string(),
+      measuredAt: timestamp,
+    })
+    .strict()
+    .parse(req.body);
+  if (b.unit !== unitFor[b.metric]) fail(400, "Unit does not match metric");
+  const [min, max] = metricBounds[b.metric];
+  if (b.value < min || b.value > max)
+    fail(
+      400,
+      "Measurement outside supported input range; check value and unit",
+    );
+  if (b.measuredAt > new Date().toISOString().slice(0, 19).replace("T", " "))
+    fail(400, "Measurement cannot be in the future");
+  const r = await execute(
+    pool,
+    "INSERT INTO health_measurements(patient_id,metric,value,unit,measured_at) VALUES(?,?,?,?,?)",
+    [u.id, b.metric, b.value, b.unit, b.measuredAt],
+  );
+  send(res, { id: r.insertId }, "Patient-entered measurement saved", 201);
+});
+reminders.get("/", async (req, res) => {
+  const u = current(req, "patient");
+  send(
+    res,
+    await rows(
+      pool,
+      "SELECT r.id,r.medicine_name AS medicineName,r.dose_text AS doseText,r.instructions,TIME_FORMAT(r.reminder_time,'%H:%i') AS reminderTime,DATE_FORMAT(r.start_date,'%Y-%m-%d') AS startDate,DATE_FORMAT(r.end_date,'%Y-%m-%d') AS endDate,r.enabled,l.status AS todayStatus FROM medication_reminders r LEFT JOIN medication_logs l ON l.reminder_id=r.id AND l.occurrence_date=DATE(DATE_ADD(UTC_TIMESTAMP(), INTERVAL 330 MINUTE)) WHERE r.patient_id=? ORDER BY r.reminder_time LIMIT 100",
+      [u.id],
+    ),
+  );
+});
+reminders.post("/", async (req, res) => {
+  const u = current(req, "patient");
+  const b = z
+    .object({
+      medicineName: text(160),
+      doseText: text(120),
+      instructions: z.string().max(500).optional().default(""),
+      reminderTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+      startDate: date,
+      endDate: date.nullable().optional().default(null),
+    })
+    .strict()
+    .parse(req.body);
+  if (b.endDate && b.endDate < b.startDate)
+    fail(400, "End date precedes start");
+  const r = await execute(
+    pool,
+    "INSERT INTO medication_reminders(patient_id,medicine_name,dose_text,instructions,reminder_time,start_date,end_date) VALUES(?,?,?,?,?,?,?)",
+    [
+      u.id,
+      b.medicineName,
+      b.doseText,
+      b.instructions,
+      b.reminderTime + ":00",
+      b.startDate,
+      b.endDate,
+    ],
+  );
+  send(
+    res,
+    { id: r.insertId },
+    "Reminder saved; notifications are in-app only",
+    201,
+  );
+});
+reminders.patch("/:id", async (req, res) => {
+  const u = current(req, "patient");
+  const b = z.object({ enabled: z.boolean() }).strict().parse(req.body);
+  const r = await execute(
+    pool,
+    "UPDATE medication_reminders SET enabled=? WHERE id=? AND patient_id=?",
+    [b.enabled, id.parse(req.params.id), u.id],
+  );
+  if (!r.affectedRows) fail(404, "Reminder not found");
+  send(res, null, "Reminder updated");
+});
+reminders.post("/:id/log", async (req, res) => {
+  const u = current(req, "patient");
+  const b = z
+    .object({ date, status: z.enum(["taken", "skipped"]) })
+    .strict()
+    .parse(req.body);
+  const reminderId = id.parse(req.params.id);
+  const [m] = await rows<{ startDate: string; endDate: string | null }>(
+    pool,
+    "SELECT DATE_FORMAT(start_date,'%Y-%m-%d') AS startDate,DATE_FORMAT(end_date,'%Y-%m-%d') AS endDate FROM medication_reminders WHERE id=? AND patient_id=?",
+    [reminderId, u.id],
+  );
+  if (!m) fail(404, "Reminder not found");
+  if (
+    b.date < m.startDate ||
+    (m.endDate && b.date > m.endDate) ||
+    b.date > new Date(Date.now() + 19800000).toISOString().slice(0, 10)
+  )
+    fail(400, "Date outside scheduled days");
+  await execute(
+    pool,
+    "INSERT INTO medication_logs(reminder_id,occurrence_date,status) VALUES(?,?,?) ON DUPLICATE KEY UPDATE status=VALUES(status)",
+    [reminderId, b.date, b.status],
+  );
+  send(res, null, "Medication log saved");
+});
+records.get("/", async (req, res) => {
+  const u = current(req, "patient", "doctor");
+  const patientId = u.role === "doctor" ? id.parse(req.query.patientId) : u.id;
+  const data = await transaction(async (tx) => {
+    if (u.role === "doctor") {
+      const grant = await rows(
+        tx,
+        "SELECT c.id FROM consent_records c JOIN doctors d ON d.user_id=c.grantee_id JOIN users p ON p.id=c.patient_id WHERE c.patient_id=? AND c.grantee_id=? AND c.scope='medical_records' AND c.revoked_at IS NULL AND c.expires_at>UTC_TIMESTAMP() AND p.is_demo=d.is_demo AND p.is_demo=? AND (d.verified OR (d.is_demo AND ?)) LIMIT 1 FOR SHARE",
+        [patientId, u.id, u.isDemo, u.isDemo],
+      );
+      if (!grant.length)
+        fail(403, "Active patient consent and verified provider required");
+    }
+    const data = await rows(
+      tx,
+      "SELECT id,title,category,content,CONCAT(DATE_FORMAT(created_at,'%Y-%m-%dT%H:%i:%s'),'Z') AS createdAt FROM medical_records WHERE patient_id=? ORDER BY created_at DESC LIMIT 100",
+      [patientId],
+    );
+    await execute(
+      tx,
+      "INSERT INTO audit_logs(actor_id,action,resource_type,resource_id) VALUES(?,'read','medical_records',?)",
+      [u.id, String(patientId)],
+    );
+    return data;
+  });
+  send(res, data);
+});
+records.post("/", async (req, res) => {
+  const u = current(req, "patient");
+  const b = z
+    .object({
+      title: text(160),
+      category: z.literal("patient_note").default("patient_note"),
+      content: text(10000),
+    })
+    .strict()
+    .parse(req.body);
+  const r = await transaction(async (tx) => {
+    const r = await execute(
+      tx,
+      "INSERT INTO medical_records(patient_id,created_by,title,category,content) VALUES(?,?,?,?,?)",
+      [u.id, u.id, b.title, b.category, b.content],
+    );
+    await execute(
+      tx,
+      "INSERT INTO audit_logs(actor_id,action,resource_type,resource_id) VALUES(?,'create','medical_record',?)",
+      [u.id, String(r.insertId)],
+    );
+    return r;
+  });
+  send(
+    res,
+    { id: r.insertId },
+    "Personal note saved; not a clinician record",
+    201,
+  );
+});
+consents.get("/", async (req, res) => {
+  const u = current(req, "patient");
+  send(
+    res,
+    await rows(
+      pool,
+      "SELECT c.id,u.display_name AS granteeName,c.scope,CONCAT(DATE_FORMAT(c.expires_at,'%Y-%m-%dT%H:%i:%s'),'Z') AS expiresAt,CONCAT(DATE_FORMAT(c.revoked_at,'%Y-%m-%dT%H:%i:%s'),'Z') AS revokedAt FROM consent_records c JOIN users u ON u.id=c.grantee_id WHERE c.patient_id=? ORDER BY c.created_at DESC LIMIT 100",
+      [u.id],
+    ),
+  );
+});
+consents.post("/", async (req, res) => {
+  const u = current(req, "patient");
+  const b = z
+    .object({
+      doctorId: id,
+      scope: z.enum(["medical_records", "prescriptions"]),
+      expiresAt: timestamp,
+    })
+    .strict()
+    .parse(req.body);
+  const dt = new Date(b.expiresAt.replace(" ", "T") + "Z").getTime();
+  if (dt <= Date.now() || dt > Date.now() + 30 * 86400000)
+    fail(400, "Choose expiry within 30 days");
+  const [d] = await rows<{ userId: number; isDemo: boolean }>(
+    pool,
+    "SELECT user_id AS userId,is_demo AS isDemo FROM doctors WHERE id=? AND (verified=TRUE OR (is_demo=TRUE AND ?))",
+    [b.doctorId, u.isDemo],
+  );
+  if (!d || Boolean(d.isDemo) !== u.isDemo) fail(404, "Provider unavailable");
+  const r = await transaction(async (tx) => {
+    const r = await execute(
+      tx,
+      "INSERT INTO consent_records(patient_id,grantee_id,scope,expires_at) VALUES(?,?,?,?)",
+      [u.id, d.userId, b.scope, b.expiresAt],
+    );
+    await execute(
+      tx,
+      "INSERT INTO audit_logs(actor_id,action,resource_type,resource_id) VALUES(?,'grant','consent',?)",
+      [u.id, String(r.insertId)],
+    );
+    return r;
+  });
+  send(res, { id: r.insertId }, "Consent granted", 201);
+});
+consents.patch("/:id/revoke", async (req, res) => {
+  const u = current(req, "patient");
+  const cid = id.parse(req.params.id);
+  await transaction(async (tx) => {
+    const r = await execute(
+      tx,
+      "UPDATE consent_records SET revoked_at=UTC_TIMESTAMP() WHERE id=? AND patient_id=? AND revoked_at IS NULL",
+      [cid, u.id],
+    );
+    if (!r.affectedRows) fail(404, "Active consent not found");
+    await execute(
+      tx,
+      "INSERT INTO audit_logs(actor_id,action,resource_type,resource_id) VALUES(?,'revoke','consent',?)",
+      [u.id, String(cid)],
+    );
+  });
+  send(res, null, "Access revoked");
+});
+notifications.get("/", async (req, res) => {
+  const u = current(req);
+  send(
+    res,
+    await rows(
+      pool,
+      "SELECT id,title,body,CONCAT(DATE_FORMAT(read_at,'%Y-%m-%dT%H:%i:%s'),'Z') AS readAt,CONCAT(DATE_FORMAT(created_at,'%Y-%m-%dT%H:%i:%s'),'Z') AS createdAt FROM notification_events WHERE user_id=? ORDER BY created_at DESC LIMIT 100",
+      [u.id],
+    ),
+  );
+});
+notifications.patch("/:id/read", async (req, res) => {
+  const u = current(req);
+  const r = await execute(
+    pool,
+    "UPDATE notification_events SET read_at=COALESCE(read_at,UTC_TIMESTAMP()) WHERE id=? AND user_id=?",
+    [id.parse(req.params.id), u.id],
+  );
+  if (!r.affectedRows) fail(404, "Notification not found");
+  send(res, null, "Notification marked read");
+});
+support.get("/", async (req, res) => {
+  const u = current(req);
+  send(
+    res,
+    await rows(
+      pool,
+      "SELECT id,subject,message,status,CONCAT(DATE_FORMAT(created_at,'%Y-%m-%dT%H:%i:%s'),'Z') AS createdAt FROM support_tickets WHERE user_id=? ORDER BY created_at DESC LIMIT 100",
+      [u.id],
+    ),
+  );
+});
+support.post("/", async (req, res) => {
+  const u = current(req);
+  const b = z
+    .object({ subject: text(180), message: text(5000) })
+    .strict()
+    .parse(req.body);
+  const r = await execute(
+    pool,
+    "INSERT INTO support_tickets(user_id,subject,message) VALUES(?,?,?)",
+    [u.id, b.subject, b.message],
+  );
+  send(res, { id: r.insertId }, "Support ticket opened", 201);
+});

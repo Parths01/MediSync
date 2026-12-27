@@ -1,0 +1,5 @@
+# MediSync design system
+
+Primary teal #0D9488 (decorative), #0F766E main CTA on white (5.47:1 contrast); secondary #0284C7, accent #38BDF8, mint #CCFBF1, background #F8FAFC, surface #FFFFFF, dark #020617, ink #0F172A, muted #475569, error #DC2626, warning #F59E0B. White on primary decorative teal fails normal text contrast, so use deep teal and dark ink on mint/amber; validate full UI before claim. Fonts Plus Jakarta Sans/Sora (headings), Inter (body) with system fallbacks, tabular numerals. 8pt spacing, 44px hit targets, 20px panel radii; visible keyboard focus; opaque clinical/financial panels; reduced-motion. Glass accents only in public hero UI. Original icon: connected heart/pulse on teal rounded square, sky accent dot. No fabricated patient testimonials or activity counts.
+
+Canva was attempted; generation unavailable due exhausted free AI quota, not purchased. Local vector assets and design system are the approved specification fallback. Compose a landing, mobile/desktop patient/doctor/admin dashboard, and appointment flow board in Canva when credits available. Mark mockup/sample data as such.
