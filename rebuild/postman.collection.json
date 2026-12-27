@@ -2,7 +2,7 @@
   "info": {
     "name": "MediSync — offline contract collection",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Read-only offline generation from exact checked-in API contracts. No live host, authentication data, clinical data or request execution. All base/origin variables intentionally blank. Configure only approved targets, use manually, and do not run state-changing operations in bulk. Cookie authentication uses the private local cookie jar; do not share/export cookies.\n\nopenapi.json: SHA-256 8b911ba1ad0359d8a930242743a906eaf9af7865fa50f83708650349ca561f80\nopenapi.production.json: SHA-256 7014cf386638dcabc46a4522aa8b45efa92df3fa6b8aab2c3960b39899fabb3e\nopenapi.scheduling.json: SHA-256 bd106e7efb1372e1b45abe5478f321ff401b34a6a6dd93f94d084926ffdaf936"
+    "description": "Read-only offline generation from exact checked-in API contracts. No live host, authentication data, clinical data or request execution. All base/origin variables intentionally blank. Configure only approved targets, use manually, and do not run state-changing operations in bulk. Cookie authentication uses the private local cookie jar; do not share/export cookies.\n\nopenapi.json: SHA-256 0260a0bb76a6d41d801739a7a8d02782ddab9bc6d5dba487e8b3f38bf6c0c6a8\nopenapi.production.json: SHA-256 7014cf386638dcabc46a4522aa8b45efa92df3fa6b8aab2c3960b39899fabb3e\nopenapi.scheduling.json: SHA-256 bd106e7efb1372e1b45abe5478f321ff401b34a6a6dd93f94d084926ffdaf936"
   },
   "variable": [
     {
@@ -15971,6 +15971,43 @@
                   ]
                 },
                 "description": "Source: openapi.json — GET /api/v1/admin/demo-oversight/organizations/{id}/history\n\nGET /api/v1/admin/demo-oversight/organizations/{id}/history\n\nSynthetic demo only; unavailable in either restricted production profile. Newest max1000 append-only synthetic organization review and membership history with fixed action/reason, admin actor and optional member ID, no personal content.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: path id (required) — schema-defined"
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Synthetic Local Queue",
+          "item": [
+            {
+              "name": "GET /api/v1/admin/demo-queue/status",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/admin/demo-queue/status",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "demo-queue",
+                    "status"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — GET /api/v1/admin/demo-queue/status\n\nGET /api/v1/admin/demo-queue/status\n\nSynthetic demo only; unavailable in either restricted production profile. Actual database ping even if queue disabled; Redis ping and actual counts required for reachability, worker heartbeat null unless recent <=90 seconds. Disabled/unavailable Redis counts, heartbeat and deadLetters null. Retained failed count is local failed jobs, not separate external dead-letter archive; completed and failed cap1000 with lazy 24-hour age pruning. Only fixed local reminder_delivery/article_publication jobs; no HTTP enqueue, raw job data, private identity, credentials, external notification/payment or clinical workflow.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here."
               },
               "response": []
             }

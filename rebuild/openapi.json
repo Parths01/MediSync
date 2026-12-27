@@ -52790,6 +52790,100 @@
           }
         ]
       }
+    },
+    "/api/v1/admin/demo-queue/status": {
+      "get": {
+        "operationId": "get_api_v1_admin_demo_queue_status",
+        "tags": [
+          "Synthetic Local Queue"
+        ],
+        "summary": "GET /api/v1/admin/demo-queue/status",
+        "description": "Synthetic demo only; unavailable in either restricted production profile. Actual database ping even if queue disabled; Redis ping and actual counts required for reachability, worker heartbeat null unless recent <=90 seconds. Disabled/unavailable Redis counts, heartbeat and deadLetters null. Retained failed count is local failed jobs, not separate external dead-letter archive; completed and failed cap1000 with lazy 24-hour age pruning. Only fixed local reminder_delivery/article_publication jobs; no HTTP enqueue, raw job data, private identity, credentials, external notification/payment or clinical workflow.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DemoQueueStatus"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -64199,6 +64293,96 @@
         "required": [
           "demoItem",
           "instructions"
+        ],
+        "additionalProperties": false
+      },
+      "DemoQueueStatus": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "dbReachable": {
+            "type": "boolean"
+          },
+          "redisReachable": {
+            "type": "boolean"
+          },
+          "workerHeartbeat": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "counts": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "waiting": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "active": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "delayed": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "completed": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "failed": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "paused": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "waiting",
+                  "active",
+                  "delayed",
+                  "completed",
+                  "failed",
+                  "paused"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "deadLetters": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "enabled",
+          "dbReachable",
+          "redisReachable",
+          "workerHeartbeat",
+          "counts",
+          "deadLetters"
         ],
         "additionalProperties": false
       }
