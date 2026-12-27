@@ -1,3 +1,13 @@
+import {
+  TrainingInvoiceTools,
+  OrganizationBranchReportTools,
+} from "./training-invoice-branch-tools";
+import {
+  ProviderProfileTools,
+  ProviderProfileReviewTools,
+  ProviderCalendarExtendedTools,
+  ProviderPlanTools,
+} from "./provider-extended-tools";
 import { AdminOperationsControlTools } from "./admin-operations-control-tools";
 import {
   StructuredArticleEditor,
@@ -1400,6 +1410,7 @@ function DashboardShell() {
           ...navItems.filter((i) =>
             [
               "Overview",
+              ...(user.isDemo ? ["Profile"] : []),
               "Appointments",
               ...(user.isDemo
                 ? ["Appointment waitlist", "Appointment queue"]
@@ -1728,7 +1739,15 @@ function DashboardShell() {
             />
             <Route
               path="profile"
-              element={patient ? <ProfilePage /> : <Unavailable />}
+              element={
+                patient ? (
+                  <ProfilePage />
+                ) : isDoctor && user.isDemo ? (
+                  <ProviderProfilePage />
+                ) : (
+                  <Unavailable />
+                )
+              }
             />
             <Route
               path="orders"
@@ -2309,6 +2328,9 @@ function Appointments() {
       {auth.user?.isDemo && auth.user.role === "doctor" && (
         <DemoCheckInStaff api={api} onChanged={() => void l.reload()} />
       )}
+      {auth.user?.isDemo && ["patient", "doctor"].includes(auth.user.role) && (
+        <ProviderPlanTools api={api} patient={patient} onChanged={l.reload} />
+      )}
     </>
   );
 }
@@ -2743,6 +2765,9 @@ async function downloadTrainingReport(
     ) ||
     /^\/demo-billing\/\d+\/statement\.pdf$/.test(path) ||
     path === "/demo-billing/report.csv" ||
+    path === "/demo-training-invoices/report.csv" ||
+    /^\/demo-training-invoices\/\d+\/document\.pdf$/.test(path) ||
+    /^\/demo-hospital-branch-reports\/\d+\/download\?/.test(path) ||
     /^\/admin\/reports\/download\?/.test(path);
   if (!allowed) throw Error("Invalid training report path.");
   const mime = {
@@ -2768,15 +2793,21 @@ async function downloadTrainingReport(
   const url = URL.createObjectURL(blob),
     a = document.createElement("a");
   a.href = url;
-  a.download = path.startsWith("/demo-draft-history/")
-    ? "medisync-educational-draft-metadata.pdf"
-    : path.startsWith("/demo-readiness")
-      ? "medisync-training-readiness-card.pdf"
-      : path.includes("/statement.pdf")
-        ? "medisync-training-payment-statement.pdf"
-        : path === "/demo-billing/report.csv"
-          ? "medisync-training-payment-report.csv"
-          : `medisync-synthetic-aggregate.${format}`;
+  a.download = path.startsWith("/demo-training-invoices/")
+    ? format === "pdf"
+      ? "medisync-fictional-invoice-document.pdf"
+      : "medisync-fictional-invoice-report.csv"
+    : path.startsWith("/demo-hospital-branch-reports/")
+      ? `medisync-synthetic-branch-report.${format}`
+      : path.startsWith("/demo-draft-history/")
+        ? "medisync-educational-draft-metadata.pdf"
+        : path.startsWith("/demo-readiness")
+          ? "medisync-training-readiness-card.pdf"
+          : path.includes("/statement.pdf")
+            ? "medisync-training-payment-statement.pdf"
+            : path === "/demo-billing/report.csv"
+              ? "medisync-training-payment-report.csv"
+              : `medisync-synthetic-aggregate.${format}`;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -2814,6 +2845,30 @@ async function downloadProfileSummary(path: string) {
   anchor.click();
   anchor.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function ProviderProfilePage() {
+  const { user } = useContext(Auth);
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <span className="kicker">Fictional provider profile</span>
+          <h1>Provider profile.</h1>
+          <p>
+            Manage your own fictional presentation metadata. Independent review
+            is a training exercise, not professional verification or clinical
+            authorization.
+          </p>
+        </div>
+      </div>
+      {user?.isDemo && user.role === "doctor" && (
+        <>
+          <ProviderProfileTools api={api} />
+          <NewsletterPreferenceTools api={api} />
+        </>
+      )}
+    </>
+  );
 }
 function ProfilePage() {
   const auth = useContext(Auth);
@@ -2916,6 +2971,9 @@ function ProfilePage() {
         )}
       </section>
       {auth.user?.isDemo && <NewsletterPreferenceTools api={api} />}
+      {auth.user?.isDemo && auth.user.role === "doctor" && (
+        <ProviderProfileTools api={api} />
+      )}
       {auth.user?.isDemo && auth.user.role === "patient" && (
         <>
           <PatientProfileTools api={api} download={downloadProfileSummary} />
@@ -3376,6 +3434,9 @@ function Availability() {
           refreshKey={calendarRefresh}
           onChanged={() => setModuleRefresh((v) => v + 1)}
         />
+      )}
+      {user?.isDemo && user.role === "doctor" && (
+        <ProviderCalendarExtendedTools api={api} />
       )}
     </>
   );
@@ -5631,6 +5692,10 @@ function HospitalIntake() {
         <>
           <HospitalOperationsTools api={api} />
           <HospitalAdministrationTools api={api} />
+          <OrganizationBranchReportTools
+            api={api}
+            download={downloadTrainingReport}
+          />
           <ProviderServiceFeedbackTools api={api} refreshKey={list.data} />
         </>
       )}
@@ -7348,6 +7413,7 @@ function AdminReviews() {
         onChanged={() => void list.reload()}
       />
       <AdminServiceFeedbackTools api={api} />
+      <ProviderProfileReviewTools api={api} />
     </>
   );
 }
@@ -9171,11 +9237,18 @@ function IntegrationStatus() {
         )
       )}
       {patient && (
-        <DemoBillingTools
-          api={api}
-          download={downloadTrainingReport}
-          refreshKey={records.data?.length}
-        />
+        <>
+          <DemoBillingTools
+            api={api}
+            download={downloadTrainingReport}
+            refreshKey={records.data?.length}
+          />
+          <TrainingInvoiceTools
+            api={api}
+            download={downloadTrainingReport}
+            onChanged={records.reload}
+          />
+        </>
       )}
     </>
   );

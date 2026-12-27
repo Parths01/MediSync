@@ -854,3 +854,55 @@ CREATE TABLE IF NOT EXISTS demo_local_job_runs (
  CHECK((status='RUNNING' AND finished_at IS NULL) OR (status<>'RUNNING' AND finished_at IS NOT NULL)),
  INDEX(job,id),INDEX(finished_at,id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS demo_provider_training_profiles (
+ doctor_id BIGINT UNSIGNED PRIMARY KEY,revision SMALLINT UNSIGNED NOT NULL DEFAULT 1 CHECK(revision BETWEEN 1 AND 1000),
+ review_status ENUM('PENDING','APPROVED','REJECTED') NOT NULL DEFAULT 'PENDING',proposed_specialty_id BIGINT UNSIGNED NOT NULL,proposed_city VARCHAR(100) NOT NULL,proposed_bio VARCHAR(500) NOT NULL,illustrative_fee_paise INT UNSIGNED NOT NULL CHECK(illustrative_fee_paise<=100000),
+ consultation_types JSON NOT NULL,languages JSON NOT NULL,accessibility JSON NOT NULL,qualifications JSON NOT NULL,
+ affiliation_id BIGINT UNSIGNED NULL,reviewed_by BIGINT UNSIGNED NULL,reviewed_at DATETIME NULL,updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY(doctor_id) REFERENCES doctors(id),FOREIGN KEY(proposed_specialty_id) REFERENCES specialties(id),FOREIGN KEY(affiliation_id) REFERENCES organizations(id),FOREIGN KEY(reviewed_by) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS demo_provider_coordination_plans (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,kind ENUM('FOLLOW_UP','REFERRAL') NOT NULL,source_appointment_id BIGINT UNSIGNED NOT NULL,
+ target_doctor_id BIGINT UNSIGNED NOT NULL,slot_id BIGINT UNSIGNED NOT NULL,consultation_type ENUM('in_person','online') NOT NULL,
+ status ENUM('PROPOSED','BOOKED','CANCELLED') NOT NULL DEFAULT 'PROPOSED',booked_appointment_id BIGINT UNSIGNED NULL UNIQUE,
+ active_source_kind VARCHAR(64) GENERATED ALWAYS AS (CASE WHEN status='PROPOSED' THEN CONCAT(source_appointment_id,':',kind) ELSE NULL END) STORED UNIQUE,
+ created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ CHECK((status='BOOKED' AND booked_appointment_id IS NOT NULL) OR (status<>'BOOKED' AND booked_appointment_id IS NULL)),
+ FOREIGN KEY(source_appointment_id) REFERENCES appointments(id),FOREIGN KEY(target_doctor_id) REFERENCES doctors(id),FOREIGN KEY(slot_id) REFERENCES appointment_slots(id),FOREIGN KEY(booked_appointment_id) REFERENCES appointments(id),INDEX(source_appointment_id,status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Fictional invoice lifecycle exercise, not a legal/tax invoice or charge.
+CREATE TABLE IF NOT EXISTS demo_training_invoices (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,patient_id BIGINT UNSIGNED NOT NULL,
+ reference VARCHAR(40) NOT NULL UNIQUE,status ENUM('PENDING','SUCCEEDED','DECLINED','REFUNDED') NOT NULL DEFAULT 'PENDING',
+ line_label ENUM('DEMO_TRAINING_LINE') NOT NULL DEFAULT 'DEMO_TRAINING_LINE',
+ quantity SMALLINT UNSIGNED NOT NULL DEFAULT 1 CHECK(quantity=1),unit_paise INT UNSIGNED NOT NULL DEFAULT 10000 CHECK(unit_paise=10000),
+ total_paise INT UNSIGNED NOT NULL DEFAULT 10000 CHECK(total_paise=10000),currency CHAR(3) NOT NULL DEFAULT 'INR' CHECK(currency='INR'),
+ payment_simulation_id BIGINT UNSIGNED NULL UNIQUE,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ CHECK((status='PENDING' AND payment_simulation_id IS NULL) OR (status<>'PENDING' AND payment_simulation_id IS NOT NULL)),
+ FOREIGN KEY(patient_id) REFERENCES users(id),FOREIGN KEY(payment_simulation_id) REFERENCES demo_payment_simulations(id),INDEX(patient_id,id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS demo_training_invoice_events (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,invoice_id BIGINT UNSIGNED NOT NULL,
+ status ENUM('PENDING','SUCCEEDED','DECLINED','REFUNDED') NOT NULL,created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ UNIQUE(invoice_id,status),FOREIGN KEY(invoice_id) REFERENCES demo_training_invoices(id),INDEX(invoice_id,id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Explicit current administrative resource allocations. Never infer an appointment branch.
+CREATE TABLE IF NOT EXISTS demo_hospital_ward_branches (
+ ward_id BIGINT UNSIGNED PRIMARY KEY,branch_id BIGINT UNSIGNED NOT NULL,
+ updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ FOREIGN KEY(ward_id) REFERENCES hospital_wards(id),FOREIGN KEY(branch_id) REFERENCES demo_hospital_branches(id),INDEX(branch_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS demo_hospital_equipment_branches (
+ equipment_id BIGINT UNSIGNED PRIMARY KEY,branch_id BIGINT UNSIGNED NOT NULL,
+ updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ FOREIGN KEY(equipment_id) REFERENCES demo_hospital_equipment(id),FOREIGN KEY(branch_id) REFERENCES demo_hospital_branches(id),INDEX(branch_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS demo_hospital_shift_branches (
+ shift_id BIGINT UNSIGNED PRIMARY KEY,branch_id BIGINT UNSIGNED NOT NULL,
+ updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ FOREIGN KEY(shift_id) REFERENCES demo_hospital_shifts(id),FOREIGN KEY(branch_id) REFERENCES demo_hospital_branches(id),INDEX(branch_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

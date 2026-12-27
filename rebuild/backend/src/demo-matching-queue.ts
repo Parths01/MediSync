@@ -1,3 +1,4 @@
+import { jsonArray } from "./demo-provider-tools.js";
 import { Router } from "express";
 import { z } from "zod";
 import { config } from "./config.js";
@@ -25,6 +26,27 @@ demoDirectoryMatch.get("/", async (req, res) => {
       specialty: filter.optional(),
       city: filter.optional(),
       date: date.optional(),
+      consultationType: z.enum(["in_person", "online"]).optional(),
+      maxFeePaise: z
+        .string()
+        .regex(/^\d{1,6}$/)
+        .transform(Number)
+        .refine((x) => x <= 100000)
+        .optional(),
+      language: z.enum(["en", "hi", "mr", "gu"]).optional(),
+      accessibility: z
+        .enum(["step_free", "speech_text", "hearing_support"])
+        .optional(),
+      qualification: z
+        .enum(["foundation_training", "advanced_training", "workflow_training"])
+        .optional(),
+      reviewedProfile: z.literal("true").optional(),
+      minRating: z
+        .string()
+        .regex(/^[1-5](?:\.\d)?$/)
+        .transform(Number)
+        .refine((x) => x <= 5)
+        .optional(),
     })
     .strict()
     .parse(req.query);
@@ -45,6 +67,40 @@ demoDirectoryMatch.get("/", async (req, res) => {
     conditions.push("d.city=?");
     params.push(q.city);
   }
+  const ratingFrom =
+    " FROM demo_appointment_reviews r JOIN users rp ON rp.id=r.patient_id AND rp.is_demo=TRUE AND rp.is_active=TRUE JOIN appointments ra ON ra.id=r.appointment_id AND ra.patient_id=r.patient_id AND ra.status='COMPLETED' JOIN appointment_slots rs ON rs.id=ra.slot_id AND rs.doctor_id=d.id WHERE r.doctor_id=d.id AND r.is_demo=TRUE AND r.status='PUBLISHED'";
+  const ratingAvg = "(SELECT AVG(r.rating)" + ratingFrom + ")",
+    ratingCount = "(SELECT COUNT(*)" + ratingFrom + ")";
+  const reviewed =
+    "m.review_status='APPROVED' AND (m.affiliation_id IS NULL OR EXISTS(SELECT 1 FROM organization_members mm WHERE mm.organization_id=m.affiliation_id AND mm.user_id=d.user_id))";
+  if (q.maxFeePaise !== undefined) {
+    conditions.push(
+      `COALESCE(CASE WHEN ${reviewed} THEN m.illustrative_fee_paise END,d.consultation_fee_paise)<=?`,
+    );
+    params.push(q.maxFeePaise);
+  }
+  for (const [column, value] of [
+    ["consultation_types", q.consultationType],
+    ["languages", q.language],
+    ["accessibility", q.accessibility],
+    ["qualifications", q.qualification],
+  ] as const) {
+    if (value) {
+      conditions.push(
+        "(" +
+          reviewed +
+          ") AND JSON_CONTAINS(m." +
+          column +
+          ",JSON_QUOTE(?))=TRUE",
+      );
+      params.push(value);
+    }
+  }
+  if (q.reviewedProfile) conditions.push("(" + reviewed + ")");
+  if (q.minRating !== undefined) {
+    conditions.push(ratingAvg + ">=?");
+    params.push(q.minRating);
+  }
   const dayFilter = q.date
     ? " AND DATE(DATE_ADD(sl.starts_at,INTERVAL 330 MINUTE))=?"
     : "";
@@ -54,8 +110,16 @@ demoDirectoryMatch.get("/", async (req, res) => {
     specialty: string;
     city: string;
     nextSlotStartsAt: string | null;
+    consultationFeePaise: number;
+    consultationTypes: unknown;
+    languages: unknown;
+    accessibility: unknown;
+    qualifications: unknown;
+    profileReviewStatus: string;
+    reviewCount: number;
+    averageRating: number | null;
   };
-  const query = `SELECT d.id,u.display_name AS name,sp.name AS specialty,d.city,(SELECT CONCAT(DATE_FORMAT(MIN(sl.starts_at),'%Y-%m-%dT%H:%i:%s'),'Z') FROM appointment_slots sl WHERE sl.doctor_id=d.id AND sl.enabled=TRUE AND sl.starts_at>UTC_TIMESTAMP() AND NOT EXISTS(SELECT 1 FROM demo_hospital_service_settings settings WHERE settings.hospital_id=d.organization_id AND settings.appointments_open=FALSE) AND NOT EXISTS(SELECT 1 FROM appointments a WHERE a.active_slot=sl.id) AND NOT EXISTS(SELECT 1 FROM demo_provider_leaves x WHERE x.doctor_id=d.id AND x.status='ACTIVE' AND sl.starts_at<DATE_SUB(DATE_ADD(x.end_date,INTERVAL 1 DAY),INTERVAL 330 MINUTE) AND sl.ends_at>DATE_SUB(x.start_date,INTERVAL 330 MINUTE))${dayFilter}) AS nextSlotStartsAt FROM doctors d JOIN users u ON u.id=d.user_id JOIN specialties sp ON sp.id=d.specialty_id WHERE ${conditions.join(" AND ")} ORDER BY nextSlotStartsAt IS NULL,nextSlotStartsAt,d.id LIMIT 50`;
+  const query = `SELECT d.id,u.display_name AS name,sp.name AS specialty,d.city,COALESCE(CASE WHEN ${reviewed} THEN m.illustrative_fee_paise END,d.consultation_fee_paise) AS consultationFeePaise,CASE WHEN ${reviewed} THEN m.consultation_types END AS consultationTypes,CASE WHEN ${reviewed} THEN m.languages END AS languages,CASE WHEN ${reviewed} THEN m.accessibility END AS accessibility,CASE WHEN ${reviewed} THEN m.qualifications END AS qualifications,CASE WHEN ${reviewed} THEN 'APPROVED' WHEN m.doctor_id IS NULL THEN 'NOT_SUBMITTED' WHEN m.review_status='APPROVED' THEN 'PENDING' ELSE m.review_status END AS profileReviewStatus,${ratingCount} AS reviewCount,${ratingAvg} AS averageRating,(SELECT CONCAT(DATE_FORMAT(MIN(sl.starts_at),'%Y-%m-%dT%H:%i:%s'),'Z') FROM appointment_slots sl WHERE sl.doctor_id=d.id AND d.consultation_fee_paise=0 AND sl.enabled=TRUE AND sl.starts_at>UTC_TIMESTAMP() AND NOT EXISTS(SELECT 1 FROM demo_hospital_service_settings settings WHERE settings.hospital_id=d.organization_id AND settings.appointments_open=FALSE) AND NOT EXISTS(SELECT 1 FROM appointments a WHERE a.active_slot=sl.id) AND NOT EXISTS(SELECT 1 FROM demo_provider_leaves x WHERE x.doctor_id=d.id AND x.status='ACTIVE' AND sl.starts_at<DATE_SUB(DATE_ADD(x.end_date,INTERVAL 1 DAY),INTERVAL 330 MINUTE) AND sl.ends_at>DATE_SUB(x.start_date,INTERVAL 330 MINUTE))${dayFilter}) AS nextSlotStartsAt FROM doctors d JOIN users u ON u.id=d.user_id JOIN specialties sp ON sp.id=d.specialty_id LEFT JOIN demo_provider_training_profiles m ON m.doctor_id=d.id WHERE ${conditions.join(" AND ")} ORDER BY nextSlotStartsAt IS NULL,nextSlotStartsAt,d.id LIMIT 50`;
   const data = await rows<Match>(pool, query, [
     ...(q.date ? [q.date] : []),
     ...params,
@@ -64,7 +128,33 @@ demoDirectoryMatch.get("/", async (req, res) => {
   if (q.date) list = list.filter((x) => x.nextSlotStartsAt !== null);
   const matches = list.map((x) => ({
     ...x,
+    consultationFeePaise: Number(x.consultationFeePaise),
+    consultationTypes: jsonArray(x.consultationTypes),
+    languages: jsonArray(x.languages),
+    accessibility: jsonArray(x.accessibility),
+    qualifications: jsonArray(x.qualifications),
+    reviewCount: Number(x.reviewCount),
+    averageRating: x.averageRating === null ? null : Number(x.averageRating),
     reasons: [
+      ...(q.consultationType
+        ? ["Exact selected training consultation type matches"]
+        : []),
+      ...(q.maxFeePaise !== undefined
+        ? ["Within selected illustrative fee ceiling"]
+        : []),
+      ...(q.language ? ["Exact selected recorded language matches"] : []),
+      ...(q.accessibility
+        ? ["Exact selected fictional accessibility marker matches"]
+        : []),
+      ...(q.qualification
+        ? ["Exact selected fictional qualification marker matches"]
+        : []),
+      ...(q.reviewedProfile
+        ? ["Independent synthetic profile review approved; not licensure"]
+        : []),
+      ...(q.minRating !== undefined
+        ? ["Meets selected moderated fictional feedback average"]
+        : []),
       ...(q.specialty ? ["Exact selected specialty matches"] : []),
       ...(q.city ? ["Exact selected city matches"] : []),
       ...(x.nextSlotStartsAt
@@ -77,6 +167,13 @@ demoDirectoryMatch.get("/", async (req, res) => {
       specialty: q.specialty ?? null,
       city: q.city ?? null,
       date: q.date ?? null,
+      consultationType: q.consultationType ?? null,
+      maxFeePaise: q.maxFeePaise ?? null,
+      language: q.language ?? null,
+      accessibility: q.accessibility ?? null,
+      qualification: q.qualification ?? null,
+      reviewedProfile: Boolean(q.reviewedProfile),
+      minRating: q.minRating ?? null,
     },
     matches,
     notice:

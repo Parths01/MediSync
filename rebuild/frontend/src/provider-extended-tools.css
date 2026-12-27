@@ -1,0 +1,78 @@
+.provider-training {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  margin-block: 1rem;
+}
+.provider-training h3 {
+  margin-top: 1rem;
+}
+.provider-training-form,
+.provider-training-list,
+.provider-calendar-stats,
+.provider-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 0.8rem;
+  margin: 1rem 0;
+}
+.provider-training-form {
+  align-items: end;
+}
+.provider-training-form label,
+.provider-training-form input:not([type="checkbox"]),
+.provider-training-form select,
+.provider-training-form textarea {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+}
+.provider-training-form .provider-confirm {
+  grid-column: 1/-1;
+}
+.provider-training-fieldset,
+.provider-training-list article,
+.provider-calendar-stats div,
+.provider-calendar-grid article {
+  min-width: 0;
+  border: 1px solid var(--border, #cbd5e1);
+  border-radius: 11px;
+  padding: 0.8rem;
+}
+.provider-training .check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.provider-training .check-row input {
+  width: auto;
+  flex: none;
+}
+.provider-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.provider-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 0.6rem;
+}
+.provider-meta dd,
+.provider-calendar-stats dd {
+  margin: 0.3rem 0 0;
+  font-weight: 600;
+}
+.provider-calendar-stats dd {
+  font-size: 1.2rem;
+}
+.provider-calendar-grid h4 {
+  margin: 0;
+}
+.provider-calendar-grid.calendar-month {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+}
+.provider-training button {
+  white-space: normal;
+  max-width: 100%;
+}

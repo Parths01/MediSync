@@ -829,6 +829,33 @@ selfAccount.get("/me/export", async (req, res) => {
         "SELECT id,kind,organization_id AS organizationId,COALESCE(pharmacy_request_id,lab_request_id,intake_id) AS serviceId,rating,comment,status,revision FROM demo_service_feedback WHERE patient_id=? ORDER BY id",
         [u.id],
       ]);
+    if (u.isDemo && u.role === "doctor")
+      specs.push([
+        "ownFictionalProviderPresentation",
+        "SELECT m.revision,m.review_status AS reviewStatus,m.proposed_specialty_id AS proposedSpecialtyId,m.proposed_city AS proposedCity,m.proposed_bio AS proposedBio,m.illustrative_fee_paise AS consultationFeePaise,m.consultation_types AS consultationTypes,m.languages,m.accessibility,m.qualifications,m.affiliation_id AS affiliationId,m.reviewed_at AS reviewedAt FROM demo_provider_training_profiles m JOIN doctors d ON d.id=m.doctor_id WHERE d.user_id=?",
+        [u.id],
+      ]);
+    if (u.isDemo && (u.role === "doctor" || u.role === "patient"))
+      specs.push([
+        "ownFictionalCoordinationPlans",
+        "SELECT cp.id,cp.kind,cp.source_appointment_id AS sourceAppointmentId,cp.target_doctor_id AS targetDoctorId,cp.slot_id AS slotId,cp.consultation_type AS consultationType,cp.status,cp.booked_appointment_id AS bookedAppointmentId FROM demo_provider_coordination_plans cp JOIN appointments a ON a.id=cp.source_appointment_id JOIN appointment_slots sl ON sl.id=a.slot_id JOIN doctors d ON d.id=sl.doctor_id WHERE " +
+          (u.role === "doctor" ? "d.user_id=?" : "a.patient_id=?") +
+          " ORDER BY cp.id",
+        [u.id],
+      ]);
+    if (u.isDemo && u.role === "patient")
+      specs.push(
+        [
+          "ownFictionalInvoiceExercises",
+          "SELECT id,reference,status,line_label AS lineLabel,quantity,unit_paise AS unitPaise,total_paise AS totalPaise,currency,payment_simulation_id AS paymentSimulationId,created_at AS createdAt,updated_at AS updatedAt FROM demo_training_invoices WHERE patient_id=? ORDER BY id",
+          [u.id],
+        ],
+        [
+          "ownFictionalInvoiceEvents",
+          "SELECT e.invoice_id AS invoiceId,e.status,e.created_at AS createdAt FROM demo_training_invoice_events e JOIN demo_training_invoices i ON i.id=e.invoice_id WHERE i.patient_id=? ORDER BY e.id",
+          [u.id],
+        ],
+      );
     const limited: string[] = [];
     for (const [key, query, args] of specs) {
       const result = await rows(tx, query + " LIMIT 1001", args);
@@ -910,6 +937,12 @@ selfAccount.post("/me/deactivate", async (req, res) => {
       "UPDATE demo_hospital_staff_assignments SET status='RELEASED' WHERE staff_id=? AND status='ACTIVE'",
       [u.id],
     );
+    if (u.isDemo)
+      await execute(
+        tx,
+        "UPDATE demo_provider_coordination_plans cp JOIN appointments a ON a.id=cp.source_appointment_id SET cp.status='CANCELLED',cp.updated_at=UTC_TIMESTAMP() WHERE a.patient_id=? AND cp.status='PROPOSED'",
+        [u.id],
+      );
     if (u.isDemo)
       await execute(
         tx,

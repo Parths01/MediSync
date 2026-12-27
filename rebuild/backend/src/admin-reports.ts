@@ -6,6 +6,10 @@ import { transaction, rows, execute, type Sql } from "./database.js";
 import { fail, send } from "./errors.js";
 import { date } from "./validation.js";
 import {
+  reportAdditions,
+  additionRows,
+} from "./demo-admin-report-additions.js";
+import {
   reportCsv,
   reportPdf,
   reportXlsx,
@@ -452,7 +456,12 @@ async function report(tx: Sql, u: User, r: Range) {
     "INSERT INTO audit_logs(actor_id,action,resource_type,resource_id) VALUES(?,'read','demo_admin_report','0')",
     [u.id],
   );
-  return { ...metadata(r), domains: data, support: s };
+  return {
+    ...metadata(r),
+    domains: data,
+    support: s,
+    ...(await reportAdditions(tx, r)),
+  };
 }
 type Report = Awaited<ReturnType<typeof report>>;
 function tabular(data: Report): ReportRows {
@@ -475,7 +484,7 @@ function tabular(data: Report): ReportRows {
     } else if (typeof value === "number" || value === null)
       output.push(["supportAnalytics", key, value]);
   }
-  return output;
+  return [...output, ...additionRows(data)];
 }
 adminReports.get("/", async (req, res) => {
   const u = current(req, "super_admin");

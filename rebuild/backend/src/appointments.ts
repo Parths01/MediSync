@@ -18,7 +18,7 @@ import {
 // for slots that cross local midnight.
 const leaveOverlap =
   "sl.starts_at<DATE_SUB(DATE_ADD(l.end_date,INTERVAL 1 DAY),INTERVAL 330 MINUTE) AND sl.ends_at>DATE_SUB(l.start_date,INTERVAL 330 MINUTE)";
-async function assertSlotNotOnLeave(tx: Sql, slotId: number) {
+export async function assertSlotNotOnLeave(tx: Sql, slotId: number) {
   if (
     (
       await rows(
@@ -175,8 +175,16 @@ export async function bookOwnAppointment(
     Boolean(slot.isDemo) !== Boolean(u.isDemo)
   )
     fail(404, "Slot unavailable");
-  if (slot.isDemo)
+  if (slot.isDemo) {
     await assertDemoHospitalGate(tx, slot.organizationId, "appointments_open");
+    const [mode] = await rows<{ supported: number }>(
+      tx,
+      "SELECT JSON_CONTAINS(m.consultation_types,JSON_QUOTE(?)) AS supported FROM demo_provider_training_profiles m JOIN appointment_slots sl ON sl.doctor_id=m.doctor_id WHERE sl.id=? AND m.review_status='APPROVED' FOR SHARE",
+      [b.consultationType, b.slotId],
+    );
+    if (mode && !mode.supported)
+      fail(409, "Selected fictional consultation mode is unavailable");
+  }
   await assertSlotNotOnLeave(tx, b.slotId);
   if (!slot.isDemo && !u.emailVerified)
     fail(

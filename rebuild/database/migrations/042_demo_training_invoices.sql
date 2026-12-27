@@ -1,0 +1,17 @@
+-- Fictional invoice lifecycle exercise, not a legal/tax invoice or charge.
+CREATE TABLE IF NOT EXISTS demo_training_invoices (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,patient_id BIGINT UNSIGNED NOT NULL,
+ reference VARCHAR(40) NOT NULL UNIQUE,status ENUM('PENDING','SUCCEEDED','DECLINED','REFUNDED') NOT NULL DEFAULT 'PENDING',
+ line_label ENUM('DEMO_TRAINING_LINE') NOT NULL DEFAULT 'DEMO_TRAINING_LINE',
+ quantity SMALLINT UNSIGNED NOT NULL DEFAULT 1 CHECK(quantity=1),unit_paise INT UNSIGNED NOT NULL DEFAULT 10000 CHECK(unit_paise=10000),
+ total_paise INT UNSIGNED NOT NULL DEFAULT 10000 CHECK(total_paise=10000),currency CHAR(3) NOT NULL DEFAULT 'INR' CHECK(currency='INR'),
+ payment_simulation_id BIGINT UNSIGNED NULL UNIQUE,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ CHECK((status='PENDING' AND payment_simulation_id IS NULL) OR (status<>'PENDING' AND payment_simulation_id IS NOT NULL)),
+ FOREIGN KEY(patient_id) REFERENCES users(id),FOREIGN KEY(payment_simulation_id) REFERENCES demo_payment_simulations(id),INDEX(patient_id,id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS demo_training_invoice_events (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,invoice_id BIGINT UNSIGNED NOT NULL,
+ status ENUM('PENDING','SUCCEEDED','DECLINED','REFUNDED') NOT NULL,created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ UNIQUE(invoice_id,status),FOREIGN KEY(invoice_id) REFERENCES demo_training_invoices(id),INDEX(invoice_id,id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
