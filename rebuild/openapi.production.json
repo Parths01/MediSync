@@ -1510,6 +1510,9 @@
           },
           "message": {
             "type": "string"
+          },
+          "schedulingEnabled": {
+            "const": false
           }
         },
         "required": [
@@ -1518,7 +1521,8 @@
           "clinicalEnabled",
           "signupEnabled",
           "demoEnabled",
-          "message"
+          "message",
+          "schedulingEnabled"
         ],
         "additionalProperties": false
       },

@@ -16,8 +16,16 @@ import {
   Clock3,
 } from "lucide-react";
 
+import { SchedulingPortal } from "./production-scheduling";
+import "./production-scheduling.css";
+
 export type Capabilities = {
-  mode: "restricted_account" | "educational_demo" | "development";
+  mode:
+    | "restricted_account"
+    | "restricted_scheduling"
+    | "educational_demo"
+    | "development";
+  schedulingEnabled?: boolean;
   production: boolean;
   clinicalEnabled: boolean;
   signupEnabled: boolean;
@@ -77,9 +85,12 @@ export async function loadCapabilities(): Promise<Capabilities> {
   const data = await request<Capabilities>("/system/capabilities");
   if (
     !data ||
-    !["restricted_account", "educational_demo", "development"].includes(
-      data.mode,
-    ) ||
+    ![
+      "restricted_account",
+      "restricted_scheduling",
+      "educational_demo",
+      "development",
+    ].includes(data.mode) ||
     typeof data.production !== "boolean" ||
     typeof data.clinicalEnabled !== "boolean" ||
     typeof data.signupEnabled !== "boolean" ||
@@ -88,12 +99,15 @@ export async function loadCapabilities(): Promise<Capabilities> {
   )
     throw new PortalError(0, "The service mode could not be verified.");
   if (
-    data.mode === "restricted_account"
+    data.mode === "restricted_account" || data.mode === "restricted_scheduling"
       ? !data.production ||
         data.clinicalEnabled ||
         data.signupEnabled ||
-        data.demoEnabled
-      : data.production
+        data.demoEnabled ||
+        (data.mode === "restricted_scheduling"
+          ? data.schedulingEnabled !== true
+          : data.schedulingEnabled === true)
+      : data.production || data.schedulingEnabled === true
   ) {
     throw new PortalError(0, "The configured service mode is inconsistent.");
   }
@@ -265,6 +279,10 @@ export function RestrictedAccountPortal({
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [success, setSuccess] = useState("");
+  const scheduling =
+    capabilities.mode === "restricted_scheduling" &&
+    capabilities.schedulingEnabled === true;
+  const [area, setArea] = useState<"account" | "scheduling">("account");
   const [challenge, setChallenge] = useState(false),
     codeInput = useRef<HTMLInputElement>(null);
   const generation = useRef(0);
@@ -296,12 +314,29 @@ export function RestrictedAccountPortal({
   const endSession = useCallback((message: string) => {
     generation.current++;
     setAccount(null);
+    setArea("account");
     setChallenge(false);
     setLoading(false);
     setBusy(false);
     setError("");
     setSuccess(message);
   }, []);
+  const scopedSchedulingApi = useCallback(
+    async <T,>(path: string, method = "GET", payload?: unknown): Promise<T> => {
+      try {
+        return await authorized<T>(path, method, payload);
+      } catch (e) {
+        if (
+          e instanceof PortalError &&
+          e.status === 401 &&
+          e.message === "Authentication required"
+        )
+          endSession("Your session has ended. Sign in again.");
+        throw e;
+      }
+    },
+    [endSession],
+  );
   async function login(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy) return;
@@ -351,7 +386,8 @@ export function RestrictedAccountPortal({
       <header className="restricted-header">
         <Brand />
         <span className="restricted-mode">
-          <ShieldCheck size={18} /> Restricted production
+          <ShieldCheck size={18} />{" "}
+          {scheduling ? "Restricted scheduling" : "Restricted production"}
         </span>
       </header>
       <main id="restricted-main" className="restricted-main" tabIndex={-1}>
@@ -360,88 +396,141 @@ export function RestrictedAccountPortal({
             Checking account access…
           </section>
         ) : account ? (
-          <AccountSecurity
-            key={account.id}
-            account={account}
-            endSession={endSession}
-          />
+          <>
+            {scheduling && (
+              <nav
+                className="scheduling-top-nav"
+                aria-label="Account portal navigation"
+              >
+                <button
+                  className={
+                    area === "account" ? "button primary" : "button outline"
+                  }
+                  aria-pressed={area === "account"}
+                  onClick={() => setArea("account")}
+                >
+                  Account security
+                </button>
+                <button
+                  className={
+                    area === "scheduling" ? "button primary" : "button outline"
+                  }
+                  aria-pressed={area === "scheduling"}
+                  onClick={() => setArea("scheduling")}
+                >
+                  Scheduling
+                </button>
+              </nav>
+            )}
+            {scheduling && area === "scheduling" ? (
+              <SchedulingPortal
+                key={account.id}
+                viewer={account}
+                publicApi={request}
+                privateApi={scopedSchedulingApi}
+              />
+            ) : (
+              <AccountSecurity
+                key={account.id}
+                account={account}
+                endSession={endSession}
+              />
+            )}
+          </>
         ) : (
-          <div className="restricted-signin">
-            <section className="restricted-intro">
-              <span className="restricted-eyebrow">Your private workspace</span>
-              <h1>
-                Account access.
-                <br />
-                <span>In your control.</span>
-              </h1>
-              <p>
-                Sign in to your provisioned account to review active sessions,
-                protect access and export your own account metadata.
-              </p>
-              <div className="restricted-scope">
-                <ShieldCheck size={24} />
-                <div>
-                  <strong>Restricted account access only</strong>
-                  <p>
-                    Account creation, clinical services, AI and payments are
-                    unavailable. This portal does not provide healthcare or
-                    emergency services.
-                  </p>
+          <>
+            <div className="restricted-signin">
+              <section className="restricted-intro">
+                <span className="restricted-eyebrow">
+                  Your private workspace
+                </span>
+                <h1>
+                  Account access.
+                  <br />
+                  <span>In your control.</span>
+                </h1>
+                <p>
+                  Sign in to your provisioned account to review active sessions,
+                  protect access and export your own account metadata.
+                </p>
+                <div className="restricted-scope">
+                  <ShieldCheck size={24} />
+                  <div>
+                    <strong>
+                      {scheduling
+                        ? "Restricted account access and administrative scheduling"
+                        : "Restricted account access only"}
+                    </strong>
+                    <p>
+                      Account creation, clinical services, AI and payments are
+                      unavailable. This portal does not provide healthcare or
+                      emergency services.
+                    </p>
+                  </div>
                 </div>
-              </div>
-              <p className="restricted-small">{capabilities.message}</p>
-            </section>
-            <section className="restricted-card restricted-login">
-              <span className="restricted-eyebrow">
-                Existing verified accounts
-              </span>
-              <h2>Sign in</h2>
-              <p>
-                Only accounts provisioned by an authorized administrator can
-                sign in.
-              </p>
-              <Feedback error={error} success={success} />
-              <form className="restricted-form" onSubmit={login}>
-                <label>
-                  Email address
-                  <input
-                    name="email"
-                    type="email"
-                    autoComplete="email"
-                    required
-                    onChange={() => setChallenge(false)}
-                  />
-                </label>
-                <label>
-                  Password
-                  <input
-                    name="password"
-                    type="password"
-                    autoComplete="current-password"
-                    required
-                    maxLength={72}
-                    onChange={() => setChallenge(false)}
-                  />
-                </label>
-                {challenge && (
+                <p className="restricted-small">{capabilities.message}</p>
+              </section>
+              <section className="restricted-card restricted-login">
+                <span className="restricted-eyebrow">
+                  Existing verified accounts
+                </span>
+                <h2>Sign in</h2>
+                <p>
+                  Only accounts provisioned by an authorized administrator can
+                  sign in.
+                </p>
+                <Feedback error={error} success={success} />
+                <form className="restricted-form" onSubmit={login}>
                   <label>
-                    Two-factor code
+                    Email address
                     <input
-                      ref={codeInput}
-                      name="mfaCode"
-                      type="password"
-                      autoComplete="one-time-code"
-                      maxLength={24}
+                      name="email"
+                      type="email"
+                      autoComplete="email"
                       required
+                      onChange={() => setChallenge(false)}
                     />
                   </label>
-                )}
-                <button className="button primary" disabled={busy}>
-                  {busy ? "Signing in…" : "Sign in"}
-                </button>
-              </form>
-            </section>
-          </div>
+                  <label>
+                    Password
+                    <input
+                      name="password"
+                      type="password"
+                      autoComplete="current-password"
+                      required
+                      maxLength={72}
+                      onChange={() => setChallenge(false)}
+                    />
+                  </label>
+                  {challenge && (
+                    <label>
+                      Two-factor code
+                      <input
+                        ref={codeInput}
+                        name="mfaCode"
+                        type="password"
+                        autoComplete="one-time-code"
+                        maxLength={24}
+                        required
+                      />
+                    </label>
+                  )}
+                  <button className="button primary" disabled={busy}>
+                    {busy ? "Signing in…" : "Sign in"}
+                  </button>
+                </form>
+              </section>
+            </div>
+            {scheduling && (
+              <div className="scheduling-public">
+                <SchedulingPortal
+                  viewer={null}
+                  publicApi={request}
+                  privateApi={scopedSchedulingApi}
+                />
+              </div>
+            )}
+          </>
         )}
       </main>
       <footer className="restricted-footer">

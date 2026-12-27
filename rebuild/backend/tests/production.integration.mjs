@@ -52,6 +52,12 @@ test("trusted HTTPS restricted capability and all clinical/demo/signup endpoints
   assert.equal(data.data.clinicalEnabled, false);
   assert.equal(data.data.demoEnabled, false);
   assert.equal(data.data.signupEnabled, false);
+  assert.equal(data.data.schedulingEnabled, false);
+  assert.equal(
+    (await request("/api/v1/scheduling/providers", "GET", undefined, ""))
+      .response.status,
+    503,
+  );
   assert.match(
     response.headers.get("strict-transport-security") || "",
     /max-age=/,
