@@ -1,4 +1,9 @@
 import {
+  PharmacySupplyTools,
+  LabAssignmentTools,
+} from "./supply-assignment-tools";
+import { HospitalAdministrationTools } from "./hospital-administration-tools";
+import {
   RecordVersionTools,
   EducationalDraftHistoryTools,
 } from "./record-draft-tools";
@@ -3910,7 +3915,7 @@ function CareRequests({ kind }: { kind: CatalogKind }) {
             <Waiting />
           ) : (
             (list.data || []).map((x) => (
-              <div key={rowId(x)} className="record-row">
+              <div key={rowId(x)} className="record-row" data-testid={"care-request-"+rowId(x)}>
                 <span className="glyph">
                   {pharmacy ? <Pill /> : <FlaskConical />}
                 </span>
@@ -3991,13 +3996,22 @@ function CareRequests({ kind }: { kind: CatalogKind }) {
         </section>
       </div>
       {user?.isDemo && user.role === "pharmacist" && pharmacy && (
-        <PharmacyInventoryTools api={api} />
+        <>
+          <PharmacyInventoryTools api={api} />
+          <PharmacySupplyTools api={api} />
+        </>
       )}
       {user?.isDemo && user.role === "lab_technician" && !pharmacy && (
-        <LabSampleTools
-          api={api}
-          refreshKey={JSON.stringify(list.data?.map((r) => [r.id, r.status]))}
-        />
+        <>
+          <LabSampleTools
+            api={api}
+            refreshKey={JSON.stringify(list.data?.map((r) => [r.id, r.status]))}
+          />
+          <LabAssignmentTools
+            api={api}
+            refreshKey={JSON.stringify(list.data?.map((r) => [r.id, r.status]))}
+          />
+        </>
       )}
     </>
   );
@@ -5550,7 +5564,10 @@ function HospitalIntake() {
         </section>
       </div>
       {user?.isDemo && user.role === "hospital_admin" && (
-        <HospitalOperationsTools api={api} />
+        <>
+          <HospitalOperationsTools api={api} />
+          <HospitalAdministrationTools api={api} />
+        </>
       )}
     </>
   );

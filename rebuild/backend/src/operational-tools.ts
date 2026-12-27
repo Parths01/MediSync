@@ -1,3 +1,4 @@
+import { assertDemoHospitalGate } from "./demo-hospital-policy.js";
 import { Router } from "express";
 import { z } from "zod";
 import { randomBytes } from "node:crypto";
@@ -7,6 +8,10 @@ import { pool, rows, execute, transaction, type Sql } from "./database.js";
 import { fail, send } from "./errors.js";
 import { id } from "./validation.js";
 import { todayIST } from "./patient-extended.js";
+import {
+  registerLabAssignment,
+  requireCurrentLabAssignee,
+} from "./demo-lab-assignment.js";
 export const operationalTools = Router();
 operationalTools.use(requireAuth);
 type ServiceRole = "pharmacist" | "lab_technician" | "hospital_admin";
@@ -212,25 +217,42 @@ operationalTools.get("/laboratory", async (req, res) => {
   const u = actor(req, "lab_technician");
   const requests = await rows(
     pool,
-    `SELECT r.id AS requestId,r.lab_id AS organizationId,t.name AS testName,DATE_FORMAT(r.requested_date,'%Y-%m-%d') AS requestedDate,s.stage,s.sample_reference AS sampleReference FROM lab_requests r JOIN users p ON p.id=r.patient_id AND p.is_demo=TRUE AND p.is_active=TRUE JOIN lab_tests t ON t.id=r.test_id AND t.is_demo=TRUE JOIN organization_members m ON m.organization_id=r.lab_id ${memberships}LEFT JOIN demo_lab_samples s ON s.request_id=r.id WHERE r.is_demo=TRUE AND r.status='REVIEWED' AND m.user_id=? AND o.type='laboratory' ORDER BY r.id DESC LIMIT 100`,
+    `SELECT r.id AS requestId,r.lab_id AS organizationId,t.name AS testName,DATE_FORMAT(r.requested_date,'%Y-%m-%d') AS requestedDate,s.stage,s.sample_reference AS sampleReference,tech.id AS assignedTechnicianId,CASE WHEN s.request_id IS NULL THEN NULL WHEN tech.id IS NULL THEN 'UNASSIGNED' WHEN tech.id=m.user_id THEN 'MINE' ELSE 'OTHER' END AS assignment FROM lab_requests r JOIN users p ON p.id=r.patient_id AND p.is_demo=TRUE AND p.is_active=TRUE JOIN lab_tests t ON t.id=r.test_id AND t.is_demo=TRUE JOIN organization_members m ON m.organization_id=r.lab_id ${memberships}LEFT JOIN demo_lab_samples s ON s.request_id=r.id LEFT JOIN demo_lab_sample_assignments a ON a.request_id=s.request_id LEFT JOIN organization_members am ON am.organization_id=r.lab_id AND am.user_id=a.assigned_technician_id LEFT JOIN users tech ON tech.id=am.user_id AND tech.role='lab_technician' AND tech.is_demo=TRUE AND tech.is_active=TRUE WHERE r.is_demo=TRUE AND r.status='REVIEWED' AND m.user_id=? AND o.type='laboratory' ORDER BY r.id DESC LIMIT 100`,
     [u.id],
   );
   send(res, { requests });
 });
-const confirm = z.object({ confirmedTraining: z.literal(true) }).strict();
+const confirm = z
+  .object({
+    confirmedTraining: z.literal(true),
+    technicianId: z
+      .number()
+      .int()
+      .positive()
+      .max(Number.MAX_SAFE_INTEGER)
+      .optional(),
+  })
+  .strict();
 operationalTools.post("/laboratory/:requestId/start", async (req, res) => {
   const u = actor(req, "lab_technician"),
     rid = id.parse(req.params.requestId);
-  confirm.parse(req.body);
+  const b = confirm.parse(req.body);
   const sampleReference =
     "DEMO-SAMPLE-" + randomBytes(8).toString("hex").toUpperCase();
   await transaction(async (tx) => {
     await active(tx, u);
-    await labAccess(tx, u, rid);
+    const request = await labAccess(tx, u, rid);
     await execute(
       tx,
       "INSERT INTO demo_lab_samples(request_id,sample_reference,stage) VALUES(?,?,'REGISTERED')",
       [rid, sampleReference],
+    );
+    await registerLabAssignment(
+      tx,
+      u,
+      rid,
+      Number(request.orgId),
+      b.technicianId ?? u.id,
     );
     await execute(
       tx,
@@ -265,13 +287,14 @@ operationalTools.patch("/laboratory/:requestId/stage", async (req, res) => {
       .parse(req.body);
   await transaction(async (tx) => {
     await active(tx, u);
-    await labAccess(tx, u, rid);
+    const request = await labAccess(tx, u, rid);
     const [s] = await rows<{ stage: string }>(
       tx,
       "SELECT stage FROM demo_lab_samples WHERE request_id=? FOR UPDATE",
       [rid],
     );
     if (!s) fail(404, "Synthetic sample-chain unavailable");
+    await requireCurrentLabAssignee(tx, u, rid, Number(request.orgId));
     if (!nextStage[s.stage]?.includes(b.stage))
       fail(409, "Invalid synthetic sample-chain transition");
     await execute(
@@ -371,6 +394,7 @@ operationalTools.post("/hospital/shifts", async (req, res) => {
   const r = await transaction(async (tx) => {
     await active(tx, u);
     await orgScope(tx, u, b.organizationId, "hospital");
+    await assertDemoHospitalGate(tx, b.organizationId, "staff_scheduling_open");
     if (
       !(
         await rows(
@@ -511,6 +535,20 @@ operationalTools.patch("/hospital/equipment/:id/status", async (req, res) => {
     await orgScope(tx, u, r.orgId, "hospital");
     if (r.status === "RETIRED" || r.status === b.status)
       fail(409, "Invalid synthetic equipment transition");
+    if (
+      b.status === "RETIRED" &&
+      (
+        await rows(
+          tx,
+          "SELECT id FROM demo_hospital_maintenance WHERE equipment_id=? AND status='PLANNED' FOR UPDATE",
+          [eid],
+        )
+      ).length
+    )
+      fail(
+        409,
+        "Resolve planned training maintenance before retiring equipment",
+      );
     await execute(
       tx,
       "UPDATE demo_hospital_equipment SET status=? WHERE id=?",

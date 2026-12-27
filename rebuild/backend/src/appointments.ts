@@ -1,3 +1,4 @@
+import { assertDemoHospitalGate } from "./demo-hospital-policy.js";
 import { Router } from "express";
 import { createHmac } from "node:crypto";
 import { z } from "zod";
@@ -72,7 +73,7 @@ doctors.get("/:id/slots", async (req, res) => {
   const d = id.parse(req.params.id);
   const data = await rows(
     pool,
-    `SELECT sl.id,CONCAT(DATE_FORMAT(sl.starts_at,'%Y-%m-%dT%H:%i:%s'),'Z') AS startsAt,CONCAT(DATE_FORMAT(sl.ends_at,'%Y-%m-%dT%H:%i:%s'),'Z') AS endsAt FROM appointment_slots sl JOIN doctors d ON d.id=sl.doctor_id JOIN users u ON u.id=d.user_id LEFT JOIN appointments a ON a.active_slot=sl.id WHERE sl.doctor_id=? AND sl.enabled=TRUE AND sl.starts_at>UTC_TIMESTAMP() AND a.id IS NULL AND u.is_active AND ((d.verified AND NOT d.is_demo) OR (? AND d.is_demo)) AND NOT EXISTS(SELECT 1 FROM demo_provider_leaves l WHERE l.doctor_id=d.id AND l.status='ACTIVE' AND ${leaveOverlap}) ORDER BY sl.starts_at LIMIT 100`,
+    `SELECT sl.id,CONCAT(DATE_FORMAT(sl.starts_at,'%Y-%m-%dT%H:%i:%s'),'Z') AS startsAt,CONCAT(DATE_FORMAT(sl.ends_at,'%Y-%m-%dT%H:%i:%s'),'Z') AS endsAt FROM appointment_slots sl JOIN doctors d ON d.id=sl.doctor_id JOIN users u ON u.id=d.user_id LEFT JOIN appointments a ON a.active_slot=sl.id WHERE sl.doctor_id=? AND sl.enabled=TRUE AND sl.starts_at>UTC_TIMESTAMP() AND a.id IS NULL AND u.is_active AND ((d.verified AND NOT d.is_demo) OR (? AND d.is_demo)) AND NOT EXISTS(SELECT 1 FROM demo_hospital_service_settings settings WHERE d.is_demo=TRUE AND settings.hospital_id=d.organization_id AND settings.appointments_open=FALSE) AND NOT EXISTS(SELECT 1 FROM demo_provider_leaves l WHERE l.doctor_id=d.id AND l.status='ACTIVE' AND ${leaveOverlap}) ORDER BY sl.starts_at LIMIT 100`,
     [d, config.ENABLE_DEMO_DATA],
   );
   send(res, data);
@@ -163,9 +164,10 @@ appointments.post("/", async (req, res) => {
       isDemo: boolean;
       verified: boolean;
       feePaise: number;
+      organizationId: number | null;
     }>(
       tx,
-      "SELECT sl.id,d.user_id AS doctorOwner,d.is_demo AS isDemo,d.verified,d.consultation_fee_paise AS feePaise FROM appointment_slots sl JOIN doctors d ON d.id=sl.doctor_id JOIN users u ON u.id=d.user_id WHERE sl.id=? AND sl.enabled AND sl.starts_at>UTC_TIMESTAMP() AND u.is_active FOR UPDATE",
+      "SELECT sl.id,d.user_id AS doctorOwner,d.is_demo AS isDemo,d.verified,d.consultation_fee_paise AS feePaise,d.organization_id AS organizationId FROM appointment_slots sl JOIN doctors d ON d.id=sl.doctor_id JOIN users u ON u.id=d.user_id WHERE sl.id=? AND sl.enabled AND sl.starts_at>UTC_TIMESTAMP() AND u.is_active FOR UPDATE",
       [b.slotId],
     );
     if (
@@ -175,6 +177,12 @@ appointments.post("/", async (req, res) => {
       Boolean(slot.isDemo) !== Boolean(u.isDemo)
     )
       fail(404, "Slot unavailable");
+    if (slot.isDemo)
+      await assertDemoHospitalGate(
+        tx,
+        slot.organizationId,
+        "appointments_open",
+      );
     await assertSlotNotOnLeave(tx, b.slotId);
     if (!slot.isDemo && !u.emailVerified)
       fail(
@@ -299,9 +307,10 @@ appointments.patch("/:id/reschedule", async (req, res) => {
       isDemo: boolean;
       verified: boolean;
       feePaise: number;
+      organizationId: number | null;
     }>(
       tx,
-      "SELECT sl.id,d.user_id AS doctorOwner,d.is_demo AS isDemo,d.verified,d.consultation_fee_paise AS feePaise FROM appointment_slots sl JOIN doctors d ON d.id=sl.doctor_id JOIN users u ON u.id=d.user_id WHERE sl.id=? AND sl.doctor_id=? AND sl.enabled AND sl.starts_at>UTC_TIMESTAMP() AND u.is_active FOR UPDATE",
+      "SELECT sl.id,d.user_id AS doctorOwner,d.is_demo AS isDemo,d.verified,d.consultation_fee_paise AS feePaise,d.organization_id AS organizationId FROM appointment_slots sl JOIN doctors d ON d.id=sl.doctor_id JOIN users u ON u.id=d.user_id WHERE sl.id=? AND sl.doctor_id=? AND sl.enabled AND sl.starts_at>UTC_TIMESTAMP() AND u.is_active FOR UPDATE",
       [b.slotId, existing.doctorId],
     );
     if (
@@ -310,6 +319,12 @@ appointments.patch("/:id/reschedule", async (req, res) => {
       (!slot.verified && !(config.ENABLE_DEMO_DATA && u.isDemo && slot.isDemo))
     )
       fail(404, "Same-provider future slot unavailable");
+    if (slot.isDemo)
+      await assertDemoHospitalGate(
+        tx,
+        slot.organizationId,
+        "appointments_open",
+      );
     await assertSlotNotOnLeave(tx, b.slotId);
     if (
       !slot.isDemo &&

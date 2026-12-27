@@ -792,79 +792,82 @@ test("synthetic lab request reviewed by scoped technician and shared report", as
   page,
   browser,
 }) => {
+  test.setTimeout(90_000);
+  page.setDefaultTimeout(15_000);
+  page.setDefaultNavigationTimeout(15_000);
   if (!password) throw new Error("DEMO_PASSWORD required for synthetic smoke.");
-  await page.goto(baseURL + "/login");
-  await page.getByLabel("Email address").fill("patient@demo.invalid");
-  await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await page
-    .getByRole("navigation", { name: "Workspace navigation" })
-    .getByRole("link", { name: "Lab requests", exact: true })
-    .click();
-  const lab = page.getByRole("combobox", { name: "Laboratory", exact: true });
-  await expect(lab.locator("option").nth(1)).toBeAttached();
-  await lab.selectOption({ index: 1 });
-  const item = page.getByRole("combobox", { name: "Test", exact: true });
-  await expect(item.locator("option").nth(1)).toBeAttached();
-  await item.selectOption({ index: 1 });
-  const date = new Date(Date.now() + 37 * 86400000).toISOString().slice(0, 10);
-  await page.getByLabel("Requested date").fill(date);
-  await page.getByRole("button", { name: "Save request", exact: true }).click();
-  await expect(
-    page.getByText(
-      "Request saved. This is not a confirmed purchase, appointment or payment.",
-      { exact: true },
-    ),
-  ).toBeVisible();
-  const context = await browser.newContext();
+  const date = new Date(Date.now() + 37 * 86400000 + 19800000).toISOString().slice(0, 10);
   const title = "Demo lab report " + Date.now();
+  let requestId = "";
+  await test.step("Owner books the scoped seeded synthetic laboratory and verifies request receipt", async () => {
+    await page.goto(baseURL + "/login");
+    await page.getByLabel("Email address").fill("patient@demo.invalid");
+    await page.getByLabel("Password", { exact: true }).fill(password);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.getByRole("navigation", { name: "Workspace navigation" }).getByRole("link", { name: "Lab requests", exact: true }).click();
+    const labs = await page.request.get(baseURL + "/api/v1/laboratories");
+    expect(labs.ok()).toBeTruthy();
+    const seeded = (await labs.json()).data.find((l:{name:string;isDemo:boolean})=>l.name==="Demo Testing Laboratory"&&l.isDemo);
+    expect(seeded).toBeTruthy();
+    const lab=page.getByRole("combobox",{name:"Laboratory",exact:true});
+    await expect(lab.locator("option").filter({hasText:"Demo Testing Laboratory"})).toHaveCount(1);
+    await lab.selectOption(String(seeded.id));
+    const item=page.getByRole("combobox",{name:"Test",exact:true});
+    await expect(item.locator("option").nth(1)).toBeAttached();
+    await item.selectOption({index:1});
+    await page.getByLabel("Requested date").fill(date);
+    const response=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/v1/lab-bookings"&&r.request().method()==="POST",{timeout:15000});
+    await page.getByRole("button",{name:"Save request",exact:true}).click();
+    const created=await response;
+    expect(created.ok()).toBeTruthy();
+    requestId=String((await created.json()).data.id);
+    expect(requestId).toMatch(/^[1-9][0-9]*$/);
+    await expect(page.getByText("Request saved. This is not a confirmed purchase, appointment or payment.",{exact:true})).toBeVisible();
+    await expect(page.getByTestId("care-request-"+requestId)).toContainText(date);
+  });
+  const context=await browser.newContext();
+  let tech: Awaited<ReturnType<typeof context.newPage>> | undefined;
   try {
-    const tech = await context.newPage();
-    await tech.goto(baseURL + "/login");
-    await tech.getByLabel("Email address").fill("lab_technician@demo.invalid");
-    await tech.getByLabel("Password", { exact: true }).fill(password);
-    await tech.getByRole("button", { name: "Sign in", exact: true }).click();
-    await tech
-      .getByRole("navigation", { name: "Workspace navigation" })
-      .getByRole("link", { name: "Lab requests", exact: true })
-      .click();
-    const row = tech.locator(".record-row").filter({ hasText: date });
-    await row
-      .getByRole("button", { name: "Mark reviewed", exact: true })
-      .click();
-    await row
-      .getByRole("link", { name: "Demo report workspace", exact: true })
-      .click();
-    await tech.getByLabel("Fictional title").fill(title);
-    await tech
-      .getByLabel("Synthetic summary")
-      .fill(
-        "Synthetic educational report summary; no actual laboratory result.",
-      );
-    await tech
-      .getByRole("button", { name: "Save demo draft", exact: true })
-      .click();
-    await tech
-      .locator(".record-row")
-      .filter({ hasText: title })
-      .getByRole("button", { name: "Share demo draft", exact: true })
-      .click();
-    await expect(
-      tech.getByText(
-        "Demo draft shared with the authorized recipient. No clinical decision or order was issued.",
-        { exact: true },
-      ),
-    ).toBeVisible();
-    await page.reload();
-    await page
-      .locator(".record-row")
-      .filter({ hasText: date })
-      .getByRole("link", { name: "Demo report workspace", exact: true })
-      .click();
-    await expect(page.getByText(title, { exact: true })).toBeVisible();
-  } finally {
-    await context.close();
-  }
+    tech=await context.newPage();tech.setDefaultTimeout(15_000);tech.setDefaultNavigationTimeout(15_000);
+    const worker=tech;
+    await test.step("Scoped technician sees the exact issued request and reviews it",async()=>{
+      await worker.goto(baseURL+"/login");await worker.getByLabel("Email address").fill("lab_technician@demo.invalid");await worker.getByLabel("Password",{exact:true}).fill(password);
+      await worker.getByRole("button",{name:"Sign in",exact:true}).click();
+      await worker.getByRole("navigation",{name:"Workspace navigation"}).getByRole("link",{name:"Lab requests",exact:true}).click();
+      const row=worker.getByTestId("care-request-"+requestId);
+      await expect(row).toContainText(date);await expect(row.getByText("Requested",{exact:true})).toBeVisible();
+      const reviewed=worker.waitForResponse(r=>new URL(r.url()).pathname==="/api/v1/lab-bookings/"+requestId+"/status"&&r.request().method()==="PATCH",{timeout:15_000});
+      await row.getByRole("button",{name:"Mark reviewed",exact:true}).click();
+      expect((await reviewed).ok()).toBeTruthy();
+      await expect(row.getByText("Reviewed",{exact:true})).toBeVisible();
+      await row.getByRole("link",{name:"Demo report workspace",exact:true}).click();
+    });
+    await test.step("Technician saves a fictional report and explicitly shares the issued draft",async()=>{
+      await worker.getByLabel("Fictional title").fill(title);
+      await worker.getByLabel("Synthetic summary").fill("Synthetic educational report summary; no actual laboratory result.");
+      const drafted=worker.waitForResponse(r=>new URL(r.url()).pathname==="/api/v1/lab-bookings/"+requestId+"/report"&&r.request().method()==="POST",{timeout:15_000});
+      await worker.getByRole("button",{name:"Save demo draft",exact:true}).click();
+      const draftResponse=await drafted;expect(draftResponse.ok()).toBeTruthy();
+      const reportId=String((await draftResponse.json()).data.id);
+      const draft=worker.locator(".record-row").filter({hasText:title});
+      await expect(draft.getByText("Draft",{exact:true})).toBeVisible();
+      const shared=worker.waitForResponse(r=>new URL(r.url()).pathname==="/api/v1/lab-bookings/"+requestId+"/report/"+reportId+"/share"&&r.request().method()==="PATCH",{timeout:15_000});
+      await draft.getByRole("button",{name:"Share demo draft",exact:true}).click();
+      expect((await shared).ok()).toBeTruthy();
+      await expect(draft.getByText("Shared",{exact:true})).toBeVisible();
+      await expect(worker.getByText("Demo draft shared with the authorized recipient. No clinical decision or order was issued.",{exact:true})).toBeVisible();
+    });
+    await test.step("Owner sees the shared report through the exact original request",async()=>{
+      await page.reload();
+      const row=page.getByTestId("care-request-"+requestId);
+      await expect(row.getByText("Reviewed",{exact:true})).toBeVisible();
+      await row.getByRole("link",{name:"Demo report workspace",exact:true}).click();
+      await expect(page.getByText(title,{exact:true})).toBeVisible();
+    });
+  } catch(error) {
+    console.error("Synthetic lab report smoke UI alerts:",{owner:await page.getByRole("alert").allTextContents().catch(()=>[]),technician:await tech?.getByRole("alert").allTextContents().catch(()=>[])});
+    throw error;
+  } finally { await context.close().catch(()=>{}); }
 });
 
 test("demo administrator drafts, edits, publishes and archives original platform help", async ({

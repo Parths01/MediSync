@@ -1,3 +1,4 @@
+import { assertDemoHospitalGate } from "./demo-hospital-policy.js";
 import { Router } from "express";
 import { z } from "zod";
 import { createHash, randomBytes } from "node:crypto";
@@ -283,6 +284,7 @@ hospitalIntake.post("/", async (req, res) => {
     fail(400, "Choose date within 90 days");
   const r = await transaction(async (tx) => {
     await lockPatient(tx, u);
+    await assertDemoHospitalGate(tx, b.hospitalId, "training_intake_open");
     const [bed] = await rows(
       tx,
       "SELECT b.id FROM hospital_beds b JOIN hospital_wards w ON w.id=b.ward_id JOIN organizations o ON o.id=w.hospital_id LEFT JOIN hospital_intake_requests r ON r.reserved_bed=b.id WHERE b.id=? AND w.hospital_id=? AND o.type='hospital' AND o.is_demo=TRUE AND b.is_demo=TRUE AND w.is_demo=TRUE AND NOT b.maintenance AND r.id IS NULL FOR SHARE",
@@ -438,6 +440,11 @@ selfAccount.get("/me/export", async (req, res) => {
       [
         "demoUiPreference",
         "SELECT language,updated_at AS updatedAt FROM demo_ui_preferences WHERE user_id=?",
+        [u.id],
+      ],
+      [
+        "ownSyntheticHospitalStaffPlacement",
+        "SELECT hospital_id AS hospitalId,branch_id AS branchId,department_id AS departmentId,status,updated_at AS updatedAt FROM demo_hospital_staff_assignments WHERE staff_id=? ORDER BY hospital_id",
         [u.id],
       ],
       [
@@ -768,6 +775,11 @@ selfAccount.post("/me/deactivate", async (req, res) => {
     await execute(
       tx,
       "UPDATE demo_checkin_tokens t JOIN appointments a ON a.id=t.appointment_id SET t.revoked_at=COALESCE(t.revoked_at,UTC_TIMESTAMP()) WHERE a.patient_id=? AND t.consumed_at IS NULL",
+      [u.id],
+    );
+    await execute(
+      tx,
+      "UPDATE demo_hospital_staff_assignments SET status='RELEASED' WHERE staff_id=? AND status='ACTIVE'",
       [u.id],
     );
     await execute(tx, "UPDATE users SET is_active=FALSE WHERE id=?", [u.id]);
