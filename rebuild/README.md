@@ -159,3 +159,36 @@ Synthetic provider calendar/availability and one-use owner check-in QR practice,
 ### Completion P4 optional local realtime and account preferences
 
 `ENABLE_DEMO_REALTIME=true` is only permitted in explicit loopback development or isolated test schema, synthetic-only (`medisync_rebuild` / `medisync_rebuild_test`). Default disabled, private scoped REST persists all messages; WebSocket sends only bounded metadata signals, not message bodies. See [contract and safety limits](../docs/demo-realtime-api.md). English, Hindi and Marathi selected interface labels are preference-driven, with user content unchanged. Private profile summary PDF contains redacted synthetic metadata; temporary share QR PDF is explicit bearer export, not identity. The [offline fictional legacy rehearsal](../docs/legacy-demo-rehearsal.md) validates projected sample JSON before isolated MySQL import; never connect it to real legacy PostgreSQL.
+
+## Professional documentation index (master §48)
+
+<img src="frontend/public/assets/medisync-mark.svg" alt="Original MediSync fictional portfolio brand mark" width="72">
+
+**Current stack:** React / Vite / TypeScript, Express / TypeScript, MySQL 8, Socket.IO metadata-only optional local realtime, optional isolated Redis/BullMQ local job worker; legacy Next.js/FastAPI/PostgreSQL remains preserved separately. The [architecture](../docs/architecture.md) describes trust boundaries and current modular runtime.
+
+**Repository structure:** `rebuild/frontend/` public and role-based app, `rebuild/backend/` authorized API, `rebuild/database/migrations/` immutable SQL and fictional examples, `rebuild/scripts/` validation/seed/import/verification/backup, `rebuild/docker/` and Compose deployment, `docs/` architecture and evidence, `.github/workflows/` legacy and rebuild gates. Root historical frontend/backend stay unchanged.
+
+| Topic | Standalone reference |
+|---|---|
+| Architecture and original scope | [Architecture](../docs/architecture.md), [existing project analysis](../docs/existing-project-analysis.md), [52-section checklist](../docs/feature-checklist.md) |
+| Database design and setup | [ER diagram](../docs/database-erd.md), [data dictionary](../docs/data-dictionary.md), [migration](../docs/database-migration.md) |
+| Synthetic provenance and scale | [Data sources and licensing](../docs/data-sources.md), [strict ordinary import](../docs/demo-dataset-contract.md), [expanded original fixture](../docs/expanded-demo-dataset.md) |
+| Brand, design tokens, typography and palette | [Design system](../docs/design-system.md), [Canva brief/local equivalent](../docs/canva-design-brief.md), [original brand assets](frontend/public/assets/brand/BRAND-GUIDE.md) |
+| Authentication, roles and privacy | [Authentication](../docs/authentication.md), [permissions matrix](../docs/permissions-matrix.md), [privacy](../docs/privacy.md), [security](../docs/security.md) |
+| API | [API documentation](../docs/api-documentation.md), [full route contract](../docs/api-route-matrix.md), [Postman](../docs/postman-validation.md), [Socket.IO](../docs/demo-realtime-api.md) |
+| Integration limits | [AI safety](../docs/ai-safety.md); optional local fake payment is not payment setup; email capture is not SMTP; local metadata signals are not WebRTC calls or an external notification service |
+| Deployment, recovery and tests | [Deployment](../docs/deployment.md), [test commands and actual screenshot artifacts](../docs/testing.md), [backup and recovery](../docs/backup-and-recovery.md), [optional local Redis worker](../docs/demo-queue.md), [bounded local load rehearsal](../docs/demo-load-rehearsal.md) |
+| Current verified coverage and known gaps | [Implementation status](../docs/implementation-status.md), [master acceptance matrix](../docs/master-acceptance-matrix.md), [roadmap](../docs/rebuild-roadmap.md) |
+
+### Screenshots
+
+Original brand illustration and other optimized assets are in the repository; actual public and logged-in synthetic application screenshots are CI artifacts, not invented mockups. Open the [verified P12 run](https://github.com/Parths01/MediSync/actions/runs/52185315849) and its browser evidence artifact (repository access may be required). It includes desktop/mobile landing, desktop patient/doctor/admin and appointment captures, documented in [testing](../docs/testing.md). Later mobile-role evidence is verified independently on exact promoted builds.
+
+### Troubleshooting and contributing
+
+- Startup refuses incompatible schema/mode/host/secret/CA configuration by design. Verify the private local environment, exact demo schema and certificate hostname; never disable TLS verification or cross-origin checks to make a test pass.
+- If migration or fixture verification fails, inspect redacted output, validate the intended fixture and environment, and correct the code or configuration. Never import against live or mixed data or force a repeated import.
+- If an optional feature is unavailable, keep its flag off and check the matching private local profile guide. Do not configure live payment/communications/clinical AI/WebRTC merely to exercise a screen. Use the explicit synthetic workflow safely.
+- Make ordinary branch changes and review source-derived contracts, migrations, role boundaries, secret scanning and exact unit/integration/Playwright gates. Existing migrations are immutable; add numbered migration files and verify repeat seed/import in disposable MySQL. Never commit private env files, tokens, backup keys, real data or public claims beyond tested scope. Preserve Git history and use normal reviewed merges. Contribution must remain synthetic by default; actual clinical/legal/security requirements need separate authorized review.
+
+Known gaps are intentionally preserved in the acceptance matrix; no percentage should be interpreted as regulated production readiness or clinical validation.

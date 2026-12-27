@@ -1966,4 +1966,48 @@ CREATE TABLE demo_hospital_journey_events (
 
 Selected language en/hi/mr/gu synchronized; timezone for display, IST scheduling retained, optional city/state/PIN prefix training validation only. Event outbox stores dedup hash, not client payload; actual opted-in eight domain transitions, manual due checks 20 max, quiet/maintenance/active owner guard, atomic notification receipt, bounded three attempts, no external transport or automatic worker. Synthetic hospital journey revision chain, actor-role history redaction, one active patient and explicit confirmation before staff admission; no real care/bed or medical data.
 
-**Application tables declared: 151.** The migration runner also maintains the separate `schema_migrations` ledger (not patient data): `version VARCHAR(100) PRIMARY KEY`, `checksum CHAR(64) NOT NULL`, and `applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`. See the migration SQL for exact definition and rollback/backup instructions.
+## Migration `052_demo_navigation_help.sql`
+
+Exact source declarations (synthetic only):
+
+```sql
+-- Owner-only deterministic platform-navigation history. No free text or clinical input.
+CREATE TABLE demo_navigation_queries (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,user_id BIGINT UNSIGNED NOT NULL,
+ topic ENUM('appointments','account','privacy','records','delivery','security') NOT NULL,
+ response_version TINYINT UNSIGNED NOT NULL DEFAULT 1 CHECK(response_version=1),
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,INDEX(user_id,id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE demo_navigation_sources (
+ query_id BIGINT UNSIGNED NOT NULL,article_id BIGINT UNSIGNED NOT NULL,
+ reviewed_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ PRIMARY KEY(query_id,article_id),FOREIGN KEY(query_id) REFERENCES demo_navigation_queries(id) ON DELETE CASCADE,
+ FOREIGN KEY(article_id) REFERENCES demo_help_articles(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+```
+
+## Migration `053_demo_booking_review.sql`
+
+Exact source declarations (synthetic only):
+
+```sql
+CREATE TABLE demo_booking_reviews (
+ review_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,patient_id BIGINT UNSIGNED NOT NULL,
+ slot_id BIGINT UNSIGNED NOT NULL,doctor_id BIGINT UNSIGNED NOT NULL,provider_name VARCHAR(120) NOT NULL,
+ starts_at DATETIME NOT NULL,ends_at DATETIME NOT NULL,consultation_type ENUM('in_person','online') NOT NULL,
+ scope ENUM('self','family') NOT NULL,family_id BIGINT UNSIGNED NULL,family_name VARCHAR(100) NULL,
+ family_access ENUM('OWNER','DELEGATE') NULL,grant_id BIGINT UNSIGNED NULL,grant_expires_at DATETIME NULL,
+ attachment_kind ENUM('none','training_checklist','schedule_context') NOT NULL,
+ expires_at DATETIME NOT NULL,appointment_id BIGINT UNSIGNED NULL UNIQUE,booked_at DATETIME NULL,
+ created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ CHECK((scope='self' AND family_id IS NULL AND family_name IS NULL AND family_access IS NULL AND grant_id IS NULL AND grant_expires_at IS NULL) OR (scope='family' AND family_id IS NOT NULL AND family_name IS NOT NULL AND family_access IS NOT NULL)),
+ FOREIGN KEY(patient_id) REFERENCES users(id),FOREIGN KEY(slot_id) REFERENCES appointment_slots(id),FOREIGN KEY(doctor_id) REFERENCES doctors(id),
+ -- Family/grant IDs are immutable snapshot metadata; current scope is rechecked at confirm.
+ FOREIGN KEY(appointment_id) REFERENCES appointments(id),INDEX(patient_id,expires_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+```
+
+Owner navigation stores only fixed topic and response version; related hashes bind current exact reviewed public educational metadata, no raw question or generated medical content. Booking review stores exact administrative snapshot, single actor-owned confirmed appointment, expiry and current grant revalidation; revoked or expired delegate family name hidden in receipt/export. No real appointment, attachment upload, payment or clinical records.
+
+**Application tables declared: 154.** The migration runner also maintains the separate `schema_migrations` ledger (not patient data): `version VARCHAR(100) PRIMARY KEY`, `checksum CHAR(64) NOT NULL`, and `applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`. See the migration SQL for exact definition and rollback/backup instructions.
