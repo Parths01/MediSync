@@ -426,6 +426,21 @@ selfAccount.get("/me/export", async (req, res) => {
         [u.id],
       ],
       [
+        "ownSyntheticStockMovementMetadata",
+        "SELECT batch_id AS batchId,action,quantity,balance_after AS balanceAfter,reason,created_at AS createdAt FROM demo_pharmacy_stock_movements WHERE actor_id=? ORDER BY id",
+        [u.id],
+      ],
+      [
+        "ownSyntheticLabSampleEvents",
+        "SELECT request_id AS requestId,stage,created_at AS createdAt FROM demo_lab_sample_events WHERE actor_id=? ORDER BY id",
+        [u.id],
+      ],
+      [
+        "ownSyntheticShiftAssignments",
+        "SELECT hospital_id AS hospitalId,shift_date AS shiftDate,start_time AS startTime,end_time AS endTime,status FROM demo_hospital_shifts WHERE staff_id=? ORDER BY id",
+        [u.id],
+      ],
+      [
         "demoArticleLibrary",
         "SELECT article_id AS articleId,bookmarked,last_read_at AS readAt FROM demo_article_library WHERE user_id=? ORDER BY article_id",
         [u.id],
@@ -698,6 +713,11 @@ selfAccount.post("/me/deactivate", async (req, res) => {
     await execute(
       tx,
       "UPDATE demo_support_ticket_operations SET assigned_worker_id=NULL WHERE assigned_worker_id=?",
+      [u.id],
+    );
+    await execute(
+      tx,
+      "UPDATE demo_checkin_tokens t JOIN appointments a ON a.id=t.appointment_id SET t.revoked_at=COALESCE(t.revoked_at,UTC_TIMESTAMP()) WHERE a.patient_id=? AND t.consumed_at IS NULL",
       [u.id],
     );
     await execute(tx, "UPDATE users SET is_active=FALSE WHERE id=?", [u.id]);

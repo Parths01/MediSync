@@ -1,6 +1,6 @@
 # Implemented API route matrix and verification guide
 
-This is the source-derived contract for isolated development/demo use, not a clinical readiness claim. Routes below are mounted in the rebuilt Express app, not the legacy server. The machine-readable [OpenAPI 3.1 definition](../rebuild/openapi.json) declares request constraints, success envelopes and error shapes, role/ownership and synthetic-only boundaries. Generated-state transitions and SQL visibility predicates still apply. Runtime tests are authoritative. Structural validation checks 179 documented method/path operations (including shared capabilities and P1/P2 extensions), local references, unique operation IDs, matching path parameters and JSON Schema Draft 2020-12 shapes. This does not replace full OpenAPI validator or runtime contract testing.
+This is the source-derived contract for isolated development/demo use, not a clinical readiness claim. Routes below are mounted in the rebuilt Express app, not the legacy server. The machine-readable [OpenAPI 3.1 definition](../rebuild/openapi.json) declares request constraints, success envelopes and error shapes, role/ownership and synthetic-only boundaries. Generated-state transitions and SQL visibility predicates still apply. Runtime tests are authoritative. Structural validation checks 199 documented method/path operations (including shared capabilities, P1–P3 extensions and two non-API SEO routes), local references, unique operation IDs, matching path parameters and JSON Schema Draft 2020-12 shapes. This does not replace full OpenAPI validator or runtime contract testing.
 
 ## Consumption
 
@@ -14,9 +14,13 @@ Optional scheduled in-app reminder delivery runs only in explicitly enabled deve
 
 Optional local publication scheduler operates only when explicitly enabled in development demo (minute ticker, up to 50 due reviewed drafts per check); manual synthetic admin check also available. Private admin listing supplies exact content hash; manual publication and scheduling require matching reviewed draft hash (stale 409, absent hash on publish 400). Schedule binds exact content hash, cancels after manual edit/status or ineligible reviewer, never publishes a medical article or actual clinical advice. Support metadata queues omit identities/content; legacy support read/message/status access respects active assignment and consent. Review edits advance revision and return PENDING; reports/replies bind exact revision, and only moderated current-revision published reply may be public. No real testimonials, clinical verification or external messages.
 
+P3 synthetic check-in is a short-lived one-time HMAC proof-of-possession only, never real arrival. Only owner may issue/revoke and scoped doctor/receptionist consume; expiry and reissue prevent replay; cancellation/reschedule/status change/deactivation revoke unconsumed token. Never log, export or include token/hash records in backup. Operational tools are scoped training metadata, not medication dispensing, specimens, staff employment, patient admission, live hospital capacity or clinical equipment readiness claims.
+
+Non-API `GET /robots.txt` and `GET /sitemap.xml` are public mode-gated routes, no-store. Educational demo lists eight public canonical paths using configured CLIENT_URL (not Host), excluding account/dashboard/medical/private; restricted production and non-demo get robots Disallow all and sitemap 404. These are not restricted API operation additions; separate account and scheduling allowlists unchanged.
+
 ## Restricted production profiles (separate offline contracts)
 
-This educational/demo contract for 179 documented operations is not the restricted production allowlist. The shared capability endpoint now reports schedulingEnabled by profile. The account-only profile allows [20 method/path operations across 13 paths](production-api.md) (including HEAD); the separately opted-in scheduling coordination profile [allows 41 operations across 24 paths](scheduling-api.md) (including account routes and HEAD). These restricted profiles are account/coordination-only, never clinical or publicly deployed by this documentation. Their offline contracts remain separate. Migration 011 adds four separate coordination tables guarded by profile-specific runtime grants; no access through the default account-only profile. Separate profile source checks include 3 restricted-account API, 3 restricted-account Chromium, 1 restricted-scheduling API and 1 restricted-scheduling Chromium scenario, in addition to 16 current unit, 13 offline dataset validation, 45 demo API integration (37 base, 5 P1 and 3 P2), 1 isolated dataset importer, 2 sample import/API integration, 29 demo/quality Chromium scenarios (19 base, 7 P1, 3 P2), and 1 separate sample Chromium scenario; source declarations are not runtime pass claims. Migrations 012/013 add three tables for demo import receipts/mapping and reviewed production account provenance respectively. Both production profiles require mandatory initial password rotation; the local operator provisioning and synthetic dataset CLI tools do not add any HTTP routes. See the separate profile contracts.
+This educational/demo contract for 199 documented operations is not the restricted production allowlist. The shared capability endpoint now reports schedulingEnabled by profile. The account-only profile allows [20 method/path operations across 13 paths](production-api.md) (including HEAD); the separately opted-in scheduling coordination profile [allows 41 operations across 24 paths](scheduling-api.md) (including account routes and HEAD). These restricted profiles are account/coordination-only, never clinical or publicly deployed by this documentation. Their offline contracts remain separate. Migration 011 adds four separate coordination tables guarded by profile-specific runtime grants; no access through the default account-only profile. Separate profile source checks include 3 restricted-account API, 4 restricted-account Chromium (including new SEO nonindexing scenario), 1 restricted-scheduling API and 1 restricted-scheduling Chromium scenario, in addition to 16 current unit, 13 offline dataset validation, 50 demo API integration (37 base, 5 P1, 3 P2, 5 P3), 1 isolated dataset importer, 2 sample import/API integration, 35 demo/quality Chromium scenarios (19 base, 7 P1, 3 P2, 6 P3), and 1 separate sample Chromium scenario; source declarations are not runtime pass claims. Migrations 012/013 add three tables for demo import receipts/mapping and reviewed production account provenance respectively. Both production profiles require mandatory initial password rotation; the local operator provisioning and synthetic dataset CLI tools do not add any HTTP routes. See the separate profile contracts.
 
 ## Access and payload matrix
 
@@ -87,7 +91,7 @@ This educational/demo contract for 179 documented operations is not the restrict
 | GET `/api/v1/hospital-intake` | Demo patient owner or organization-scoped hospital_admin/receptionist | — | 200 | Standard scope rules |
 | POST `/api/v1/hospital-intake` | Demo patient, owner | hospitalId, bedId, requestedDate, notes | 201 | Date within 90 days IST, synthetic request only, no admission |
 | PATCH `/api/v1/hospital-intake/{id}/status` | Demo patient owner or organization-scoped hospital_admin/receptionist | status | 200 | Patient cancel REQUESTED; reviewer reserve/decline REQUESTED or release RESERVED. Unique active bed reservation, no clinical admission. |
-| GET `/api/v1/users/me/export` | Authenticated account | — | 200 | Bounded own-account snapshot only, new own goals, refill/snooze and delivery preferences/receipts, notification category, own article library/reports/authored provider replies/support metadata (no staff identity), review revision; no credential hashes, tokens or other patients' records. No-store; each section limited to 1000 with limitedSections. |
+| GET `/api/v1/users/me/export` | Authenticated account | — | 200 | Bounded own-account snapshot only, new own goals, refill/snooze and delivery preferences/receipts, notification category, own article library/reports/authored provider replies/support metadata (no staff identity), review revision; no credential hashes, tokens or other patients' records. Own actor stock movement/sample-event metadata and own staff shift assignments; check-in tokens/hashes/security records excluded. No-store; each section limited to 1000 with limitedSections. |
 | POST `/api/v1/users/me/deactivate` | Patient, owner | password, confirm | 200 | Patient, owner. Resolve active requests first; disable, revoke sessions, consents, passport shares and unconsumed account-action tokens, cancel active synthetic waitlist/queue entries; records retained. |
 | GET `/api/v1/appointment-messages/{appointmentId}` | Demo owning patient or owning doctor | — | 200 | Latest 250 in chronological order; audited, synthetic |
 | POST `/api/v1/appointment-messages/{appointmentId}` | Demo owning patient or owning doctor | message | 201 | Chat open in PENDING, CONFIRMED, CHECKED_IN, IN_PROGRESS, COMPLETED only |
@@ -201,12 +205,32 @@ This educational/demo contract for 179 documented operations is not the restrict
 | PATCH `/api/v1/review-tools/admin/reports/{id}` | Demo super_admin | action | 200 | Synthetic demo only; unavailable in either restricted production profile. Resolve open report: dismiss, or hide current published revision only (otherwise obsolete, including ineligible review). Stale report cannot hide edited review; audited. |
 | GET `/api/v1/review-tools/admin/replies` | Demo super_admin | — | 200 | Synthetic demo only; unavailable in either restricted production profile. Review current-revision replies for eligible published synthetic feedback, pending first, max 100; no author identity. Audited. |
 | PATCH `/api/v1/review-tools/admin/replies/{reviewId}` | Demo super_admin | revision, replyVersion, status, confirmedPlatformOnly:true | 200 | Synthetic demo only; unavailable in either restricted production profile. Exact eligible current review/reply version, PENDING only. Explicit platform-only confirmation, publish or reject; public reply only when both current review and reply published. Audited. |
+| GET `/api/v1/provider-calendar` | Demo owning doctor | from, to | 200 | Synthetic demo only; unavailable in either restricted production profile. Inclusive IST date range of 1–31 days, start-date inclusion of own slots with UTC timestamps; >2000 slots returns 409. Own active leave dates only; active demo patient appointment status/type but no name, reason or identifiers. Audited. |
+| PATCH `/api/v1/provider-calendar/slots/{id}` | Demo owning doctor | enabled | 200 | Synthetic demo only; unavailable in either restricted production profile. Own slot only. Active booking prevents disable; enable requires future start and no overlapping active demo leave. No booking mutation. Audited. |
+| POST `/api/v1/demo-checkin/appointments/{id}/token` | Demo patient owner | confirmedDemo:true | 200 | Synthetic demo only; unavailable in either restricted production profile. Own CONFIRMED enabled-slot synthetic appointment. Same IST date and from 30 minutes before start until slot ends. Expiry earliest of 10 minutes, slot end or IST midnight. Reissue invalidates prior; token only returned once, HMAC digest stored. Private no-store response. No arrival or clinical care implied. |
+| PATCH `/api/v1/demo-checkin/appointments/{id}/revoke` | Demo patient owner | Empty object | 200 | Synthetic demo only; unavailable in either restricted production profile. Own appointment scope; revoke unconsumed token idempotently, no token in response. Strict empty object. |
+| POST `/api/v1/demo-checkin/consume` | Demo owning doctor or member receptionist | token, confirmedDemo:true | 200 | Synthetic demo only; unavailable in either restricted production profile. Explicit synthetic confirmation, own provider or same synthetic hospital receptionist membership. Transactionally validates active confirmed appointment, current slot, digest, window, expiry, not revoked/not consumed. Single use, state becomes CHECKED_IN; invalid/foreign token 404 or state conflict 409. No arrival or care implied. No-store. |
+| GET `/api/v1/operational-tools/pharmacy` | Demo pharmacist (own org) | — | 200 | Synthetic demo only; unavailable in either restricted production profile. Actual member synthetic pharmacy metadata: organizations max100, nonprescription demo catalog and batch balance max200 each. No real inventory, order or dispensing. |
+| POST `/api/v1/operational-tools/pharmacy/batches` | Demo pharmacist (own org) | organizationId, medicineId, batchLabel, quantity, expiryDate | 201 | Synthetic demo only; unavailable in either restricted production profile. Member synthetic pharmacy and matching nonprescription demo catalog item; unique batch label, quantity 0–10000, optional expiry date within today through two years IST. Initial positive stock records training ADD movement; no actual stock. |
+| PATCH `/api/v1/operational-tools/pharmacy/batches/{id}/stock` | Demo pharmacist (own org) | action, quantity, reason | 200 | Synthetic demo only; unavailable in either restricted production profile. Scoped batch row lock, add/remove 1–1000, bounded resulting balance 0–10000 and training reason. Append movement and audit; no fulfillment, dispensing or clinical product. |
+| GET `/api/v1/operational-tools/pharmacy/batches/{id}/movements` | Demo pharmacist (own org) | — | 200 | Synthetic demo only; unavailable in either restricted production profile. Scoped synthetic batch history newest first max100; quantity/balance/reason/time, no actor identifier. |
+| GET `/api/v1/operational-tools/laboratory` | Demo lab technician (own org) | — | 200 | Synthetic demo only; unavailable in either restricted production profile. Member synthetic laboratory, active demo patient request in REVIEWED status with synthetic catalog test. Up to 100, stage/reference nullable until registered; no patient name, sample, test result or actual diagnostic service. |
+| POST `/api/v1/operational-tools/laboratory/{requestId}/start` | Demo lab technician (own org) | confirmedTraining:true | 201 | Synthetic demo only; unavailable in either restricted production profile. Eligible reviewed own synthetic request only, one reference and REGISTERED stage; explicit training confirmation and append event, duplicate 409. No actual specimen. |
+| PATCH `/api/v1/operational-tools/laboratory/{requestId}/stage` | Demo lab technician (own org) | stage, confirmedTraining:true | 200 | Synthetic demo only; unavailable in either restricted production profile. Own reviewed request/registered chain; REGISTERED→RECEIVED→PROCESSING→COMPLETED or CANCELLED before terminal; no re-open/skips. Explicit training confirmation; append ordered stage event. Not test result. |
+| GET `/api/v1/operational-tools/laboratory/{requestId}/history` | Demo lab technician (own org) | — | 200 | Synthetic demo only; unavailable in either restricted production profile. Own eligible reviewed request, up to 100 ordered stage events only (no actor identifiers or clinical data). |
+| GET `/api/v1/operational-tools/hospital` | Demo hospital admin (own org) | — | 200 | Synthetic demo only; unavailable in either restricted production profile. Scoped synthetic member organizations (100), active demo doctor/receptionist candidates (200), shifts/equipment/beds (100 each); redacted synthetic bed reserved/maintenance and request/release aggregate, no patient identities or actual capacity claim. |
+| POST `/api/v1/operational-tools/hospital/shifts` | Demo hospital admin (own org) | organizationId, staffId, shiftDate, startTime, endTime | 201 | Synthetic demo only; unavailable in either restricted production profile. Member synthetic hospital with active same-org demo doctor/receptionist; date today to +90 days IST, same-day positive interval <=12h, global staff overlapping active shift refused transactionally. Not employment schedule. |
+| PATCH `/api/v1/operational-tools/hospital/shifts/{id}/cancel` | Demo hospital admin (own org) | Empty object or absent | 200 | Synthetic demo only; unavailable in either restricted production profile. Own organization current or future active synthetic shift only; no historical alteration, no actual workforce action. |
+| POST `/api/v1/operational-tools/hospital/equipment` | Demo hospital admin (own org) | organizationId, label, category | 201 | Synthetic demo only; unavailable in either restricted production profile. Unique per member synthetic hospital equipment label and fixed training category; status AVAILABLE initially, not device-readiness claim. |
+| PATCH `/api/v1/operational-tools/hospital/equipment/{id}/status` | Demo hospital admin (own org) | status | 200 | Synthetic demo only; unavailable in either restricted production profile. Member synthetic facility only; AVAILABLE/MAINTENANCE/RETIRED, no same status or change once RETIRED. Audited, not device readiness. |
+| GET `/robots.txt` | Public, mode gated | — | 200 | Non-API robots policy. Educational demo with valid configured origin: disallowed private/health/API routes and public sitemap URL. Other modes including restricted production: Disallow all. Origin derived from configured CLIENT_URL, not request Host. |
+| GET `/sitemap.xml` | Public, mode gated | — | 200 | Non-API sitemap lists exactly 8 public educational paths using configured origin, only when educational demo enabled. No private routes, identities or verified provider claims. Other modes 404 text/plain with X-Robots-Tag noindex/nofollow/noarchive. |
 
 ## Verification inventory (tests defined in source)
 
 These tests exercise workflows and boundaries, not necessarily every branch of every route. Source test names are listed without implying they ran in the current commit. See the exact GitHub Actions run and logs for execution evidence.
 
-### Backend integration suite (45 declared; 37 base, 5 P1 and 3 P2)
+### Backend integration suite (50 declared; 37 base, 5 P1, 3 P2 and 5 P3)
 
 - **I01:** auth: no self-escalation, origin gate, protected session
 - **I02:** concurrent booking and cancellation isolate patient records
@@ -257,6 +281,12 @@ These tests exercise workflows and boundaries, not necessarily every branch of e
 - **I44:** draft schedule, review invalidation, idempotent due publish, own explicit library.
 - **I45:** feedback revision reset, provider moderated replies and revision-bound reports, public/outdated/withdrawn scope.
 
+- **I46:** own bounded IST calendar, no identities, slot scope and leave conflicts.
+- **I47:** one-time synthetic check-in, reissue/revoke/expiry, concurrent consume and cancellation.
+- **I48:** nonprescription synthetic batch/stock adjustment, concurrent balance and membership guard.
+- **I49:** reviewed synthetic lab request, ordered sample-chain state and membership denial.
+- **I50:** synthetic hospital shift conflict, equipment lifecycle and redacted bed provenance.
+
 ### Backend unit suite (16 declared; initial 11 below, plus 5 restricted-configuration/grant cases)
 
 - **U01:** appointment transitions prevent reopening closed statuses
@@ -273,7 +303,7 @@ These tests exercise workflows and boundaries, not necessarily every branch of e
 
 - **U12–U16:** restricted production configuration, private file secrets, exact API allowlist, least-privilege grants, scheduling profile isolation.
 
-### Browser suite (29 declared; base 19 plus 7 P1 and 3 P2)
+### Browser suite (35 declared; base 19 plus 7 P1, 3 P2 and 6 P3)
 
 - **B01:** public home and directory adapt to mobile without overflow
 - **B02:** seeded synthetic patient logs in, reads profile and saves personal note
@@ -301,6 +331,10 @@ These tests exercise workflows and boundaries, not necessarily every branch of e
 - **B25–B26:** global keyboard search and private isolation, local notification settings and categorized inbox.
 - **B27:** synthetic shared support workflow, redacted admin assignment and consent revoke.
 - **B28–B29:** reviewed article schedule/library, feedback edit/report/current-revision independently moderated provider reply.
+
+- **B30:** synthetic calendar and timed check-in controls.
+- **B31–B33:** fictional pharmacy stock movements, lab specimen-chain stages, hospital shift/equipment/bed metadata.
+- **B34–B35:** actual two-version safe PWA updates and educational SEO public-only metadata. A separate restricted-production SEO scenario verifies no indexable sitemap (source P3 pwa-seo.spec.ts).
 
 ### Direct HTTP-call references in integration test source
 
@@ -487,6 +521,26 @@ This companion matrix is a conservative static trace of literal calls and common
 | PATCH `/api/v1/review-tools/admin/reports/{id}` | I45 |
 | GET `/api/v1/review-tools/admin/replies` | I45 |
 | PATCH `/api/v1/review-tools/admin/replies/{reviewId}` | I45 |
+| GET `/api/v1/provider-calendar` | I46 |
+| PATCH `/api/v1/provider-calendar/slots/{id}` | I46 |
+| POST `/api/v1/demo-checkin/appointments/{id}/token` | I47 |
+| PATCH `/api/v1/demo-checkin/appointments/{id}/revoke` | I47 |
+| POST `/api/v1/demo-checkin/consume` | I47 |
+| GET `/api/v1/operational-tools/pharmacy` | I48 |
+| POST `/api/v1/operational-tools/pharmacy/batches` | I48 |
+| PATCH `/api/v1/operational-tools/pharmacy/batches/{id}/stock` | I48 |
+| GET `/api/v1/operational-tools/pharmacy/batches/{id}/movements` | I48 |
+| GET `/api/v1/operational-tools/laboratory` | I49 |
+| POST `/api/v1/operational-tools/laboratory/{requestId}/start` | I49 |
+| PATCH `/api/v1/operational-tools/laboratory/{requestId}/stage` | I49 |
+| GET `/api/v1/operational-tools/laboratory/{requestId}/history` | I49 |
+| GET `/api/v1/operational-tools/hospital` | I50 |
+| POST `/api/v1/operational-tools/hospital/shifts` | I50 |
+| PATCH `/api/v1/operational-tools/hospital/shifts/{id}/cancel` | I50 |
+| POST `/api/v1/operational-tools/hospital/equipment` | I50 |
+| PATCH `/api/v1/operational-tools/hospital/equipment/{id}/status` | I50 |
+| GET `/robots.txt` | — (browser SEO scenario) |
+| GET `/sitemap.xml` | — (browser SEO scenario) |
 
 ### Remaining verification
 

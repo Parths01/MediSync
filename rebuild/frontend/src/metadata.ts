@@ -32,6 +32,53 @@ const publicRoutes: Record<string, [string, string]> = {
     "Official emergency information for India. MediSync does not dispatch or provide emergency care.",
   ],
 };
+export const PUBLIC_METADATA_EVENT = "medisync:public-metadata";
+export const isPublicEducationalPath = (path: string) =>
+  Object.hasOwn(publicRoutes, path);
+function structuredData(
+  path: string | null,
+  title: string,
+  description: string,
+) {
+  const id = "medisync-public-structured-data";
+  let node = document.getElementById(id);
+  if (path === null) {
+    node?.remove();
+    return;
+  }
+  if (!node) {
+    node = document.createElement("script");
+    node.id = id;
+    node.setAttribute("type", "application/ld+json");
+    document.head.append(node);
+  }
+  const site = location.origin + "/",
+    page = location.origin + path;
+  // Plain, truthful public educational website and page metadata; no clinical provider, physician, rating, medical organization or diagnosis schema.
+  node.textContent = JSON.stringify({
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": site + "#website",
+        url: site,
+        name: "MediSync educational workspace",
+        description:
+          "Synthetic educational demonstration of administrative workspace features. No actual clinical or financial service.",
+        inLanguage: "en",
+      },
+      {
+        "@type": "WebPage",
+        "@id": page + "#webpage",
+        url: page,
+        name: title,
+        description: description,
+        isPartOf: { "@id": site + "#website" },
+        inLanguage: "en",
+      },
+    ],
+  });
+}
 function meta(name: string, value: string, property = false) {
   const attr = property ? "property" : "name";
   let node = document.head.querySelector<HTMLMetaElement>(
@@ -60,7 +107,7 @@ function canonical(path: string | null) {
   node.href = location.origin + path;
 }
 export function applyMetadata(path: string, publicDemo: boolean) {
-  const route = publicRoutes[path],
+  const route = isPublicEducationalPath(path) ? publicRoutes[path] : undefined,
     indexable = Boolean(route && publicDemo),
     [title, description] =
       route && indexable
@@ -82,4 +129,6 @@ export function applyMetadata(path: string, publicDemo: boolean) {
   if (indexable) meta("og:url", location.origin + path, true);
   else document.head.querySelector('meta[property="og:url"]')?.remove();
   canonical(indexable ? path : null);
+  structuredData(indexable ? path : null, title, description);
+  window.dispatchEvent(new Event(PUBLIC_METADATA_EVENT));
 }

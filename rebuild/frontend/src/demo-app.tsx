@@ -1,4 +1,14 @@
 import {
+  ProviderCalendarTools,
+  DemoCheckInToken,
+  DemoCheckInStaff,
+} from "./calendar-checkin-tools";
+import {
+  PharmacyInventoryTools,
+  LabSampleTools,
+  HospitalOperationsTools,
+} from "./operational-extended-tools";
+import {
   ArticleLibrary,
   ArticleLibraryActions,
   ArticleScheduleTools,
@@ -2083,6 +2093,11 @@ function Appointments() {
         ) : (
           (l.data || []).map((x) => (
             <AppointmentRow key={x.id} x={x}>
+              {patient &&
+                auth.user?.isDemo &&
+                x.status.toUpperCase() === "CONFIRMED" && (
+                  <DemoCheckInToken api={api} appointment={x} />
+                )}
               {["PENDING", "CONFIRMED", "CHECKED_IN", "IN_PROGRESS"].includes(
                 x.status,
               ) &&
@@ -2203,6 +2218,9 @@ function Appointments() {
           />
         )}
       </section>
+      {auth.user?.isDemo && auth.user.role === "doctor" && (
+        <DemoCheckInStaff api={api} onChanged={() => void l.reload()} />
+      )}
     </>
   );
 }
@@ -2226,6 +2244,8 @@ function Module({
   emptyBody,
   submitLabel = "Save",
   transform,
+  refreshKey,
+  onChanged,
 }: {
   title: string;
   subtitle: string;
@@ -2237,11 +2257,20 @@ function Module({
   emptyBody: string;
   submitLabel?: string;
   transform?: (d: Record<string, FormDataEntryValue>) => unknown;
+  refreshKey?: unknown;
+  onChanged?: () => void;
 }) {
   const l = useLoad<Row[]>(endpoint),
     [error, setError] = useState(""),
     [success, setSuccess] = useState(""),
     [busy, setBusy] = useState(false);
+  const previousRefresh = useRef(refreshKey);
+  useEffect(() => {
+    if (previousRefresh.current !== refreshKey) {
+      previousRefresh.current = refreshKey;
+      void l.reload();
+    }
+  }, [refreshKey, l.reload]);
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setBusy(true);
@@ -2254,6 +2283,7 @@ function Module({
       form.reset();
       setSuccess("Saved successfully.");
       void l.reload();
+      onChanged?.();
     } catch (e) {
       setError(message(e));
     } finally {
@@ -3093,36 +3123,52 @@ function Hospitals() {
   );
 }
 function Availability() {
+  const { user } = useContext(Auth);
+  const [calendarRefresh, setCalendarRefresh] = useState(0),
+    [moduleRefresh, setModuleRefresh] = useState(0);
   return (
-    <Module
-      title="Manage availability."
-      kicker="Provider schedule"
-      subtitle="Add future time slots. The server checks provider verification and overlapping slots."
-      endpoint="/availability"
-      fields={[
-        { name: "startsAt", label: "Start time", type: "datetime-local" },
-        { name: "endsAt", label: "End time", type: "datetime-local" },
-      ]}
-      transform={(d) => ({
-        startsAt: new Date(String(d.startsAt)).toISOString(),
-        endsAt: new Date(String(d.endsAt)).toISOString(),
-      })}
-      submitLabel="Add available slot"
-      emptyTitle="No slots created"
-      emptyBody="Add a future slot to set your availability."
-      render={(row) => (
-        <div className="record-row">
-          <span className="glyph blue">
-            <CalendarClock />
-          </span>
-          <div className="row-main">
-            <strong>{localTime(row.startsAt)}</strong>
-            <small>Until {localTime(row.endsAt)}</small>
+    <>
+      <Module
+        refreshKey={moduleRefresh}
+        onChanged={() => setCalendarRefresh((v) => v + 1)}
+        title="Manage availability."
+        kicker="Provider schedule"
+        subtitle="Add future time slots. The server checks provider verification and overlapping slots."
+        endpoint="/availability"
+        fields={[
+          { name: "startsAt", label: "Start time", type: "datetime-local" },
+          { name: "endsAt", label: "End time", type: "datetime-local" },
+        ]}
+        transform={(d) => ({
+          startsAt: new Date(String(d.startsAt)).toISOString(),
+          endsAt: new Date(String(d.endsAt)).toISOString(),
+        })}
+        submitLabel="Add available slot"
+        emptyTitle="No slots created"
+        emptyBody="Add a future slot to set your availability."
+        render={(row) => (
+          <div className="record-row">
+            <span className="glyph blue">
+              <CalendarClock />
+            </span>
+            <div className="row-main">
+              <strong>{localTime(row.startsAt)}</strong>
+              <small>Until {localTime(row.endsAt)}</small>
+            </div>
+            <span className="badge">
+              {row.enabled ? "Enabled" : "Disabled"}
+            </span>
           </div>
-          <span className="badge">{row.enabled ? "Enabled" : "Disabled"}</span>
-        </div>
+        )}
+      />
+      {user?.isDemo && user.role === "doctor" && (
+        <ProviderCalendarTools
+          api={api}
+          refreshKey={calendarRefresh}
+          onChanged={() => setModuleRefresh((v) => v + 1)}
+        />
       )}
-    />
+    </>
   );
 }
 function Consents() {
@@ -3781,6 +3827,15 @@ function CareRequests({ kind }: { kind: CatalogKind }) {
           )}
         </section>
       </div>
+      {user?.isDemo && user.role === "pharmacist" && pharmacy && (
+        <PharmacyInventoryTools api={api} />
+      )}
+      {user?.isDemo && user.role === "lab_technician" && !pharmacy && (
+        <LabSampleTools
+          api={api}
+          refreshKey={JSON.stringify(list.data?.map((r) => [r.id, r.status]))}
+        />
+      )}
     </>
   );
 }
@@ -5320,6 +5375,9 @@ function HospitalIntake() {
           )}
         </section>
       </div>
+      {user?.isDemo && user.role === "hospital_admin" && (
+        <HospitalOperationsTools api={api} />
+      )}
     </>
   );
 }
@@ -8335,6 +8393,9 @@ function CoordinationRequests({ type }: { type: "waitlist" | "queue" }) {
           ))
         )}
       </section>
+      {!waitlist && user?.isDemo && user.role === "receptionist" && (
+        <DemoCheckInStaff api={api} onChanged={() => void list.reload()} />
+      )}
     </>
   );
 }

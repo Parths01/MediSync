@@ -237,6 +237,12 @@ appointments.patch("/:id/cancel", async (req, res) => {
     await execute(tx, "UPDATE appointments SET status='CANCELLED' WHERE id=?", [
       appointment,
     ]);
+    if (u.isDemo && config.ENABLE_DEMO_DATA)
+      await execute(
+        tx,
+        "UPDATE demo_checkin_tokens SET revoked_at=COALESCE(revoked_at,UTC_TIMESTAMP()) WHERE appointment_id=? AND consumed_at IS NULL",
+        [appointment],
+      );
     await execute(
       tx,
       "UPDATE demo_appointment_queue SET status='CANCELLED' WHERE appointment_id=? AND status IN ('WAITING','CALLED')",
@@ -335,6 +341,12 @@ appointments.patch("/:id/reschedule", async (req, res) => {
       "UPDATE appointments SET slot_id=?,status='PENDING' WHERE id=?",
       [b.slotId, appointment],
     );
+    if (u.isDemo && config.ENABLE_DEMO_DATA)
+      await execute(
+        tx,
+        "UPDATE demo_checkin_tokens SET revoked_at=COALESCE(revoked_at,UTC_TIMESTAMP()) WHERE appointment_id=? AND consumed_at IS NULL",
+        [appointment],
+      );
     await execute(
       tx,
       "INSERT INTO appointment_reschedules(appointment_id,patient_id,previous_slot_id,new_slot_id) VALUES(?,?,?,?)",
@@ -374,6 +386,12 @@ appointments.patch("/:id/status", async (req, res) => {
       next,
       appointment,
     ]);
+    if (a.isDemo && config.ENABLE_DEMO_DATA && next !== "CONFIRMED")
+      await execute(
+        tx,
+        "UPDATE demo_checkin_tokens SET revoked_at=COALESCE(revoked_at,UTC_TIMESTAMP()) WHERE appointment_id=? AND consumed_at IS NULL",
+        [appointment],
+      );
     if (["CANCELLED", "NO_SHOW", "COMPLETED"].includes(next))
       await execute(
         tx,

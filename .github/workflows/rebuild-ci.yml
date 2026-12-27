@@ -1,7 +1,7 @@
 name: MediSync rebuild checks
 on:
   push:
-    branches: [rival/medisync-rebuild, rival/medisync-production-candidate, rival/medisync-scheduling-candidate, rival/medisync-operations-candidate, rival/medisync-sample-candidate, rival/medisync-completion-p1, rival/medisync-completion-p2, main]
+    branches: [rival/medisync-rebuild, rival/medisync-production-candidate, rival/medisync-scheduling-candidate, rival/medisync-operations-candidate, rival/medisync-sample-candidate, rival/medisync-completion-p1, rival/medisync-completion-p2, rival/medisync-completion-p3, main]
     paths: ["rebuild/**", ".github/workflows/rebuild-ci.yml", "docs/**"]
   workflow_dispatch:
 permissions:
@@ -35,6 +35,13 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      - name: Explicit isolated root rebuild aliases
+        working-directory: .
+        run: |
+          make -f rebuild.mk help
+          make -f rebuild.mk validate-dataset
+          make -f rebuild.mk postman-check
+          make -n -f rebuild.mk dev migrate seed-demo integration sample-setup
       - name: Real ESLint safety and offline source secret scan
         run: |
           npm run lint:eslint -- --max-warnings=0
@@ -95,7 +102,7 @@ jobs:
           done
           curl -fsS http://localhost:5000/health/ready
           curl -fsS http://localhost:5173 >/dev/null
-          npx playwright test frontend/tests/smoke.spec.ts frontend/tests/quality.spec.ts frontend/tests/patient-extended.spec.ts frontend/tests/search-delivery.spec.ts frontend/tests/support-workflow.spec.ts frontend/tests/editorial-extended.spec.ts --workers=1
+          npx playwright test frontend/tests/smoke.spec.ts frontend/tests/quality.spec.ts frontend/tests/patient-extended.spec.ts frontend/tests/search-delivery.spec.ts frontend/tests/support-workflow.spec.ts frontend/tests/editorial-extended.spec.ts frontend/tests/calendar-checkin.spec.ts frontend/tests/operational-extended.spec.ts frontend/tests/pwa-seo.spec.ts --grep-invert "restricted production SEO" --workers=1
           (cd frontend && npx vite preview --host 127.0.0.1 --strictPort --port 4173) > /tmp/medisync-preview.log 2>&1 &
           preview_pid=$!
           for i in {1..40}; do
@@ -181,6 +188,7 @@ jobs:
           source "$RUNNER_TEMP/medisync-prod-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/test.env"
           set +a
           npx playwright test frontend/tests/production.spec.ts frontend/tests/production-rotation.spec.ts --workers=1
+          npx playwright test frontend/tests/pwa-seo.spec.ts --grep "restricted production SEO" --workers=1
       - name: Read sanitized startup failure logs
         if: failure()
         run: docker logs --tail 40 "medisync-prod-web-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" || true

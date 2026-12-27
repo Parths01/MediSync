@@ -110,6 +110,17 @@ test("manifest checksum, unsafe included security table and production omission 
     () => validateManifest(makeManifest(bad)),
     /MANIFEST_TABLE_INVALID/,
   );
+  const checkin = manifest();
+  checkin.tables.push({
+    name: "demo_checkin_tokens",
+    columns: ["token_hash"],
+    count: 1,
+    rows: [["synthetic-placeholder"]],
+  });
+  assert.throws(
+    () => validateManifest(makeManifest(checkin)),
+    /MANIFEST_TABLE_INVALID/,
+  );
   const production = manifest();
   production.omitted.scheduling_slots = 1;
   assert.throws(

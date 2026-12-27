@@ -3,6 +3,13 @@ const c = await db();
 try {
   for (const table of [
     "schema_migrations",
+    "demo_checkin_tokens",
+    "demo_pharmacy_batches",
+    "demo_pharmacy_stock_movements",
+    "demo_lab_samples",
+    "demo_lab_sample_events",
+    "demo_hospital_shifts",
+    "demo_hospital_equipment",
     "demo_support_ticket_operations",
     "demo_article_library",
     "demo_article_publication_schedules",

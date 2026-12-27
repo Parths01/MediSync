@@ -43,6 +43,7 @@ const canonical = (x) =>
 const OMIT = new Set([
   "sessions",
   "account_action_tokens",
+  "demo_checkin_tokens",
   "demo_mfa_credentials",
   "demo_mfa_backup_codes",
   "passport_shares",

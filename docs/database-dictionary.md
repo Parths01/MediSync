@@ -1032,4 +1032,106 @@ Constraints/indexes: `UNIQUE(review_id,review_revision,reporter_id)`; `FOREIGN K
 
 Constraints/indexes: `PRIMARY KEY(review_id,review_revision)`; `FOREIGN KEY(review_id) REFERENCES demo_appointment_reviews(id)`; `FOREIGN KEY(author_id) REFERENCES users(id)`; `INDEX(status,updated_at)`. Own eligible provider create/edit guarded by expected reply version (0 when absent). New response PENDING; independent moderation must match current review and reply version. Public only when both published and current revision, active synthetic completed appointment participants. Own provider author export excludes other users' author identity.
 
-**Application tables declared: 72.** The migration runner also maintains the separate `schema_migrations` ledger (not patient data): `version VARCHAR(100) PRIMARY KEY`, `checksum CHAR(64) NOT NULL`, and `applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`. See the migration SQL for exact definition and rollback/backup instructions.
+## Migration `018_demo_calendar_checkin.sql`
+
+### `demo_checkin_tokens`
+
+| Column | SQL type / definition |
+|---|---|
+| `appointment_id` | `BIGINT UNSIGNED PRIMARY KEY` |
+| `slot_id` | `BIGINT UNSIGNED NOT NULL` |
+| `token_hash` | `CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL UNIQUE` |
+| `expires_at` | `DATETIME NOT NULL` |
+| `consumed_at` | `DATETIME NULL` |
+| `revoked_at` | `DATETIME NULL` |
+| `created_at` | `DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `FOREIGN KEY(appointment_id) REFERENCES appointments(id) ON DELETE CASCADE`; `FOREIGN KEY(slot_id) REFERENCES appointment_slots(id)`; `INDEX(expires_at)`. Ephemeral synthetic one-time check-in only. Domain-separated HMAC digest of random token, not raw token. Max ten minutes bounded by slot end and IST midnight; reissue replaces prior digest, consumption checks current slot/appointment and locks state. Applicable cancellation/rescheduling/status change or deactivation revokes unconsumed credential. Raw token returned once on owner issue, not logged. Entire security table excluded from demo backup/export; no actual arrival or clinical admission.
+
+## Migration `019_demo_operational_tools.sql`
+
+Six organization-scoped tables for synthetic educational administration, never actual inventory/dispensing, clinical test specimen/result, workforce employment, live bed capacity, or medical equipment readiness.
+
+### `demo_pharmacy_batches`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `pharmacy_id` | `BIGINT UNSIGNED NOT NULL` |
+| `medicine_id` | `BIGINT UNSIGNED NOT NULL` |
+| `batch_label` | `VARCHAR(40) NOT NULL` |
+| `quantity` | `INT UNSIGNED NOT NULL CHECK(quantity<=10000)` |
+| `expiry_date` | `DATE NULL` |
+| `updated_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `UNIQUE(pharmacy_id,medicine_id,batch_label)`; `FOREIGN KEY(pharmacy_id,medicine_id) REFERENCES pharmacy_catalog(pharmacy_id,medicine_id)`; `INDEX(pharmacy_id,medicine_id)`. API restricts to member synthetic organization/nonprescription demo catalog and expiry within today to two years. Quantity represents training count only.
+
+### `demo_pharmacy_stock_movements`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `batch_id` | `BIGINT UNSIGNED NOT NULL` |
+| `actor_id` | `BIGINT UNSIGNED NOT NULL` |
+| `action` | `ENUM('ADD','REMOVE') NOT NULL` |
+| `quantity` | `INT UNSIGNED NOT NULL CHECK(quantity BETWEEN 1 AND 10000)` |
+| `balance_after` | `INT UNSIGNED NOT NULL CHECK(balance_after<=10000)` |
+| `reason` | `ENUM('training_count','training_adjustment') NOT NULL` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `FOREIGN KEY(batch_id) REFERENCES demo_pharmacy_batches(id)`; `FOREIGN KEY(actor_id) REFERENCES users(id)`; `INDEX(batch_id,created_at)`. Transactional row lock and balance bounds prevent oversubtraction; actor ID internal, own movement metadata only in export.
+
+### `demo_lab_samples`
+
+| Column | SQL type / definition |
+|---|---|
+| `request_id` | `BIGINT UNSIGNED PRIMARY KEY` |
+| `sample_reference` | `VARCHAR(40) NOT NULL UNIQUE` |
+| `stage` | `ENUM('REGISTERED','RECEIVED','PROCESSING','COMPLETED','CANCELLED') NOT NULL` |
+| `updated_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints: `FOREIGN KEY(request_id) REFERENCES lab_requests(id)`. One synthetic reference per eligible reviewed request only. No actual specimen, no values, no clinical conclusion.
+
+### `demo_lab_sample_events`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `request_id` | `BIGINT UNSIGNED NOT NULL` |
+| `actor_id` | `BIGINT UNSIGNED NOT NULL` |
+| `stage` | `ENUM('REGISTERED','RECEIVED','PROCESSING','COMPLETED','CANCELLED') NOT NULL` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `FOREIGN KEY(request_id) REFERENCES demo_lab_samples(request_id)`; `FOREIGN KEY(actor_id) REFERENCES users(id)`; `INDEX(request_id,id)`. Sequential state transitions and terminal-state guards; history no actor identity, actor's own events in private export.
+
+### `demo_hospital_shifts`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `hospital_id` | `BIGINT UNSIGNED NOT NULL` |
+| `staff_id` | `BIGINT UNSIGNED NOT NULL` |
+| `shift_date` | `DATE NOT NULL` |
+| `start_time` | `TIME NOT NULL` |
+| `end_time` | `TIME NOT NULL` |
+| `status` | `ENUM('ACTIVE','CANCELLED') NOT NULL DEFAULT 'ACTIVE'` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+| `updated_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `CHECK(end_time>start_time)`; `FOREIGN KEY(hospital_id,staff_id) REFERENCES organization_members(organization_id,user_id)`; `INDEX(staff_id,shift_date,status)`. Active synthetic doctor/receptionist membership, same-day up-to-12-hour interval today through 90 days, no overlap across active shifts for staff. Own staff shift metadata only in export. Not actual employment.
+
+### `demo_hospital_equipment`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `hospital_id` | `BIGINT UNSIGNED NOT NULL` |
+| `label` | `VARCHAR(100) NOT NULL` |
+| `category` | `ENUM('training_device','office','facility') NOT NULL` |
+| `status` | `ENUM('AVAILABLE','MAINTENANCE','RETIRED') NOT NULL DEFAULT 'AVAILABLE'` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+| `updated_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `UNIQUE(hospital_id,label)`; `FOREIGN KEY(hospital_id) REFERENCES organizations(id)`; `INDEX(hospital_id,status)`. Only member synthetic hospital staff authorization and fixed training labels/category; terminal RETIRED status cannot reopen. Bed metadata derives existing synthetic wards/beds/intake counts without patient identity. Not live clinical equipment availability.
+
+**Application tables declared: 79.** The migration runner also maintains the separate `schema_migrations` ledger (not patient data): `version VARCHAR(100) PRIMARY KEY`, `checksum CHAR(64) NOT NULL`, and `applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`. See the migration SQL for exact definition and rollback/backup instructions.
