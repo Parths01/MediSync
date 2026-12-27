@@ -147,7 +147,8 @@ try{
 JS
 if rollback_out=$(node scripts/demo-restore.mjs --apply "$bad" "$key" "$state"); then echo 'Rollback regression unexpectedly accepted invalid FK.'; exit 1; fi
 [[ "$rollback_out" == *RESTORE_ROLLED_BACK_EMPTY_TARGET* ]] || { echo 'Rollback regression failed to prove empty target.'; exit 1; }
-node scripts/demo-restore.mjs --apply "$artifact" "$key" "$state"
+if ! restore_out=$(node scripts/demo-restore.mjs --apply "$artifact" "$key" "$state"); then printf '%s\n' "$restore_out"; exit 1; fi
+printf '%s\n' "$restore_out"
 # Verify the restored synthetic account hash against the sample's existing
 # private demo credential; never print either, never create a session.
 node --input-type=module - "$state" <<'JS'
@@ -165,5 +166,10 @@ JS
 if repeat_out=$(node scripts/demo-restore.mjs --apply "$artifact" "$key" "$state"); then echo 'Restore overwrote populated target.'; exit 1; fi
 [[ "$repeat_out" == *TARGET_NOT_FRESH* ]] || { echo 'Unexpected repeat restore result.'; exit 1; }
 success=true
+if ! printf '%s\n' "$restore_out" | node scripts/demo-backup-receipt.mjs "$artifact" "$key"; then
+  echo 'Synthetic restore proofs passed, but local oversight evidence was not recorded.'
+  if [[ "${GITHUB_ACTIONS:-}" != true ]]; then echo "Private archive and key retained in $base; never upload or disclose the key."; fi
+  exit 1
+fi
 echo 'Synthetic TLS backup rehearsal passed: tamper refusal, FK rollback, exact restored content, repeat refusal. Source preserved.'
 if [[ "${GITHUB_ACTIONS:-}" != true ]]; then echo "Private archive and key retained in $base; never upload or disclose the key."; fi

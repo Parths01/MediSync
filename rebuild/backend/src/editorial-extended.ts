@@ -6,6 +6,11 @@ import { current, requireAuth, type AuthRequest, type User } from "./auth.js";
 import { pool, rows, execute, transaction, type Sql } from "./database.js";
 import { fail, send } from "./errors.js";
 import { id, text } from "./validation.js";
+import {
+  localJobAllowed,
+  runTrackedLocalJob,
+  noEffects,
+} from "./demo-local-job-controls.js";
 
 export const articleLibrary = Router(),
   articleSchedules = Router(),
@@ -153,12 +158,31 @@ articleSchedules.get("/", async (req, res) => {
   send(res, data);
 });
 articleSchedules.post("/publish-due", async (req, res) => {
-  actor(req, "super_admin");
+  const u = actor(req, "super_admin");
   yes.parse(req.body);
+  const r = await runTrackedLocalJob(
+    "article_publication",
+    "MANUAL",
+    async () => {
+      const x = await publishDueArticles(Date.now());
+      return {
+        ...noEffects(),
+        ...x,
+      };
+    },
+    u.id,
+  );
+  if (r.status === "FAILED")
+    fail(503, "Local reviewed publication check failed");
   send(
     res,
-    await publishDueArticles(Date.now()),
-    "Due reviewed demo platform-help publication check complete",
+    {
+      publishedCount: r.publishedCount ?? 0,
+      cancelledCount: r.cancelledCount ?? 0,
+    },
+    r.status === "BLOCKED"
+      ? "Local reviewed publication check blocked by pause, feature gate or existing run"
+      : "Due reviewed demo platform-help publication check complete",
   );
 });
 articleSchedules.post("/:articleId", async (req, res) => {
@@ -230,7 +254,7 @@ articleSchedules.patch("/:articleId/cancel", async (req, res) => {
 });
 export async function publishDueArticles(now = Date.now()) {
   if (!config.ENABLE_DEMO_DATA || config.NODE_ENV === "production")
-    return { publishedCount: 0, cancelledCount: 0 };
+    return { processedCount: 0, publishedCount: 0, cancelledCount: 0 };
   const at = new Date(now).toISOString().slice(0, 19).replace("T", " ");
   const due = await rows<{ articleId: number; approver: number }>(
     pool,
@@ -250,15 +274,17 @@ export async function publishDueArticles(now = Date.now()) {
             [item.approver],
           )
         ).length > 0;
+      if (!(await localJobAllowed(tx, "article_publication"))) return "skip";
       const a = await draft(tx, item.articleId);
       const [s] = await rows<{
         status: string;
         approvedHash: string;
+        approvedAt: string;
         approver: number;
         due: number;
       }>(
         tx,
-        "SELECT status,approved_hash AS approvedHash,approved_by AS approver,scheduled_at<=? AS due FROM demo_article_publication_schedules WHERE article_id=? FOR UPDATE",
+        "SELECT status,approved_hash AS approvedHash,approved_at AS approvedAt,approved_by AS approver,scheduled_at<=? AS due FROM demo_article_publication_schedules WHERE article_id=? FOR UPDATE",
         [at, item.articleId],
       );
       if (
@@ -294,6 +320,11 @@ export async function publishDueArticles(now = Date.now()) {
       );
       await execute(
         tx,
+        "INSERT INTO demo_article_review_metadata(article_id,reviewed_by,reviewed_hash,reviewed_at,review_method) VALUES(?,?,?,?,'SCHEDULED') ON DUPLICATE KEY UPDATE reviewed_by=VALUES(reviewed_by),reviewed_hash=VALUES(reviewed_hash),reviewed_at=VALUES(reviewed_at),review_method=VALUES(review_method)",
+        [item.articleId, item.approver, s.approvedHash, s.approvedAt],
+      );
+      await execute(
+        tx,
         "UPDATE demo_article_publication_schedules SET status='PUBLISHED' WHERE article_id=?",
         [item.articleId],
       );
@@ -309,7 +340,7 @@ export async function publishDueArticles(now = Date.now()) {
     if (outcome === "publish") publishedCount++;
     else if (outcome === "cancel") cancelledCount++;
   }
-  return { publishedCount, cancelledCount };
+  return { processedCount: due.length, publishedCount, cancelledCount };
 }
 export function startDemoArticlePublication() {
   if (
@@ -323,7 +354,13 @@ export function startDemoArticlePublication() {
     if (running) return;
     running = true;
     try {
-      await publishDueArticles();
+      await runTrackedLocalJob("article_publication", "SCHEDULED", async () => {
+        const x = await publishDueArticles();
+        return {
+          ...noEffects(),
+          ...x,
+        };
+      });
     } catch {
       /* No content/identity logged; manual checked route remains available. */
     } finally {

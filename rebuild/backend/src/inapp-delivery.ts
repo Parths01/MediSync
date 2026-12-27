@@ -5,6 +5,11 @@ import { requireAuth, current, type AuthRequest } from "./auth.js";
 import { pool, rows, execute, transaction } from "./database.js";
 import { fail, send } from "./errors.js";
 import { todayIST } from "./patient-extended.js";
+import {
+  localJobAllowed,
+  runTrackedLocalJob,
+  noEffects,
+} from "./demo-local-job-controls.js";
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const prefs = z
   .object({
@@ -65,6 +70,7 @@ export async function deliverDueReminders(uid: number, now = Date.now()) {
       [uid],
     );
     if (!u) return 0;
+    if (!(await localJobAllowed(tx, "reminder_delivery"))) return 0;
     const [p] = await rows<{
       enabled: number;
       start: string | null;
@@ -230,16 +236,20 @@ export function startDemoReminderDelivery() {
     if (running) return;
     running = true;
     try {
-      const batch = await rows<{ id: number }>(
-        pool,
-        "SELECT u.id FROM users u JOIN demo_notification_delivery_preferences p ON p.user_id=u.id WHERE u.id>? AND u.is_demo=TRUE AND u.is_active=TRUE AND u.role='patient' AND p.reminder_delivery=TRUE ORDER BY u.id LIMIT 100",
-        [last],
-      );
-      for (const u of batch) {
-        last = u.id;
-        await deliverDueReminders(Number(u.id));
-      }
-      if (batch.length < 100) last = 0;
+      await runTrackedLocalJob("reminder_delivery", "SCHEDULED", async () => {
+        const batch = await rows<{ id: number }>(
+          pool,
+          "SELECT u.id FROM users u JOIN demo_notification_delivery_preferences p ON p.user_id=u.id WHERE u.id>? AND u.is_demo=TRUE AND u.is_active=TRUE AND u.role='patient' AND p.reminder_delivery=TRUE ORDER BY u.id LIMIT 100",
+          [last],
+        );
+        let createdCount = 0;
+        for (const u of batch) {
+          last = u.id;
+          createdCount += await deliverDueReminders(Number(u.id));
+        }
+        if (batch.length < 100) last = 0;
+        return { ...noEffects(), processedCount: batch.length, createdCount };
+      });
     } catch {
       console.error("Local demo reminder check unavailable");
     } finally {
