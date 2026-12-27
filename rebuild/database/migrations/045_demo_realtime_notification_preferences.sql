@@ -1,0 +1,6 @@
+CREATE TABLE demo_realtime_notification_preferences (
+ user_id BIGINT UNSIGNED PRIMARY KEY,
+ enabled BOOLEAN NOT NULL DEFAULT FALSE,
+ FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,
+ CHECK(enabled IN (FALSE,TRUE))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -1,0 +1,258 @@
+.landing-section {
+  min-width: 0;
+  max-width: 1240px;
+  padding-block: clamp(2.6rem, 6vw, 5rem);
+  border-top: 1px solid var(--soft, #dce4e7);
+}
+.landing-heading {
+  max-width: 760px;
+  margin-bottom: 1rem;
+}
+.landing-heading h2 {
+  font-size: clamp(1.7rem, 3.25vw, 2.65rem);
+  letter-spacing: -0.045em;
+  margin: 0.4rem 0 1rem;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.landing-section > p,
+.landing-split > div > p {
+  max-width: 720px;
+  line-height: 1.65;
+}
+.landing-preview-grid,
+.landing-tag-grid,
+.landing-stat-grid,
+.landing-search-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1rem;
+  margin: 1.35rem 0;
+  min-width: 0;
+}
+.landing-small-card,
+.landing-notice-card,
+.landing-stat-grid > div,
+.landing-tag {
+  min-width: 0;
+  border: 1px solid var(--soft, #dce4e7);
+  background: var(--surface, #fff);
+  padding: 1.1rem;
+  border-radius: 15px;
+  overflow-wrap: anywhere;
+}
+.landing-small-card .glyph {
+  margin-bottom: 0.6rem;
+}
+.landing-small-card h3 {
+  font-size: 1.13rem;
+  margin: 0.15rem 0 0.5rem;
+  line-height: 1.35;
+}
+.landing-small-card p {
+  margin: 0.35rem 0;
+  line-height: 1.5;
+}
+.landing-small-card p svg {
+  vertical-align: middle;
+}
+.landing-tag {
+  display: flex;
+  gap: 0.65rem;
+  align-items: center;
+  justify-content: space-between;
+  text-decoration: none;
+  color: var(--text, #0f172a);
+  min-height: 68px;
+  transition:
+    transform 0.15s,
+    border-color 0.15s;
+}
+.landing-tag span {
+  flex: 1;
+  min-width: 0;
+}
+.landing-tag small {
+  display: block;
+  color: var(--muted, #475569);
+}
+.landing-tag svg {
+  flex: none;
+  color: var(--primary-text, #0f766e);
+}
+.landing-tag:hover {
+  transform: translateY(-2px);
+  border-color: var(--primary-text, #0f766e);
+}
+.landing-action {
+  max-width: 100%;
+  white-space: normal;
+  margin-top: 0.45rem;
+}
+.landing-search-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--soft, #dce4e7);
+  border-radius: 14px;
+  background: var(--surface, #fff);
+}
+.landing-search-form label,
+.landing-search-form input,
+.landing-search-form select {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+.landing-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.1rem;
+  align-items: center;
+  min-width: 0;
+}
+.landing-split > *,
+.landing-section .newsletter-preference {
+  min-width: 0;
+  max-width: 100%;
+}
+.landing-emphasis {
+  border: 1px solid #b7dbd6;
+  border-radius: 18px;
+  padding: clamp(1.4rem, 4vw, 3rem);
+  margin-block: 2rem;
+}
+.landing-emergency-call {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  background: #0f766e;
+  color: #fff;
+  border-radius: 12px;
+  padding: 1.25rem;
+  text-decoration: none;
+  font-size: 1.12rem;
+  font-weight: 700;
+  min-height: 60px;
+}
+.landing-emergency-call:hover {
+  background: #115e59;
+  color: #fff;
+}
+.landing-stat-grid dt {
+  font-size: 0.91rem;
+  line-height: 1.45;
+}
+.landing-stat-grid dd {
+  font-size: 2rem;
+  line-height: 1.1;
+  font-weight: 700;
+  margin: 0.6rem 0 0;
+  color: var(--primary-text, #0f766e);
+}
+.landing-pulse {
+  max-width: 43rem;
+  width: 100%;
+  margin: 2rem auto 0;
+  min-width: 0;
+}
+.landing-pulse svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-width: 0;
+}
+.landing-pulse figcaption {
+  margin: 0.65rem 0;
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+.pulse-lit {
+  stroke-dasharray: 15 100;
+  stroke-dashoffset: 120;
+  opacity: 0;
+}
+.pulse-running {
+  opacity: 0.9;
+  animation: landing-pulse 3s linear infinite;
+}
+@keyframes landing-pulse {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+.landing-faq {
+  display: grid;
+  gap: 0.65rem;
+  max-width: 850px;
+}
+.landing-faq details {
+  border-bottom: 1px solid var(--soft, #dce4e7);
+  padding: 0.75rem 0;
+}
+.landing-faq summary {
+  cursor: pointer;
+  font-weight: 650;
+  line-height: 1.45;
+}
+.landing-faq details p {
+  margin: 0.7rem 0;
+  line-height: 1.6;
+}
+.landing-empty {
+  padding: 0.9rem;
+  border: 1px dashed var(--soft, #dce4e7);
+  border-radius: 10px;
+}
+.landing-section [role="status"] {
+  overflow-wrap: anywhere;
+}
+.landing-section :focus-visible {
+  outline: 2px solid var(--primary-text, #0f766e);
+  outline-offset: 3px;
+}
+#landing-hospitals {
+  scroll-margin-top: 110px;
+}
+@media (max-width: 760px) {
+  .landing-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .landing-section {
+    padding-block: 2.6rem;
+  }
+  .landing-stat-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulse-running {
+    animation: none;
+    opacity: 0;
+  }
+  .landing-tag {
+    transition: none;
+  }
+  .landing-tag:hover {
+    transform: none;
+  }
+}
+@media (min-width: 1024px) {
+  .landing-hero {
+    min-height: max(680px, 85svh);
+  }
+}
+.landing-hero .hero-actions {
+  max-width: 100%;
+}
+.landing-hero .hero-actions .button {
+  white-space: normal;
+  max-width: 100%;
+}
+#landing-ai,
+#care {
+  scroll-margin-top: 120px;
+}

@@ -187,6 +187,22 @@ try {
       [ward.id, label, type],
     );
   }
+  // Illustrative city-center exercise anchors. They are not clinic or user coordinates.
+  for (const [city, latitude, longitude] of [
+    ["Pune", 18.52, 73.86],
+    ["Mumbai", 19.08, 72.88],
+    ["Delhi", 28.61, 77.21],
+    ["Bengaluru", 12.97, 77.59],
+    ["Hyderabad", 17.39, 78.49],
+    ["Chennai", 13.08, 80.27],
+    ["Nagpur", 21.15, 79.09],
+    ["Ahmedabad", 23.03, 72.58],
+    ["Kolkata", 22.57, 88.36],
+  ])
+    await c.execute(
+      "INSERT IGNORE INTO demo_search_city_anchors(city,latitude,longitude) VALUES(?,?,?)",
+      [city, latitude, longitude],
+    );
   await c.commit();
   console.log(
     "Synthetic development accounts and slots seeded (never publish).",
