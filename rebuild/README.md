@@ -2,6 +2,65 @@
 
 This is the revised React/Vite TypeScript + Express/TypeScript + MySQL 8 implementation, isolated from the original Next.js/FastAPI application in parent folders. No real patient data, licensed provider, medical recommendation, or transaction is represented by demo records.
 
+## Interview portfolio quickstart (real MySQL, fictional sample)
+
+The public owner-approved [267-row fictional sample](database/examples/fictional-demo-dataset.json) is deliberately synthetic: 30 patients, 15 doctor listings, 20 organizations (five each hospital/pharmacy/laboratory/insurer), 45 slots, 30 bookings, 10 lab and 10 medicine catalog examples, 90 patient-entered training measurements, 10 private support tickets, four draft platform-help articles, and three pending feedback records. Imported providers are **not** clinically verified, and generated examples/reviews are never published as genuine. The fixed reference date is 2026-12-27 UTC; the seed also provides current future sample slots. The app uses actual SQL persistence and API calls, not static frontend mocks.
+
+**Requirements:** Node.js 22+ (CI uses 24), Docker with the official MySQL 8.4 image available, OpenSSL, and a Linux/macOS shell with local Docker access. Run from the repository:
+
+```sh
+cd rebuild
+npm ci
+MEDISYNC_SAMPLE_SETUP_ACK=CREATE_ISOLATED_SAMPLE_DEMO bash scripts/setup-sample-demo.sh
+```
+
+This creates a **new** loopback-bound persistent Docker database, generated private user/password/JWT secrets and hostname-verified local TLS, migrates all SQL, seeds synthetic role accounts, validates and imports the sample in one transaction, and prints aggregate counts. It refuses an existing state or database overwrite, never modifies your `.env`, never exposes a public listener, and never enables production, Gemini, payment or actual clinical services. Default DB port 3308 (set `MEDISYNC_SAMPLE_DB_PORT` to an unused local port before first setup if necessary). The private `.sample-local/` state is ignored by Git. Docker admins can inspect their own local container; do not use this sample setup with real data.
+
+Then run two terminals from `rebuild/`:
+
+```sh
+# Terminal 1: API bound to 127.0.0.1:5000
+env -i PATH="$PATH" HOME="$HOME" node --env-file=.sample-local/runtime.env --import tsx backend/src/server.ts
+```
+
+```sh
+# Terminal 2: React app bound to 127.0.0.1:5173
+cd frontend
+npx vite --host 127.0.0.1 --strictPort
+```
+
+Open **http://localhost:5173**. Private generated demo password is the `DEMO_PASSWORD` value in `rebuild/.sample-local/runtime.env` on your own computer; never paste it in Git or chat. Seeded fictional role emails are:
+
+| Demonstrate | Sign in as |
+| --- | --- |
+| Patient appointments, health measurements, records, passport, requests | `patient@demo.invalid` or `demo_patient_000001@demo.invalid` |
+| Doctor availability, consultation workspace and scoped appointments | `doctor@demo.invalid` or `demo_doctor_000001@demo.invalid` |
+| Hospital and reception coordination | `hospital_admin@demo.invalid`, `receptionist@demo.invalid` |
+| Pharmacy, laboratory and insurer coordination | `pharmacist@demo.invalid`, `lab_technician@demo.invalid`, `insurance_manager@demo.invalid` |
+| Support and emergency training | `support_executive@demo.invalid`, `ambulance_operator@demo.invalid` |
+| Editorial/review moderation, organization workflow, redacted audit | `super_admin@demo.invalid` |
+
+All use only the uniquely generated local demo password. Imported doctor and organization data are visibly synthetic, not official credential records. You can stop the app terminals, stop/restart the sample database without deleting the persistent data (`docker stop "$(cat .sample-local/container-name)"` / `docker start "$(cat .sample-local/container-name)"`). Do not rerun setup over existing state. To validate the sample without any DB, `node scripts/validate-demo-dataset.mjs database/examples/fictional-demo-dataset.json`. See [safe importer contract](../docs/demo-dataset-contract.md) for other fictional files and the explicit stopped-API maintenance step, including repeated import receipts.
+
+### What to show an interviewer
+
+1. Open the public doctor directory (imported synthetic listings) and sign in as an imported sample patient. The database-backed appointments/measurements appear from the imported rows. Open a seeded patient and reserve a future demo slot; cancel or reschedule it and refresh to verify persistence. Concurrent slot booking and cross-owner tests protect this workflow.
+2. Switch roles to doctor, administrator, pharmacy/lab or support and demonstrate actual server-side role and membership checks, not just hidden UI controls. All demo requests and feedback remain synthetic; draft articles and pending sample reviews are not public until explicit valid moderation.
+3. Explain the original data import: strict synthetic JSON envelope, foreign refs, size/type/duplicate validation, all-or-nothing transaction, SHA-256 receipt and stable local ID mapping, identical retry no-op. No frontend fake data, no real credentials in source.
+4. Explain production engineering separately: strict HTTPS/least-privilege MySQL, account-only default, opt-in nonclinical scheduling, reviewed account provisioning and mandatory initial password rotation, no clinical endpoints enabled. The actual production runtime needs authorized hosting, independent verification and operational/privacy/legal review.
+
+| Feature | Working scope | Remaining / intentionally gated |
+| --- | --- | --- |
+| React/Vite and Express TypeScript | Responsive real API app, 10 demo roles, explicit capability gates | Independent full accessibility/performance/security review |
+| MySQL 8 | Immutable migrations, demo fixtures, transaction/ownership checks, import receipts | Approved real data migration/retention/export plan |
+| Auth & security | Cookie JWT, refresh rotation, sessions/revocation, password change, local demo TOTP, reviewed restricted production provisioning | Real email/SMS/OAuth and broader production MFA/identity operations |
+| Appointments & workspace | Demo appointments/queue/waitlist/leaves, messaging, patient records/measurements, family and passport; optional restricted nonclinical scheduling | Actual clinical care, licensed professional verification, clinical data handling |
+| Healthcare service modules | Synthetic pharmacy/lab/insurance/hospital/support, editorial and review moderation, emergency training only | Real dispensing, lab diagnostics, clinical recommendations, settlement, dispatch, ABDM |
+| External integrations | Optional server-only Gemini fixed-topic platform help (disabled by default); explicit synthetic payment simulation | Live keys/provider authorization, real payments, real clinical AI and delivery |
+| Testing & deployment | Automated unit/MySQL/Chromium, local TLS Compose and restricted TLS production containers, sample data persistence checks | Clinical validation/certification, approved production activation |
+
+Architecture and evidence: [architecture](../docs/architecture.md), [database dictionary](../docs/database-dictionary.md), [demo API matrix](../docs/api-route-matrix.md), [restricted APIs](../docs/production-api.md), [restricted scheduling](../docs/scheduling-api.md), [test checkpoints](../docs/implementation-status.md), [all 52 original sections](../docs/feature-checklist.md). The optional Gemini integration instructions below require a securely configured server-side key and actual owner-approved call, never paste a key into code. No claim that the full regulated healthcare master specification is production ready.
+
 ## Setup
 
 For the isolated complete local container demo (no public deployment), see [development-deployment](../docs/development-deployment.md). It is separate from the legacy stack and the database-only Compose service. Use the demo environment with synthetic data only; clinical and external production services remain blocked. For the separate restricted account-only production profile see [production deployment](../docs/production-deployment.md) and [production API](../docs/production-api.md).

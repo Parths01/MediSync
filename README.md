@@ -1,5 +1,7 @@
 # MediSync
 
+**Portfolio rebuild (React + Express + MySQL 8):** [Start here for the current implementation, runnable fictional sample, API and test evidence](rebuild/README.md). The original Next.js/FastAPI/PostgreSQL project below is preserved for historical context. The rebuild supports actual database persistence and reviewed restricted production foundations; clinical care and external regulated integrations are not enabled.
+
 MediSync uses a Next.js frontend, FastAPI backend, and PostgreSQL database. It
 implements patient and administrator workflows, including authentication,
 appointments, medical history, contact and feedback, doctor management, symptom

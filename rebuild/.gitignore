@@ -21,3 +21,7 @@ ci-previews/
 
 # Local generated demo credentials and TLS state
 docker/.env.demo
+
+# Private local sample DB credentials, TLS and runtime state
+.sample-local/
+sample-previews/
