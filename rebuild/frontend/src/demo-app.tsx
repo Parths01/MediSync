@@ -2764,7 +2764,7 @@ async function downloadTrainingReport(
         ? "medisync-training-payment-statement.pdf"
         : path === "/demo-billing/report.csv"
           ? "medisync-training-payment-report.csv"
-          : `medisync-training-admin-report.${format}`;
+          : `medisync-synthetic-aggregate.${format}`;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -3943,7 +3943,7 @@ function CareRequests({ kind }: { kind: CatalogKind }) {
             <Waiting />
           ) : (
             (list.data || []).map((x) => (
-              <div key={rowId(x)} className="record-row">
+              <div key={rowId(x)} className="record-row" data-testid={"care-request-"+rowId(x)}>
                 <span className="glyph">
                   {pharmacy ? <Pill /> : <FlaskConical />}
                 </span>

@@ -299,7 +299,7 @@ auditSummary.get("/", async (req, res) => {
     pool,
     "SELECT a.resource_type AS resourceType,a.action,COUNT(*) AS count FROM audit_logs a" +
       onlyDemo +
-      " GROUP BY a.resource_type,a.action ORDER BY count DESC,a.resource_type,a.action LIMIT 100",
+      " GROUP BY a.resource_type,a.action ORDER BY count DESC,a.resource_type,a.action LIMIT 500",
     [start],
   );
   const daily = await rows<{ date: string; count: number }>(
