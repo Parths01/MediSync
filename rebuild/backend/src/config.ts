@@ -10,6 +10,7 @@ const schema = z.object({
   DB_USER: z.string().min(1),
   DB_PASSWORD: z.string().min(1),
   DB_NAME: z.enum(["medisync_rebuild", "medisync_rebuild_test"]),
+  DB_TLS_CA_PATH: z.string().min(1).optional(),
   DB_CONNECTION_LIMIT: z.coerce.number().int().min(1).max(50).default(10),
   JWT_ACCESS_SECRET: z.string().min(32),
   JWT_REFRESH_SECRET: z.string().min(32),

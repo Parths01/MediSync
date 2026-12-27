@@ -39,11 +39,14 @@ jobs:
         shell: bash
         run: |
           umask 077
+          docker cp "${{ job.services.mysql.id }}:/var/lib/mysql/ca.pem" "$RUNNER_TEMP/medisync-mysql-ca.pem"
+          test -s "$RUNNER_TEMP/medisync-mysql-ca.pem"
           cat > .env <<ENV
           NODE_ENV=test
           DB_HOST=127.0.0.1
           DB_PORT=3306
           DB_USER=medisync_ci
+          DB_TLS_CA_PATH=$RUNNER_TEMP/medisync-mysql-ca.pem
           DB_PASSWORD=ci-only-user
           DB_NAME=medisync_rebuild_test
           CLIENT_URL=http://localhost:5173

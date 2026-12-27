@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import mysql from "mysql2/promise";
 export async function db() {
   const database = process.env.DB_NAME || "medisync_rebuild";
@@ -11,6 +12,14 @@ export async function db() {
     database,
     multipleStatements: true,
     timezone: "Z",
+    ...(process.env.DB_TLS_CA_PATH
+      ? {
+          ssl: {
+            ca: readFileSync(process.env.DB_TLS_CA_PATH),
+            rejectUnauthorized: true,
+          },
+        }
+      : {}),
   });
   await conn.query("SET time_zone='+00:00'");
   return conn;

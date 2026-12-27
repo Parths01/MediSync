@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import mysql, {
   type Pool,
   type RowDataPacket,
@@ -14,6 +15,14 @@ export const pool = mysql.createPool({
   database: config.DB_NAME,
   connectionLimit: config.DB_CONNECTION_LIMIT,
   timezone: "Z",
+  ...(config.DB_TLS_CA_PATH
+    ? {
+        ssl: {
+          ca: readFileSync(config.DB_TLS_CA_PATH),
+          rejectUnauthorized: true,
+        },
+      }
+    : {}),
   dateStrings: true,
   supportBigNumbers: true,
 });
