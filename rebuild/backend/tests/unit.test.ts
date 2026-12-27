@@ -23,3 +23,12 @@ test("measurement units are explicit", () => {
   assert.equal(unitFor.weight, "kg");
   assert.equal(unitFor.systolic_bp, "mmHg");
 });
+
+import { canReviewRequest } from "../src/validation.js";
+test("service request review cannot imply fulfillment or reopen a completed request", () => {
+  assert.equal(canReviewRequest("REQUESTED", "REVIEWED", "reviewer"), true);
+  assert.equal(canReviewRequest("REQUESTED", "REVIEWED", "patient"), false);
+  assert.equal(canReviewRequest("REQUESTED", "CANCELLED", "patient"), true);
+  assert.equal(canReviewRequest("REVIEWED", "REQUESTED", "reviewer"), false);
+  assert.equal(canReviewRequest("DECLINED", "REVIEWED", "reviewer"), false);
+});

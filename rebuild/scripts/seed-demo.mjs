@@ -11,6 +11,10 @@ if (
   );
 const c = await db();
 try {
+  const [[lock]] = await c.query(
+    "SELECT GET_LOCK(CONCAT(DATABASE(),':demo_seed'),10) AS acquired",
+  );
+  if (lock.acquired !== 1) throw new Error("Demo seed already running");
   await c.beginTransaction();
   const hash = await bcrypt.hash(process.env.DEMO_PASSWORD, 12);
   const roles = [
@@ -66,6 +70,81 @@ try {
       [d2.id, i, i],
     );
   }
+  const organizations = [
+    [
+      "Demo City Hospital",
+      "hospital",
+      ["doctor", "hospital_admin", "receptionist"],
+    ],
+    ["Demo Learning Pharmacy", "pharmacy", ["pharmacist"]],
+    ["Demo Testing Laboratory", "laboratory", ["lab_technician"]],
+    ["Demo Transit Agency", "ambulance", ["ambulance_operator"]],
+    ["Demo Assurance", "insurer", ["insurance_manager"]],
+  ];
+  const orgByType = {};
+  for (const [name, type, memberRoles] of organizations) {
+    // Only synthetic records, and only exact seeded name/type pairs.
+    let [[org]] = await c.execute(
+      "SELECT id FROM organizations WHERE name=? AND type=? AND is_demo=TRUE LIMIT 1 FOR UPDATE",
+      [name, type],
+    );
+    if (!org) {
+      const [ins] = await c.execute(
+        "INSERT INTO organizations(name,type,city,verified,is_demo) VALUES(?,?,?,FALSE,TRUE)",
+        [name, type, "Pune"],
+      );
+      org = { id: ins.insertId };
+    }
+    orgByType[type] = org.id;
+    for (const role of memberRoles) {
+      const [[u]] = await c.execute(
+        "SELECT id FROM users WHERE email=? AND role=? AND is_demo=TRUE",
+        [role + "@demo.invalid", role],
+      );
+      await c.execute(
+        "INSERT IGNORE INTO organization_members(organization_id,user_id) VALUES(?,?)",
+        [org.id, u.id],
+      );
+    }
+  }
+  await c.execute(
+    "UPDATE doctors SET organization_id=? WHERE user_id=? AND is_demo=TRUE",
+    [orgByType.hospital, d.id],
+  );
+  for (const [name, category, restricted] of [
+    ["Demo first-aid pack", "Educational example", false],
+    ["Demo prescription-only item", "Restricted example", true],
+  ]) {
+    await c.execute(
+      "INSERT IGNORE INTO medicines(name,category,prescription_required,is_demo,source_reference) VALUES(?,?,?,TRUE,'Synthetic seed; no real medication')",
+      [name, category, restricted],
+    );
+    const [[item]] = await c.execute(
+      "SELECT id FROM medicines WHERE name=? AND is_demo=TRUE",
+      [name],
+    );
+    await c.execute(
+      "INSERT IGNORE INTO pharmacy_catalog(pharmacy_id,medicine_id) VALUES(?,?)",
+      [orgByType.pharmacy, item.id],
+    );
+  }
+  for (const name of [
+    "Demo sample processing exercise",
+    "Demo laboratory workflow exercise",
+  ]) {
+    await c.execute(
+      "INSERT IGNORE INTO lab_tests(name,category,is_demo,source_reference) VALUES(?,'Educational example',TRUE,'Synthetic seed; no clinical test')",
+      [name],
+    );
+    const [[item]] = await c.execute(
+      "SELECT id FROM lab_tests WHERE name=? AND is_demo=TRUE",
+      [name],
+    );
+    await c.execute(
+      "INSERT IGNORE INTO lab_catalog(lab_id,test_id) VALUES(?,?)",
+      [orgByType.laboratory, item.id],
+    );
+  }
   await c.commit();
   console.log(
     "Synthetic development accounts and slots seeded (never publish).",
@@ -74,5 +153,9 @@ try {
   await c.rollback();
   throw e;
 } finally {
-  await c.end();
+  try {
+    await c.query("SELECT RELEASE_LOCK(CONCAT(DATABASE(),':demo_seed'))");
+  } finally {
+    await c.end();
+  }
 }

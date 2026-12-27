@@ -15,6 +15,14 @@ import {
   consents,
 } from "./patient.js";
 import { pool, rows } from "./database.js";
+import {
+  serviceCatalog,
+  orders,
+  labBookings,
+  insurance,
+  organizationApplications,
+  workspace,
+} from "./services.js";
 import { config } from "./config.js";
 import { ApiError, fail, send, errorHandler } from "./errors.js";
 export function createApp() {
@@ -71,16 +79,12 @@ export function createApp() {
       await rows(pool, "SELECT id,name FROM specialties ORDER BY name"),
     ),
   );
-  app.get("/api/v1/hospitals", async (_req, res) =>
-    send(
-      res,
-      await rows(
-        pool,
-        "SELECT id,name,city,is_demo AS isDemo FROM organizations WHERE type='hospital' AND ((verified AND NOT is_demo) OR (? AND is_demo)) ORDER BY name LIMIT 100",
-        [config.ENABLE_DEMO_DATA],
-      ),
-    ),
-  );
+  app.use("/api/v1", serviceCatalog);
+  app.use("/api/v1/orders", orders);
+  app.use("/api/v1/lab-bookings", labBookings);
+  app.use("/api/v1/insurance", insurance);
+  app.use("/api/v1/organizations/applications", organizationApplications);
+  app.use("/api/v1/workspace", workspace);
   app.use("/api/v1/doctors", doctors);
   app.use("/api/v1/appointments", appointments);
   app.use("/api/v1/availability", availability);

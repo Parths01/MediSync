@@ -24,3 +24,10 @@ erDiagram
 ```
 
 See versioned SQL in rebuild/database/migrations for complete columns, types, constraints. Core only; full master entity list is not yet implemented.
+
+## Phase 2 relations
+
+- Organizations link to medicines via pharmacy_catalog and lab_tests through lab_catalog. Requests reference the exact catalog pair and an owning patient. Reviewers are restricted to organization membership and matching role.
+- Insurance inquiries reference an owning demo patient and optionally a matching demo insurer.
+- Organization applications reference an applicant; review never creates a verified provider, role or membership.
+- All phase 2 requests are explicitly synthetic.

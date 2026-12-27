@@ -48,6 +48,9 @@ import {
   Moon,
   Sun,
   HeartHandshake,
+  FlaskConical,
+  Building2,
+  PackageCheck,
 } from "lucide-react";
 import "./style.css";
 
@@ -361,6 +364,8 @@ function Header() {
           </NavLink>
           <NavLink to="/doctors">Find doctors</NavLink>
           <NavLink to="/hospitals">Hospitals</NavLink>
+          <NavLink to="/pharmacy">Pharmacy</NavLink>
+          <NavLink to="/laboratory">Laboratories</NavLink>
           <a href="/#care">Care services</a>
         </nav>
         <div className="header-actions">
@@ -435,6 +440,20 @@ const features = [
     body: "Keep your own measurements and medicine reminders together.",
     to: "/dashboard/health",
     cta: "Track wellbeing",
+  },
+  {
+    icon: Pill,
+    title: "Pharmacy requests",
+    body: "Review the catalog and request nonprescription items. No checkout or delivery.",
+    to: "/pharmacy",
+    cta: "Browse pharmacy catalog",
+  },
+  {
+    icon: FlaskConical,
+    title: "Laboratory requests",
+    body: "Explore available administrative test requests; clinical interpretation is unavailable.",
+    to: "/laboratory",
+    cta: "Browse laboratory catalog",
   },
 ];
 function Home() {
@@ -1013,6 +1032,14 @@ const navItems = [
   { name: "Medicine reminders", to: "/dashboard/reminders", icon: Pill },
   { name: "Health notes", to: "/dashboard/records", icon: FileText },
   { name: "Sharing permissions", to: "/dashboard/consents", icon: ShieldCheck },
+  { name: "Pharmacy requests", to: "/dashboard/orders", icon: Pill },
+  { name: "Lab requests", to: "/dashboard/lab-bookings", icon: FlaskConical },
+  { name: "Insurance requests", to: "/dashboard/insurance", icon: ShieldCheck },
+  {
+    name: "Organization application",
+    to: "/dashboard/organizations",
+    icon: Building2,
+  },
   { name: "Notifications", to: "/dashboard/notifications", icon: Bell },
   { name: "Profile", to: "/dashboard/profile", icon: UserRound },
   { name: "Support", to: "/dashboard/support", icon: CircleHelp },
@@ -1029,6 +1056,11 @@ function DashboardShell() {
   const user = auth.user,
     patient = user.role.toLowerCase() === "patient";
   const isDoctor = user.role.toLowerCase() === "doctor";
+  const role = user.role.toLowerCase();
+  const pharmacist = role === "pharmacist";
+  const labTech = role === "lab_technician";
+  const insuranceManager = role === "insurance_manager";
+  const superAdmin = role === "super_admin";
   const nav = patient
     ? navItems
     : isDoctor
@@ -1050,7 +1082,15 @@ function DashboardShell() {
           },
         ]
       : navItems.filter((i) =>
-          ["Overview", "Notifications", "Support"].includes(i.name),
+          [
+            "Overview",
+            "Notifications",
+            "Support",
+            ...(pharmacist ? ["Pharmacy requests"] : []),
+            ...(labTech ? ["Lab requests"] : []),
+            ...(insuranceManager ? ["Insurance requests"] : []),
+            ...(superAdmin ? ["Organization application"] : []),
+          ].includes(i.name),
         );
   return (
     <div className="app-shell">
@@ -1182,6 +1222,46 @@ function DashboardShell() {
             <Route
               path="profile"
               element={patient ? <ProfilePage /> : <Unavailable />}
+            />
+            <Route
+              path="orders"
+              element={
+                patient || pharmacist ? (
+                  <CareRequests key="pharmacy" kind="pharmacy" />
+                ) : (
+                  <Unavailable />
+                )
+              }
+            />
+            <Route
+              path="lab-bookings"
+              element={
+                patient || labTech ? (
+                  <CareRequests key="laboratory" kind="laboratory" />
+                ) : (
+                  <Unavailable />
+                )
+              }
+            />
+            <Route
+              path="insurance"
+              element={
+                patient || insuranceManager ? (
+                  <InsuranceRequests />
+                ) : (
+                  <Unavailable />
+                )
+              }
+            />
+            <Route
+              path="organizations"
+              element={
+                patient || superAdmin ? (
+                  <OrganizationApplications />
+                ) : (
+                  <Unavailable />
+                )
+              }
             />
             <Route path="notifications" element={<Notifications />} />
             <Route path="support" element={<Support />} />
@@ -1372,13 +1452,15 @@ function Overview() {
           remain disabled until account verification is available.
         </div>
       )}
+      <WorkspaceSummary />
       <section className="panel service-status">
         <h2>Service availability</h2>
         <p>
-          These integrations are not enabled: video consultation, payments,
-          prescription services, emergency dispatch, insurance, AI medical
-          guidance, pharmacy and laboratory ordering. Do not rely on MediSync
-          for urgent care.
+          Video consultation, actual payments, dispensing or delivery, clinical
+          test reporting, insurance claim submission, prescription services,
+          emergency dispatch and AI medical guidance are not enabled. Pharmacy,
+          laboratory and insurance requests are administrative coordination
+          only. Do not rely on MediSync for urgent care.
         </p>
       </section>
     </>
@@ -2387,6 +2469,901 @@ function ProviderRecords() {
     </>
   );
 }
+type CatalogKind = "pharmacy" | "laboratory";
+type CatalogConfig = {
+  organizationPath: string;
+  itemPath: string;
+  requestPath: string;
+  organizationLabel: string;
+  itemLabel: string;
+  heading: string;
+  description: string;
+  route: string;
+};
+const careCatalog: Record<CatalogKind, CatalogConfig> = {
+  pharmacy: {
+    organizationPath: "/pharmacies",
+    itemPath: "/medicines",
+    requestPath: "/orders",
+    organizationLabel: "Pharmacy",
+    itemLabel: "Nonprescription item",
+    heading: "Pharmacy requests.",
+    description:
+      "Browse listed nonprescription items and create a request. Request creation is demo only. No purchase, dispensing, prescription, delivery or payment is performed in MediSync.",
+    route: "/dashboard/orders",
+  },
+  laboratory: {
+    organizationPath: "/laboratories",
+    itemPath: "/lab-tests",
+    requestPath: "/lab-bookings",
+    organizationLabel: "Laboratory",
+    itemLabel: "Test",
+    heading: "Laboratory requests.",
+    description:
+      "Browse available tests and request a date. Request creation is demo only. This is administrative coordination, not a referral, confirmed booking, payment or diagnostic service.",
+    route: "/dashboard/lab-bookings",
+  },
+};
+const rowId = (row: Row) => asText(row.id, "");
+const rowName = (row: Row) =>
+  asText(
+    row.name ||
+      row.medicineName ||
+      row.testName ||
+      row.pharmacyName ||
+      row.labName,
+    "Listed item",
+  );
+const isDemoRow = (row: Row) => Boolean(row.isDemo);
+function CatalogCard({
+  row,
+  kind,
+  item = false,
+}: {
+  row: Row;
+  kind: CatalogKind;
+  item?: boolean;
+}) {
+  const Icon = kind === "pharmacy" ? Pill : FlaskConical;
+  return (
+    <article className="doctor-card catalog-card">
+      <span className="doctor-icon">
+        <Icon />
+      </span>
+      <div className="doctor-info">
+        <h3>{rowName(row)}</h3>
+        {row.city != null && (
+          <p>
+            <MapPin size={16} />
+            {asText(row.city)}
+          </p>
+        )}
+        {Boolean(row.isDemo) && (
+          <span className="badge warning">Demo — synthetic listing</span>
+        )}
+        {Boolean(row.category) && <p>{statusLabel(row.category)}</p>}
+        {Boolean(row.description) && <p>{asText(row.description)}</p>}
+        {item && row.pricePaise != null && (
+          <p>
+            Listed amount: {formatINR(Number(row.pricePaise))} (not checkout)
+          </p>
+        )}
+        {item && kind === "pharmacy" && Boolean(row.prescriptionRequired) && (
+          <span className="badge warning">
+            Prescription item — unavailable for request
+          </span>
+        )}
+      </div>
+    </article>
+  );
+}
+function PublicCatalog({ kind }: { kind: CatalogKind }) {
+  const config = careCatalog[kind],
+    orgs = useLoad<Row[]>(config.organizationPath),
+    items = useLoad<Row[]>(config.itemPath);
+  return (
+    <>
+      <Header />
+      <main className="container public-page">
+        <div className="page-heading">
+          <div>
+            <span className="kicker">Verified and demonstration catalog</span>
+            <h1>{config.heading}</h1>
+            <p>{config.description}</p>
+          </div>
+          <Link className="button primary" to={config.route}>
+            Open my requests <ArrowRight size={18} />
+          </Link>
+        </div>
+        <Feedback error={orgs.error || items.error} />
+        <section className="panel catalog-section">
+          <h2>{config.organizationLabel} directory</h2>
+          {orgs.loading ? (
+            <Waiting />
+          ) : (
+            <div className="directory-grid">
+              {(orgs.data || []).map((row) => (
+                <CatalogCard key={rowId(row)} row={row} kind={kind} />
+              ))}
+            </div>
+          )}
+          {!orgs.loading && !orgs.error && orgs.data?.length === 0 && (
+            <Empty
+              title="No providers listed"
+              body="Authorized listings will appear when available."
+            />
+          )}
+        </section>
+        <section className="panel catalog-section">
+          <h2>{kind === "pharmacy" ? "Medicine" : "Test"} catalog</h2>
+          {items.loading ? (
+            <Waiting />
+          ) : (
+            <div className="directory-grid">
+              {(items.data || []).map((row) => (
+                <CatalogCard key={rowId(row)} row={row} kind={kind} item />
+              ))}
+            </div>
+          )}
+          {!items.loading && !items.error && items.data?.length === 0 && (
+            <Empty
+              title="No catalog items available"
+              body="Check again once new authorized items are listed."
+            />
+          )}
+        </section>
+      </main>
+      <Footer />
+    </>
+  );
+}
+function CareRequests({ kind }: { kind: CatalogKind }) {
+  const { user } = useContext(Auth),
+    config = careCatalog[kind],
+    patient = user?.role === "patient",
+    pharmacy = kind === "pharmacy";
+  const [org, setOrg] = useState(""),
+    [item, setItem] = useState(""),
+    [error, setError] = useState(""),
+    [success, setSuccess] = useState(""),
+    [busy, setBusy] = useState(false);
+  const list = useLoad<Row[]>(user?.isDemo ? config.requestPath : null),
+    orgs = useLoad<Row[]>(
+      patient && user?.isDemo ? config.organizationPath : null,
+    ),
+    items = useLoad<Row[]>(
+      patient && user?.isDemo && org
+        ? config.itemPath +
+            "?" +
+            (pharmacy ? "pharmacyId" : "labId") +
+            "=" +
+            encodeURIComponent(org)
+        : null,
+    );
+  const visibleOrganizations = (orgs.data || []).filter(
+    (row) => isDemoRow(row) === Boolean(user?.isDemo),
+  );
+  const visibleItems = (items.data || []).filter(
+    (row) =>
+      isDemoRow(row) === Boolean(user?.isDemo) &&
+      (!pharmacy || !Boolean(row.prescriptionRequired)) &&
+      (!org ||
+        row[pharmacy ? "pharmacyId" : "labId"] == null ||
+        String(row[pharmacy ? "pharmacyId" : "labId"]) === org),
+  );
+  const action = async (
+    path: string,
+    method: string,
+    data: unknown,
+    ok: string,
+  ) => {
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      await api(path, method, data);
+      setSuccess(ok);
+      await list.reload();
+      return true;
+    } catch (e) {
+      setError(message(e));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+  const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = e.currentTarget,
+      d = Object.fromEntries(new FormData(form));
+    if (!user?.isDemo) {
+      setError("This workflow is available only with synthetic demo accounts.");
+      return;
+    }
+    if (
+      !visibleOrganizations.some((x) => rowId(x) === org) ||
+      !visibleItems.some((x) => rowId(x) === item)
+    ) {
+      setError("Select an available provider and item.");
+      return;
+    }
+    const ok = await action(
+      config.requestPath,
+      "POST",
+      pharmacy
+        ? { pharmacyId: org, medicineId: item, quantity: Number(d.quantity) }
+        : { labId: org, testId: item, requestedDate: d.requestedDate },
+      "Request saved. This is not a confirmed purchase, appointment or payment.",
+    );
+    if (ok) {
+      setItem("");
+      setOrg("");
+      form.reset();
+    }
+  };
+  const transitions = (status: unknown) => {
+    const s = String(status || "").toUpperCase();
+    return s === "REQUESTED"
+      ? patient
+        ? ["CANCELLED"]
+        : ["REVIEWED", "DECLINED"]
+      : [];
+  };
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <span className="kicker">
+            {patient ? "Care coordination" : "Provider request inbox"}
+          </span>
+          <h1>{config.heading}</h1>
+          <p>{config.description}</p>
+        </div>
+      </div>
+      {!user?.isDemo && (
+        <p className="notice">
+          This service workspace is disabled for real accounts. No clinical or
+          commercial action is available.
+        </p>
+      )}
+      <Feedback
+        error={error || list.error || orgs.error || items.error}
+        success={success}
+      />
+      <div className={patient ? "module-grid" : "request-history"}>
+        {patient && (
+          <section className="panel">
+            <h2>Create request</h2>
+            {!user?.isDemo && (
+              <p className="notice">
+                Request creation is enabled only for synthetic demo accounts.
+                Real provider transactions are unavailable.
+              </p>
+            )}
+            {orgs.loading ? (
+              <Waiting />
+            ) : (
+              <form className="form" onSubmit={onSubmit}>
+                <label>
+                  {config.organizationLabel}
+                  <select
+                    value={org}
+                    onChange={(e) => {
+                      setOrg(e.target.value);
+                      setItem("");
+                    }}
+                    required
+                  >
+                    <option value="">
+                      Choose {config.organizationLabel.toLowerCase()}
+                    </option>
+                    {visibleOrganizations.map((x) => (
+                      <option value={rowId(x)} key={rowId(x)}>
+                        {rowName(x)}
+                        {x.isDemo ? " (Demo)" : ""}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  {config.itemLabel}
+                  <select
+                    value={item}
+                    onChange={(e) => setItem(e.target.value)}
+                    required
+                    disabled={!org || items.loading}
+                  >
+                    <option value="">
+                      {items.loading ? "Loading items…" : "Choose item"}
+                    </option>
+                    {visibleItems.map((x) => (
+                      <option value={rowId(x)} key={rowId(x)}>
+                        {rowName(x)}
+                        {x.isDemo ? " (Demo)" : ""}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {pharmacy ? (
+                  <label>
+                    Quantity
+                    <input
+                      name="quantity"
+                      type="number"
+                      min="1"
+                      max="10"
+                      step="1"
+                      defaultValue="1"
+                      required
+                    />
+                  </label>
+                ) : (
+                  <label>
+                    Requested date
+                    <input
+                      name="requestedDate"
+                      type="date"
+                      min={new Date(Date.now() + 19800000)
+                        .toISOString()
+                        .slice(0, 10)}
+                      max={new Date(Date.now() + 90 * 86400000 + 19800000)
+                        .toISOString()
+                        .slice(0, 10)}
+                      required
+                    />
+                  </label>
+                )}
+                <button
+                  type="submit"
+                  className="button primary"
+                  disabled={busy || !org || !item || !user?.isDemo}
+                >
+                  {busy ? "Saving…" : "Save request"}
+                </button>
+              </form>
+            )}
+            {!orgs.loading && !orgs.error && !visibleOrganizations.length && (
+              <p className="notice">
+                No eligible providers are available for your account.
+              </p>
+            )}
+          </section>
+        )}
+        <section className="panel">
+          <h2>
+            {patient
+              ? "Your requests"
+              : "Requests assigned to your organization"}
+          </h2>
+          {list.loading ? (
+            <Waiting />
+          ) : (
+            (list.data || []).map((x) => (
+              <div key={rowId(x)} className="record-row">
+                <span className="glyph">
+                  {pharmacy ? <Pill /> : <FlaskConical />}
+                </span>
+                <div className="row-main">
+                  <strong>
+                    {asText(
+                      x.medicineName || x.testName || x.itemName,
+                      "Request #" + rowId(x),
+                    )}
+                  </strong>
+                  <small>
+                    {asText(
+                      x.pharmacyName || x.labName || x.organizationName,
+                      "",
+                    )}
+                  </small>
+                  {pharmacy && x.quantity != null && (
+                    <small>Quantity: {asText(x.quantity)}</small>
+                  )}
+                  {!pharmacy && x.requestedDate != null && (
+                    <small>Requested date: {asText(x.requestedDate)}</small>
+                  )}
+                  {x.createdAt != null && (
+                    <small>Created {localTime(x.createdAt)}</small>
+                  )}
+                  {Boolean(user?.isDemo) &&
+                    transitions(x.status).length > 0 && (
+                      <div className="row-actions">
+                        {transitions(x.status).map((status) => (
+                          <button
+                            key={status}
+                            className={
+                              "button " +
+                              (["DECLINED", "CANCELLED"].includes(status)
+                                ? "outline"
+                                : "primary")
+                            }
+                            disabled={busy}
+                            onClick={() =>
+                              action(
+                                config.requestPath + "/" + rowId(x) + "/status",
+                                "PATCH",
+                                { status },
+                                "Request status updated.",
+                              )
+                            }
+                          >
+                            {status === "CANCELLED"
+                              ? "Cancel request"
+                              : status === "REVIEWED"
+                                ? "Mark reviewed"
+                                : "Decline"}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                </div>
+                <span className="badge">{statusLabel(x.status)}</span>
+              </div>
+            ))
+          )}
+          {!list.loading && !list.error && list.data?.length === 0 && (
+            <Empty
+              title="No requests yet"
+              body="Requests associated with your account or authorized organization will appear here."
+            />
+          )}
+        </section>
+      </div>
+    </>
+  );
+}
+function InsuranceRequests() {
+  const { user } = useContext(Auth),
+    patient = user?.role === "patient",
+    list = useLoad<Row[]>(user?.isDemo ? "/insurance" : null),
+    insurers = useLoad<Row[]>(patient && user?.isDemo ? "/insurers" : null),
+    [error, setError] = useState(""),
+    [success, setSuccess] = useState(""),
+    [busy, setBusy] = useState(false);
+  const action = async (
+    path: string,
+    method: string,
+    data: unknown,
+    text: string,
+  ) => {
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      await api(path, method, data);
+      setSuccess(text);
+      await list.reload();
+      return true;
+    } catch (e) {
+      setError(message(e));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = e.currentTarget,
+      d = Object.fromEntries(new FormData(form));
+    if (!user?.isDemo || !patient) return;
+    const chosen = (insurers.data || []).find(
+      (row) => Boolean(row.isDemo) && rowId(row) === String(d.insurerId),
+    );
+    if (!chosen) {
+      setError("Select an available synthetic insurer.");
+      return;
+    }
+    const ok = await action(
+      "/insurance",
+      "POST",
+      {
+        insurerId: rowId(chosen),
+        providerName: rowName(chosen),
+        policyReference: d.policyReference,
+        description: d.description,
+      },
+      "Synthetic request saved. No claim was submitted.",
+    );
+    if (ok) form.reset();
+  };
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <span className="kicker">Administrative coordination</span>
+          <h1>Insurance requests.</h1>
+          <p>
+            Record synthetic policy details or an administrative request. No
+            insurer verification, eligibility, coverage decision, claim
+            submission or payment is performed.
+          </p>
+        </div>
+      </div>
+      <Feedback
+        error={error || list.error || insurers.error}
+        success={success}
+      />
+      {!user?.isDemo && (
+        <p className="notice">
+          Synthetic demo accounts only. No real policy data may be entered.
+        </p>
+      )}
+      <div className={patient ? "module-grid" : "request-history"}>
+        {patient && (
+          <section className="panel">
+            <h2>Add request</h2>
+            {!user?.isDemo && (
+              <p className="notice">
+                This workflow is available only for demo accounts. Do not
+                provide real policy details.
+              </p>
+            )}
+            <form className="form" onSubmit={submit}>
+              <label>
+                Insurer name
+                <select
+                  name="insurerId"
+                  required
+                  disabled={insurers.loading || !user?.isDemo}
+                >
+                  <option value="">
+                    {insurers.loading
+                      ? "Loading insurers…"
+                      : "Select synthetic insurer"}
+                  </option>
+                  {(insurers.data || [])
+                    .filter((row) => Boolean(row.isDemo))
+                    .map((row) => (
+                      <option value={rowId(row)} key={rowId(row)}>
+                        {rowName(row)}
+                      </option>
+                    ))}
+                </select>
+                <small>
+                  Choose a listed synthetic insurer. This routes only the demo
+                  request to its assigned demo reviewer.
+                </small>
+              </label>
+              <label>
+                Synthetic policy reference
+                <input
+                  name="policyReference"
+                  required
+                  pattern="DEMO-(?:[A-Za-z0-9]|-){1,70}"
+                  maxLength={75}
+                  placeholder="DEMO-12345"
+                />
+                <small>
+                  Start with DEMO- and use letters, numbers or hyphens only.
+                </small>
+              </label>
+              <label>
+                Request description
+                <textarea name="description" required maxLength={1000} />
+              </label>
+              <button
+                className="button primary"
+                disabled={
+                  busy ||
+                  !user?.isDemo ||
+                  insurers.loading ||
+                  !(insurers.data || []).some((row) => Boolean(row.isDemo))
+                }
+              >
+                Save request
+              </button>
+            </form>
+          </section>
+        )}
+        <section className="panel">
+          <h2>{patient ? "Your requests" : "Assigned insurer requests"}</h2>
+          {list.loading ? (
+            <Waiting />
+          ) : (
+            (list.data || []).map((row) => (
+              <div className="record-row" key={rowId(row)}>
+                <span className="glyph">
+                  <ShieldCheck />
+                </span>
+                <div className="row-main">
+                  <strong>{asText(row.providerName)}</strong>
+                  <small>Reference: {asText(row.policyReference)}</small>
+                  <p>{asText(row.description)}</p>
+                  {user?.isDemo &&
+                    String(row.status).toUpperCase() === "REQUESTED" && (
+                      <div className="row-actions">
+                        {(patient
+                          ? ["CANCELLED"]
+                          : ["REVIEWED", "DECLINED"]
+                        ).map((status) => (
+                          <button
+                            className={
+                              status === "REVIEWED"
+                                ? "button primary"
+                                : "button outline"
+                            }
+                            key={status}
+                            disabled={busy}
+                            onClick={() =>
+                              action(
+                                "/insurance/" + rowId(row) + "/status",
+                                "PATCH",
+                                { status },
+                                "Request status updated.",
+                              )
+                            }
+                          >
+                            {status === "CANCELLED"
+                              ? "Cancel request"
+                              : status === "REVIEWED"
+                                ? "Mark reviewed"
+                                : "Decline"}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                </div>
+                <span className="badge">{statusLabel(row.status)}</span>
+              </div>
+            ))
+          )}
+          {!list.loading && !list.error && list.data?.length === 0 && (
+            <Empty
+              title="No insurance requests"
+              body="Your own synthetic requests will appear here."
+            />
+          )}
+        </section>
+      </div>
+    </>
+  );
+}
+const orgRoles: Record<string, string[]> = {
+  hospital: ["hospital_admin", "receptionist", "doctor"],
+  pharmacy: ["pharmacist"],
+  laboratory: ["lab_technician"],
+  ambulance: ["ambulance_operator"],
+  insurer: ["insurance_manager"],
+};
+function OrganizationApplications() {
+  const { user } = useContext(Auth),
+    patient = user?.role === "patient",
+    list = useLoad<Row[]>(user?.isDemo ? "/organizations/applications" : null);
+  const [type, setType] = useState("hospital"),
+    [role, setRole] = useState("hospital_admin"),
+    [error, setError] = useState(""),
+    [success, setSuccess] = useState(""),
+    [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!user?.isDemo) return;
+    const form = e.currentTarget,
+      d = Object.fromEntries(new FormData(form));
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      await api("/organizations/applications", "POST", {
+        type,
+        name: d.name,
+        city: d.city,
+        requestedRole: role,
+        documentsNote: d.documentsNote,
+      });
+      setSuccess(
+        "Application recorded for review. No role or professional verification was granted.",
+      );
+      form.reset();
+      await list.reload();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const review = async (id: string, status: string) => {
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      await api("/organizations/applications/" + id + "/status", "PATCH", {
+        status,
+      });
+      setSuccess(
+        "Review status recorded. No professional or organization verification granted.",
+      );
+      await list.reload();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <span className="kicker">
+            {patient ? "Organization onboarding" : "Application review"}
+          </span>
+          <h1>Organization applications.</h1>
+          <p>
+            {patient
+              ? "Create a synthetic onboarding request. The request does not verify credentials or change your account permissions."
+              : "Review submitted synthetic applications. This records review only and cannot verify or assign professional credentials."}
+          </p>
+        </div>
+      </div>
+      <Feedback error={error || list.error} success={success} />
+      <div className={patient ? "module-grid" : "request-history"}>
+        {patient && (
+          <section className="panel">
+            <h2>New organization request</h2>
+            {!user?.isDemo && (
+              <p className="notice">Organization onboarding is demo only.</p>
+            )}
+            <form className="form" onSubmit={submit}>
+              <label>
+                Organization type
+                <select
+                  value={type}
+                  onChange={(e) => {
+                    setType(e.target.value);
+                    setRole(orgRoles[e.target.value][0]);
+                  }}
+                >
+                  {Object.keys(orgRoles).map((x) => (
+                    <option key={x} value={x}>
+                      {statusLabel(x)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Organization name
+                <input
+                  name="name"
+                  maxLength={160}
+                  pattern="[Dd][Ee][Mm][Oo]( .*)?"
+                  placeholder="Demo Healthcare"
+                  required
+                />
+                <small>Fictional organization name beginning with Demo.</small>
+              </label>
+              <label>
+                City
+                <input name="city" maxLength={100} required />
+              </label>
+              <label>
+                Requested role
+                <select value={role} onChange={(e) => setRole(e.target.value)}>
+                  {orgRoles[type].map((x) => (
+                    <option key={x} value={x}>
+                      {statusLabel(x)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Document note (metadata only)
+                <textarea
+                  name="documentsNote"
+                  required
+                  maxLength={1000}
+                  placeholder="Describe documentation available for review; do not provide private IDs, documents, or credentials."
+                />
+              </label>
+              <button
+                type="submit"
+                className="button primary"
+                disabled={busy || !user?.isDemo}
+              >
+                {busy ? "Saving…" : "Submit application for review"}
+              </button>
+            </form>
+          </section>
+        )}
+        <section className="panel">
+          <h2>{patient ? "Your applications" : "Submitted applications"}</h2>
+          {list.loading ? (
+            <Waiting />
+          ) : (
+            (list.data || []).map((x) => (
+              <div className="record-row" key={rowId(x)}>
+                <span className="glyph">
+                  <Building2 />
+                </span>
+                <div className="row-main">
+                  <strong>{asText(x.name || x.organizationName)}</strong>
+                  <small>
+                    {statusLabel(x.type)} · {asText(x.city)}
+                  </small>
+                  <small>Requested role: {statusLabel(x.requestedRole)}</small>
+                  {Boolean(x.documentsNote) && <p>{asText(x.documentsNote)}</p>}
+                  {!patient &&
+                    user?.isDemo &&
+                    String(x.status).toUpperCase() === "REQUESTED" && (
+                      <div className="row-actions">
+                        <button
+                          className="button primary"
+                          disabled={busy}
+                          onClick={() => review(rowId(x), "REVIEWED")}
+                        >
+                          Mark reviewed
+                        </button>
+                        <button
+                          className="button outline"
+                          disabled={busy}
+                          onClick={() => review(rowId(x), "DECLINED")}
+                        >
+                          Decline
+                        </button>
+                      </div>
+                    )}
+                  {x.createdAt != null && (
+                    <small>{localTime(x.createdAt)}</small>
+                  )}
+                </div>
+                <span className="badge">{statusLabel(x.status)}</span>
+              </div>
+            ))
+          )}
+          {!list.loading && !list.error && list.data?.length === 0 && (
+            <Empty
+              title="No applications"
+              body="New organization applications will appear here."
+            />
+          )}
+        </section>
+      </div>
+    </>
+  );
+}
+type WorkspaceInfo = {
+  role: string;
+  isDemo: boolean;
+  organizations: Row[];
+  counts: { label: string; value: number }[];
+};
+function WorkspaceSummary() {
+  const l = useLoad<WorkspaceInfo>("/workspace");
+  return (
+    <section className="panel service-status">
+      <h2>Workspace summary</h2>
+      <Feedback error={l.error} />
+      {l.loading ? (
+        <Waiting />
+      ) : l.data ? (
+        <div className="workspace-summary">
+          <div className="pill">
+            <ShieldCheck size={18} />
+            {statusLabel(l.data.role)} workspace
+          </div>
+          {l.data.isDemo && <span className="badge warning">Demo scope</span>}
+          {l.data.organizations.map((row) => (
+            <p key={rowId(row)}>
+              Authorized organization: <strong>{rowName(row)}</strong> ·{" "}
+              {statusLabel(row.type)} · {asText(row.city)}{" "}
+              {row.isDemo ? "(Demo)" : ""}
+            </p>
+          ))}
+          {!l.data.organizations.length && (
+            <p>No organization membership is associated with this account.</p>
+          )}
+          {l.data.counts.map(({ label, value }) => (
+            <div className="stat-card" key={label}>
+              <p>{label}</p>
+              <strong>{value}</strong>
+            </div>
+          ))}
+          {!l.data.counts.length && <p>No scoped activity counts available.</p>}
+        </div>
+      ) : (
+        !l.error && <p>No workspace summary available.</p>
+      )}
+    </section>
+  );
+}
 function App() {
   return (
     <BrowserRouter>
@@ -2395,6 +3372,11 @@ function App() {
           <Route path="/" element={<Home />} />
           <Route path="/doctors" element={<Doctors />} />
           <Route path="/hospitals" element={<Hospitals />} />
+          <Route path="/pharmacy" element={<PublicCatalog kind="pharmacy" />} />
+          <Route
+            path="/laboratory"
+            element={<PublicCatalog kind="laboratory" />}
+          />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Login register />} />
           <Route path="/dashboard/*" element={<DashboardShell />} />

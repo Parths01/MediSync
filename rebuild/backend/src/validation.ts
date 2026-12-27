@@ -59,3 +59,17 @@ export const metricBounds: Record<keyof typeof unitFor, [number, number]> = {
   systolic_bp: [1, 350],
   diastolic_bp: [1, 300],
 };
+
+export type RequestStatus = "REQUESTED" | "REVIEWED" | "DECLINED" | "CANCELLED";
+export function canReviewRequest(
+  status: RequestStatus,
+  next: RequestStatus,
+  actor: "patient" | "reviewer",
+) {
+  return (
+    status === "REQUESTED" &&
+    (actor === "patient"
+      ? next === "CANCELLED"
+      : ["REVIEWED", "DECLINED"].includes(next))
+  );
+}

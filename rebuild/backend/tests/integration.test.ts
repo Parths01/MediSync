@@ -281,6 +281,257 @@ test("measurement units validated, account ownership enforced", async () => {
   r = await b.get("/api/v1/health-tracking");
   assert.equal(r.body.data.length, 0);
 });
+test("demo pharmacy request is catalog restricted and reviewer scoped", async () => {
+  const list = await request(app).get("/api/v1/pharmacies");
+  assert.equal(list.status, 200);
+  const pharmacy = list.body.data.find(
+    (x: any) => x.isDemo && x.name === "Demo Learning Pharmacy",
+  );
+  assert.ok(pharmacy);
+  const medicines = (
+    await request(app).get("/api/v1/medicines?pharmacyId=" + pharmacy.id)
+  ).body.data;
+  const allowed = medicines.find((x: any) => !x.prescriptionRequired);
+  const restricted = medicines.find((x: any) => x.prescriptionRequired);
+  assert.ok(allowed && restricted);
+  let r = await a
+    .post("/api/v1/orders")
+    .set("Origin", origin)
+    .send({ pharmacyId: pharmacy.id, medicineId: restricted.id, quantity: 1 });
+  assert.equal(r.status, 403);
+  r = await a
+    .post("/api/v1/orders")
+    .set("Origin", origin)
+    .send({ pharmacyId: pharmacy.id, medicineId: allowed.id, quantity: 1 });
+  assert.equal(r.status, 201);
+  const reqId = r.body.data.id;
+  r = await b
+    .patch("/api/v1/orders/" + reqId + "/status")
+    .set("Origin", origin)
+    .send({ status: "CANCELLED" });
+  assert.equal(r.status, 404);
+  r = await b.get("/api/v1/orders");
+  assert.ok(!r.body.data.some((x: any) => x.id === reqId));
+  r = await doc
+    .patch("/api/v1/orders/" + reqId + "/status")
+    .set("Origin", origin)
+    .send({ status: "REVIEWED" });
+  assert.equal(r.status, 403);
+  const pharmacist = request.agent(app);
+  r = await pharmacist.post("/api/v1/auth/login").set("Origin", origin).send({
+    email: "pharmacist@demo.invalid",
+    password: process.env.DEMO_PASSWORD,
+  });
+  assert.equal(r.status, 200);
+  r = await pharmacist.get("/api/v1/orders");
+  assert.ok(r.body.data.some((x: any) => x.id === reqId));
+  const h = await bcrypt.hash(pw, 10);
+  await execute(
+    pool,
+    "INSERT INTO users(email,password_hash,display_name,role,is_demo) VALUES(?,?,?,?,TRUE)",
+    [
+      uid + "-outscope@demo.invalid",
+      h,
+      "Out of scope test reviewer",
+      "pharmacist",
+    ],
+  );
+  const outsider = request.agent(app);
+  assert.equal(
+    (
+      await outsider
+        .post("/api/v1/auth/login")
+        .set("Origin", origin)
+        .send({ email: uid + "-outscope@demo.invalid", password: pw })
+    ).status,
+    200,
+  );
+  r = await outsider
+    .patch("/api/v1/orders/" + reqId + "/status")
+    .set("Origin", origin)
+    .send({ status: "REVIEWED" });
+  assert.equal(r.status, 404);
+  r = await pharmacist
+    .patch("/api/v1/orders/" + reqId + "/status")
+    .set("Origin", origin)
+    .send({ status: "REVIEWED" });
+  assert.equal(r.status, 200);
+  r = await a
+    .patch("/api/v1/orders/" + reqId + "/status")
+    .set("Origin", origin)
+    .send({ status: "CANCELLED" });
+  assert.equal(r.status, 409);
+});
+test("lab request respects catalog, date, ownership and scoped reviewer", async () => {
+  const lab = (await request(app).get("/api/v1/laboratories")).body.data.find(
+    (x: any) => x.name === "Demo Testing Laboratory",
+  );
+  assert.ok(lab);
+  const labTest = (await request(app).get("/api/v1/lab-tests?labId=" + lab.id))
+    .body.data[0];
+  assert.ok(labTest);
+  let r = await a
+    .post("/api/v1/lab-bookings")
+    .set("Origin", origin)
+    .send({ labId: lab.id, testId: labTest.id, requestedDate: "2000-01-01" });
+  assert.equal(r.status, 400);
+  const date = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
+  r = await a
+    .post("/api/v1/lab-bookings")
+    .set("Origin", origin)
+    .send({ labId: lab.id, testId: labTest.id, requestedDate: date });
+  assert.equal(r.status, 201);
+  const reqId = r.body.data.id;
+  r = await b.get("/api/v1/lab-bookings");
+  assert.ok(!r.body.data.some((x: any) => x.id === reqId));
+  const reviewer = request.agent(app);
+  r = await reviewer.post("/api/v1/auth/login").set("Origin", origin).send({
+    email: "lab_technician@demo.invalid",
+    password: process.env.DEMO_PASSWORD,
+  });
+  assert.equal(r.status, 200);
+  r = await reviewer
+    .patch("/api/v1/lab-bookings/" + reqId + "/status")
+    .set("Origin", origin)
+    .send({ status: "REVIEWED" });
+  assert.equal(r.status, 200);
+});
+test("insurance inquiry rejects non-demo references; onboarding never grants privileges", async () => {
+  let r = await a.post("/api/v1/insurance").set("Origin", origin).send({
+    providerName: "Demo Assurance",
+    policyReference: "real-policy-number",
+    description: "Synthetic example",
+  });
+  assert.equal(r.status, 400);
+  r = await a.post("/api/v1/insurance").set("Origin", origin).send({
+    providerName: "Demo Assurance",
+    policyReference: "DEMO-TEST",
+    description: "Synthetic example",
+  });
+  assert.equal(r.status, 201);
+  const policyId = r.body.data.id;
+  r = await a.post("/api/v1/insurance").set("Origin", origin).send({
+    providerName: "Unknown synthetic insurer",
+    policyReference: "DEMO-NO",
+    description: "Synthetic example",
+  });
+  assert.equal(r.status, 400);
+  const duplicateName = "Demo duplicate test insurer " + uid;
+  await execute(
+    pool,
+    "INSERT INTO organizations(name,type,city,verified,is_demo) VALUES(?,'insurer','Pune',FALSE,TRUE)",
+    [duplicateName],
+  );
+  const duplicate = await execute(
+    pool,
+    "INSERT INTO organizations(name,type,city,verified,is_demo) VALUES(?,'insurer','Pune',FALSE,TRUE)",
+    [duplicateName],
+  );
+  r = await a.post("/api/v1/insurance").set("Origin", origin).send({
+    providerName: duplicateName,
+    policyReference: "DEMO-AMBIGUOUS",
+    description: "Synthetic example",
+  });
+  assert.equal(r.status, 400);
+  const explicit = await a
+    .post("/api/v1/insurance")
+    .set("Origin", origin)
+    .send({
+      insurerId: duplicate.insertId,
+      providerName: duplicateName,
+      policyReference: "DEMO-SCOPED",
+      description: "Synthetic example",
+    });
+  assert.equal(explicit.status, 201);
+
+  const insurer = request.agent(app);
+  r = await insurer.post("/api/v1/auth/login").set("Origin", origin).send({
+    email: "insurance_manager@demo.invalid",
+    password: process.env.DEMO_PASSWORD,
+  });
+  assert.equal(r.status, 200);
+  r = await insurer
+    .patch("/api/v1/insurance/" + policyId + "/status")
+    .set("Origin", origin)
+    .send({ status: "REVIEWED" });
+  assert.equal(r.status, 200);
+  r = await insurer
+    .patch("/api/v1/insurance/" + explicit.body.data.id + "/status")
+    .set("Origin", origin)
+    .send({ status: "REVIEWED" });
+  assert.equal(r.status, 404);
+  r = await a
+    .post("/api/v1/organizations/applications")
+    .set("Origin", origin)
+    .send({
+      name: "Demo Test Hospital",
+      type: "hospital",
+      city: "Pune",
+      requestedRole: "pharmacist",
+      documentsNote: "Synthetic metadata only",
+    });
+  assert.equal(r.status, 400);
+  r = await a
+    .post("/api/v1/organizations/applications")
+    .set("Origin", origin)
+    .send({
+      name: "Demo Test Hospital",
+      type: "hospital",
+      city: "Pune",
+      requestedRole: "doctor",
+      documentsNote: "Synthetic metadata only",
+    });
+  assert.equal(r.status, 201);
+  const applicationId = r.body.data.id;
+  r = await b.get("/api/v1/organizations/applications");
+  assert.ok(!r.body.data.some((x: any) => x.id === applicationId));
+  r = await a
+    .patch("/api/v1/organizations/applications/" + applicationId + "/status")
+    .set("Origin", origin)
+    .send({ status: "REVIEWED" });
+  assert.equal(r.status, 403);
+  const admin = request.agent(app);
+  r = await admin.post("/api/v1/auth/login").set("Origin", origin).send({
+    email: "super_admin@demo.invalid",
+    password: process.env.DEMO_PASSWORD,
+  });
+  assert.equal(r.status, 200);
+  r = await admin
+    .patch("/api/v1/organizations/applications/" + applicationId + "/status")
+    .set("Origin", origin)
+    .send({ status: "REVIEWED" });
+  assert.equal(r.status, 200);
+  r = await a.get("/api/v1/auth/me");
+  assert.equal(r.body.data.role, "patient");
+  r = await a.get("/api/v1/workspace");
+  assert.equal(r.body.data.role, "patient");
+  assert.ok(
+    r.body.data.counts.some(
+      (x: any) => x.label === "Demo service requests" && x.value >= 3,
+    ),
+  );
+});
+test("non-demo accounts cannot create synthetic service requests", async () => {
+  const nonDemo = request.agent(app);
+  const r = await nonDemo
+    .post("/api/v1/auth/register")
+    .set("Origin", origin)
+    .send({
+      displayName: "Synthetic normal registration test",
+      email: uid + "-normal@example.test",
+      password: pw,
+    });
+  assert.equal(r.status, 201);
+  const result = await nonDemo
+    .post("/api/v1/insurance")
+    .set("Origin", origin)
+    .send({
+      providerName: "Demo Assurance",
+      policyReference: "DEMO-TEST",
+      description: "Test",
+    });
+  assert.equal(result.status, 403);
+});
 test("refresh rotates, logout invalidates current session", async () => {
   let r = await a.post("/api/v1/auth/refresh").set("Origin", origin).send({});
   assert.equal(r.status, 200);

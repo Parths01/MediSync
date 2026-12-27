@@ -36,3 +36,27 @@ All endpoints are /api/v1-relative and return `{success,message,data}`; failures
 | POST /support                    | user `{subject,message}`                                                                        |
 
 Operational health paths /health and /health/ready. Swagger/OpenAPI machine-readable and Postman collection for completed module contracts still pending. No undocumented endpoint is represented as functional.
+
+## Phase 2 — synthetic service operations
+
+All service mutation endpoints require a demo account in an isolated non-production environment. Catalog entries and organizations are explicitly synthetic; requests do not purchase medication, book clinical tests, determine insurance coverage, dispatch ambulances, verify clinicians or assign roles.
+
+| Verb/path                                             | Authorization / request                                                                                                             |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| GET /pharmacies, /laboratories, /hospitals, /insurers | Public verified or explicitly marked demo organizations                                                                             |
+| GET /medicines?pharmacyId=, /lab-tests?labId=         | Demo catalog only, optional organization filter                                                                                     |
+| GET /orders                                           | Demo patient owns requests; demo pharmacist scoped to membership in requested pharmacy                                              |
+| POST /orders                                          | Demo patient {pharmacyId,medicineId,quantity}; nonprescription synthetic catalog item, 1–10                                         |
+| PATCH /orders/:id/status                              | Patient can cancel REQUESTED; scoped pharmacist may REVIEWED/DECLINED; no dispensing/fulfillment                                    |
+| GET /lab-bookings                                     | Demo patient or scoped lab technician                                                                                               |
+| POST /lab-bookings                                    | Demo patient {labId,testId,requestedDate}; synthetic date request only                                                              |
+| PATCH /lab-bookings/:id/status                        | Patient cancel; scoped lab technician review/decline                                                                                |
+| GET /insurance                                        | Demo patient own requests, scoped demo insurance manager                                                                            |
+| POST /insurance                                       | Demo patient {insurerId?,providerName,policyReference,description}, exact selected insurer, DEMO- reference only; inquiry not claim |
+| PATCH /insurance/:id/status                           | Patient cancel; scoped insurance manager review/decline if linked to demo insurer                                                   |
+| GET /organizations/applications                       | Demo patient own, demo super_admin all synthetic applications                                                                       |
+| POST /organizations/applications                      | Demo patient {name,type,city,requestedRole,documentsNote}, typed organization-role compatibility; name begins Demo                  |
+| PATCH /organizations/applications/:id/status          | Demo super_admin records review/decline; no credential verification, membership or elevation                                        |
+| GET /workspace                                        | Authenticated role, own organization memberships, scope-safe DB counts only                                                         |
+
+Service status states REQUESTED, REVIEWED, DECLINED, CANCELLED are deliberately not payment, fulfillment or clinical confirmation.
