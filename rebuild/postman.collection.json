@@ -2,7 +2,7 @@
   "info": {
     "name": "MediSync — offline contract collection",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Read-only offline generation from exact checked-in API contracts. No live host, authentication data, clinical data or request execution. All base/origin variables intentionally blank. Configure only approved targets, use manually, and do not run state-changing operations in bulk. Cookie authentication uses the private local cookie jar; do not share/export cookies.\n\nopenapi.json: SHA-256 5734ae76097a3ee687112f862b8de36c7206e30f404e01d46c8aa356af8e2453\nopenapi.production.json: SHA-256 7014cf386638dcabc46a4522aa8b45efa92df3fa6b8aab2c3960b39899fabb3e\nopenapi.scheduling.json: SHA-256 bd106e7efb1372e1b45abe5478f321ff401b34a6a6dd93f94d084926ffdaf936"
+    "description": "Read-only offline generation from exact checked-in API contracts. No live host, authentication data, clinical data or request execution. All base/origin variables intentionally blank. Configure only approved targets, use manually, and do not run state-changing operations in bulk. Cookie authentication uses the private local cookie jar; do not share/export cookies.\n\nopenapi.json: SHA-256 8c96634b741ba063abef74e3ac342038245d2f9f53eb6bac5b39e07d80e61d55\nopenapi.production.json: SHA-256 7014cf386638dcabc46a4522aa8b45efa92df3fa6b8aab2c3960b39899fabb3e\nopenapi.scheduling.json: SHA-256 bd106e7efb1372e1b45abe5478f321ff401b34a6a6dd93f94d084926ffdaf936"
   },
   "variable": [
     {
@@ -1933,7 +1933,7 @@
                   ],
                   "variable": []
                 },
-                "description": "Source: openapi.json — GET /api/v1/reminders/adherence\n\nGET /api/v1/reminders/adherence\n\nOwn synthetic demo patient only; unavailable in restricted production. Up to 31 IST days ending today or earlier, max 100 reminder definitions (413 if exceeded); logs override snooze, past unlogged days MISSED, today DUE/UPCOMING/SNOOZED. Current configuration and logs, not clinical adherence verification.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: query from (required) — string\nquery to (required) — string"
+                "description": "Source: openapi.json — GET /api/v1/reminders/adherence\n\nGET /api/v1/reminders/adherence\n\nOwn synthetic demo patient only; unavailable in restricted production. Up to 31 IST days ending today or earlier, max 100 reminder definitions (413 if exceeded); logs override snooze, past unlogged days MISSED, today DUE/UPCOMING/SNOOZED. Current configuration and logs, not clinical adherence verification. Eligible due denominator elapsed TAKEN+SKIPPED+MISSED only, excludes future even if logged and DUE/UPCOMING/SNOOZED; percentage taken/eligible due one decimal, null if none.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: query from (required) — string\nquery to (required) — string"
               },
               "response": []
             },
@@ -4241,7 +4241,7 @@
                     }
                   ]
                 },
-                "description": "Source: openapi.json — DELETE /api/v1/family/{id}\n\nDELETE /family/{id}\n\nDemo patient, owner\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: path id (required) — schema-defined\nheader Origin (required) — string"
+                "description": "Source: openapi.json — DELETE /api/v1/family/{id}\n\nDELETE /family/{id}\n\nDemo patient, owner Linked schedule grant, booking or marker history blocks deletion (409).\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: path id (required) — schema-defined\nheader Origin (required) — string"
               },
               "response": []
             }
@@ -12479,6 +12479,1057 @@
                   ]
                 },
                 "description": "Source: openapi.json — GET /api/v1/demo-lab-packages/bookings/{id}/calendar.ics\n\nGET /api/v1/demo-lab-packages/bookings/{id}/calendar.ics\n\nSynthetic demo only; unavailable in either restricted production profile. Generic all-day tentative local calendar attachment, current/future REQUESTED or REVIEWED only; no clinical or identity details.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: path id (required) — schema-defined"
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Synthetic Reminder Completion",
+          "item": [
+            {
+              "name": "GET /api/v1/demo-reminder-completion",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-reminder-completion",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-reminder-completion"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — GET /api/v1/demo-reminder-completion\n\nGET /api/v1/demo-reminder-completion\n\nSynthetic demo only; unavailable in either restricted production profile. Own newest 100 medications and latest eligible shared fictional draft metadata max100; no clinical instructions.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here."
+              },
+              "response": []
+            },
+            {
+              "name": "PATCH /api/v1/demo-reminder-completion/reminders/{id}/expiry",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-reminder-completion/reminders/:id/expiry",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-reminder-completion",
+                    "reminders",
+                    ":id",
+                    "expiry"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "Required; fill a synthetic or explicitly authorized reference. schema-defined"
+                    }
+                  ]
+                },
+                "description": "Source: openapi.json — PATCH /api/v1/demo-reminder-completion/reminders/{id}/expiry\n\nPATCH /api/v1/demo-reminder-completion/reminders/{id}/expiry\n\nSynthetic demo only; unavailable in either restricted production profile. Owner-entered date or null, informational expiry state only, no actual drug safety or advice. Expired before today IST, expiring soon today through +30 days, otherwise current; null unknown.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: path id (required) — schema-defined\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\nexpiryDate (required) — schema-defined",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"expiryDate\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "POST /api/v1/demo-reminder-completion/import",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-reminder-completion/import",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-reminder-completion",
+                    "import"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — POST /api/v1/demo-reminder-completion/import\n\nPOST /api/v1/demo-reminder-completion/import\n\nSynthetic demo only; unavailable in either restricted production profile. Exact latest own shared fictional draft revision with explicit confirmation, start today through +90 IST days, time user selected. New reminder disabled; no dose or frequency inferred. Same revision replay returns existing state, no duplicate.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\ndraftId (required) — integer\nexpectedRevision (required) — integer\nreminderTime (required) — string\nstartDate (required) — string\nconfirmedTraining (required) — schema-defined",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"draftId\": null,\n  \"expectedRevision\": null,\n  \"reminderTime\": null,\n  \"startDate\": null,\n  \"confirmedTraining\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Synthetic Family Schedule",
+          "item": [
+            {
+              "name": "GET /api/v1/demo-family-schedule",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-family-schedule",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-family-schedule"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — GET /api/v1/demo-family-schedule\n\nGET /api/v1/demo-family-schedule\n\nSynthetic demo only; unavailable in either restricted production profile. Owner and current grant-scoped delegates, max50 members, newest 100 grants/bookings/markers per member; only owner sees grant history. Linked delegate bookings disappear from owner view after exact grant expiration/revocation. No guardian authority, patient content or medical records.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here."
+              },
+              "response": []
+            },
+            {
+              "name": "POST /api/v1/demo-family-schedule/members/{id}/delegates",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-family-schedule/members/:id/delegates",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-family-schedule",
+                    "members",
+                    ":id",
+                    "delegates"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "Required; fill a synthetic or explicitly authorized reference. schema-defined"
+                    }
+                  ]
+                },
+                "description": "Source: openapi.json — POST /api/v1/demo-family-schedule/members/{id}/delegates\n\nPOST /api/v1/demo-family-schedule/members/{id}/delegates\n\nSynthetic demo only; unavailable in either restricted production profile. Owner grants existing active synthetic patient @demo.invalid only; future expiry <=30 days; one current grant per delegate, history <=100; no real guardian authority.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: path id (required) — schema-defined\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\ndelegateEmail (required) — string\nexpiresAt (required) — string\nconfirmedTraining (required) — schema-defined",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"delegateEmail\": null,\n  \"expiresAt\": null,\n  \"confirmedTraining\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "PATCH /api/v1/demo-family-schedule/members/{id}/delegates/{grantId}/revoke",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-family-schedule/members/:id/delegates/:grantId/revoke",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-family-schedule",
+                    "members",
+                    ":id",
+                    "delegates",
+                    ":grantId",
+                    "revoke"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "Required; fill a synthetic or explicitly authorized reference. schema-defined"
+                    },
+                    {
+                      "key": "grantId",
+                      "value": "",
+                      "description": "Required; fill a synthetic or explicitly authorized reference. schema-defined"
+                    }
+                  ]
+                },
+                "description": "Source: openapi.json — PATCH /api/v1/demo-family-schedule/members/{id}/delegates/{grantId}/revoke\n\nPATCH /api/v1/demo-family-schedule/members/{id}/delegates/{grantId}/revoke\n\nSynthetic demo only; unavailable in either restricted production profile. Owner revokes exact grant; expired/revoked grant denies delegate scope, ordinary own booking remains.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: path id (required) — schema-defined\npath grantId (required) — schema-defined\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "POST /api/v1/demo-family-schedule/members/{id}/bookings",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-family-schedule/members/:id/bookings",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-family-schedule",
+                    "members",
+                    ":id",
+                    "bookings"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "Required; fill a synthetic or explicitly authorized reference. schema-defined"
+                    }
+                  ]
+                },
+                "description": "Source: openapi.json — POST /api/v1/demo-family-schedule/members/{id}/bookings\n\nPOST /api/v1/demo-family-schedule/members/{id}/bookings\n\nSynthetic demo only; unavailable in either restricted production profile. Current grant required; actual ordinary actor-owned demo appointment and linkage, normal slot conflict/leave/service gates, status PENDING; no real dependent booking.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: path id (required) — schema-defined\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\nslotId (required) — integer\nconsultationType (required) — string; allowed: in_person, online\nconfirmedTraining (required) — schema-defined",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"slotId\": null,\n  \"consultationType\": null,\n  \"confirmedTraining\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "POST /api/v1/demo-family-schedule/members/{id}/markers",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-family-schedule/members/:id/markers",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-family-schedule",
+                    "members",
+                    ":id",
+                    "markers"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "Required; fill a synthetic or explicitly authorized reference. schema-defined"
+                    }
+                  ]
+                },
+                "description": "Source: openapi.json — POST /api/v1/demo-family-schedule/members/{id}/markers\n\nPOST /api/v1/demo-family-schedule/members/{id}/markers\n\nSynthetic demo only; unavailable in either restricted production profile. Date today through +365 IST, fictional vaccination/medicine marker only, no schedule advice.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: path id (required) — schema-defined\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\nkind (required) — string; allowed: vaccination, medicine\nplannedDate (required) — string\nconfirmedTraining (required) — schema-defined",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"kind\": null,\n  \"plannedDate\": null,\n  \"confirmedTraining\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "PATCH /api/v1/demo-family-schedule/members/{id}/markers/{markerId}/status",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-family-schedule/members/:id/markers/:markerId/status",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-family-schedule",
+                    "members",
+                    ":id",
+                    "markers",
+                    ":markerId",
+                    "status"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "Required; fill a synthetic or explicitly authorized reference. schema-defined"
+                    },
+                    {
+                      "key": "markerId",
+                      "value": "",
+                      "description": "Required; fill a synthetic or explicitly authorized reference. schema-defined"
+                    }
+                  ]
+                },
+                "description": "Source: openapi.json — PATCH /api/v1/demo-family-schedule/members/{id}/markers/{markerId}/status\n\nPATCH /api/v1/demo-family-schedule/members/{id}/markers/{markerId}/status\n\nSynthetic demo only; unavailable in either restricted production profile. Current scoped member; PLANNED only, record only when due, or cancel. No actual care/proof.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: path id (required) — schema-defined\npath markerId (required) — schema-defined\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\nstatus (required) — string; allowed: RECORDED, CANCELLED",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Synthetic Descriptive Health",
+          "item": [
+            {
+              "name": "GET /api/v1/demo-descriptive-health/options",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-descriptive-health/options",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-descriptive-health",
+                    "options"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — GET /api/v1/demo-descriptive-health/options\n\nGET /api/v1/demo-descriptive-health/options\n\nSynthetic demo only; unavailable in either restricted production profile. 18 metric choices with units, source, display label and private flag, current cycle opt-in. No clinical interpretation.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here."
+              },
+              "response": []
+            },
+            {
+              "name": "PATCH /api/v1/demo-descriptive-health/preferences",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-descriptive-health/preferences",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-descriptive-health",
+                    "preferences"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — PATCH /api/v1/demo-descriptive-health/preferences\n\nPATCH /api/v1/demo-descriptive-health/preferences\n\nSynthetic demo only; unavailable in either restricted production profile. Explicit private cycle marker opt-in, disabling hides private dashboard entries and disables cycle reminders; owner export remains available.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\ncycleEnabled (required) — boolean\nconfirmFictional (required) — schema-defined",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"cycleEnabled\": null,\n  \"confirmFictional\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "POST /api/v1/demo-descriptive-health/measurements",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-descriptive-health/measurements",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-descriptive-health",
+                    "measurements"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — POST /api/v1/demo-descriptive-health/measurements\n\nPOST /api/v1/demo-descriptive-health/measurements\n\nSynthetic demo only; unavailable in either restricted production profile. Six extra fictional metrics with explicit server unit/bounds, 366-day past timestamps only, cap10000; cycle requires opt-in and confirmPrivate:true. No clinical threshold.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\nmetric (required) — string; allowed: height, bmi, activity_minutes, recorded_calories, mood_score, cycle_day\nvalue (required) — number\nmeasuredAt (required) — string\nconfirmFictional (required) — schema-defined\nconfirmPrivate (optional) — schema-defined",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"metric\": null,\n  \"value\": null,\n  \"measuredAt\": null,\n  \"confirmFictional\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "POST /api/v1/demo-descriptive-health/blood-pressure",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-descriptive-health/blood-pressure",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-descriptive-health",
+                    "blood-pressure"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — POST /api/v1/demo-descriptive-health/blood-pressure\n\nPOST /api/v1/demo-descriptive-health/blood-pressure\n\nSynthetic demo only; unavailable in either restricted production profile. Atomically records both fictional components at identical timestamp, past 366 days, input bounds only.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\nsystolic (required) — number\ndiastolic (required) — number\nmeasuredAt (required) — string\nconfirmFictional (required) — schema-defined",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"systolic\": null,\n  \"diastolic\": null,\n  \"measuredAt\": null,\n  \"confirmFictional\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "GET /api/v1/demo-descriptive-health/series",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-descriptive-health/series?metric=&range=",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-descriptive-health",
+                    "series"
+                  ],
+                  "query": [
+                    {
+                      "key": "metric",
+                      "value": "",
+                      "disabled": false,
+                      "description": "Required.  string; allowed: weight, heart_rate, blood_glucose, temperature, oxygen_saturation, sleep, water, steps, systolic_bp, diastolic_bp, height, bmi, activity_minutes, recorded_calories, mood_score, cycle_day, medication_adherence, vaccination_history"
+                    },
+                    {
+                      "key": "range",
+                      "value": "",
+                      "disabled": false,
+                      "description": "Required.  string; allowed: day, week, month, year, custom"
+                    },
+                    {
+                      "key": "from",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string"
+                    },
+                    {
+                      "key": "to",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string"
+                    }
+                  ],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — GET /api/v1/demo-descriptive-health/series\n\nGET /api/v1/demo-descriptive-health/series\n\nSynthetic demo only; unavailable in either restricted production profile. IST trailing day/week/month/year or paired custom dates max366 days, no future and start within 730 days, equal-duration previous window. Samples weighted; vaccination total count; adherence eligible elapsed logged arithmetic; absent observations null, not zero; cycle requires opt-in.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: query metric (required) — string; allowed: weight, heart_rate, blood_glucose, temperature, oxygen_saturation, sleep, water, steps, systolic_bp, diastolic_bp, height, bmi, activity_minutes, recorded_calories, mood_score, cycle_day, medication_adherence, vaccination_history\nquery range (required) — string; allowed: day, week, month, year, custom\nquery from (optional) — string\nquery to (optional) — string"
+              },
+              "response": []
+            },
+            {
+              "name": "GET /api/v1/demo-descriptive-health/goals",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-descriptive-health/goals",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-descriptive-health",
+                    "goals"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — GET /api/v1/demo-descriptive-health/goals\n\nGET /api/v1/demo-descriptive-health/goals\n\nSynthetic demo only; unavailable in either restricted production profile. Own at most 25 goals, hidden cycle excluded. Latest recorded day or vaccination total/weighted adherence; reached null if no values. User-defined only.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here."
+              },
+              "response": []
+            },
+            {
+              "name": "POST /api/v1/demo-descriptive-health/goals",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-descriptive-health/goals",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-descriptive-health",
+                    "goals"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — POST /api/v1/demo-descriptive-health/goals\n\nPOST /api/v1/demo-descriptive-health/goals\n\nSynthetic demo only; unavailable in either restricted production profile. User-defined target and direction; bounded dates within +/-365 IST days, span <=365, lifetime 25. No medical target recommendation.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\nmetric (required) — string; allowed: weight, heart_rate, blood_glucose, temperature, oxygen_saturation, sleep, water, steps, systolic_bp, diastolic_bp, height, bmi, activity_minutes, recorded_calories, mood_score, cycle_day, medication_adherence, vaccination_history\ntarget (required) — number\ndirection (required) — string; allowed: at_least, at_most\nstartDate (required) — string\nendDate (required) — string\nconfirmFictional (required) — schema-defined",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"metric\": null,\n  \"target\": null,\n  \"direction\": null,\n  \"startDate\": null,\n  \"endDate\": null,\n  \"confirmFictional\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "PATCH /api/v1/demo-descriptive-health/goals/{id}",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-descriptive-health/goals/:id",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-descriptive-health",
+                    "goals",
+                    ":id"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "Required; fill a synthetic or explicitly authorized reference. schema-defined"
+                    }
+                  ]
+                },
+                "description": "Source: openapi.json — PATCH /api/v1/demo-descriptive-health/goals/{id}\n\nPATCH /api/v1/demo-descriptive-health/goals/{id}\n\nSynthetic demo only; unavailable in either restricted production profile. Own active goal only; immutable metric, same date/value bounds, private opt-in gate.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: path id (required) — schema-defined\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\nmetric (required) — string; allowed: weight, heart_rate, blood_glucose, temperature, oxygen_saturation, sleep, water, steps, systolic_bp, diastolic_bp, height, bmi, activity_minutes, recorded_calories, mood_score, cycle_day, medication_adherence, vaccination_history\ntarget (required) — number\ndirection (required) — string; allowed: at_least, at_most\nstartDate (required) — string\nendDate (required) — string\nconfirmFictional (required) — schema-defined",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"metric\": null,\n  \"target\": null,\n  \"direction\": null,\n  \"startDate\": null,\n  \"endDate\": null,\n  \"confirmFictional\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "DELETE /api/v1/demo-descriptive-health/goals/{id}",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-descriptive-health/goals/:id",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-descriptive-health",
+                    "goals",
+                    ":id"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "Required; fill a synthetic or explicitly authorized reference. schema-defined"
+                    }
+                  ]
+                },
+                "description": "Source: openapi.json — DELETE /api/v1/demo-descriptive-health/goals/{id}\n\nDELETE /api/v1/demo-descriptive-health/goals/{id}\n\nSynthetic demo only; unavailable in either restricted production profile. Archive own active goal, private opt-in still required.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: path id (required) — schema-defined"
+              },
+              "response": []
+            },
+            {
+              "name": "GET /api/v1/demo-descriptive-health/reminders",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-descriptive-health/reminders",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-descriptive-health",
+                    "reminders"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — GET /api/v1/demo-descriptive-health/reminders\n\nGET /api/v1/demo-descriptive-health/reminders\n\nSynthetic demo only; unavailable in either restricted production profile. Own measurement reminders with local today status DUE/UPCOMING/NOTIFIED/MARKED/DISABLED; hidden cycle excluded.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here."
+              },
+              "response": []
+            },
+            {
+              "name": "POST /api/v1/demo-descriptive-health/reminders",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-descriptive-health/reminders",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-descriptive-health",
+                    "reminders"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — POST /api/v1/demo-descriptive-health/reminders\n\nPOST /api/v1/demo-descriptive-health/reminders\n\nSynthetic demo only; unavailable in either restricted production profile. Own user-selected metric, local HH:mm and bounded dates +/-365 days span <=365, cap25. No medical schedule recommendation.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\nmetric (required) — string; allowed: weight, heart_rate, blood_glucose, temperature, oxygen_saturation, sleep, water, steps, systolic_bp, diastolic_bp, height, bmi, activity_minutes, recorded_calories, mood_score, cycle_day, medication_adherence, vaccination_history\nreminderTime (required) — string\nstartDate (required) — string\nendDate (required) — string\nenabled (required) — boolean\nconfirmFictional (required) — schema-defined",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"metric\": null,\n  \"reminderTime\": null,\n  \"startDate\": null,\n  \"endDate\": null,\n  \"enabled\": null,\n  \"confirmFictional\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "PATCH /api/v1/demo-descriptive-health/reminders/{id}",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-descriptive-health/reminders/:id",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-descriptive-health",
+                    "reminders",
+                    ":id"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "Required; fill a synthetic or explicitly authorized reference. schema-defined"
+                    }
+                  ]
+                },
+                "description": "Source: openapi.json — PATCH /api/v1/demo-descriptive-health/reminders/{id}\n\nPATCH /api/v1/demo-descriptive-health/reminders/{id}\n\nSynthetic demo only; unavailable in either restricted production profile. Own reminder, immutable metric, explicit enabled, private opt-in and bounded date checks.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: path id (required) — schema-defined\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\nmetric (required) — string; allowed: weight, heart_rate, blood_glucose, temperature, oxygen_saturation, sleep, water, steps, systolic_bp, diastolic_bp, height, bmi, activity_minutes, recorded_calories, mood_score, cycle_day, medication_adherence, vaccination_history\nreminderTime (required) — string\nstartDate (required) — string\nendDate (required) — string\nenabled (required) — boolean\nconfirmFictional (required) — schema-defined",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"metric\": null,\n  \"reminderTime\": null,\n  \"startDate\": null,\n  \"endDate\": null,\n  \"enabled\": null,\n  \"confirmFictional\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "POST /api/v1/demo-descriptive-health/reminders/check",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-descriptive-health/reminders/check",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-descriptive-health",
+                    "reminders",
+                    "check"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — POST /api/v1/demo-descriptive-health/reminders/check\n\nPOST /api/v1/demo-descriptive-health/reminders/check\n\nSynthetic demo only; unavailable in either restricted production profile. Manual local due check, pinned IST clock, at most25, one receipt/day/reminder, generic inapp notification without metric or clinical content, no external alert.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\nconfirmFictional (required) — schema-defined",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"confirmFictional\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "POST /api/v1/demo-descriptive-health/reminders/{id}/mark",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-descriptive-health/reminders/:id/mark",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-descriptive-health",
+                    "reminders",
+                    ":id",
+                    "mark"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "Required; fill a synthetic or explicitly authorized reference. schema-defined"
+                    }
+                  ]
+                },
+                "description": "Source: openapi.json — POST /api/v1/demo-descriptive-health/reminders/{id}/mark\n\nPOST /api/v1/demo-descriptive-health/reminders/{id}/mark\n\nSynthetic demo only; unavailable in either restricted production profile. Idempotent owner mark due/notified/marked occurrence, pinned IST clock per transaction, private opt-in; no actual measurement assertion.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: path id (required) — schema-defined\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\nconfirmFictional (required) — schema-defined",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"confirmFictional\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
               },
               "response": []
             }

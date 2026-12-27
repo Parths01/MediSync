@@ -1570,4 +1570,86 @@ CREATE TABLE IF NOT EXISTS demo_vaccination_plans (
 
 Security state and private alert rows are excluded from encrypted sample backup; no raw credential material. Own export includes alert metadata but no lock state; checkout keys are owner-bound idempotency metadata, excluded from owner export. Vaccination dates are fictional markers, cart/checkout amounts and lab package prices illustrative only; no real procurement, medical proof, testing, payment or dispensing.
 
-**Application tables declared: 113.** The migration runner also maintains the separate `schema_migrations` ledger (not patient data): `version VARCHAR(100) PRIMARY KEY`, `checksum CHAR(64) NOT NULL`, and `applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`. See the migration SQL for exact definition and rollback/backup instructions.
+## Migration `034_demo_reminder_completion.sql`
+
+Exact source table declarations (synthetic only):
+
+```sql
+-- Synthetic owner-entered expiry metadata and immutable reminder-import origin.
+CREATE TABLE IF NOT EXISTS demo_reminder_expiry (
+ reminder_id BIGINT UNSIGNED PRIMARY KEY,expiry_date DATE NULL,
+ updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ FOREIGN KEY(reminder_id) REFERENCES medication_reminders(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS demo_reminder_imports (
+ reminder_id BIGINT UNSIGNED PRIMARY KEY,source_draft_id BIGINT UNSIGNED NOT NULL,
+ source_revision SMALLINT UNSIGNED NOT NULL CHECK(source_revision BETWEEN 1 AND 100),
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ UNIQUE(source_draft_id,source_revision),
+ FOREIGN KEY(reminder_id) REFERENCES medication_reminders(id),
+ FOREIGN KEY(source_draft_id) REFERENCES prescription_demo_drafts(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+```
+
+## Migration `035_demo_family_schedule.sql`
+
+Exact source table declarations (synthetic only):
+
+```sql
+-- Fictional authenticated scheduling scope. No real dependent identity or care.
+CREATE TABLE IF NOT EXISTS demo_family_grants (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,family_id BIGINT UNSIGNED NOT NULL,delegate_id BIGINT UNSIGNED NOT NULL,
+ expires_at DATETIME NOT NULL,revoked_at DATETIME NULL,created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ UNIQUE(id,family_id),FOREIGN KEY(family_id) REFERENCES family_profiles(id),
+ FOREIGN KEY(delegate_id) REFERENCES users(id),INDEX(family_id,delegate_id,expires_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS demo_family_bookings (
+ appointment_id BIGINT UNSIGNED PRIMARY KEY,family_id BIGINT UNSIGNED NOT NULL,grant_id BIGINT UNSIGNED NULL,
+ created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY(appointment_id) REFERENCES appointments(id),FOREIGN KEY(family_id) REFERENCES family_profiles(id),
+ FOREIGN KEY(grant_id,family_id) REFERENCES demo_family_grants(id,family_id),INDEX(family_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS demo_family_schedule_markers (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,family_id BIGINT UNSIGNED NOT NULL,created_by BIGINT UNSIGNED NOT NULL,grant_id BIGINT UNSIGNED NULL,
+ kind ENUM('vaccination','medicine') NOT NULL,planned_date DATE NOT NULL,status ENUM('PLANNED','RECORDED','CANCELLED') NOT NULL DEFAULT 'PLANNED',
+ created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ FOREIGN KEY(family_id) REFERENCES family_profiles(id),FOREIGN KEY(created_by) REFERENCES users(id),
+ FOREIGN KEY(grant_id,family_id) REFERENCES demo_family_grants(id,family_id),INDEX(family_id,planned_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+```
+
+## Migration `036_demo_descriptive_health.sql`
+
+Exact source table declarations (synthetic only):
+
+```sql
+CREATE TABLE IF NOT EXISTS demo_private_measurement_preferences (
+ patient_id BIGINT UNSIGNED PRIMARY KEY,cycle_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+ FOREIGN KEY(patient_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS demo_extra_measurements (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,patient_id BIGINT UNSIGNED NOT NULL,
+ metric ENUM('height','bmi','activity_minutes','recorded_calories','mood_score','cycle_day') NOT NULL,
+ value DECIMAL(10,3) NOT NULL,unit VARCHAR(20) NOT NULL,measured_at DATETIME NOT NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ CHECK(value>=0),FOREIGN KEY(patient_id) REFERENCES users(id),INDEX(patient_id,metric,measured_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS demo_descriptive_goals (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,patient_id BIGINT UNSIGNED NOT NULL,metric VARCHAR(40) NOT NULL,target DECIMAL(10,3) NOT NULL,
+ direction ENUM('at_least','at_most') NOT NULL,start_date DATE NOT NULL,end_date DATE NOT NULL,status ENUM('ACTIVE','ARCHIVED') NOT NULL DEFAULT 'ACTIVE',created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY(patient_id) REFERENCES users(id),CHECK(end_date>=start_date),INDEX(patient_id,status,metric)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS demo_measurement_reminders (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,patient_id BIGINT UNSIGNED NOT NULL,metric VARCHAR(40) NOT NULL,
+ reminder_time TIME NOT NULL,start_date DATE NOT NULL,end_date DATE NOT NULL,enabled BOOLEAN NOT NULL DEFAULT TRUE,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(patient_id) REFERENCES users(id),CHECK(end_date>=start_date),INDEX(patient_id,enabled,start_date,end_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS demo_measurement_reminder_receipts (
+ reminder_id BIGINT UNSIGNED NOT NULL,occurrence_date DATE NOT NULL,notification_id BIGINT UNSIGNED NULL UNIQUE,
+ notified_at DATETIME NULL,marked_at DATETIME NULL,PRIMARY KEY(reminder_id,occurrence_date),
+ FOREIGN KEY(reminder_id) REFERENCES demo_measurement_reminders(id) ON DELETE CASCADE,FOREIGN KEY(notification_id) REFERENCES notification_events(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+```
+
+Fictional private cycle marker defaults disabled; dashboard and mutations gated, owner export available. Goal/reminder metric immutable; receipt keyed local occurrence date, pinned IST clock. Reminder import uses immutable shared draft/revision provenance and creates disabled record. Family grants current exact scope only, no actual dependent authority; booking belongs to actor and grant revocation hides delegate linkage. No medical advice, real medication schedule, clinical data or actual care.
+
+**Application tables declared: 123.** The migration runner also maintains the separate `schema_migrations` ledger (not patient data): `version VARCHAR(100) PRIMARY KEY`, `checksum CHAR(64) NOT NULL`, and `applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`. See the migration SQL for exact definition and rollback/backup instructions.

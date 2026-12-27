@@ -371,6 +371,8 @@ remindersExtended.get("/adherence", requireAuth, async (req, res) => {
       SNOOZED: 0,
     },
     occurrences = [];
+  let eligibleDue = 0,
+    eligibleTaken = 0;
   const now = Date.now();
   for (let i = 0; i < r.days; i++) {
     const d = todayIST(r.startMs + i * DAY);
@@ -383,6 +385,13 @@ remindersExtended.get("/adherence", requireAuth, async (req, res) => {
       const status = occurrenceStatus(d, item.reminderTime, log, snooze, now);
       summary.scheduled++;
       summary[status]++;
+      if (
+        Date.parse(d + "T" + item.reminderTime + ":00+05:30") <= now &&
+        ["TAKEN", "SKIPPED", "MISSED"].includes(status)
+      ) {
+        eligibleDue++;
+        if (status === "TAKEN") eligibleTaken++;
+      }
       occurrences.push({
         reminderId: item.id,
         medicineName: item.medicineName,
@@ -397,7 +406,15 @@ remindersExtended.get("/adherence", requireAuth, async (req, res) => {
     from: q.from,
     to: q.to,
     timezone: "Asia/Kolkata",
-    summary,
+    summary: {
+      ...summary,
+      eligibleDue,
+      eligibleTaken,
+      adherencePercentage:
+        eligibleDue === 0
+          ? null
+          : Math.round((1000 * eligibleTaken) / eligibleDue) / 10,
+    },
     occurrences: occurrences.reverse(),
     reminders: configRows.map((x) => ({ ...x, enabled: Boolean(x.enabled) })),
     notice:

@@ -131,6 +131,27 @@ family.delete("/:id", async (req, res) => {
   demo(u);
   const f = id.parse(req.params.id);
   await transaction(async (tx) => {
+    await lockPatient(tx, u);
+    if (
+      !(
+        await rows(
+          tx,
+          "SELECT id FROM family_profiles WHERE id=? AND owner_id=? AND is_demo=TRUE FOR UPDATE",
+          [f, u.id],
+        )
+      ).length
+    )
+      fail(404, "Family profile not found");
+    const [linked] = await rows<{ n: number }>(
+      tx,
+      "SELECT ((SELECT COUNT(*) FROM demo_family_grants WHERE family_id=?)+(SELECT COUNT(*) FROM demo_family_bookings WHERE family_id=?)+(SELECT COUNT(*) FROM demo_family_schedule_markers WHERE family_id=?)) AS n",
+      [f, f, f],
+    );
+    if (Number(linked?.n || 0) > 0)
+      fail(
+        409,
+        "Linked fictional schedule history retained; revoke grants or cancel eligible records instead of deleting",
+      );
     const r = await execute(
       tx,
       "DELETE FROM family_profiles WHERE id=? AND owner_id=? AND is_demo=TRUE",
@@ -731,6 +752,59 @@ selfAccount.get("/me/export", async (req, res) => {
           [u.id],
         ],
       );
+    if (u.role === "patient" && u.isDemo)
+      specs.push(
+        [
+          "ownExtraFictionalMeasurements",
+          "SELECT id,metric,value,unit,measured_at AS measuredAt FROM demo_extra_measurements WHERE patient_id=? ORDER BY id",
+          [u.id],
+        ],
+        [
+          "ownPrivateMeasurementPreference",
+          "SELECT cycle_enabled AS cycleEnabled FROM demo_private_measurement_preferences WHERE patient_id=?",
+          [u.id],
+        ],
+        [
+          "ownDescriptiveGoals",
+          "SELECT id,metric,target,direction,start_date AS startDate,end_date AS endDate,status FROM demo_descriptive_goals WHERE patient_id=? ORDER BY id",
+          [u.id],
+        ],
+        [
+          "ownMeasurementReminders",
+          "SELECT id,metric,reminder_time AS reminderTime,start_date AS startDate,end_date AS endDate,enabled FROM demo_measurement_reminders WHERE patient_id=? ORDER BY id",
+          [u.id],
+        ],
+        [
+          "ownMeasurementReminderReceipts",
+          "SELECT d.reminder_id AS reminderId,d.occurrence_date AS occurrenceDate,d.notified_at AS notifiedAt,d.marked_at AS markedAt FROM demo_measurement_reminder_receipts d JOIN demo_measurement_reminders r ON r.id=d.reminder_id WHERE r.patient_id=? ORDER BY d.reminder_id,d.occurrence_date",
+          [u.id],
+        ],
+        [
+          "ownReminderExpiry",
+          "SELECT e.reminder_id AS reminderId,e.expiry_date AS expiryDate FROM demo_reminder_expiry e JOIN medication_reminders r ON r.id=e.reminder_id WHERE r.patient_id=? ORDER BY e.reminder_id",
+          [u.id],
+        ],
+        [
+          "ownReminderImportProvenance",
+          "SELECT e.reminder_id AS reminderId,e.source_draft_id AS sourceDraftId,e.source_revision AS sourceRevision,e.created_at AS createdAt FROM demo_reminder_imports e JOIN medication_reminders r ON r.id=e.reminder_id WHERE r.patient_id=? ORDER BY e.reminder_id",
+          [u.id],
+        ],
+        [
+          "ownFamilyGrantMetadata",
+          "SELECT g.id,g.family_id AS familyId,g.expires_at AS expiresAt,g.revoked_at AS revokedAt FROM demo_family_grants g JOIN family_profiles f ON f.id=g.family_id WHERE f.owner_id=? ORDER BY g.id",
+          [u.id],
+        ],
+        [
+          "ownFamilyBookingMetadata",
+          "SELECT b.appointment_id AS appointmentId,b.family_id AS familyId,b.created_at AS createdAt FROM demo_family_bookings b JOIN appointments a ON a.id=b.appointment_id WHERE a.patient_id=? ORDER BY b.appointment_id",
+          [u.id],
+        ],
+        [
+          "ownFamilyMarkerMetadata",
+          "SELECT m.id,m.family_id AS familyId,m.kind,m.planned_date AS plannedDate,m.status FROM demo_family_schedule_markers m JOIN family_profiles f ON f.id=m.family_id WHERE f.owner_id=? ORDER BY m.id",
+          [u.id],
+        ],
+      );
     const limited: string[] = [];
     for (const [key, query, args] of specs) {
       const result = await rows(tx, query + " LIMIT 1001", args);
@@ -812,6 +886,12 @@ selfAccount.post("/me/deactivate", async (req, res) => {
       "UPDATE demo_hospital_staff_assignments SET status='RELEASED' WHERE staff_id=? AND status='ACTIVE'",
       [u.id],
     );
+    if (u.isDemo)
+      await execute(
+        tx,
+        "UPDATE demo_family_grants g JOIN family_profiles f ON f.id=g.family_id SET g.revoked_at=COALESCE(g.revoked_at,UTC_TIMESTAMP()) WHERE f.owner_id=? OR g.delegate_id=?",
+        [u.id, u.id],
+      );
     await execute(tx, "UPDATE users SET is_active=FALSE WHERE id=?", [u.id]);
     await execute(
       tx,

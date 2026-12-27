@@ -1,3 +1,8 @@
+import { DescriptiveHealthTools } from "./descriptive-health-tools";
+import {
+  FamilyScheduleTools,
+  ReminderCompletionTools,
+} from "./family-reminder-completion";
 import { PharmacyCartTools, LabPackageTools } from "./cart-package-tools";
 import {
   DemoSecurityAlerts,
@@ -2442,6 +2447,7 @@ const metricUnits: Record<string, string> = {
 };
 function Health() {
   const { user } = useContext(Auth);
+  const [refreshKey, setRefreshKey] = useState(0);
   return (
     <>
       <Module
@@ -2449,6 +2455,7 @@ function Health() {
         kicker="Health tracking"
         subtitle="Record your own measurements over time. This is not diagnostic advice; choose the displayed measurement and use its unit."
         endpoint="/health-tracking"
+        refreshKey={refreshKey}
         fields={[
           {
             name: "metric",
@@ -2491,7 +2498,13 @@ function Health() {
         )}
       />
       {user?.isDemo && user.role === "patient" && (
-        <HealthExtendedTools api={api} download={downloadHealthReport} />
+        <>
+          <HealthExtendedTools api={api} download={downloadHealthReport} />
+          <DescriptiveHealthTools
+            api={api}
+            onChanged={() => setRefreshKey((x) => x + 1)}
+          />
+        </>
       )}
     </>
   );
@@ -3055,11 +3068,18 @@ function Reminders() {
         </section>
       </div>
       {user?.isDemo && user.role === "patient" && (
-        <ReminderExtendedTools
-          api={api}
-          refreshKey={l.data}
-          onChanged={l.reload}
-        />
+        <>
+          <ReminderExtendedTools
+            api={api}
+            refreshKey={l.data}
+            onChanged={l.reload}
+          />
+          <ReminderCompletionTools
+            api={api}
+            refreshKey={l.data}
+            onChanged={l.reload}
+          />
+        </>
       )}
     </>
   );
@@ -4775,6 +4795,9 @@ function FamilyProfiles() {
           )}
         </section>
       </div>
+      {user?.isDemo && user.role === "patient" && (
+        <FamilyScheduleTools api={api} refreshKey={list.data} />
+      )}
     </>
   );
 }

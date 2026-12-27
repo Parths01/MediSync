@@ -1,6 +1,6 @@
 # Implemented API route matrix and verification guide
 
-This is the source-derived contract for isolated development/demo use, not a clinical readiness claim. Routes below are mounted in the rebuilt Express app, not the legacy server. The machine-readable [OpenAPI 3.1 definition](../rebuild/openapi.json) declares request constraints, success envelopes and error shapes, role/ownership and synthetic-only boundaries. Generated-state transitions and SQL visibility predicates still apply. Runtime tests are authoritative. Structural validation checks 274 documented method/path operations (including shared capabilities, P1–P8 extensions and two non-API SEO routes), local references, unique operation IDs, matching path parameters and JSON Schema Draft 2020-12 shapes. This does not replace full OpenAPI validator or runtime contract testing.
+This is the source-derived contract for isolated development/demo use, not a clinical readiness claim. Routes below are mounted in the rebuilt Express app, not the legacy server. The machine-readable [OpenAPI 3.1 definition](../rebuild/openapi.json) declares request constraints, success envelopes and error shapes, role/ownership and synthetic-only boundaries. Generated-state transitions and SQL visibility predicates still apply. Runtime tests are authoritative. Structural validation checks 297 documented method/path operations (including shared capabilities, P1–P9 extensions and two non-API SEO routes), local references, unique operation IDs, matching path parameters and JSON Schema Draft 2020-12 shapes. This does not replace full OpenAPI validator or runtime contract testing.
 
 ## Consumption
 
@@ -18,7 +18,7 @@ P3 synthetic check-in is a short-lived one-time HMAC proof-of-possession only, n
 
 Non-API `GET /robots.txt` and `GET /sitemap.xml` are public mode-gated routes, no-store. Educational demo lists eight public canonical paths using configured CLIENT_URL (not Host), excluding account/dashboard/medical/private; restricted production and non-demo get robots Disallow all and sitemap 404. These are not restricted API operation additions; separate account and scheduling allowlists unchanged.
 
-Optional isolated WS-only Socket.IO metadata signaling is separate from the 274 HTTP operations. See [demo realtime event contract](demo-realtime-api.md). Exact Origin/access-cookie and live session+thread authorization required on watch/read/typing, every poll and recipient; no message body or presence identity over socket, actual message send/read remains scoped REST. Default off, no production/WebRTC/TURN/external notifications; one thread per connection, bounded request sizes/rates. Read receipt stores only latest own message ID, no raw authentication material. Local interface preferences en/hi/mr (not translation of arbitrary content), owner-only fictional contacts and redacted summary PDF do not provide real emergency communications or official health passport.
+Optional isolated WS-only Socket.IO metadata signaling is separate from the 297 HTTP operations. See [demo realtime event contract](demo-realtime-api.md). Exact Origin/access-cookie and live session+thread authorization required on watch/read/typing, every poll and recipient; no message body or presence identity over socket, actual message send/read remains scoped REST. Default off, no production/WebRTC/TURN/external notifications; one thread per connection, bounded request sizes/rates. Read receipt stores only latest own message ID, no raw authentication material. Local interface preferences en/hi/mr (not translation of arbitrary content), owner-only fictional contacts and redacted summary PDF do not provide real emergency communications or official health passport.
 
 P5 aggregate reports are bounded to an inclusive 31-day IST created-date cohort and current statuses, not historical financial or clinical data. 25 synthetic domains and support analytics, fixed zero-inclusive buckets, role/consent/assignment guards, actual new resolution timestamps only; missing legacy timestamps counted, durations null if no eligible timestamps. CSV/PDF/XLSX no-store and redacted. Fictional readiness card is local non-bearer ID/checklist, never official health ID or dispatch; training simulated payment ledger/report is not a receipt, tax invoice or real charge. Directory match deterministic exact filters on active synthetic profiles (including unverified), excludes any overlapping leave, not AI recommendation. Local VERIFIED/UNVERIFIED flags in aggregate buckets are not credential verification. Queue estimate uses real synthetic preceding same-provider/day entry count times ten illustrative minutes, not measured service time or promise. Separate Socket.IO presence signal reports only current authorized opposite-side watch boolean, no identities.
 
@@ -28,9 +28,11 @@ P7 hospital service flags are actual synthetic workflow permission gates (new bo
 
 P8 synthetic security imposes five wrong password attempts in five minutes and a five-minute new-signin lock, generic 401 without revealing account status; existing sessions stay active. Valid own current-session password reauth unlocks; successful password change/recovery clear lock, recovery retains MFA and creates private alert. Alerts use coarse browser category only, no real device/location; auth state and security alert records excluded from backup. Fictional vaccination markers are administrative dates, not advice or immunization proof. Synthetic pharmacy cart/wishlist/checkout create local requests and illustrative receipts only, no payment or stock reservation; known shortage rejects all and replay preserves new cart. Lab packages are fixed synthetic catalog administrative date requests with bounded illustrative amounts and generic manual calendar import, no clinical preparation/specimens or test service. Six own export sections inherit 1000-row cap and limitedSections; no checkout key or auth lock state in export.
 
+P9 fictional descriptive measurements have 18 distinct series/options (paired BP components), explicit sources and units; custom and trailing IST ranges with equal-duration historical comparison, weighted adherence, vaccination totals and missing observation null. Cycle marker private opt-in gate for measurement/series/goals/reminders; disable hides dashboard data and disables matching reminders, own private export still permitted. Goal/reminder immutable metric, owner-defined values only. Local measurement reminder manual due check/mark pinned to single IST clock, repeat-safe receipt and generic in-app notification. Medicine expiry metadata and disabled provenance-linked shared fictional draft import do not infer dose/frequency or issue medication instructions. Elapsed adherence denominator includes TAKEN/SKIPPED/MISSED only, excludes future even if logged. Family scope requires current explicit fictional grant and date expiration/revocation, ordinary appointment belongs to booking actor, linked history prevents deleting member; no real guardian or clinical authority. Ten own synthetic patient export sections use existing bounded 1000 rows/limitedSections; excludes delegate identity.
+
 ## Restricted production profiles (separate offline contracts)
 
-This educational/demo contract for 274 documented operations is not the restricted production allowlist. The shared capability endpoint now reports schedulingEnabled by profile. The account-only profile allows [20 method/path operations across 13 paths](production-api.md) (including HEAD); the separately opted-in scheduling coordination profile [allows 41 operations across 24 paths](scheduling-api.md) (including account routes and HEAD). These restricted profiles are account/coordination-only, never clinical or publicly deployed by this documentation. Their offline contracts remain separate. Migration 011 adds four separate coordination tables guarded by profile-specific runtime grants; no access through the default account-only profile. Separate profile source checks include 3 restricted-account API, 4 restricted-account Chromium (including new SEO nonindexing scenario), 1 restricted-scheduling API and 1 restricted-scheduling Chromium scenario, in addition to 16 current unit, 13 offline dataset validation, 68 demo API integration (37 base, 5 P1, 3 P2, 5 P3, 4 P4 including two real Socket.IO scenarios, 4 P5, 3 P6, 3 P7, 4 P8), 2 isolated dataset importer scenarios (16-row independent fixture and 14-row legacy projection), 2 sample import/API integration, 55 demo/quality Chromium scenarios (19 base, 7 P1, 3 P2, 6 P3, 4 P4, 6 P5, 3 P6, 3 P7, 4 P8), and 1 separate sample Chromium scenario; source declarations are not runtime pass claims. Migrations 012/013 add three tables for demo import receipts/mapping and reviewed production account provenance respectively. Both production profiles require mandatory initial password rotation; the local operator provisioning and synthetic dataset CLI tools do not add any HTTP routes. See the separate profile contracts.
+This educational/demo contract for 297 documented operations is not the restricted production allowlist. The shared capability endpoint now reports schedulingEnabled by profile. The account-only profile allows [20 method/path operations across 13 paths](production-api.md) (including HEAD); the separately opted-in scheduling coordination profile [allows 41 operations across 24 paths](scheduling-api.md) (including account routes and HEAD). These restricted profiles are account/coordination-only, never clinical or publicly deployed by this documentation. Their offline contracts remain separate. Migration 011 adds four separate coordination tables guarded by profile-specific runtime grants; no access through the default account-only profile. Separate profile source checks include 3 restricted-account API, 4 restricted-account Chromium (including new SEO nonindexing scenario), 1 restricted-scheduling API and 1 restricted-scheduling Chromium scenario, in addition to 16 current unit, 13 offline dataset validation, 72 demo API integration (37 base, 5 P1, 3 P2, 5 P3, 4 P4 including two real Socket.IO scenarios, 4 P5, 3 P6, 3 P7, 4 P8, 4 P9), 2 isolated dataset importer scenarios (16-row independent fixture and 14-row legacy projection), 2 sample import/API integration, 59 demo/quality Chromium scenarios (19 base, 7 P1, 3 P2, 6 P3, 4 P4, 6 P5, 3 P6, 3 P7, 4 P8, 4 P9), and 1 separate sample Chromium scenario; source declarations are not runtime pass claims. Migrations 012/013 add three tables for demo import receipts/mapping and reviewed production account provenance respectively. Both production profiles require mandatory initial password rotation; the local operator provisioning and synthetic dataset CLI tools do not add any HTTP routes. See the separate profile contracts.
 
 ## Access and payload matrix
 
@@ -92,7 +94,7 @@ This educational/demo contract for 274 documented operations is not the restrict
 | GET `/api/v1/family` | Demo patient, owner | — | 200 | Standard scope rules |
 | POST `/api/v1/family` | Demo patient, owner | name, relationship, ageBand | 201 | Fictional profile only, no guardian/dependent clinical access |
 | PATCH `/api/v1/family/{id}` | Demo patient, owner | name, relationship, ageBand | 200 | Standard scope rules |
-| DELETE `/api/v1/family/{id}` | Demo patient, owner | — | 200 | Standard scope rules |
+| DELETE `/api/v1/family/{id}` | Demo patient, owner | — | 200 | Standard scope rules  Linked schedule grant/booking/marker history prevents deletion (409). |
 | GET `/api/v1/health-passport` | Demo patient, owner | — | 200 | Metadata only; never returns token hash/plaintext |
 | POST `/api/v1/health-passport` | Demo patient, owner | label, expiresMinutes | 201 | Opaque bearer returned once. Keep private; never identity or PHI. |
 | GET `/api/v1/health-passport/share` | Bearer opaque demo token | — | 200 | No cookie required; expired/revoked/invalid/inactive owner token returns 404; use no-store, no-referrer. No token query parameter. |
@@ -312,11 +314,35 @@ This educational/demo contract for 274 documented operations is not the restrict
 | PATCH `/api/v1/demo-lab-packages/bookings/{id}/status` | Demo patient owner or scoped technician | status | 200 | Synthetic demo only; unavailable in either restricted production profile. REQUESTED only; owner cancels, scoped reviewer reviews/declines; review requires currently eligible catalog. No actual testing. |
 | GET `/api/v1/demo-lab-packages/bookings/{id}/calendar.ics` | Demo patient owner | — | 200 | Synthetic demo only; unavailable in either restricted production profile. Generic all-day tentative local calendar attachment, current/future REQUESTED or REVIEWED only; no clinical or identity details. |
 
+| GET `/api/v1/demo-reminder-completion` | Demo patient owner | — | 200 | Synthetic demo only; unavailable in either restricted production profile. Own newest 100 medications and latest eligible shared fictional draft metadata max100; no clinical instructions. |
+| PATCH `/api/v1/demo-reminder-completion/reminders/{id}/expiry` | Demo patient owner | expiryDate | 200 | Synthetic demo only; unavailable in either restricted production profile. Owner-entered date or null, informational expiry state only, no actual drug safety or advice. |
+| POST `/api/v1/demo-reminder-completion/import` | Demo patient owner | draftId, expectedRevision, reminderTime, startDate, confirmedTraining | 201/200 replay | Synthetic demo only; unavailable in either restricted production profile. Exact latest own shared fictional draft revision with explicit confirmation, start today through +90 IST days, time user selected. New reminder disabled; no dose or frequency inferred. Same revision replay returns existing state, no duplicate. |
+| GET `/api/v1/demo-family-schedule` | Demo owner or active scoped delegate | — | 200 | Synthetic demo only; unavailable in either restricted production profile. Owner and current grant-scoped delegates, max50 members, newest 100 grants/bookings/markers per member; only owner sees grant history. Linked delegate bookings disappear from owner view after exact grant expiration/revocation. No guardian authority, patient content or medical records. |
+| POST `/api/v1/demo-family-schedule/members/{id}/delegates` | Demo patient owner | delegateEmail, expiresAt, confirmedTraining | 201 | Synthetic demo only; unavailable in either restricted production profile. Owner grants existing active synthetic patient @demo.invalid only; future expiry <=30 days; one current grant per delegate, history <=100; no real guardian authority. |
+| PATCH `/api/v1/demo-family-schedule/members/{id}/delegates/{grantId}/revoke` | Demo patient owner |  | 200 | Synthetic demo only; unavailable in either restricted production profile. Owner revokes exact grant; expired/revoked grant denies delegate scope, ordinary own booking remains. |
+| POST `/api/v1/demo-family-schedule/members/{id}/bookings` | Demo owner or active scoped delegate | slotId, consultationType, confirmedTraining | 201 | Synthetic demo only; unavailable in either restricted production profile. Current grant required; actual ordinary actor-owned demo appointment and linkage, normal slot conflict/leave/service gates, status PENDING; no real dependent booking. |
+| POST `/api/v1/demo-family-schedule/members/{id}/markers` | Demo owner or active scoped delegate | kind, plannedDate, confirmedTraining | 201 | Synthetic demo only; unavailable in either restricted production profile. Date today through +365 IST, fictional vaccination/medicine marker only, no schedule advice. |
+| PATCH `/api/v1/demo-family-schedule/members/{id}/markers/{markerId}/status` | Demo owner or active scoped delegate | status | 200 | Synthetic demo only; unavailable in either restricted production profile. Current scoped member; PLANNED only, record only when due, or cancel. No actual care/proof. |
+| GET `/api/v1/demo-descriptive-health/options` | Demo patient owner | — | 200 | Synthetic demo only; unavailable in either restricted production profile. 18 metric choices with units, source, display label and private flag, current cycle opt-in. No clinical interpretation. |
+| PATCH `/api/v1/demo-descriptive-health/preferences` | Demo patient owner | cycleEnabled, confirmFictional | 200 | Synthetic demo only; unavailable in either restricted production profile. Explicit private cycle marker opt-in, disabling hides private dashboard entries and disables cycle reminders; owner export remains available. |
+| POST `/api/v1/demo-descriptive-health/measurements` | Demo patient owner | metric, value, measuredAt, confirmFictional, confirmPrivate | 201 | Synthetic demo only; unavailable in either restricted production profile. Six extra fictional metrics with explicit server unit/bounds, 366-day past timestamps only, cap10000; cycle requires opt-in and confirmPrivate:true. No clinical threshold. |
+| POST `/api/v1/demo-descriptive-health/blood-pressure` | Demo patient owner | systolic, diastolic, measuredAt, confirmFictional | 201 | Synthetic demo only; unavailable in either restricted production profile. Atomically records both fictional components at identical timestamp, past 366 days, input bounds only. |
+| GET `/api/v1/demo-descriptive-health/series` | Demo patient owner | metric, range, from, to | 200 | Synthetic demo only; unavailable in either restricted production profile. IST trailing day/week/month/year or paired custom dates max366 days, no future and start within 730 days, equal-duration previous window. Samples weighted; vaccination total count; adherence eligible elapsed logged arithmetic; absent observations null, not zero; cycle requires opt-in. |
+| GET `/api/v1/demo-descriptive-health/goals` | Demo patient owner | — | 200 | Synthetic demo only; unavailable in either restricted production profile. Own at most 25 goals, hidden cycle excluded. Latest recorded day or vaccination total/weighted adherence; reached null if no values. User-defined only. |
+| POST `/api/v1/demo-descriptive-health/goals` | Demo patient owner | metric, target, direction, startDate, endDate, confirmFictional | 201 | Synthetic demo only; unavailable in either restricted production profile. User-defined target and direction; bounded dates within +/-365 IST days, span <=365, lifetime 25. No medical target recommendation. |
+| PATCH `/api/v1/demo-descriptive-health/goals/{id}` | Demo patient owner | metric, target, direction, startDate, endDate, confirmFictional | 200 | Synthetic demo only; unavailable in either restricted production profile. Own active goal only; immutable metric, same date/value bounds, private opt-in gate. |
+| DELETE `/api/v1/demo-descriptive-health/goals/{id}` | Demo patient owner | — | 200 | Synthetic demo only; unavailable in either restricted production profile. Archive own active goal, private opt-in still required. |
+| GET `/api/v1/demo-descriptive-health/reminders` | Demo patient owner | — | 200 | Synthetic demo only; unavailable in either restricted production profile. Own measurement reminders with local today status DUE/UPCOMING/NOTIFIED/MARKED/DISABLED; hidden cycle excluded. |
+| POST `/api/v1/demo-descriptive-health/reminders` | Demo patient owner | metric, reminderTime, startDate, endDate, enabled, confirmFictional | 201 | Synthetic demo only; unavailable in either restricted production profile. Own user-selected metric, local HH:mm and bounded dates +/-365 days span <=365, cap25. No medical schedule recommendation. |
+| PATCH `/api/v1/demo-descriptive-health/reminders/{id}` | Demo patient owner | metric, reminderTime, startDate, endDate, enabled, confirmFictional | 200 | Synthetic demo only; unavailable in either restricted production profile. Own reminder, immutable metric, explicit enabled, private opt-in and bounded date checks. |
+| POST `/api/v1/demo-descriptive-health/reminders/check` | Demo patient owner | confirmFictional | 200 | Synthetic demo only; unavailable in either restricted production profile. Manual local due check, pinned IST clock, at most25, one receipt/day/reminder, generic inapp notification without metric or clinical content, no external alert. |
+| POST `/api/v1/demo-descriptive-health/reminders/{id}/mark` | Demo patient owner | confirmFictional | 200 | Synthetic demo only; unavailable in either restricted production profile. Idempotent owner mark due/notified/marked occurrence, pinned IST clock per transaction, private opt-in; no actual measurement assertion. |
+
 ## Verification inventory (tests defined in source)
 
 These tests exercise workflows and boundaries, not necessarily every branch of every route. Source test names are listed without implying they ran in the current commit. See the exact GitHub Actions run and logs for execution evidence.
 
-### Backend integration suite (68 declared; 37 base, 5 P1, 3 P2, 5 P3, 4 P4, 4 P5, 3 P6, 3 P7 and 4 P8)
+### Backend integration suite (72 declared; 37 base, 5 P1, 3 P2, 5 P3, 4 P4, 4 P5, 3 P6, 3 P7, 4 P8 and 4 P9)
 
 - **I01:** auth: no self-escalation, origin gate, protected session
 - **I02:** concurrent booking and cancellation isolate patient records
@@ -394,6 +420,10 @@ These tests exercise workflows and boundaries, not necessarily every branch of e
 - **I66:** scoped lab packages, illustrative price, calendar and date request lifecycle.
 - **I67:** synthetic bounded lock, generic errors, private alerts, current-session unlock, expiry and recovery resets lock.
 - **I68:** fictional vaccine marker owner isolation, date edit/due record/cancel persistence.
+- **I69:** elapsed adherence, private expiry, immutable exact shared draft import.
+- **I70:** scoped family grants, actor-owned booking linkage, markers, revocation and deletion guard.
+- **I71:** all fictional metric options, paired BP, private opt-in, historical comparison.
+- **I72:** user-set goals, progress, local repeat-safe reminder receipt.
 
 ### Backend unit suite (16 declared; initial 11 below, plus 5 restricted-configuration/grant cases)
 
@@ -411,7 +441,7 @@ These tests exercise workflows and boundaries, not necessarily every branch of e
 
 - **U12–U16:** restricted production configuration, private file secrets, exact API allowlist, least-privilege grants, scheduling profile isolation.
 
-### Browser suite (55 declared; base 19 plus 7 P1, 3 P2, 6 P3, 4 P4, 6 P5, 3 P6, 3 P7 and 4 P8)
+### Browser suite (59 declared; base 19 plus 7 P1, 3 P2, 6 P3, 4 P4, 6 P5, 3 P6, 3 P7, 4 P8 and 4 P9)
 
 - **B01:** public home and directory adapt to mobile without overflow
 - **B02:** seeded synthetic patient logs in, reads profile and saves personal note
@@ -462,6 +492,7 @@ Separate offline legacy-projection rehearsal: 6 tests for strict fictional mappi
 - **B49:** synthetic hospital branch/workforce/service gates, maintenance and room workflow.
 - **B50–B51:** fictional supplier receipt exactly one stock movement/analytics; sample assignment release blocks stage until claimed again.
 - **B52–B55:** bounded security lock/unlock and own alert; fictional vaccination marker planning; synthetic shopping cart/receipt; scoped lab package date request.
+- **B56–B59:** paired descriptive metrics and comparative chart modes; private cycle marker, goal and due reminder; synthetic reminder expiry/import; scoped family schedule.
 
 ### Direct HTTP-call references in integration test source
 
@@ -744,6 +775,30 @@ This companion matrix is a conservative static trace of literal calls and common
 | POST `/api/v1/demo-lab-packages/bookings` | I66 |
 | PATCH `/api/v1/demo-lab-packages/bookings/{id}/status` | I66 |
 | GET `/api/v1/demo-lab-packages/bookings/{id}/calendar.ics` | I66 |
+
+| GET `/api/v1/demo-reminder-completion` | I69 |
+| PATCH `/api/v1/demo-reminder-completion/reminders/{id}/expiry` | I69 |
+| POST `/api/v1/demo-reminder-completion/import` | I69 |
+| GET `/api/v1/demo-family-schedule` | I70 |
+| POST `/api/v1/demo-family-schedule/members/{id}/delegates` | I70 |
+| PATCH `/api/v1/demo-family-schedule/members/{id}/delegates/{grantId}/revoke` | I70 |
+| POST `/api/v1/demo-family-schedule/members/{id}/bookings` | I70 |
+| POST `/api/v1/demo-family-schedule/members/{id}/markers` | I70 |
+| PATCH `/api/v1/demo-family-schedule/members/{id}/markers/{markerId}/status` | I70 |
+| GET `/api/v1/demo-descriptive-health/options` | I71 |
+| PATCH `/api/v1/demo-descriptive-health/preferences` | I71 |
+| POST `/api/v1/demo-descriptive-health/measurements` | I71 |
+| POST `/api/v1/demo-descriptive-health/blood-pressure` | I71 |
+| GET `/api/v1/demo-descriptive-health/series` | I71 |
+| GET `/api/v1/demo-descriptive-health/goals` | I72 |
+| POST `/api/v1/demo-descriptive-health/goals` | I72 |
+| PATCH `/api/v1/demo-descriptive-health/goals/{id}` | I72 |
+| DELETE `/api/v1/demo-descriptive-health/goals/{id}` | I72 |
+| GET `/api/v1/demo-descriptive-health/reminders` | I72 |
+| POST `/api/v1/demo-descriptive-health/reminders` | I72 |
+| PATCH `/api/v1/demo-descriptive-health/reminders/{id}` | I72 |
+| POST `/api/v1/demo-descriptive-health/reminders/check` | I72 |
+| POST `/api/v1/demo-descriptive-health/reminders/{id}/mark` | I72 |
 
 ### Remaining verification
 
