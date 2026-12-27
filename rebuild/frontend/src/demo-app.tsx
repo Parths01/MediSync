@@ -2345,7 +2345,7 @@ function Overview() {
       )}
       {user?.isDemo && (
         <AdvancedSearchTools
-          key={"account:" + user.id}
+          key={"advanced-search-account:" + user.id}
           api={api}
           privateEnabled={patient}
           saveEnabled={true}
@@ -2353,7 +2353,10 @@ function Overview() {
       )}
       <WorkspaceSummary />
       {user?.isDemo && (
-        <RoleDashboardTools key={"account:" + user.id} api={api} />
+        <RoleDashboardTools
+          key={"role-dashboard-account:" + user.id}
+          api={api}
+        />
       )}
       <section className="panel service-status">
         <h2>{t("Service availability")}</h2>
