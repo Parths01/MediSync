@@ -1,3 +1,4 @@
+import { StructuredArticleBody } from "./structured-article-tools";
 import {
   useCallback,
   useEffect,
@@ -473,7 +474,7 @@ export function ArticleScheduleTools({
                 ? label(selectedDraft.category)
                 : "Unavailable"}
             </small>
-            <div className="article-body">{selectedDraft.body}</div>
+            <StructuredArticleBody body={selectedDraft.body} />
             {!viewedHash && (
               <p role="alert">
                 The exact current draft content could not be verified;

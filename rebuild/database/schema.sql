@@ -806,3 +806,51 @@ CREATE TABLE IF NOT EXISTS demo_measurement_reminder_receipts (
  notified_at DATETIME NULL,marked_at DATETIME NULL,PRIMARY KEY(reminder_id,occurrence_date),
  FOREIGN KEY(reminder_id) REFERENCES demo_measurement_reminders(id) ON DELETE CASCADE,FOREIGN KEY(notification_id) REFERENCES notification_events(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS demo_article_review_metadata (
+ article_id BIGINT UNSIGNED PRIMARY KEY,reviewed_by BIGINT UNSIGNED NOT NULL,reviewed_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ reviewed_at DATETIME NOT NULL,review_method ENUM('MANUAL','SCHEDULED') NOT NULL,
+ FOREIGN KEY(article_id) REFERENCES demo_help_articles(id) ON DELETE CASCADE,FOREIGN KEY(reviewed_by) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS demo_newsletter_preferences (
+ user_id BIGINT UNSIGNED PRIMARY KEY,subscribed BOOLEAN NOT NULL DEFAULT FALSE,consented_at DATETIME NULL,unsubscribed_at DATETIME NULL,
+ FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,CHECK(subscribed=FALSE OR consented_at IS NOT NULL)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS demo_service_feedback (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,kind ENUM('pharmacy','lab','hospital') NOT NULL,patient_id BIGINT UNSIGNED NOT NULL,organization_id BIGINT UNSIGNED NOT NULL,
+ pharmacy_request_id BIGINT UNSIGNED NULL UNIQUE,lab_request_id BIGINT UNSIGNED NULL UNIQUE,intake_id BIGINT UNSIGNED NULL UNIQUE,
+ rating TINYINT UNSIGNED NOT NULL CHECK(rating BETWEEN 1 AND 5),comment ENUM('REQUEST_CLEAR','STATUS_CLEAR','WORKFLOW_CONFUSING') NOT NULL,
+ status ENUM('PENDING','PUBLISHED','REJECTED','WITHDRAWN') NOT NULL DEFAULT 'PENDING',revision SMALLINT UNSIGNED NOT NULL DEFAULT 1 CHECK(revision BETWEEN 1 AND 100),
+ created_at DATETIME DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ CHECK((kind='pharmacy' AND pharmacy_request_id IS NOT NULL AND lab_request_id IS NULL AND intake_id IS NULL) OR (kind='lab' AND pharmacy_request_id IS NULL AND lab_request_id IS NOT NULL AND intake_id IS NULL) OR (kind='hospital' AND pharmacy_request_id IS NULL AND lab_request_id IS NULL AND intake_id IS NOT NULL)),
+ FOREIGN KEY(patient_id) REFERENCES users(id),FOREIGN KEY(organization_id) REFERENCES organizations(id),FOREIGN KEY(pharmacy_request_id) REFERENCES pharmacy_requests(id),FOREIGN KEY(lab_request_id) REFERENCES lab_requests(id),FOREIGN KEY(intake_id) REFERENCES hospital_intake_requests(id),INDEX(patient_id,created_at),INDEX(organization_id,status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS demo_service_feedback_replies (
+ review_id BIGINT UNSIGNED NOT NULL,author_id BIGINT UNSIGNED NOT NULL,revision SMALLINT UNSIGNED NOT NULL,
+ comment ENUM('THANK_YOU','WORKFLOW_NOTED','TRAINING_HELP_AVAILABLE') NOT NULL,status ENUM('PENDING','PUBLISHED','REJECTED') NOT NULL DEFAULT 'PENDING',created_at DATETIME DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(review_id,revision),
+ FOREIGN KEY(review_id) REFERENCES demo_service_feedback(id) ON DELETE CASCADE,FOREIGN KEY(author_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS demo_service_feedback_reports (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,review_id BIGINT UNSIGNED NOT NULL,reporter_id BIGINT UNSIGNED NOT NULL,revision SMALLINT UNSIGNED NOT NULL,
+ reason ENUM('INACCURATE','UNSUITABLE') NOT NULL,status ENUM('OPEN','DISMISSED','HIDDEN','OBSOLETE') NOT NULL DEFAULT 'OPEN',created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY(review_id) REFERENCES demo_service_feedback(id) ON DELETE CASCADE,FOREIGN KEY(reporter_id) REFERENCES users(id),UNIQUE(review_id,reporter_id,revision)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Local synthetic administrative job gates, not application/production flags.
+-- No seeded singleton row: absent is documented default revision 0.
+CREATE TABLE IF NOT EXISTS demo_local_job_controls (
+ id TINYINT UNSIGNED PRIMARY KEY CHECK(id=1),revision INT UNSIGNED NOT NULL CHECK(revision>0),
+ maintenance_paused BOOLEAN NOT NULL DEFAULT FALSE,reminder_checks_enabled BOOLEAN NOT NULL DEFAULT TRUE,article_publication_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+ updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS demo_local_job_runs (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ job ENUM('reminder_delivery','article_publication') NOT NULL,
+ trigger_kind ENUM('MANUAL','SCHEDULED') NOT NULL, status ENUM('RUNNING','SUCCEEDED','FAILED','BLOCKED') NOT NULL,
+ started_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,finished_at DATETIME NULL,
+ processed_count INT UNSIGNED NULL,created_count INT UNSIGNED NULL,published_count INT UNSIGNED NULL,cancelled_count INT UNSIGNED NULL,
+ CHECK((status='RUNNING' AND finished_at IS NULL) OR (status<>'RUNNING' AND finished_at IS NOT NULL)),
+ INDEX(job,id),INDEX(finished_at,id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

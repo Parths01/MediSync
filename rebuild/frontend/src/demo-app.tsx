@@ -1,3 +1,15 @@
+import { AdminOperationsControlTools } from "./admin-operations-control-tools";
+import {
+  StructuredArticleEditor,
+  StructuredArticleBody,
+  NewsletterPreferenceTools,
+} from "./structured-article-tools";
+import {
+  PatientServiceFeedbackTools,
+  ProviderServiceFeedbackTools,
+  PublicServiceFeedback,
+  AdminServiceFeedbackTools,
+} from "./service-feedback-tools";
 import { DescriptiveHealthTools } from "./descriptive-health-tools";
 import {
   FamilyScheduleTools,
@@ -2903,6 +2915,7 @@ function ProfilePage() {
           </form>
         )}
       </section>
+      {auth.user?.isDemo && <NewsletterPreferenceTools api={api} />}
       {auth.user?.isDemo && auth.user.role === "patient" && (
         <>
           <PatientProfileTools api={api} download={downloadProfileSummary} />
@@ -3943,7 +3956,11 @@ function CareRequests({ kind }: { kind: CatalogKind }) {
             <Waiting />
           ) : (
             (list.data || []).map((x) => (
-              <div key={rowId(x)} className="record-row" data-testid={"care-request-"+rowId(x)}>
+              <div
+                key={rowId(x)}
+                className="record-row"
+                data-testid={"care-request-" + rowId(x)}
+              >
                 <span className="glyph">
                   {pharmacy ? <Pill /> : <FlaskConical />}
                 </span>
@@ -4053,6 +4070,10 @@ function CareRequests({ kind }: { kind: CatalogKind }) {
           />
         </>
       )}
+      {user?.isDemo &&
+        (user.role === "pharmacist" || user.role === "lab_technician") && (
+          <ProviderServiceFeedbackTools api={api} refreshKey={list.data} />
+        )}
     </>
   );
 }
@@ -5610,6 +5631,7 @@ function HospitalIntake() {
         <>
           <HospitalOperationsTools api={api} />
           <HospitalAdministrationTools api={api} />
+          <ProviderServiceFeedbackTools api={api} refreshKey={list.data} />
         </>
       )}
     </>
@@ -6504,6 +6526,9 @@ type HelpArticle = {
   publishedAt?: string;
   createdAt?: string;
   isDemo: boolean;
+  reviewedAt?: string | null;
+  reviewedContentHash?: string | null;
+  reviewMethod?: string | null;
 };
 const helpCategories = ["platform_help", "privacy", "account", "demo_workflow"];
 const articlePath = (id: number | string) => "/help/" + id;
@@ -6625,7 +6650,7 @@ function PublicArticle() {
               {statusLabel(list.data.category)} ·{" "}
               {localTime(list.data.publishedAt)}
             </small>
-            <div className="article-body">{list.data.body}</div>
+            <StructuredArticleBody body={list.data.body} />
             {user?.isDemo && (
               <ArticleLibraryActions api={api} articleId={list.data.id} />
             )}
@@ -6758,16 +6783,7 @@ function AdminArticles() {
                 required
               />
             </label>
-            <label>
-              Plain text article
-              <textarea
-                value={body}
-                onChange={(e) => setBody(e.target.value)}
-                maxLength={5000}
-                required
-                placeholder="Original account or platform help only. No medical content."
-              />
-            </label>
+            <StructuredArticleEditor body={body} onChanged={setBody} />
             <label>
               Category
               <select
@@ -6805,11 +6821,17 @@ function AdminArticles() {
                 <div className="row-main">
                   <strong>{row.title}</strong>
                   <small>{statusLabel(row.category)}</small>
+                  {row.reviewedAt && (
+                    <small>
+                      Exact content reviewed {localTime(row.reviewedAt)} ·{" "}
+                      {statusLabel(row.reviewMethod)}
+                    </small>
+                  )}
                   <p>{row.summary}</p>
                   {row.status === "DRAFT" && (
                     <details>
                       <summary>Review full draft before publication</summary>
-                      <p>{row.body}</p>
+                      <StructuredArticleBody body={row.body} />
                       <small>
                         Only publish synthetic platform-help content. The exact
                         reviewed draft hash is required by the server.
@@ -7035,6 +7057,7 @@ function PublicReviews() {
             />
           )}
         </section>
+        <PublicServiceFeedback api={api} canReport={Boolean(user?.isDemo)} />
       </main>
       <Footer />
     </>
@@ -7225,6 +7248,7 @@ function MyReviews() {
           )}
         </section>
       </div>
+      {user?.isDemo && <PatientServiceFeedbackTools api={api} />}
     </>
   );
 }
@@ -7323,6 +7347,7 @@ function AdminReviews() {
         api={api}
         onChanged={() => void list.reload()}
       />
+      <AdminServiceFeedbackTools api={api} />
     </>
   );
 }
@@ -8836,6 +8861,7 @@ function AuditSummary() {
       {user?.isDemo && user.role === "super_admin" && (
         <>
           <AdminOperationsTools api={api} />
+          <AdminOperationsControlTools api={api} />
           <AdminReportTools api={api} download={downloadTrainingReport} />
         </>
       )}
