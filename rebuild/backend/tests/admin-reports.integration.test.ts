@@ -45,7 +45,14 @@ before(async () => {
     const inserted = await execute(
       pool,
       "INSERT INTO users(email,password_hash,display_name,role,is_demo,email_verified_at,created_at) VALUES(?,?,?,?,?,UTC_TIMESTAMP(),?)",
-      [email, hash, `Demo confidential name ${tag}`, role, demo, cohort],
+      [
+        email,
+        hash,
+        `Demo ${role === "patient" ? "confidential patient" : "reporting staff"} ${tag}`,
+        role,
+        demo,
+        cohort,
+      ],
     );
     if (i === 2) workerId = inserted.insertId;
     if (i === 3) otherWorkerId = inserted.insertId;
