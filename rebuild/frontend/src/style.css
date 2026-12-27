@@ -2257,3 +2257,25 @@ small {
     overflow-wrap: anywhere;
   }
 }
+
+/* Allow module forms and their containing panels to shrink within phone/tablet tracks. */
+.module-grid > .panel {
+  min-width: 0;
+  max-width: 100%;
+}
+.module-grid .form,
+.module-grid .form > label {
+  min-width: 0;
+  max-width: 100%;
+}
+.module-grid .form input:not([type="checkbox"]):not([type="radio"]),
+.module-grid .form textarea,
+.module-grid .form select {
+  min-width: 0;
+  max-width: 100%;
+}
+@media (max-width: 1050px) {
+  .module-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

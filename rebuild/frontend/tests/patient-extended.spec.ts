@@ -141,8 +141,60 @@ test("demo patient saves real synthetic measurement, goal, report, CSV and PDF",
       .first(),
   ).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
+  await expect(
+    goals.getByRole("heading", { name: "Health tracking goals" }),
+  ).toBeVisible();
+  await expect(
+    report.getByRole("region", { name: "Measurement report results" }),
+  ).toBeVisible();
+  const layout = await page.evaluate(async () => {
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+    );
+    const width = document.documentElement.scrollWidth;
+    const offenders =
+      width > innerWidth + 1
+        ? Array.from(document.querySelectorAll("body *"))
+            .map((element) => ({
+              element,
+              rect: element.getBoundingClientRect(),
+            }))
+            .filter(
+              ({ rect }) =>
+                rect.width > 0 &&
+                (rect.right > innerWidth + 1 || rect.left < -1),
+            )
+            .sort((a, b) => b.rect.right - a.rect.right)
+            .slice(0, 30)
+            .map(({ element, rect }) => {
+              const parent = element.parentElement;
+              const css = getComputedStyle(element);
+              return {
+                tag: element.tagName,
+                className:
+                  typeof element.className === "string"
+                    ? element.className
+                    : "",
+                parentClass:
+                  parent && typeof parent.className === "string"
+                    ? parent.className
+                    : "",
+                right: Math.round(rect.right),
+                left: Math.round(rect.left),
+                width: Math.round(rect.width),
+                scrollWidth: element.scrollWidth,
+                clientWidth: element.clientWidth,
+                overflowX: css.overflowX,
+                minWidth: css.minWidth,
+                gridTemplateColumns: css.gridTemplateColumns,
+              };
+            })
+        : [];
+    return { width, viewport: innerWidth, offenders };
+  });
   expect(
-    await page.evaluate(() => document.documentElement.scrollWidth),
+    layout.width,
+    "Health mobile layout offenders: " + JSON.stringify(layout),
   ).toBeLessThanOrEqual(391);
 });
 test("demo patient reads due adherence, snoozes, logs skipped and tracks refill date", async ({

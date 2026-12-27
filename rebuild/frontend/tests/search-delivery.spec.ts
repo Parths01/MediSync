@@ -9,7 +9,9 @@ test("keyboard global search returns real public and own private search results 
 }) => {
   if (!password) throw Error("DEMO_PASSWORD required for synthetic search");
   await page.goto(base);
-  const launch = page.getByRole("button", { name: "Open global search" });
+  const launch = page
+    .locator("header")
+    .getByRole("button", { name: "Search", exact: true });
   await expect(launch).toBeVisible();
   await launch.focus();
   await page.keyboard.press("Control+k");
@@ -42,7 +44,10 @@ test("keyboard global search returns real public and own private search results 
   await expect(page.getByText(note, { exact: true })).toBeVisible({
     timeout: 15_000,
   });
-  await page.getByRole("button", { name: "Open global search" }).click();
+  await page
+    .locator("header")
+    .getByRole("button", { name: "Search", exact: true })
+    .click();
   await modal
     .getByRole("combobox", { name: "Search scope" })
     .selectOption("private");

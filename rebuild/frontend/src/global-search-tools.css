@@ -120,8 +120,17 @@
   .global-search-dialog {
     padding: 16px;
   }
-  .global-search-trigger span {
-    display: none;
+  .global-search-trigger .global-search-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
   }
 }
 .inapp-delivery {
@@ -181,8 +190,16 @@
     width: 40px;
     padding: 8px;
   }
-  .app-actions .global-search-trigger span,
-  .app-actions .global-search-trigger kbd {
-    display: none;
+  .app-actions .global-search-trigger .global-search-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
   }
 }
