@@ -57,3 +57,6 @@ Phase 6: users 1:N sessions (generation, coarse browser, last activity), users 1
 
 
 Phase 7: patients and doctors 1:N demo_appointment_waitlist with generated active-date uniqueness; appointments 1:N demo_appointment_queue historical tickets, generated unique active_appointment_id only for WAITING/CALLED. Completed training exercise cannot be recreated; cancelled ticket may be rejoined if eligible. Users 1:1 notification_preferences for own unread/page size. No clinical state altered from administrative queue.
+
+
+Phase 8: patient users 1:N demo_payment_simulations, unique synthetic reference, fixed 10000 paise INR check, enum SIMULATED_SUCCESS/SIMULATED_DECLINED. No foreign key to actual appointments/orders/payment provider, no financial settlement, no clinical effect. Gemini fixed-topic optional provider preview is not stored in database.

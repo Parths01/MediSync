@@ -1138,6 +1138,7 @@ const navItems = [
   },
   { name: "Appointment queue", to: "/dashboard/queue", icon: ClipboardList },
   { name: "Audit summary", to: "/dashboard/audit", icon: ShieldCheck },
+  { name: "Integration status", to: "/dashboard/integrations", icon: Sparkles },
   { name: "Saved providers", to: "/dashboard/favorites", icon: Bookmark },
   { name: "Health tracking", to: "/dashboard/health", icon: Activity },
   { name: "Health trends", to: "/dashboard/trends", icon: TrendingUp },
@@ -1237,6 +1238,7 @@ function DashboardShell() {
                 ? ["Appointment waitlist", "Appointment queue"]
                 : []),
               "Notifications",
+              "Integration status",
               "Support",
               "Account and data",
               "Security and sessions",
@@ -1257,6 +1259,7 @@ function DashboardShell() {
           [
             "Overview",
             "Notifications",
+            "Integration status",
             "Support",
             "Account and data",
             "Security and sessions",
@@ -1330,6 +1333,7 @@ function DashboardShell() {
           "Account and data",
           "Security and sessions",
           "Notifications",
+          "Integration status",
           "Profile",
           "Support",
         ].includes(x.name),
@@ -1644,6 +1648,7 @@ function DashboardShell() {
                 user.isDemo && superAdmin ? <AuditSummary /> : <Unavailable />
               }
             />
+            <Route path="integrations" element={<IntegrationStatus />} />
             <Route path="account" element={<AccountData />} />
             <Route path="security" element={<SecurityPage />} />
             <Route path="notifications" element={<Notifications />} />
@@ -1853,6 +1858,9 @@ function Overview() {
           laboratory, hospital intake and insurance requests are administrative
           coordination only. Do not rely on MediSync for urgent care.
         </p>
+        <Link className="inline-link" to="/dashboard/integrations">
+          View integration status <ArrowRight size={16} />
+        </Link>
       </section>
     </>
   );
@@ -2725,6 +2733,7 @@ function Notifications() {
               <label>
                 Maximum updates
                 <select
+                  aria-label="Maximum updates"
                   value={pageSize}
                   onChange={(e) =>
                     setPageSize(Number(e.target.value) as 25 | 50 | 100)
@@ -7890,6 +7899,7 @@ function CoordinationRequests({ type }: { type: "waitlist" | "queue" }) {
               <label>
                 {waitlist ? "Demo doctor" : "Eligible appointment"}
                 <select
+                  aria-label={waitlist ? "Demo doctor" : "Eligible appointment"}
                   required
                   value={selected}
                   onChange={(e) => setSelected(e.target.value)}
@@ -7937,7 +7947,11 @@ function CoordinationRequests({ type }: { type: "waitlist" | "queue" }) {
           />
         ) : (
           (list.data || []).map((row) => (
-            <div key={row.id} className="record-row">
+            <div
+              key={row.id}
+              className="record-row"
+              data-testid={type + "-record-" + row.id}
+            >
               <div className="row-main">
                 <strong>{row.doctorName}</strong>
                 <p>{waitlist ? row.requestedDate : localTime(row.startsAt)}</p>
@@ -7986,6 +8000,7 @@ function AuditSummary() {
         <label>
           Reporting period
           <select
+            aria-label="Reporting period"
             value={period}
             onChange={(e) => setPeriod(Number(e.target.value))}
           >
@@ -8086,6 +8101,311 @@ function AuditSummary() {
           )
         )}
       </section>
+    </>
+  );
+}
+type IntegrationAvailability = {
+  gemini: {
+    configured: boolean;
+    enabled: boolean;
+    available: boolean;
+    mode: "platform_help_topic";
+    message: string;
+  };
+  payments: { available: boolean; mode: "local_simulation"; message: string };
+};
+type PaymentPractice = {
+  id: string | number;
+  reference: string;
+  amountPaise: number;
+  currency: "INR";
+  status: "SIMULATED_SUCCESS" | "SIMULATED_DECLINED";
+  createdAt: string;
+  simulationOnly: true;
+};
+type AiHelpPreview = {
+  topic: string;
+  title: string;
+  body: string;
+  provider: "gemini";
+  notice: string;
+};
+function IntegrationStatus() {
+  const { user } = useContext(Auth),
+    status = useLoad<IntegrationAvailability>("/integrations/status");
+  const patient = user?.isDemo && user.role === "patient",
+    admin = user?.isDemo && user.role === "super_admin";
+  const records = useLoad<PaymentPractice[]>(
+    patient ? "/integrations/payments/demo" : null,
+  );
+  const [payConfirmed, setPayConfirmed] = useState(false),
+    [aiConfirmed, setAiConfirmed] = useState(false);
+  const [topic, setTopic] = useState<"appointments" | "privacy" | "navigation">(
+    "appointments",
+  );
+  const [preview, setPreview] = useState<AiHelpPreview | null>(null);
+  const [payBusy, setPayBusy] = useState(false),
+    [aiBusy, setAiBusy] = useState(false);
+  const [payError, setPayError] = useState(""),
+    [paySuccess, setPaySuccess] = useState(""),
+    [aiError, setAiError] = useState("");
+  async function simulate(e: FormEvent) {
+    e.preventDefault();
+    if (!payConfirmed || !status.data?.payments.available || payBusy) return;
+    setPayBusy(true);
+    setPayError("");
+    setPaySuccess("");
+    try {
+      const result = await api<PaymentPractice>(
+        "/integrations/payments/demo",
+        "POST",
+        { confirmDemo: true },
+      );
+      setPaySuccess(
+        result.status === "SIMULATED_SUCCESS"
+          ? "Simulated successful outcome recorded — no money moved."
+          : "Simulated declined outcome recorded — no money moved.",
+      );
+      setPayConfirmed(false);
+      await records.reload();
+    } catch (e) {
+      setPayError(message(e));
+    } finally {
+      setPayBusy(false);
+    }
+  }
+  async function generate(e: FormEvent) {
+    e.preventDefault();
+    if (!aiConfirmed || !status.data?.gemini.available || aiBusy) return;
+    setAiBusy(true);
+    setAiError("");
+    setPreview(null);
+    setAiConfirmed(false);
+    try {
+      setPreview(
+        await api<AiHelpPreview>("/integrations/ai/help-preview", "POST", {
+          topic,
+          confirmProviderRequest: true,
+        }),
+      );
+    } catch (e) {
+      setAiError(message(e));
+    } finally {
+      setAiBusy(false);
+    }
+  }
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <span className="kicker">Account · Integration status</span>
+          <h1>Integration demonstrations.</h1>
+          <p>
+            These educational workflows do not replace clinical care, real
+            transactions or a verified provider service.
+          </p>
+        </div>
+      </div>
+      {status.loading ? (
+        <Waiting />
+      ) : status.error ? (
+        <section className="panel">
+          <Feedback error={status.error} />
+          <button className="button outline" onClick={status.reload}>
+            Retry integration status
+          </button>
+        </section>
+      ) : (
+        status.data && (
+          <>
+            <div className="dashboard-grid integration-grid">
+              <section className="panel">
+                <span className="glyph">
+                  <Sparkles />
+                </span>
+                <h2>Gemini platform-help preview</h2>
+                <span className="badge">
+                  {status.data.gemini.available
+                    ? "Configured and available"
+                    : "Unavailable"}
+                </span>
+                <p>{status.data.gemini.message}</p>
+                <p>
+                  Optional external Gemini request for a predefined
+                  platform-help topic only. Enabled requests may consume
+                  provider quota. No medical advice, diagnosis, personal
+                  records, user-entered prompt or clinical data is sent. An
+                  available integration is not an endorsement of generated
+                  content.
+                </p>
+                {admin ? (
+                  <form className="integration-form" onSubmit={generate}>
+                    <label>
+                      Platform-help topic
+                      <select
+                        value={topic}
+                        disabled={aiBusy || !status.data.gemini.available}
+                        onChange={(e) => {
+                          setTopic(e.target.value as typeof topic);
+                          setAiConfirmed(false);
+                          setPreview(null);
+                        }}
+                      >
+                        <option value="appointments">
+                          Appointment navigation
+                        </option>
+                        <option value="privacy">
+                          Privacy and account controls
+                        </option>
+                        <option value="navigation">Workspace navigation</option>
+                      </select>
+                    </label>
+                    <label className="integration-confirm">
+                      <input
+                        type="checkbox"
+                        checked={aiConfirmed}
+                        disabled={aiBusy || !status.data.gemini.available}
+                        onChange={(e) => setAiConfirmed(e.target.checked)}
+                      />{" "}
+                      I authorize one external Gemini request for this fixed
+                      topic only.
+                    </label>
+                    <button
+                      className="button primary"
+                      disabled={
+                        !aiConfirmed || aiBusy || !status.data.gemini.available
+                      }
+                    >
+                      {aiBusy
+                        ? "Requesting preview…"
+                        : "Request Gemini help preview"}
+                    </button>
+                    {!status.data.gemini.available && (
+                      <p className="fine-print">
+                        No external request will be made unless the server is
+                        configured and explicitly enabled.
+                      </p>
+                    )}
+                  </form>
+                ) : (
+                  <p className="fine-print">
+                    Only a demo administrator can request a preview.
+                  </p>
+                )}
+                <Feedback error={aiError} />
+                {preview && (
+                  <div className="integration-preview">
+                    <span className="badge warning">
+                      Gemini-selected · approved local help
+                    </span>
+                    <h3>{preview.title}</h3>
+                    <p className="plain-text">{preview.body}</p>
+                    <p>{preview.notice}</p>
+                    <p>
+                      <strong>Review before reusing:</strong> do not rely on
+                      this as official platform policy or clinical guidance. No
+                      automatic publication.
+                    </p>
+                  </div>
+                )}
+              </section>
+              <section className="panel">
+                <span className="glyph">
+                  <ClipboardList />
+                </span>
+                <h2>Local payment simulation</h2>
+                <span className="badge">
+                  {status.data.payments.available
+                    ? "Simulation available"
+                    : "Unavailable"}
+                </span>
+                <p>{status.data.payments.message}</p>
+                <div className="notice">
+                  <strong>Training only — no charge.</strong> No payment
+                  provider, bank account, card, UPI, funds, actual receipt or
+                  appointment linkage. Randomized outcomes are fictional
+                  exercise records.
+                </div>
+                {patient ? (
+                  <form className="integration-form" onSubmit={simulate}>
+                    <p>
+                      <strong>Fixed illustrative amount: ₹100.00</strong>
+                    </p>
+                    <label className="integration-confirm">
+                      <input
+                        type="checkbox"
+                        checked={payConfirmed}
+                        disabled={payBusy || !status.data.payments.available}
+                        onChange={(e) => setPayConfirmed(e.target.checked)}
+                      />{" "}
+                      I understand this is a randomized local practice outcome
+                      and no money will move.
+                    </label>
+                    <button
+                      className="button primary"
+                      disabled={
+                        payBusy ||
+                        !payConfirmed ||
+                        !status.data.payments.available
+                      }
+                    >
+                      {payBusy ? "Simulating…" : "Run payment simulation"}
+                    </button>
+                  </form>
+                ) : (
+                  <p className="fine-print">
+                    Only a demo patient can create a simulated outcome.
+                  </p>
+                )}
+                <Feedback error={payError} success={paySuccess} />
+              </section>
+            </div>
+            {patient && (
+              <section className="panel">
+                <h2>Your simulation history</h2>
+                <p>
+                  Private educational outcomes only; not transactions or
+                  evidence of payment.
+                </p>
+                <Feedback error={records.error} />
+                {records.loading ? (
+                  <Waiting />
+                ) : records.error ? (
+                  <button className="button outline" onClick={records.reload}>
+                    Retry simulation history
+                  </button>
+                ) : records.data?.length === 0 ? (
+                  <Empty
+                    title="No simulation outcomes"
+                    body="Your practice runs will appear here."
+                  />
+                ) : (
+                  (records.data || []).map((item) => (
+                    <div className="record-row" key={item.id}>
+                      <div className="row-main">
+                        <strong>{item.reference}</strong>
+                        <p>
+                          {new Intl.NumberFormat("en-IN", {
+                            style: "currency",
+                            currency: item.currency,
+                          }).format(item.amountPaise / 100)}{" "}
+                          · illustrative amount only
+                        </p>
+                        <small>{localTime(item.createdAt)}</small>
+                      </div>
+                      <span className="badge">
+                        {item.status === "SIMULATED_SUCCESS"
+                          ? "Simulated success"
+                          : "Simulated decline"}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </section>
+            )}
+          </>
+        )
+      )}
     </>
   );
 }

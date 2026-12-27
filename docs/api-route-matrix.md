@@ -1,6 +1,6 @@
 # Implemented API route matrix and verification guide
 
-This is the source-derived contract for isolated development/demo use, not a clinical readiness claim. Routes below are mounted in the rebuilt Express app, not the legacy server. The machine-readable [OpenAPI 3.1 definition](../rebuild/openapi.json) declares request constraints, success envelopes and error shapes, role/ownership and synthetic-only boundaries. Generated-state transitions and SQL visibility predicates still apply. Runtime tests are authoritative. Structural validation checks 125 mounted method/path operations against source (no missing or extra paths), 758 local references, unique operation IDs, matching path parameters, and 1,034 JSON Schema Draft 2020-12 shapes. This does not replace full OpenAPI validator or runtime contract testing.
+This is the source-derived contract for isolated development/demo use, not a clinical readiness claim. Routes below are mounted in the rebuilt Express app, not the legacy server. The machine-readable [OpenAPI 3.1 definition](../rebuild/openapi.json) declares request constraints, success envelopes and error shapes, role/ownership and synthetic-only boundaries. Generated-state transitions and SQL visibility predicates still apply. Runtime tests are authoritative. Structural validation checks 129 mounted method/path operations against source (no missing or extra paths), 784 local references, unique operation IDs, matching path parameters, and 1,068 JSON Schema Draft 2020-12 shapes. This does not replace full OpenAPI validator or runtime contract testing.
 
 ## Consumption
 
@@ -8,7 +8,7 @@ This is the source-derived contract for isolated development/demo use, not a cli
 - Set server URL to backend port from `rebuild/.env.example` / local configuration, not the legacy server. The standard local server defaults to port 5000. The backend serves the same raw OpenAPI document at `/api-docs` and `/openapi.json`. Importing creates a contract, not working credentials.
 - Use cookies from a legitimate demo login. `ms_access` is HttpOnly, rotating `ms_refresh` is needed for refresh. Swagger running on a different origin may be unable to set/send these cookies; prefer same-origin client or cookie-aware local Postman/curl. Mutations require exact configured `CLIENT_URL` Origin and JSON body where applicable. Do not disable protections to make a test pass. Do not use actual patient data, external payment credentials or real provider identity.
 - OPs are API-relative to `/api/v1` except health and documentation endpoints. Success: `{success:true,message,data}`; normal failure: `{success:false,message}`, validation may include issues. Download endpoint uses text/plain attachment, documentation endpoints return raw JSON; all errors remain JSON. ID strings or positive safe integers accepted as validated. Database boolean fields may arrive as 0/1; DECIMAL measurement values may be strings. Lists bounded (usually 100, 250, export 1,000); not a pagination guarantee.
-- Clinical records, official prescriptions, real dispensing, emergency dispatch, insurer claims, live payments and required external integrations are not implemented as operational services.
+- Clinical records, official prescriptions, real dispensing, emergency dispatch, insurer claims, live payments and required external integrations are not implemented as operational services. Optional Gemini is limited to a fixed platform-help ID selection, development only with explicit confirmation; no clinical inference or unrestricted AI. Payment training is explicitly local and simulated.
 
 ## Access and payload matrix
 
@@ -139,12 +139,16 @@ This is the source-derived contract for isolated development/demo use, not a cli
 | PATCH `/api/v1/notifications/preferences` | Authenticated account, self only | unreadOnly, pageSize | 200 | Persist own in-app filtering and page size; no email, SMS or push settings. |
 | PATCH `/api/v1/notifications/read-all` | Authenticated account, self only |  | 200 | Idempotently marks all own unread in-app notifications read; empty JSON object or no body accepted. |
 | GET `/api/v1/admin/audit/summary` | Demo super_admin | — | 200 | Aggregate-only synthetic actor audit counts grouped by resource/action (top 100), IST days and login event; no raw audit records, actor IDs, health data, or real account events. |
+| GET `/api/v1/integrations/status` | Authenticated account | — | 200 | Returns only boolean provider configuration/enablement/availability and notices; no secret values, provider call, or actual payment. |
+| POST `/api/v1/integrations/ai/help-preview` | Demo super_admin only in explicitly enabled development environment | topic, confirmProviderRequest | 200 | Optional quota-consuming Gemini request of fixed nonclinical help topic, requires explicit confirmProviderRequest=true, three previews per minute per account. Sends only fixed allowlisted prompt (no free text/account/record/symptoms), accepts only exact selected help ID and renders reviewed local help copy. Disabled in CI/test or unavailable returns 503; provider failure/unapproved response 502. No diagnosis or medical advice. |
+| GET `/api/v1/integrations/payments/demo` | Demo patient owner | — | 200 | Latest 100 owner-only randomized local training records; fixed fictitious INR 10000 paise, no financial effect. |
+| POST `/api/v1/integrations/payments/demo` | Demo patient owner | confirmDemo | 201 | Requires explicit confirmDemo=true; generates synthetic random status and reference, fixed fictitious INR 10000 paise. No card collection, real gateway, settlement, actual charge, or appointment/order fulfillment. |
 
 ## Verification inventory (tests defined in source)
 
 These tests exercise workflows and boundaries, not necessarily every branch of every route. Source test names are listed without implying they ran in the current commit. See the exact GitHub Actions run and logs for execution evidence.
 
-### Backend integration suite (32 declared)
+### Backend integration suite (34 declared)
 
 - **I01:** auth: no self-escalation, origin gate, protected session
 - **I02:** concurrent booking and cancellation isolate patient records
@@ -178,8 +182,10 @@ These tests exercise workflows and boundaries, not necessarily every branch of e
 - **I30:** demo appointment queue scoped transitions, duplicate guard and appointment state independence
 - **I31:** notification display preferences and bulk mark are owner private
 - **I32:** redacted demo audit aggregates only for demo super admin
+- **I33:** Gemini preview is disabled in isolated tests and rejects free text or unauthorized role
+- **I34:** random simulated payment is owner-only, explicit, persisted and never affects real services
 
-### Backend unit suite (6 declared)
+### Backend unit suite (9 declared)
 
 - **U01:** appointment transitions prevent reopening closed statuses
 - **U02:** timestamp normalizes to UTC
@@ -187,8 +193,11 @@ These tests exercise workflows and boundaries, not necessarily every branch of e
 - **U04:** measurement units are explicit
 - **U05:** service request review cannot imply fulfillment or reopen a completed request
 - **U06:** demo hospital reserved bed only released by reviewer and request never admits patient
+- **U07:** Gemini adapter sends only fixed public platform topic to official HTTPS API
+- **U08:** Gemini adapter rejects unapproved provider text, blocked or unexpected output and HTTP failure
+- **U09:** Gemini adapter rejects unsafe model paths or absent key before any call
 
-### Browser suite (15 declared)
+### Browser suite (16 declared)
 
 - **B01:** public home and directory adapt to mobile without overflow
 - **B02:** seeded synthetic patient logs in, reads profile and saves personal note
@@ -205,6 +214,7 @@ These tests exercise workflows and boundaries, not necessarily every branch of e
 - **B13:** saved synthetic providers, actual trend aggregation and keyboard navigation
 - **B14:** measure automated accessibility of public landing and synthetic dashboard
 - **B15:** demo coordination requests, notification preferences and redacted audit
+- **B16:** integration status and local payment practice remain nonclinical and role scoped
 
 ### Direct HTTP-call references in integration test source
 
@@ -214,8 +224,8 @@ This companion matrix is a conservative static trace of literal calls and common
 |---|---|
 | GET `/health` | — |
 | GET `/health/ready` | — |
-| POST `/api/v1/auth/register` | I01, I10, I25, I26, I27 |
-| POST `/api/v1/auth/login` | I01, I04, I07, I08, I09, I13, I14, I15, I17, I18, I20, I21, I22, I25, I29, I30, I31, I32 |
+| POST `/api/v1/auth/register` | I01, I10, I25, I26, I27, I34 |
+| POST `/api/v1/auth/login` | I01, I04, I07, I08, I09, I13, I14, I15, I17, I18, I20, I21, I22, I25, I29, I30, I31, I32, I33, I34 |
 | GET `/api/v1/auth/me` | I01, I09, I14, I24, I25, I27 |
 | POST `/api/v1/auth/refresh` | I14, I24, I25 |
 | POST `/api/v1/auth/logout` | I24 |
@@ -225,7 +235,7 @@ This companion matrix is a conservative static trace of literal calls and common
 | GET `/api/v1/appointments` | I01, I02, I04 |
 | POST `/api/v1/appointments` | I02, I03, I30 |
 | PATCH `/api/v1/appointments/{id}/cancel` | I02, I30 |
-| PATCH `/api/v1/appointments/{id}/reschedule` | I11 |
+| PATCH `/api/v1/appointments/{id}/reschedule` | I11, I30 |
 | PATCH `/api/v1/appointments/{id}/status` | I02, I16, I21, I30 |
 | GET `/api/v1/availability` | — |
 | POST `/api/v1/availability` | — |
@@ -271,7 +281,7 @@ This companion matrix is a conservative static trace of literal calls and common
 | GET `/api/v1/hospital-intake` | — |
 | POST `/api/v1/hospital-intake` | I13 |
 | PATCH `/api/v1/hospital-intake/{id}/status` | I13 |
-| GET `/api/v1/users/me/export` | I14 |
+| GET `/api/v1/users/me/export` | I14, I34 |
 | POST `/api/v1/users/me/deactivate` | I14 |
 | GET `/api/v1/appointment-messages/{appointmentId}` | I16 |
 | POST `/api/v1/appointment-messages/{appointmentId}` | I16 |
@@ -337,6 +347,10 @@ This companion matrix is a conservative static trace of literal calls and common
 | PATCH `/api/v1/notifications/preferences` | I31 |
 | PATCH `/api/v1/notifications/read-all` | I31 |
 | GET `/api/v1/admin/audit/summary` | I32 |
+| GET `/api/v1/integrations/status` | I33 |
+| POST `/api/v1/integrations/ai/help-preview` | I33 |
+| GET `/api/v1/integrations/payments/demo` | I34 |
+| POST `/api/v1/integrations/payments/demo` | I34 |
 
 ### Remaining verification
 

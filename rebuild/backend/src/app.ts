@@ -1,4 +1,5 @@
 import express from "express";
+import { integrations } from "./integrations.js";
 import { readFile } from "node:fs/promises";
 import { favorites } from "./favorites.js";
 import { waitlist, queue, auditSummary } from "./administration.js";
@@ -127,6 +128,7 @@ export function createApp(testLimits?: {
       res.json(spec);
     });
   app.use("/api/v1/favorites", favorites);
+  app.use("/api/v1/integrations", integrations);
   app.use("/api/v1/appointment-waitlist", waitlist);
   app.use("/api/v1/appointment-queue", queue);
   app.use("/api/v1/admin/audit/summary", auditSummary);

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MediSync rebuild API (local/demo only)",
-    "version": "0.7.0",
+    "version": "0.8.0",
     "description": "Implemented Express routes only. This is educational and not production-ready clinical infrastructure. No real clinical records, diagnosis, prescription, payment, dispatch, insurance or lab fulfillment. Use a disposable demo account and database; never paste real health data. API JSON envelope: {success,message,data}; errors: {success:false,message,issues?}. Cookie authentication uses ms_access; rotating refresh cookie ms_refresh is scoped to /api/v1. All mutations require exact configured CLIENT_URL Origin and JSON except bodyless routes. Standard limits: 180/min API and 60/15 min auth; isolated test configuration differs."
   },
   "servers": [
@@ -7571,6 +7571,45 @@
                           "items": {
                             "type": "object",
                             "additionalProperties": true
+                          },
+                          "maxItems": 1000
+                        },
+                        "demoPaymentSimulations": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "reference": {
+                                "type": "string",
+                                "pattern": "^DEMO-[A-F0-9]{24}$"
+                              },
+                              "amountPaise": {
+                                "type": "integer",
+                                "const": 10000
+                              },
+                              "currency": {
+                                "const": "INR"
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "SIMULATED_SUCCESS",
+                                  "SIMULATED_DECLINED"
+                                ]
+                              },
+                              "createdAt": {
+                                "type": "string",
+                                "description": "Database UTC timestamp as returned by export."
+                              }
+                            },
+                            "required": [
+                              "reference",
+                              "amountPaise",
+                              "currency",
+                              "status",
+                              "createdAt"
+                            ],
+                            "additionalProperties": false
                           },
                           "maxItems": 1000
                         }
@@ -16086,6 +16125,472 @@
           }
         ]
       }
+    },
+    "/api/v1/integrations/status": {
+      "get": {
+        "operationId": "get_api_v1_integrations_status",
+        "tags": [
+          "Integrations"
+        ],
+        "summary": "GET /api/v1/integrations/status",
+        "description": "Authenticated account. Returns only boolean provider configuration/enablement/availability and notices; no secret values, provider call, or actual payment.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/IntegrationAvailability"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/integrations/ai/help-preview": {
+      "post": {
+        "operationId": "post_api_v1_integrations_ai_help_preview",
+        "tags": [
+          "Integrations"
+        ],
+        "summary": "POST /api/v1/integrations/ai/help-preview",
+        "description": "Demo super_admin only in explicitly enabled development environment. Optional quota-consuming Gemini request of fixed nonclinical help topic, requires explicit confirmProviderRequest=true, three previews per minute per account. Sends only fixed allowlisted prompt (no free text/account/record/symptoms), accepts only exact selected help ID and renders reviewed local help copy. Disabled in CI/test or unavailable returns 503; provider failure/unapproved response 502. No diagnosis or medical advice.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FixedGeminiHelpPreview"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "No approved provider selection / provider unavailable; no generated content displayed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "JSON required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact configured CLIENT_URL"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "topic": {
+                    "type": "string",
+                    "enum": [
+                      "appointments",
+                      "privacy",
+                      "navigation"
+                    ]
+                  },
+                  "confirmProviderRequest": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "topic",
+                  "confirmProviderRequest"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/integrations/payments/demo": {
+      "get": {
+        "operationId": "get_api_v1_integrations_payments_demo",
+        "tags": [
+          "Integrations"
+        ],
+        "summary": "GET /api/v1/integrations/payments/demo",
+        "description": "Demo patient owner. Latest 100 owner-only randomized local training records; fixed fictitious INR 10000 paise, no financial effect.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/DemoPaymentSimulation"
+                      }
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "post_api_v1_integrations_payments_demo",
+        "tags": [
+          "Integrations"
+        ],
+        "summary": "POST /api/v1/integrations/payments/demo",
+        "description": "Demo patient owner. Requires explicit confirmDemo=true; generates synthetic random status and reference, fixed fictitious INR 10000 paise. No card collection, real gateway, settlement, actual charge, or appointment/order fulfillment.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DemoPaymentSimulation"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate reference or conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "JSON required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact configured CLIENT_URL"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "confirmDemo": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "confirmDemo"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -18369,6 +18874,161 @@
           "groups",
           "daily",
           "loginEvents"
+        ],
+        "additionalProperties": false
+      },
+      "IntegrationAvailability": {
+        "type": "object",
+        "properties": {
+          "gemini": {
+            "type": "object",
+            "properties": {
+              "configured": {
+                "type": "boolean"
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "available": {
+                "type": "boolean"
+              },
+              "mode": {
+                "const": "platform_help_topic"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "configured",
+              "enabled",
+              "available",
+              "mode",
+              "message"
+            ],
+            "additionalProperties": false
+          },
+          "payments": {
+            "type": "object",
+            "properties": {
+              "available": {
+                "type": "boolean"
+              },
+              "mode": {
+                "const": "local_simulation"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "available",
+              "mode",
+              "message"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "gemini",
+          "payments"
+        ],
+        "additionalProperties": false
+      },
+      "FixedGeminiHelpRequest": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "enum": [
+              "appointments",
+              "privacy",
+              "navigation"
+            ]
+          },
+          "confirmProviderRequest": {
+            "const": true
+          }
+        },
+        "required": [
+          "topic",
+          "confirmProviderRequest"
+        ],
+        "additionalProperties": false
+      },
+      "FixedGeminiHelpPreview": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "enum": [
+              "appointments",
+              "privacy",
+              "navigation"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "provider": {
+            "const": "gemini"
+          },
+          "notice": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "topic",
+          "title",
+          "body",
+          "provider",
+          "notice"
+        ],
+        "additionalProperties": false
+      },
+      "DemoPaymentSimulation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "reference": {
+            "type": "string",
+            "pattern": "^DEMO-[A-F0-9]{24}$"
+          },
+          "amountPaise": {
+            "type": "integer",
+            "const": 10000
+          },
+          "currency": {
+            "const": "INR"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "SIMULATED_SUCCESS",
+              "SIMULATED_DECLINED"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "simulationOnly": {
+            "const": true
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "amountPaise",
+          "currency",
+          "status",
+          "createdAt",
+          "simulationOnly"
         ],
         "additionalProperties": false
       }

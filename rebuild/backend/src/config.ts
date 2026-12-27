@@ -15,6 +15,12 @@ const schema = z.object({
   DB_CONNECTION_LIMIT: z.coerce.number().int().min(1).max(50).default(10),
   JWT_ACCESS_SECRET: z.string().min(32),
   JWT_REFRESH_SECRET: z.string().min(32),
+  ENABLE_GEMINI_PLATFORM_HELP: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((x) => x === "true"),
+  GEMINI_API_KEY: z.string().optional(),
+  GEMINI_MODEL: z.string().optional(),
   ENABLE_DEMO_DATA: z
     .enum(["true", "false"])
     .default("false")
@@ -32,6 +38,17 @@ export function configuration(input = process.env) {
   if (cfg.NODE_ENV === "production")
     throw new Error(
       "Production use is blocked pending independent clinical/privacy and operational security review. Run development mode only with synthetic/test data.",
+    );
+  if (
+    cfg.ENABLE_GEMINI_PLATFORM_HELP &&
+    (cfg.NODE_ENV !== "development" ||
+      !cfg.ENABLE_DEMO_DATA ||
+      !cfg.GEMINI_API_KEY?.trim() ||
+      !cfg.GEMINI_MODEL ||
+      !/^gemini-[A-Za-z0-9][A-Za-z0-9._-]{0,95}$/.test(cfg.GEMINI_MODEL))
+  )
+    throw new Error(
+      "Gemini preview requires isolated development demo, server key and validated model",
     );
   return cfg;
 }

@@ -42,3 +42,87 @@ test("demo hospital reserved bed only released by reviewer and request never adm
   assert.equal(canIntakeTransition("RESERVED", "RELEASED", true), true);
   assert.equal(canIntakeTransition("RELEASED", "RESERVED", true), false);
 });
+
+import { geminiHelpPreview, validGeminiModel } from "../src/gemini-help.js";
+const fixtureSettings = {
+  apiKey: "fixture-not-a-real-api-key",
+  model: "gemini-fixture",
+};
+function fixtureProvider(text: string, finishReason = "STOP"): typeof fetch {
+  return async () =>
+    new Response(
+      JSON.stringify({
+        candidates: [{ finishReason, content: { parts: [{ text }] } }],
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } },
+    );
+}
+test("Gemini adapter sends only fixed public platform topic to official HTTPS API", async () => {
+  let invocations = 0;
+  const fake: typeof fetch = async (input, init) => {
+    invocations++;
+    assert.equal(
+      String(input),
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-fixture:generateContent",
+    );
+    assert.equal(init?.method, "POST");
+    assert.equal(init?.redirect, "error");
+    assert.equal(
+      new Headers(init?.headers).get("x-goog-api-key"),
+      fixtureSettings.apiKey,
+    );
+    const request = JSON.parse(String(init?.body));
+    assert.equal(request.contents.length, 1);
+    assert.ok(
+      request.contents[0].parts[0].text.includes("Return privacy only"),
+    );
+    assert.ok(!JSON.stringify(request).includes(fixtureSettings.apiKey));
+    assert.equal(request.generationConfig.maxOutputTokens, 128);
+    return fixtureProvider("privacy")(input, init);
+  };
+  const result = await geminiHelpPreview("privacy", fixtureSettings, fake);
+  assert.equal(invocations, 1);
+  assert.equal(result.provider, "gemini");
+  assert.equal(result.topic, "privacy");
+  assert.match(result.body, /Never enter actual patient information/);
+  assert.ok(!JSON.stringify(result).includes(fixtureSettings.apiKey));
+});
+test("Gemini adapter rejects unapproved provider text, blocked or unexpected output and HTTP failure", async () => {
+  for (const fake of [
+    fixtureProvider("unapproved text"),
+    fixtureProvider("appointments"),
+    fixtureProvider("privacy", "MAX_TOKENS"),
+    async () => new Response("unavailable", { status: 429 }),
+  ]) {
+    await assert.rejects(
+      geminiHelpPreview("privacy", fixtureSettings, fake as typeof fetch),
+      (e: any) => e.status === 502,
+    );
+  }
+});
+test("Gemini adapter rejects unsafe model paths or absent key before any call", async () => {
+  let calls = 0;
+  const never: typeof fetch = async () => {
+    calls++;
+    throw new Error("No call expected");
+  };
+  assert.equal(validGeminiModel("gemini-fixture"), true);
+  assert.equal(validGeminiModel("../gemini-fixture"), false);
+  await assert.rejects(
+    geminiHelpPreview(
+      "appointments",
+      { apiKey: "", model: "gemini-fixture" },
+      never,
+    ),
+    (e: any) => e.status === 503,
+  );
+  await assert.rejects(
+    geminiHelpPreview(
+      "appointments",
+      { apiKey: fixtureSettings.apiKey, model: "gemini-fixture/other" },
+      never,
+    ),
+    (e: any) => e.status === 503,
+  );
+  assert.equal(calls, 0);
+});

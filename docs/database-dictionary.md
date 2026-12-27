@@ -681,4 +681,22 @@ Constraints/indexes: `FOREIGN KEY(appointment_id) REFERENCES appointments(id)`; 
 
 Constraints/indexes: `CHECK(page_size IN (25,50,100))`; `FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE`.
 
-**Application tables declared: 48.** The migration runner also maintains the separate `schema_migrations` ledger (not patient data): `version VARCHAR(100) PRIMARY KEY`, `checksum CHAR(64) NOT NULL`, and `applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`. See the migration SQL for exact definition and rollback/backup instructions.
+## Migration `008_demo_payment_simulation.sql`
+
+### `demo_payment_simulations`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `patient_id` | `BIGINT UNSIGNED NOT NULL` |
+| `reference` | `VARCHAR(40) NOT NULL UNIQUE` |
+| `amount_paise` | `INT UNSIGNED NOT NULL DEFAULT 10000` |
+| `currency` | `CHAR(3) NOT NULL DEFAULT 'INR'` |
+| `status` | `ENUM('SIMULATED_SUCCESS','SIMULATED_DECLINED') NOT NULL` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `CHECK(amount_paise=10000)`; `CHECK(currency='INR')`; `FOREIGN KEY(patient_id) REFERENCES users(id)`; `INDEX(patient_id,created_at)`.
+
+Local randomized training results are not transactions and have no relation to reservation, order, financial provider, card information, settlement or actual money.
+
+**Application tables declared: 49.** The migration runner also maintains the separate `schema_migrations` ledger (not patient data): `version VARCHAR(100) PRIMARY KEY`, `checksum CHAR(64) NOT NULL`, and `applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`. See the migration SQL for exact definition and rollback/backup instructions.

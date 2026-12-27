@@ -439,6 +439,11 @@ selfAccount.get("/me/export", async (req, res) => {
     if (u.role === "patient")
       specs.push(
         [
+          "demoPaymentSimulations",
+          "SELECT reference,amount_paise AS amountPaise,currency,status,created_at AS createdAt FROM demo_payment_simulations WHERE patient_id=? ORDER BY id",
+          [u.id],
+        ],
+        [
           "demoAppointmentWaitlist",
           "SELECT id,doctor_id AS doctorId,requested_date AS requestedDate,status,created_at AS createdAt FROM demo_appointment_waitlist WHERE patient_id=? ORDER BY id",
           [u.id],

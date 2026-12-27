@@ -2082,3 +2082,52 @@ small {
   max-width: 240px;
   font-weight: 650;
 }
+
+.integration-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.integration-grid > .panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.integration-form {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+}
+.integration-form > label:not(.integration-confirm) {
+  display: grid;
+  gap: 6px;
+  font-weight: 650;
+}
+.integration-confirm {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  line-height: 1.5;
+}
+.integration-confirm input {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.integration-preview {
+  background: var(--bg);
+  border: 1px solid var(--soft);
+  border-radius: 10px;
+  padding: 16px;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.integration-preview .plain-text {
+  white-space: pre-wrap;
+  margin-block: 10px;
+}
+@media (max-width: 840px) {
+  .integration-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

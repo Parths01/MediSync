@@ -26,3 +26,16 @@ The integration suite requires separate empty **medisync_rebuild_test**, NODE_EN
 See ../docs/existing-project-analysis.md, architecture.md, database-migration.md, feature-checklist.md, implementation-status.md, design-system.md and security.md. Full master feature scope remains tracked; unimplemented integrations must never be represented as working.
 
 See the [API route matrix](../docs/api-route-matrix.md) and [database dictionary](../docs/database-dictionary.md) for implementation coverage, response contracts and schema. Browser/login session metadata and saved providers are owner-specific; password change and logout-all revoke all active sessions, requiring a fresh login. Clinical/integrated services remain gated; no actual care, prescription, diagnosis or dispatch.
+
+
+## Optional Gemini platform-help preview
+
+The core demo requires no AI key and no provider calls. The local Compose profile deliberately keeps the backend network isolated and Gemini disabled. For a separately authorized local development preview, use the Node-based setup above, and set these server-only environment variables privately (never Vite/client or Git):
+
+- `ENABLE_GEMINI_PLATFORM_HELP=true` (development + ENABLE_DEMO_DATA=true only; test and production reject it)
+- `GEMINI_API_KEY`: a restricted key from [Google AI Studio](https://aistudio.google.com/apikey). Enter locally via a private environment variable/ignored .env; do not paste into chat, source, CI logs or browser client.
+- `GEMINI_MODEL`: a currently accessible Gemini model ID, selected using the official model documentation; the application validates the `gemini-...` format.
+
+Login as `super_admin@demo.invalid` and open Integration status. Choose one fixed platform-help topic and explicitly agree to the optional provider call (may consume quota or create charges depending on account). Only the fixed topic request is sent. Gemini's response is validated as the requested topic ID, and local curated help is displayed. There is no free-text clinical request, medical recommendation, record upload or provider output disclosure. Actual provider call remains **unverified** until the owner elects to configure and test it; fixture tests exercise request validation without network.
+
+Primary documentation: [Gemini generateContent API](https://ai.google.dev/api/generate-content) and [server-side API key guidance](https://ai.google.dev/gemini-api/docs/api-key). For **local payment practice**, sign in as the demo patient and open Integration status; explicitly create a fixed ₹100 randomized synthetic scenario. No real funds, card data, provider calls, payment settlement or service fulfillment.

@@ -23,3 +23,8 @@ Favorites are scoped to patient ownership and the appropriate verified or synthe
 
 
 Phase 7 extends administrative coordination only in demo mode: strict synthetic active patient/provider gates, owner/own-doctor/hospital staff scope with membership lock, database uniqueness and transaction locks. Queue does not confer actual check-in/care, cannot change clinical appointment status, and never auto-books from waitlist. In-app display preferences and marks are owner scoped. Demo super-admin audit view aggregates only demo actor events; no account identifiers, email, resource IDs, raw event records or actual clinical data. This is not a substitute for production audit governance, immutable logs, retention or qualified operational review.
+
+
+### Phase 8 optional provider and strictly local simulation
+
+Gemini is disabled by default and inaccessible in CI/test or production. Only authorized demo super-admin can explicitly invoke a fixed-topic help preview in development, with server-side restricted API key and validated model ID. Rate-limited by authenticated account; fixed official HTTPS endpoint, no redirects, bounded timeout and response size, no raw user input or patient identifiers/records. Provider result accepted only for expected topic ID and completed response, then displays local reviewed platform copy. Network/format failure returns unavailable instead of invented success. No provider calls have been made. Local randomized payment simulations are isolated from billing, appointment, service status and actual transaction infrastructure; strict demo role and owner scope, fixed amount constraint, synthetic reference and status only; no real card, UPI, provider request or financial effect.

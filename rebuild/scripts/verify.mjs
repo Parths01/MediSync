@@ -10,6 +10,7 @@ try {
     "demo_appointment_waitlist",
     "demo_appointment_queue",
     "notification_preferences",
+    "demo_payment_simulations",
     "users",
     "specialties",
     "doctors",

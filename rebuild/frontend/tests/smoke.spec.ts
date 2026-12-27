@@ -1557,24 +1557,35 @@ test("demo coordination requests, notification preferences and redacted audit", 
   await expect(
     page.getByRole("heading", { name: "Appointment waitlist." }),
   ).toBeVisible();
-  const provider = page.getByLabel("Demo doctor", { exact: true });
-  const providerOption = provider
-    .locator("option")
-    .filter({ hasText: /^Demo doctor ·/ });
+  const provider = page.getByRole("combobox", {
+    name: "Demo doctor",
+    exact: true,
+  });
+  await expect(provider).toBeVisible({ timeout: 15_000 });
+  const providerOption = provider.getByRole("option", {
+    name: /^Demo doctor\s*·/i,
+  });
   await expect(providerOption).toHaveCount(1, { timeout: 15_000 });
   await provider.selectOption((await providerOption.getAttribute("value"))!);
   await page.getByLabel("Preferred date (IST)").fill(date);
+  const waitResponse = page.waitForResponse(
+    (r) =>
+      r.url().endsWith("/api/v1/appointment-waitlist") &&
+      r.request().method() === "POST",
+  );
   await page.getByRole("button", { name: "Request demo waitlist" }).click();
-  const waitrow = page.locator(".record-row").filter({ hasText: date });
+  const createdWait = await waitResponse;
+  expect(createdWait.status()).toBe(201);
+  const waitId = (await createdWait.json()).data.id;
+  const waitrow = page.getByTestId("waitlist-record-" + waitId);
+  await expect(waitrow).toContainText(date);
   await expect(waitrow.getByText("Waiting", { exact: true })).toBeVisible({
     timeout: 15_000,
   });
   await nav(page, "Find doctors");
-  const doctor = page
-    .locator(".doctor-card")
-    .filter({
-      has: page.getByRole("heading", { name: "Demo doctor", exact: true }),
-    });
+  const doctor = page.locator(".doctor-card").filter({
+    has: page.getByRole("heading", { name: "Demo doctor", exact: true }),
+  });
   await doctor
     .getByRole("button", { name: "View available times", exact: true })
     .click();
@@ -1597,7 +1608,7 @@ test("demo coordination requests, notification preferences and redacted audit", 
     const doc = await context.newPage();
     await login(doc, "doctor@demo.invalid");
     await nav(doc, "Appointment waitlist");
-    const dWait = doc.locator(".record-row").filter({ hasText: date });
+    const dWait = doc.getByTestId("waitlist-record-" + waitId);
     await dWait.getByRole("button", { name: "Review request" }).click();
     await expect(dWait.getByText("Reviewed", { exact: true })).toBeVisible({
       timeout: 15_000,
@@ -1619,35 +1630,51 @@ test("demo coordination requests, notification preferences and redacted audit", 
     const apptId = workspaceHref?.split("/").at(-2);
     expect(apptId).toBeTruthy();
     await nav(page, "Appointment queue");
-    const select = page.getByLabel("Eligible appointment");
+    const select = page.getByRole("combobox", {
+      name: "Eligible appointment",
+      exact: true,
+    });
     await expect(select.locator('option[value="' + apptId + '"]')).toHaveCount(
       1,
       { timeout: 15_000 },
     );
     await select.selectOption(apptId!);
+    const queueResponse = page.waitForResponse(
+      (r) =>
+        r.url().endsWith("/api/v1/appointment-queue") &&
+        r.request().method() === "POST",
+    );
     await page.getByRole("button", { name: "Join demo queue" }).click();
+    const createdQueue = await queueResponse;
+    expect(createdQueue.status()).toBe(201);
+    const queueId = (await createdQueue.json()).data.id;
     await expect(
       page.getByText("Training request saved.", { exact: true }),
     ).toBeVisible({ timeout: 15_000 });
     await nav(doc, "Appointment queue");
-    const queue = doc
-      .locator(".record-row")
-      .filter({ has: doc.getByRole("button", { name: "Mark called" }) });
-    await expect(queue).toHaveCount(1, { timeout: 15_000 });
+    const queue = doc.getByTestId("queue-record-" + queueId);
+    await expect(queue.getByText("Waiting", { exact: true })).toBeVisible({
+      timeout: 15_000,
+    });
     await queue.getByRole("button", { name: "Mark called" }).click();
-    const called = doc
-      .locator(".record-row")
-      .filter({
-        has: doc.getByRole("button", { name: "Complete training queue" }),
-      });
-    await called
+    await expect(queue.getByText("Called", { exact: true })).toBeVisible({
+      timeout: 15_000,
+    });
+    await queue
       .getByRole("button", { name: "Complete training queue" })
       .click();
+    await expect(queue.getByText("Completed", { exact: true })).toBeVisible({
+      timeout: 15_000,
+    });
     await expect(
       doc.getByText("Training request status updated.", { exact: true }),
     ).toBeVisible({ timeout: 15_000 });
     await nav(page, "Appointment queue");
-    await expect(page.getByText("Completed", { exact: true })).toBeVisible({
+    await expect(
+      page
+        .getByTestId("queue-record-" + queueId)
+        .getByText("Completed", { exact: true }),
+    ).toBeVisible({
       timeout: 15_000,
     });
     await nav(page, "Appointments");
@@ -1665,7 +1692,9 @@ test("demo coordination requests, notification preferences and redacted audit", 
   }
   await nav(page, "Notifications");
   await page.getByLabel("Show unread only").check();
-  await page.getByLabel("Maximum updates").selectOption("50");
+  await page
+    .getByRole("combobox", { name: "Maximum updates", exact: true })
+    .selectOption("50");
   await page.getByRole("button", { name: "Save preferences" }).click();
   await expect(
     page.getByText("Notification preferences saved.", { exact: true }),
@@ -1674,7 +1703,9 @@ test("demo coordination requests, notification preferences and redacted audit", 
   await expect(page.getByLabel("Show unread only")).toBeChecked({
     timeout: 15_000,
   });
-  await expect(page.getByLabel("Maximum updates")).toHaveValue("50");
+  await expect(
+    page.getByRole("combobox", { name: "Maximum updates", exact: true }),
+  ).toHaveValue("50");
   await page.getByRole("button", { name: "Mark all read" }).click();
   await expect(
     page.getByText("All notifications marked read.", { exact: true }),
@@ -1683,7 +1714,9 @@ test("demo coordination requests, notification preferences and redacted audit", 
     page.getByText("You’re all caught up", { exact: true }),
   ).toBeVisible({ timeout: 15_000 });
   await page.getByLabel("Show unread only").uncheck();
-  await page.getByLabel("Maximum updates").selectOption("25");
+  await page
+    .getByRole("combobox", { name: "Maximum updates", exact: true })
+    .selectOption("25");
   await page.getByRole("button", { name: "Save preferences" }).click();
   await expect(
     page.getByText("Notification preferences saved.", { exact: true }),
@@ -1696,7 +1729,9 @@ test("demo coordination requests, notification preferences and redacted audit", 
     await expect(
       admin.getByRole("heading", { name: "Redacted audit summary." }),
     ).toBeVisible();
-    await admin.getByLabel("Reporting period").selectOption("30");
+    await admin
+      .getByRole("combobox", { name: "Reporting period", exact: true })
+      .selectOption("30");
     await expect(
       admin.getByRole("table", { name: "Daily aggregate counts" }),
     ).toBeVisible({ timeout: 15_000 });
@@ -1708,5 +1743,100 @@ test("demo coordination requests, notification preferences and redacted audit", 
     ).toHaveCount(0);
   } finally {
     await adminContext.close().catch(() => {});
+  }
+});
+
+test("integration status and local payment practice remain nonclinical and role scoped", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(75_000);
+  if (!password)
+    throw new Error(
+      "DEMO_PASSWORD required for synthetic integration workflow",
+    );
+  async function login(p: typeof page, email: string) {
+    await p.goto(baseURL + "/login");
+    await p.getByLabel("Email address").fill(email);
+    await p.getByLabel("Password", { exact: true }).fill(password!);
+    await p.getByRole("button", { name: "Sign in", exact: true }).click();
+    await p
+      .getByRole("navigation", { name: "Workspace navigation" })
+      .getByRole("link", { name: "Integration status", exact: true })
+      .click();
+    await expect(
+      p.getByRole("heading", { name: "Integration demonstrations." }),
+    ).toBeVisible();
+  }
+  await login(page, "patient@demo.invalid");
+  await expect(
+    page.getByText("Only a demo administrator can request a preview.", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Request Gemini help preview" }),
+  ).toHaveCount(0);
+  const simulate = page.getByRole("button", { name: "Run payment simulation" });
+  await expect(simulate).toBeDisabled();
+  await page
+    .getByLabel(/I understand this is a randomized local practice outcome/)
+    .check();
+  await expect(simulate).toBeEnabled();
+  const responsePromise = page.waitForResponse(
+    (r) =>
+      r.url().includes("/api/v1/integrations/payments/demo") &&
+      r.request().method() === "POST",
+  );
+  await simulate.click();
+  const response = await responsePromise;
+  expect(response.ok()).toBeTruthy();
+  const row = (await response.json()).data;
+  expect(row.simulationOnly).toBe(true);
+  expect(row.amountPaise).toBe(10000);
+  expect(row.currency).toBe("INR");
+  expect(["SIMULATED_SUCCESS", "SIMULATED_DECLINED"]).toContain(row.status);
+  await expect(
+    page.getByText(
+      /Simulated (successful|declined) outcome recorded — no money moved\./,
+    ),
+  ).toBeVisible({ timeout: 15_000 });
+  const record = page.locator(".record-row").filter({ hasText: row.reference });
+  await expect(record).toBeVisible({ timeout: 15_000 });
+  await expect(record.getByText(/illustrative amount only/)).toBeVisible();
+  await expect(simulate).toBeDisabled();
+  await page.reload();
+  await expect(record).toBeVisible({ timeout: 15_000 });
+  const ctx = await browser.newContext();
+  try {
+    const admin = await ctx.newPage();
+    let attemptedPreviews = 0;
+    admin.on("request", (r) => {
+      if (
+        r.url().includes("/integrations/ai/help-preview") &&
+        r.method() === "POST"
+      )
+        attemptedPreviews++;
+    });
+    await login(admin, "super_admin@demo.invalid");
+    const request = admin.getByRole("button", {
+      name: "Request Gemini help preview",
+    });
+    await expect(request).toBeDisabled();
+    await expect(
+      admin.getByLabel(/I authorize one external Gemini request/),
+    ).toBeDisabled();
+    await expect(
+      admin.getByText(/No external request will be made unless the server/),
+    ).toBeVisible();
+    await expect(
+      admin.getByRole("button", { name: "Run payment simulation" }),
+    ).toHaveCount(0);
+    await expect(admin.getByText(row.reference, { exact: true })).toHaveCount(
+      0,
+    );
+    expect(attemptedPreviews).toBe(0);
+  } finally {
+    await ctx.close().catch(() => {});
   }
 });

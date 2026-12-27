@@ -2094,3 +2094,163 @@ test("redacted demo audit aggregates only for demo super admin", async () => {
   ])
     assert.ok(!serialized.includes(x), x);
 });
+
+test("Gemini preview is disabled in isolated tests and rejects free text or unauthorized role", async () => {
+  const admin = request.agent(app);
+  assert.equal(
+    (
+      await admin
+        .post("/api/v1/auth/login")
+        .set("Origin", origin)
+        .send({
+          email: "super_admin@demo.invalid",
+          password: process.env.DEMO_PASSWORD,
+        })
+    ).status,
+    200,
+  );
+  const r = await admin.get("/api/v1/integrations/status");
+  assert.equal(r.status, 200);
+  assert.equal(r.body.data.gemini.available, false);
+  assert.equal(r.body.data.gemini.enabled, false);
+  assert.ok(!JSON.stringify(r.body).includes("GEMINI_API_KEY"));
+  assert.equal(
+    (
+      await b
+        .post("/api/v1/integrations/ai/help-preview")
+        .set("Origin", origin)
+        .send({ topic: "privacy", confirmProviderRequest: true })
+    ).status,
+    403,
+  );
+  assert.equal(
+    (
+      await admin
+        .post("/api/v1/integrations/ai/help-preview")
+        .set("Origin", origin)
+        .send({
+          topic: "privacy",
+          confirmProviderRequest: true,
+          text: "not permitted",
+        })
+    ).status,
+    400,
+  );
+  assert.equal(
+    (
+      await admin
+        .post("/api/v1/integrations/ai/help-preview")
+        .set("Origin", origin)
+        .send({ topic: "privacy", confirmProviderRequest: false })
+    ).status,
+    400,
+  );
+  assert.equal(
+    (
+      await admin
+        .post("/api/v1/integrations/ai/help-preview")
+        .set("Origin", origin)
+        .send({ topic: "privacy", confirmProviderRequest: true })
+    ).status,
+    503,
+  );
+});
+
+test("random simulated payment is owner-only, explicit, persisted and never affects real services", async () => {
+  const outside = request.agent(app),
+    other = request.agent(app);
+  assert.equal(
+    (
+      await outside
+        .post("/api/v1/auth/register")
+        .set("Origin", origin)
+        .send({
+          email: uid + "-payment@example.com",
+          displayName: "Synthetic outside payment",
+          password: pw,
+        })
+    ).status,
+    201,
+  );
+  assert.equal(
+    (
+      await other
+        .post("/api/v1/auth/login")
+        .set("Origin", origin)
+        .send({ email: uid + "-a@demo.invalid", password: pw })
+    ).status,
+    200,
+  );
+  assert.equal(
+    (await outside.get("/api/v1/integrations/payments/demo")).status,
+    403,
+  );
+  assert.equal(
+    (await doc.get("/api/v1/integrations/payments/demo")).status,
+    403,
+  );
+  assert.equal(
+    (
+      await b
+        .post("/api/v1/integrations/payments/demo")
+        .set("Origin", origin)
+        .send({ confirmDemo: false })
+    ).status,
+    400,
+  );
+  assert.equal(
+    (
+      await b
+        .post("/api/v1/integrations/payments/demo")
+        .set("Origin", origin)
+        .send({ confirmDemo: true, amountPaise: 1234 })
+    ).status,
+    400,
+  );
+  const start = (
+    await rows<{ n: number }>(
+      pool,
+      "SELECT COUNT(*) AS n FROM appointments WHERE patient_id=?",
+      [p2],
+    )
+  )[0].n;
+  const refs = new Set<string>();
+  for (let i = 0; i < 2; i++) {
+    const r = await b
+      .post("/api/v1/integrations/payments/demo")
+      .set("Origin", origin)
+      .send({ confirmDemo: true });
+    assert.equal(r.status, 201);
+    assert.match(r.body.message, /no actual payment or charge/);
+    const x = r.body.data;
+    assert.equal(x.simulationOnly, true);
+    assert.equal(x.amountPaise, 10000);
+    assert.equal(x.currency, "INR");
+    assert.match(x.reference, /^DEMO-[A-F0-9]{24}$/);
+    assert.ok(["SIMULATED_SUCCESS", "SIMULATED_DECLINED"].includes(x.status));
+    refs.add(x.reference);
+  }
+  assert.equal(refs.size, 2);
+  const list = (await b.get("/api/v1/integrations/payments/demo")).body.data;
+  for (const ref of refs) assert.ok(list.some((x: any) => x.reference === ref));
+  assert.ok(
+    !(await other.get("/api/v1/integrations/payments/demo")).body.data.some(
+      (x: any) => refs.has(x.reference),
+    ),
+  );
+  assert.equal(
+    (
+      await rows<{ n: number }>(
+        pool,
+        "SELECT COUNT(*) AS n FROM appointments WHERE patient_id=?",
+        [p2],
+      )
+    )[0].n,
+    start,
+  );
+  assert.ok(
+    (
+      await b.get("/api/v1/users/me/export")
+    ).body.data.demoPaymentSimulations.some((x: any) => refs.has(x.reference)),
+  );
+});

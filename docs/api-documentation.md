@@ -133,3 +133,8 @@ No live diagnosis, prescribing, clinical document upload, lab measurement, medic
 ### Phase 7 administrative and notification operations
 
 See raw OpenAPI and route matrix for all status/error contracts. Demo-only GET/POST /api/v1/appointment-waitlist and PATCH /:id/status are administrative coordination, no booking or medical service. Demo-only GET/POST /api/v1/appointment-queue and PATCH /:id/status link an eligible own appointment to training ticket with scoped staff or own-provider review. No auto booking, actual day-of check-in, dispatch or clinical status change. Persistent GET/PATCH /api/v1/notifications/preferences controls own unread/page size; PATCH /api/v1/notifications/read-all is owner only. GET /api/v1/admin/audit/summary?periodDays=7|30|90 is demo super-admin only, aggregated counts from demo actors, no record identifiers.
+
+
+### Phase 8 optional integrations and payment training
+
+GET /api/v1/integrations/status for signed-in roles reports configuration/availability only, no credential or model key. POST /api/v1/integrations/ai/help-preview for demo super-admin requires explicit confirmProviderRequest: true and one topic appointments/privacy/navigation. Disabled by default, 503 if unavailable, 502 for provider or invalid approved ID result; 429 quota guard. Only reviewed local platform help shown; no generated clinical advice. GET/POST /api/v1/integrations/payments/demo for demo patient; POST requires confirmDemo: true only, random training reference/status, fixed INR100 educational amount, simulationOnly true. No actual money, gateway or delivery/appointment effect.
