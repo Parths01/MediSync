@@ -1,0 +1,18 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set a separate root password}
+      MYSQL_DATABASE: medisync_rebuild
+      MYSQL_USER: medisync
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - medisync_rebuild_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD","mysqladmin","ping","-h","localhost","--silent"]
+      interval: 5s
+      retries: 20
+volumes:
+  medisync_rebuild_data:

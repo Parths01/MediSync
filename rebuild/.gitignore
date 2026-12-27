@@ -1,0 +1,23 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+!.env.production.example
+*.tsbuildinfo
+coverage/
+test-results/
+playwright-report/
+backups/
+uploads/
+private/
+
+.local-test/
+
+*.pem
+*.key
+
+ci-previews/
+
+# Local generated demo credentials and TLS state
+docker/.env.demo

@@ -1,0 +1,31 @@
+{
+  "name": "medisync-rebuild",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n api,web \"npm -w backend run dev\" \"npm -w frontend run dev\"",
+    "dev:backend": "npm -w backend run dev",
+    "dev:frontend": "npm -w frontend run dev",
+    "build": "npm -w backend run build && npm -w frontend run build",
+    "typecheck": "npm -w backend run typecheck && npm -w frontend run typecheck",
+    "start": "npm -w backend start",
+    "test": "npm -w backend test",
+    "test:integration": "npm -w backend run test:integration",
+    "db:migrate": "node --env-file=.env scripts/migrate.mjs",
+    "db:seed:demo": "node --env-file=.env scripts/seed-demo.mjs",
+    "data:verify": "node --env-file=.env scripts/verify.mjs",
+    "db:setup": "npm run db:migrate",
+    "format": "prettier --write backend/src backend/tests frontend/src frontend/tests frontend/vite.config.ts",
+    "lint": "prettier --check backend/src backend/tests frontend/src frontend/tests frontend/vite.config.ts"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3"
+  }
+}

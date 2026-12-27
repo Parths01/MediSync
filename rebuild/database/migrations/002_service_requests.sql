@@ -1,0 +1,63 @@
+-- Synthetic service requests only; no billing, clinical order, dispense or dispatch.
+CREATE TABLE IF NOT EXISTS medicines (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, name VARCHAR(160) NOT NULL,
+ category VARCHAR(80) NOT NULL, prescription_required BOOLEAN NOT NULL DEFAULT TRUE,
+ is_demo BOOLEAN NOT NULL DEFAULT FALSE, source_reference VARCHAR(255),
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, UNIQUE(name,is_demo)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS pharmacy_catalog (
+ pharmacy_id BIGINT UNSIGNED NOT NULL, medicine_id BIGINT UNSIGNED NOT NULL,
+ PRIMARY KEY(pharmacy_id,medicine_id),
+ FOREIGN KEY(pharmacy_id) REFERENCES organizations(id),
+ FOREIGN KEY(medicine_id) REFERENCES medicines(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS lab_tests (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, name VARCHAR(160) NOT NULL,
+ category VARCHAR(80) NOT NULL,is_demo BOOLEAN NOT NULL DEFAULT FALSE, source_reference VARCHAR(255),
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, UNIQUE(name,is_demo)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS lab_catalog (
+ lab_id BIGINT UNSIGNED NOT NULL,test_id BIGINT UNSIGNED NOT NULL,
+ PRIMARY KEY(lab_id,test_id),
+ FOREIGN KEY(lab_id) REFERENCES organizations(id),
+ FOREIGN KEY(test_id) REFERENCES lab_tests(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS pharmacy_requests (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,patient_id BIGINT UNSIGNED NOT NULL,
+ pharmacy_id BIGINT UNSIGNED NOT NULL,medicine_id BIGINT UNSIGNED NOT NULL,
+ quantity SMALLINT UNSIGNED NOT NULL CHECK(quantity BETWEEN 1 AND 10),
+ status ENUM('REQUESTED','REVIEWED','DECLINED','CANCELLED') NOT NULL DEFAULT 'REQUESTED',
+ is_demo BOOLEAN NOT NULL DEFAULT TRUE CHECK(is_demo=TRUE),
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ FOREIGN KEY(patient_id) REFERENCES users(id),FOREIGN KEY(pharmacy_id,medicine_id) REFERENCES pharmacy_catalog(pharmacy_id,medicine_id),
+ INDEX(patient_id,created_at),INDEX(pharmacy_id,status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS lab_requests (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,patient_id BIGINT UNSIGNED NOT NULL,
+ lab_id BIGINT UNSIGNED NOT NULL,test_id BIGINT UNSIGNED NOT NULL,requested_date DATE NOT NULL,
+ status ENUM('REQUESTED','REVIEWED','DECLINED','CANCELLED') NOT NULL DEFAULT 'REQUESTED',
+ is_demo BOOLEAN NOT NULL DEFAULT TRUE CHECK(is_demo=TRUE),
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ FOREIGN KEY(patient_id) REFERENCES users(id),FOREIGN KEY(lab_id,test_id) REFERENCES lab_catalog(lab_id,test_id),
+ INDEX(patient_id,created_at),INDEX(lab_id,status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS insurance_requests (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,patient_id BIGINT UNSIGNED NOT NULL,
+ insurer_id BIGINT UNSIGNED NULL,provider_name VARCHAR(160) NOT NULL,policy_reference VARCHAR(90) NOT NULL,
+ description VARCHAR(1000) NOT NULL,
+ status ENUM('REQUESTED','REVIEWED','DECLINED','CANCELLED') NOT NULL DEFAULT 'REQUESTED',
+ is_demo BOOLEAN NOT NULL DEFAULT TRUE CHECK(is_demo=TRUE),
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ FOREIGN KEY(patient_id) REFERENCES users(id),FOREIGN KEY(insurer_id) REFERENCES organizations(id),
+ INDEX(patient_id,created_at),INDEX(insurer_id,status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS organization_applications (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,applicant_id BIGINT UNSIGNED NOT NULL,
+ name VARCHAR(160) NOT NULL,type ENUM('hospital','pharmacy','laboratory','ambulance','insurer') NOT NULL,
+ city VARCHAR(100) NOT NULL,requested_role ENUM('doctor','hospital_admin','receptionist','pharmacist','lab_technician','ambulance_operator','insurance_manager') NOT NULL,
+ documents_note VARCHAR(1000) NOT NULL,status ENUM('REQUESTED','REVIEWED','DECLINED','CANCELLED') NOT NULL DEFAULT 'REQUESTED',
+ is_demo BOOLEAN NOT NULL DEFAULT TRUE CHECK(is_demo=TRUE),
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ FOREIGN KEY(applicant_id) REFERENCES users(id),INDEX(applicant_id,created_at),INDEX(status,created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+-- Non-PII synthetic seed IDs are assigned transactionally by guarded seed script.

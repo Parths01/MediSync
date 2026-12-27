@@ -1,0 +1,1 @@
+{"name":"MediSync","short_name":"MediSync","description":"Your health, connected.","start_url":"/","scope":"/","display":"standalone","background_color":"#f8fafc","theme_color":"#0F766E","icons":[{"src":"/assets/medisync-mark.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]}
