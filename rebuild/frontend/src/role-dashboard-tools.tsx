@@ -1,0 +1,29 @@
+import React,{useCallback,useEffect,useRef,useState} from "react";
+import {Link} from "react-router-dom";
+import {ArrowUpRight,CalendarClock,Bell,Activity} from "lucide-react";
+import "./role-dashboard-tools.css";
+type Api=<T>(path:string,method?:string,data?:unknown)=>Promise<T>;
+type Role="patient"|"doctor"|"hospital_admin"|"receptionist"|"pharmacist"|"lab_technician"|"ambulance_operator"|"insurance_manager"|"support_executive"|"super_admin";
+type Metric={key:string;label:string;value:number|null;href:string;scope:"own"|"organization"|"synthetic_admin"|"consented_queue"};
+type Dashboard={role:Role;metrics:Metric[];activity:{action:string;resourceType:string;createdAt:string}[];nextAppointment:{appointmentId:number;startsAt:string;doctorName:string;status:string}|null;unreadCount:number;notice:string};
+const titles:Record<Role,string>={patient:"Patient workspace overview",doctor:"Provider workspace overview",hospital_admin:"Hospital administration overview",receptionist:"Reception and scheduling overview",pharmacist:"Pharmacy training overview",lab_technician:"Laboratory training overview",ambulance_operator:"Emergency training overview",insurance_manager:"Insurance request overview",support_executive:"Support workflow overview",super_admin:"Synthetic platform administration overview"};
+const base=["notifications","support","account","security","integrations"];
+const routes:Record<Role,string[]>={patient:[...base,"appointments","waitlist","queue","doctors","favorites","health","trends","reminders","records","consents","orders","lab-bookings","insurance","organizations","family","passport","intake","reviews","emergency-training","profile"],doctor:[...base,"appointments","waitlist","queue","availability","leave","provider-records","provider-reviews"],hospital_admin:[...base,"intake","waitlist","queue"],receptionist:[...base,"intake","waitlist","queue"],pharmacist:[...base,"orders"],lab_technician:[...base,"lab-bookings"],ambulance_operator:[...base,"emergency-training"],insurance_manager:[...base,"insurance"],support_executive:[...base,"support-queue"],super_admin:[...base,"audit","organizations","admin-articles","admin-reviews"]};
+const human=(s:string)=>s.replace(/([a-z])([A-Z])/g,"$1 $2").replace(/_/g," ").toLowerCase().replace(/^./,c=>c.toUpperCase());
+const time=(s:string)=>new Date(s).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"});
+function allowed(role:Role,href:string){return routes[role]?.some(path=>href==="/dashboard/"+path)}
+const scopeLabel={own:"Own account",organization:"Scoped organization",synthetic_admin:"Synthetic administration",consented_queue:"Consented support queue"};
+export function RoleDashboardTools({api}:{api:Api}){
+ const [data,setData]=useState<Dashboard|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState("");const seq=useRef(0);
+ const reload=useCallback(async()=>{const n=++seq.current;setLoading(true);setData(null);setError("");try{const next=await api<Dashboard>("/demo-role-dashboard");if(n===seq.current&&titles[next.role])setData(next)}catch(e){if(n===seq.current)setError(e instanceof Error?e.message:"Unable to load role overview.")}finally{if(n===seq.current)setLoading(false)}},[api]);
+ useEffect(()=>{void reload();return()=>{seq.current++}},[reload]);
+ return <section className="panel rd-bento" aria-labelledby="rd-role-title"><div className="rd-bento-header"><div><span className="kicker">Authorized synthetic workspace</span><h2 id="rd-role-title">{data?titles[data.role]:"Role-specific workspace overview"}</h2></div><button className="button outline" disabled={loading} onClick={()=>void reload()}>Refresh role overview</button></div>
+ <p>Actual authorized fictional workspace counts. No clinical assessment, diagnosis, treatment, real service availability, staffing assurance, or inferred health status.</p>
+ {error&&<p role="alert" className="rd-bento-error">{error}</p>}{loading?<p role="status">Loading scoped role overview…</p>:!data?<p>No role overview is available.</p>:<>
+ <p>{data.notice}</p>
+ <div className="rd-bento-hero"><div><span className="kicker"><CalendarClock size={17} aria-hidden="true"/> Next scheduled demo appointment</span>{data.nextAppointment?<><strong>{data.nextAppointment.doctorName}</strong><p>{time(data.nextAppointment.startsAt)} IST · {human(data.nextAppointment.status)}</p>{allowed(data.role,"/dashboard/appointments")&&<Link to="/dashboard/appointments" className="button outline">View appointments</Link>}</>:<p>No upcoming appointment metadata in this authorized overview.</p>}</div><div><span className="kicker"><Bell size={17} aria-hidden="true"/> Own unread updates</span><strong>{data.unreadCount}</strong><Link to="/dashboard/notifications" className="button outline">View own notifications</Link></div></div>
+ <div className="rd-bento-grid">{data.metrics.map(metric=><article className="rd-bento-card" key={metric.key} aria-label={"Role metric "+metric.key}><dl><dt>{metric.label}</dt><dd>{metric.value===null?"Unavailable":metric.value}</dd></dl><small>{scopeLabel[metric.scope]}</small>{allowed(data.role,metric.href)&&<Link to={metric.href} aria-label={"Open "+metric.label}>{metric.label}<ArrowUpRight size={15} aria-hidden="true"/></Link>}</article>)}</div>{!data.metrics.length&&<p>No scoped metrics are available.</p>}
+ <section className="rd-bento-activity" aria-label="Own recent account activity"><h3><Activity size={17} aria-hidden="true"/> Own recent activity</h3><p>Only actions associated with this synthetic account. No resource IDs, content, health values or other actor details.</p>{data.activity.length?<ol>{data.activity.map((a,i)=><li key={a.createdAt+":"+i}><span>{human(a.action)} · {human(a.resourceType)}</span><small>{time(a.createdAt)} IST</small></li>)}</ol>:<p>No recent account activity recorded.</p>}</section>
+ </>}
+ </section>
+}

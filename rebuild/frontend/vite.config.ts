@@ -8,6 +8,7 @@ const proxy = {
 };
 export default defineConfig({
   plugins: [react()],
+  build: { manifest: true },
   server: {
     port: 5173,
     proxy,

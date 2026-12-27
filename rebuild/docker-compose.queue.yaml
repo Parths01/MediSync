@@ -1,0 +1,97 @@
+# Explicit override only: docker compose --env-file docker/.env.demo -f docker-compose.demo.yaml -f docker-compose.queue.yaml up --build
+# Private synthetic stack; no Redis port published to host and no external queue.
+services:
+  redis:
+    image: redis:7.4-bookworm
+    user: "999:999"
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      DEMO_QUEUE_REDIS_PASSWORD: ${DEMO_QUEUE_REDIS_PASSWORD:?Generate private demo queue secret}
+    command:
+      - sh
+      - -ec
+      - |
+        umask 077
+        case "$${DEMO_QUEUE_REDIS_PASSWORD}" in *[!a-fA-F0-9]*|'') exit 1;; esac
+        [ "$${#DEMO_QUEUE_REDIS_PASSWORD}" -eq 64 ] || exit 1
+        printf '%s\n' 'bind 0.0.0.0' 'protected-mode yes' 'port 6379' 'dir /data' 'appendonly yes' 'appendfsync everysec' 'maxmemory 128mb' 'maxmemory-policy noeviction' 'save ""' 'loglevel warning' > /tmp/medisync-redis.conf
+        printf 'requirepass %s\n' "$$DEMO_QUEUE_REDIS_PASSWORD" >> /tmp/medisync-redis.conf
+        exec redis-server /tmp/medisync-redis.conf
+    tmpfs: ["/tmp"]
+    volumes:
+      - queue_data:/data
+    networks: [queue_private]
+    healthcheck:
+      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$DEMO_QUEUE_REDIS_PASSWORD" redis-cli --host 127.0.0.1 ping | grep -qx PONG']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: "on-failure:3"
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+  api:
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      ENABLE_DEMO_QUEUE: "true"
+      DEMO_QUEUE_ROLE: api
+      DEMO_QUEUE_TOPOLOGY: private_container
+      DEMO_QUEUE_PRIVATE_ACK: ISOLATED_DEMO_REDIS_NETWORK
+      DEMO_QUEUE_REDIS_PASSWORD: ${DEMO_QUEUE_REDIS_PASSWORD:?Generate private demo queue secret}
+    networks: [database, application, queue_private]
+  queue-worker:
+    image: medisync-rebuild-demo-api:local
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_USER: medisync
+      DB_PASSWORD: ${DB_PASSWORD:?Generate private demo env file}
+      DB_NAME: medisync_rebuild
+      DB_TLS_CA_PATH: /run/medisync-db-ca/ca.pem
+      ENABLE_DEMO_DATA: "true"
+      CLIENT_URL: http://localhost:${DEMO_WEB_PORT:-5173}
+      BIND_HOST: 127.0.0.1
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Generate private demo env file}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?Generate private demo env file}
+      ENABLE_DEMO_QUEUE: "true"
+      DEMO_QUEUE_ROLE: worker
+      DEMO_QUEUE_TOPOLOGY: private_container
+      DEMO_QUEUE_PRIVATE_ACK: ISOLATED_DEMO_REDIS_NETWORK
+      DEMO_QUEUE_REDIS_PASSWORD: ${DEMO_QUEUE_REDIS_PASSWORD:?Generate private demo queue secret}
+    volumes:
+      - db_ca:/run/medisync-db-ca:ro
+    networks: [database, queue_private]
+    tmpfs: ["/tmp"]
+    command: ["node","backend/dist/demo-queue-worker.js"]
+    healthcheck:
+      test: ["CMD","node","--input-type=module","-e","const {demoQueueStatus}=await import('./backend/dist/demo-queue.js'); const {pool}=await import('./backend/dist/database.js'); const s=await demoQueueStatus(); await pool.end(); process.exit(s.dbReachable&&s.redisReachable&&s.workerHeartbeat?0:1);"]
+      interval: 15s
+      timeout: 8s
+      retries: 5
+      start_period: 20s
+    stop_grace_period: 60s
+    restart: "on-failure:3"
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+networks:
+  queue_private:
+    internal: true
+volumes:
+  queue_data: {}

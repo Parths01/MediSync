@@ -925,3 +925,47 @@ CREATE TABLE demo_realtime_notification_preferences (
  FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,
  CHECK(enabled IN (FALSE,TRUE))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Exact nonclinical training template copy only, never real medication instructions.
+CREATE TABLE IF NOT EXISTS demo_reminder_instruction_copies (
+ reminder_id BIGINT UNSIGNED PRIMARY KEY,source_item VARCHAR(160) NOT NULL,source_instructions VARCHAR(1000) NOT NULL,
+ copied_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ CHECK(source_item='Demo training item A' AND source_instructions='Demo workflow instruction: record one fictional completion event in MediSync. No medication, dose, treatment or timing.'),
+ FOREIGN KEY(reminder_id) REFERENCES demo_reminder_imports(reminder_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Synthetic oversight history; does not confer licensing or change global roles.
+CREATE TABLE demo_admin_account_events (
+ user_id BIGINT UNSIGNED NOT NULL, revision INT UNSIGNED NOT NULL CHECK(revision BETWEEN 1 AND 1000),
+ actor_id BIGINT UNSIGNED NOT NULL, action ENUM('SUSPENDED','REACTIVATED') NOT NULL,
+ reason ENUM('TRAINING_REVIEW','ACCOUNT_ACCESS','OPERATOR_CORRECTION') NOT NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ PRIMARY KEY(user_id,revision),FOREIGN KEY(user_id) REFERENCES users(id),FOREIGN KEY(actor_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE demo_admin_organization_events (
+ organization_id BIGINT UNSIGNED NOT NULL, revision INT UNSIGNED NOT NULL CHECK(revision BETWEEN 1 AND 1000),
+ actor_id BIGINT UNSIGNED NOT NULL, member_id BIGINT UNSIGNED NULL,
+ action ENUM('MEMBER_ADDED','MEMBER_REMOVED','REVIEWED','NEEDS_CHANGES') NOT NULL,
+ reason ENUM('TRAINING_REVIEW','ACCOUNT_ACCESS','OPERATOR_CORRECTION') NOT NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ PRIMARY KEY(organization_id,revision),FOREIGN KEY(organization_id) REFERENCES organizations(id),FOREIGN KEY(actor_id) REFERENCES users(id),FOREIGN KEY(member_id) REFERENCES users(id),
+ CHECK((action IN ('MEMBER_ADDED','MEMBER_REMOVED'))=(member_id IS NOT NULL))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Local original fictional generator provenance only; never external source collection.
+CREATE TABLE IF NOT EXISTS demo_local_dataset_sources (
+ source_id VARCHAR(80) PRIMARY KEY,source_kind ENUM('LOCAL_FICTIONAL_GENERATOR') NOT NULL,
+ permission_scope ENUM('ORIGINAL_SYNTHETIC_ONLY') NOT NULL,license_note VARCHAR(160) NOT NULL,
+ registered_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS demo_expanded_dataset_runs (
+ dataset_id VARCHAR(80) PRIMARY KEY,source_id VARCHAR(80) NOT NULL,manifest_checksum CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ reference_date DATE NOT NULL,base_rows INT UNSIGNED NOT NULL,extra_rows INT UNSIGNED NOT NULL,
+ imported_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY(dataset_id) REFERENCES demo_dataset_imports(dataset_id),FOREIGN KEY(source_id) REFERENCES demo_local_dataset_sources(source_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS demo_expanded_dataset_entities (
+ dataset_id VARCHAR(80) NOT NULL,kind ENUM('lab_staff','educational_draft','lab_request','educational_report','payment_exercise','notification') NOT NULL,
+ external_id VARCHAR(80) NOT NULL UNIQUE,internal_id BIGINT UNSIGNED NOT NULL,
+ PRIMARY KEY(dataset_id,kind,external_id),FOREIGN KEY(dataset_id) REFERENCES demo_expanded_dataset_runs(dataset_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -1,7 +1,7 @@
 name: MediSync rebuild checks
 on:
   push:
-    branches: [rival/medisync-rebuild, rival/medisync-production-candidate, rival/medisync-scheduling-candidate, rival/medisync-operations-candidate, rival/medisync-sample-candidate, rival/medisync-completion-p1, rival/medisync-completion-p2, rival/medisync-completion-p3, rival/medisync-completion-p4, rival/medisync-completion-p5, rival/medisync-completion-p6, rival/medisync-completion-p7, rival/medisync-completion-p8, rival/medisync-completion-p9, rival/medisync-completion-p10, rival/medisync-completion-p11, rival/medisync-completion-p12, main]
+    branches: [rival/medisync-rebuild, rival/medisync-production-candidate, rival/medisync-scheduling-candidate, rival/medisync-operations-candidate, rival/medisync-sample-candidate, rival/medisync-completion-p1, rival/medisync-completion-p2, rival/medisync-completion-p3, rival/medisync-completion-p4, rival/medisync-completion-p5, rival/medisync-completion-p6, rival/medisync-completion-p7, rival/medisync-completion-p8, rival/medisync-completion-p9, rival/medisync-completion-p10, rival/medisync-completion-p11, rival/medisync-completion-p12, rival/medisync-completion-p13, rival/medisync-completion-p14, main]
     paths: ["rebuild/**", ".github/workflows/rebuild-ci.yml", "docs/**"]
   workflow_dispatch:
 permissions:
@@ -81,8 +81,24 @@ jobs:
           npm run data:verify > /tmp/medisync-second.txt
           diff /tmp/medisync-first.txt /tmp/medisync-second.txt
       - name: Offline dataset validation regression
-        run: node --test backend/tests/dataset-validation.test.mjs backend/tests/legacy-demo-rehearsal.test.mjs
+        run: node --test backend/tests/dataset-validation.test.mjs backend/tests/legacy-demo-rehearsal.test.mjs backend/tests/expanded-dataset.test.mjs
       - run: npm run test:integration
+      - name: Actual bounded local Redis worker with isolated authenticated Redis
+        shell: bash
+        run: |
+          umask 077
+          redis_name="medisync-ci-redis-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          redis_dir="$(mktemp -d "$RUNNER_TEMP/medisync-redis.XXXXXX")"
+          redis_password="$(openssl rand -hex 32)"
+          printf 'bind 0.0.0.0\nprotected-mode yes\nport 6379\nrequirepass %s\nsave ""\nappendonly no\n' "$redis_password" > "$redis_dir/redis.conf"
+          trap 'docker rm -f "$redis_name" >/dev/null 2>&1 || true; rm -rf "$redis_dir"' EXIT
+          docker run -d --name "$redis_name" --user "$(id -u):$(id -g)" -p 127.0.0.1:6387:6379 -v "$redis_dir/redis.conf:/etc/redis/redis.conf:ro" redis:7.4-alpine redis-server /etc/redis/redis.conf >/dev/null
+          for i in {1..40}; do
+            if REDISCLI_AUTH="$redis_password" docker exec --env REDISCLI_AUTH "$redis_name" redis-cli ping | grep -qx PONG; then break; fi
+            sleep 1
+          done
+          REDISCLI_AUTH="$redis_password" docker exec --env REDISCLI_AUTH "$redis_name" redis-cli ping | grep -qx PONG
+          ENABLE_DEMO_QUEUE=true DEMO_QUEUE_ROLE=worker DEMO_QUEUE_TOPOLOGY=loopback DEMO_QUEUE_REDIS_PASSWORD="$redis_password" DEMO_QUEUE_REDIS_PORT=6387 node --env-file=.env --import tsx --test backend/tests/demo-queue.integration.test.ts
       - run: npx playwright install --with-deps chromium
       - run: npm run build
       - name: Browser, accessibility, PWA and measured production-bundle Lighthouse checks
@@ -93,7 +109,7 @@ jobs:
           set +a
           node --env-file=.env backend/dist/server.js > /tmp/medisync-api.log 2>&1 &
           api_pid=$!
-          (cd frontend && npx vite --host 127.0.0.1 --strictPort) > /tmp/medisync-web.log 2>&1 &
+          (cd frontend && exec node ../node_modules/vite/bin/vite.js --host 127.0.0.1 --strictPort) > /tmp/medisync-web.log 2>&1 &
           web_pid=$!
           preview_pid=''
           trap 'kill "$api_pid" "$web_pid" ${preview_pid:+"$preview_pid"} 2>/dev/null || true; wait "$api_pid" "$web_pid" ${preview_pid:+"$preview_pid"} 2>/dev/null || true' EXIT
@@ -106,6 +122,7 @@ jobs:
           # Keep the actual 250-operation synthetic test auth throttle intact.
           # Long acceptance batches share the disposable DB, not an in-memory per-IP budget.
           browser_specs=(
+            frontend/tests/admin-account-governance.spec.ts
             frontend/tests/admin-operations-control.spec.ts
             frontend/tests/admin-report.spec.ts
             frontend/tests/advanced-realtime-inbox.spec.ts
@@ -115,6 +132,7 @@ jobs:
             frontend/tests/directory-queue.spec.ts
             frontend/tests/editorial-extended.spec.ts
             frontend/tests/family-reminder-completion.spec.ts
+            frontend/tests/fictional-instruction-import.spec.ts
             frontend/tests/hospital-administration.spec.ts
             frontend/tests/insurance-policy.spec.ts
             frontend/tests/landing-brand.spec.ts
@@ -128,6 +146,7 @@ jobs:
             frontend/tests/readiness-billing.spec.ts
             frontend/tests/realtime.spec.ts
             frontend/tests/record-draft.spec.ts
+            frontend/tests/role-dashboard.spec.ts
             frontend/tests/search-delivery.spec.ts
             frontend/tests/security-vaccination.spec.ts
             frontend/tests/service-feedback.spec.ts
@@ -155,6 +174,16 @@ jobs:
             fi
           done
           if ((browser_failed)); then exit 1; fi
+          kill "$web_pid"
+          wait "$web_pid" || true
+          (cd frontend && exec node ../node_modules/vite/bin/vite.js preview --host 127.0.0.1 --strictPort --port 5173) > /tmp/medisync-compiled-web.log 2>&1 &
+          web_pid=$!
+          for i in {1..40}; do
+            if curl -fsS http://localhost:5173/api/v1/system/capabilities >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://localhost:5173/api/v1/system/capabilities >/dev/null
+          MEDISYNC_TEST_URL=http://localhost:5173 npx playwright test frontend/tests/dashboard-chunks.spec.ts --workers=1
           (cd frontend && npx vite preview --host 127.0.0.1 --strictPort --port 4173) > /tmp/medisync-preview.log 2>&1 &
           preview_pid=$!
           for i in {1..40}; do
@@ -183,6 +212,7 @@ jobs:
             rebuild/ci-previews/lighthouse-mobile.json
             rebuild/ci-previews/lighthouse-summary.json
             rebuild/ci-previews/p12-brand-mockups/**
+            rebuild/ci-previews/dashboard-chunks.json
           retention-days: 3
           if-no-files-found: warn
       - name: Dependency audit
@@ -303,6 +333,8 @@ jobs:
         run: bash scripts/dataset-import-ci-start.sh
       - name: Validate transactional demo import (separate disposable database)
         run: node --env-file=.env --test backend/tests/dataset-import.integration.mjs
+      - name: Validate expanded fictional dataset and receipt replay
+        run: node --env-file=.env --test backend/tests/expanded-dataset.integration.mjs
       - name: Remove only disposable dataset CI resources
         if: always()
         run: bash scripts/dataset-import-ci-cleanup.sh
@@ -333,7 +365,7 @@ jobs:
           set +a
           node --env-file=.sample-local/runtime.env --import tsx backend/src/server.ts > /tmp/medisync-sample-api.log 2>&1 &
           api_pid=$!
-          (cd frontend && npx vite --host 127.0.0.1 --strictPort) > /tmp/medisync-sample-web.log 2>&1 &
+          (cd frontend && exec node ../node_modules/vite/bin/vite.js --host 127.0.0.1 --strictPort) > /tmp/medisync-sample-web.log 2>&1 &
           web_pid=$!
           trap 'kill "$api_pid" "$web_pid" 2>/dev/null || true; wait "$api_pid" "$web_pid" 2>/dev/null || true' EXIT
           for i in {1..40}; do

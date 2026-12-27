@@ -13,6 +13,8 @@ import {
 } from "./production-preflight.js";
 
 async function start() {
+  if (config.DEMO_QUEUE_ROLE === "worker")
+    throw Error("Use isolated demo queue worker entrypoint");
   const app = createApp();
   let realtime: ReturnType<typeof attachDemoRealtime> = null;
   const server =

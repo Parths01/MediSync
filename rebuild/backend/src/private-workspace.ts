@@ -869,6 +869,18 @@ selfAccount.get("/me/export", async (req, res) => {
           [u.id],
         ],
       );
+    if (u.isDemo && u.role === "patient")
+      specs.push([
+        "ownCopiedFictionalInstructionMetadata",
+        "SELECT c.reminder_id AS reminderId,c.source_item AS sourceItem,c.source_instructions AS sourceInstructions,c.copied_at AS copiedAt FROM demo_reminder_instruction_copies c JOIN medication_reminders r ON r.id=c.reminder_id WHERE r.patient_id=? ORDER BY c.reminder_id",
+        [u.id],
+      ]);
+    if (u.isDemo)
+      specs.push([
+        "ownSyntheticAdministrativeStatusHistory",
+        "SELECT revision,action,reason,created_at AS createdAt FROM demo_admin_account_events WHERE user_id=? ORDER BY revision",
+        [u.id],
+      ]);
     const limited: string[] = [];
     for (const [key, query, args] of specs) {
       const result = await rows(tx, query + " LIMIT 1001", args);

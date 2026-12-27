@@ -3,6 +3,9 @@ const c = await db();
 try {
   for (const table of [
     "schema_migrations",
+    "demo_expanded_dataset_runs",
+    "demo_expanded_dataset_entities",
+    "demo_local_dataset_sources",
     "demo_pharmacy_wishlist",
     "demo_pharmacy_cart",
     "demo_pharmacy_checkouts",
@@ -15,6 +18,9 @@ try {
     "demo_vaccination_plans",
     "demo_reminder_expiry",
     "demo_reminder_imports",
+    "demo_reminder_instruction_copies",
+    "demo_admin_account_events",
+    "demo_admin_organization_events",
     "demo_search_city_anchors",
     "demo_public_search_recents",
     "demo_realtime_notification_preferences",

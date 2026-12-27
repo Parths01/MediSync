@@ -1,5 +1,5 @@
 import { config } from "./config.js";
-import { transaction, rows, execute, type Sql } from "./database.js";
+import { transaction, rows, execute, pool, type Sql } from "./database.js";
 import { fail } from "./errors.js";
 
 export type LocalJob = "reminder_delivery" | "article_publication";
@@ -123,9 +123,27 @@ export async function runTrackedLocalJob(
 ): Promise<JobRun> {
   if (config.NODE_ENV === "production" || !config.ENABLE_DEMO_DATA)
     fail(403, "Synthetic local jobs only");
-  const busy = running.has(job);
-  if (!busy) running.add(job);
+  let busy = running.has(job);
+  const acquiredLocal = !busy;
+  if (acquiredLocal) running.add(job);
+  let connection: Awaited<ReturnType<typeof pool.getConnection>> | undefined;
+  let locked = false,
+    lockResultKnown = false;
+  const lockName = config.DB_NAME + "_local_" + job;
   try {
+    if (config.ENABLE_DEMO_QUEUE && acquiredLocal) {
+      connection = await pool.getConnection();
+      const [l] = await rows<{ acquired: number | null }>(
+        connection,
+        "SELECT GET_LOCK(?,0) AS acquired",
+        [lockName],
+      );
+      if (l?.acquired === null || l?.acquired === undefined)
+        fail(503, "Local job lock unavailable");
+      locked = Number(l.acquired) === 1;
+      lockResultKnown = true;
+      busy = !locked;
+    }
     const started = await transaction(async (tx) => {
       if (
         trigger === "MANUAL" &&
@@ -199,7 +217,23 @@ export async function runTrackedLocalJob(
       return done;
     });
   } finally {
-    if (!busy) running.delete(job);
+    if (connection) {
+      try {
+        if (!lockResultKnown) connection.destroy();
+        else if (locked) {
+          const [r] = await rows<{ released: number | null }>(
+            connection,
+            "SELECT RELEASE_LOCK(?) AS released",
+            [lockName],
+          );
+          if (Number(r?.released) === 1) connection.release();
+          else connection.destroy();
+        } else connection.release();
+      } catch {
+        connection.destroy();
+      }
+    }
+    if (acquiredLocal) running.delete(job);
   }
 }
 export const noEffects = () => ({ ...zeros });

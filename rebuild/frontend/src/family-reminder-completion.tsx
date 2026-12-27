@@ -669,6 +669,10 @@ type ReminderMeta = {
   expiryDate: string | null;
   expiryState: "UNKNOWN" | "EXPIRED" | "EXPIRING_SOON" | "CURRENT";
   importSource: { draftId: number; revision: number } | null;
+  copiedFictionalInstructions?: {
+    demoItem: string;
+    instructions: string;
+  } | null;
 };
 type SharedDraft = {
   draftId: number;
@@ -676,6 +680,7 @@ type SharedDraft = {
   label: string;
   revision: number;
   importedReminderId: number | null;
+  safeInstructionCopy?: { demoItem: string; instructions: string } | null;
 };
 type Completion = { reminders: ReminderMeta[]; sharedDrafts: SharedDraft[] };
 type Adherence = {
@@ -715,6 +720,13 @@ function ExpiryEditor({
           Fictional educational draft reference {item.importSource.draftId},
           revision {item.importSource.revision}
         </small>
+      )}
+      {item.copiedFictionalInstructions && (
+        <p>
+          <strong>Exact copied training source:</strong>{" "}
+          {item.copiedFictionalInstructions.demoItem} ·{" "}
+          {item.copiedFictionalInstructions.instructions}
+        </p>
       )}
       <form
         className="fr-form"
@@ -757,6 +769,7 @@ function DraftImport({
   ) => Promise<void>;
 }) {
   const [confirmed, setConfirmed] = useState(false),
+    [copy, setCopy] = useState(false),
     [time, setTime] = useState("09:00"),
     [startDate, setStart] = useState(dateIST());
   return (
@@ -787,16 +800,35 @@ function DraftImport({
                   reminderTime: time,
                   startDate,
                   confirmedTraining: true,
+                  copyFictionalInstructions: copy,
                 },
                 "Fictional reminder imported disabled.",
               );
           }}
         >
           <p>
-            Import creates a disabled fictional reminder only. No medicine,
-            dose, instructions, treatment or timing inferred from the draft. You
-            select an illustrative time independently.
+            Import creates a disabled fictional reminder only. No real medicine,
+            dose, treatment or timing inferred. Only the fixed allowed
+            nonclinical template can be explicitly copied. You select an
+            illustrative time independently.
           </p>
+          {draft.safeInstructionCopy && (
+            <>
+              <div className="fr-card">
+                <strong>Exact nonclinical source available</strong>
+                <p>{draft.safeInstructionCopy.demoItem}</p>
+                <p>{draft.safeInstructionCopy.instructions}</p>
+              </div>
+              <label className="fr-check">
+                <input
+                  type="checkbox"
+                  checked={copy}
+                  onChange={(e) => setCopy(e.target.checked)}
+                />
+                Copy the exact nonclinical training instruction
+              </label>
+            </>
+          )}
           <label>
             Illustrative reminder time (IST)
             <input
@@ -1008,8 +1040,9 @@ export function ReminderCompletionTools({
             <h3>Import current shared fictional draft</h3>
             <p>
               Only your current explicitly shared educational drafts are listed.
-              Imports stay disabled initially, and their label and text are
-              fixed fictional placeholders.
+              Imports stay disabled initially. Generic placeholders remain the
+              default; only an exact allowed nonclinical training template can
+              be explicitly copied.
             </p>
             {q.data.sharedDrafts.length ? (
               <div className="fr-grid">

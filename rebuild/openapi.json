@@ -10057,6 +10057,75 @@
                             "additionalProperties": false
                           },
                           "maxItems": 1000
+                        },
+                        "ownCopiedFictionalInstructionMetadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "reminderId": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              },
+                              "sourceItem": {
+                                "const": "Demo training item A"
+                              },
+                              "sourceInstructions": {
+                                "const": "Demo workflow instruction: record one fictional completion event in MediSync. No medication, dose, treatment or timing."
+                              },
+                              "copiedAt": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "reminderId",
+                              "sourceItem",
+                              "sourceInstructions",
+                              "copiedAt"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 1000
+                        },
+                        "ownSyntheticAdministrativeStatusHistory": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "revision": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 1000
+                              },
+                              "action": {
+                                "type": "string",
+                                "enum": [
+                                  "SUSPENDED",
+                                  "REACTIVATED"
+                                ]
+                              },
+                              "reason": {
+                                "type": "string",
+                                "enum": [
+                                  "TRAINING_REVIEW",
+                                  "ACCOUNT_ACCESS",
+                                  "OPERATOR_CORRECTION"
+                                ]
+                              },
+                              "createdAt": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "revision",
+                              "action",
+                              "reason",
+                              "createdAt"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 1000
                         }
                       },
                       "required": [
@@ -40406,7 +40475,7 @@
           "Synthetic Reminder Completion"
         ],
         "summary": "GET /api/v1/demo-reminder-completion",
-        "description": "Synthetic demo only; unavailable in either restricted production profile. Own newest 100 medications and latest eligible shared fictional draft metadata max100; no clinical instructions.",
+        "description": "Synthetic demo only; unavailable in either restricted production profile. Own newest 100 medications and latest eligible shared fictional draft metadata max100; no clinical instructions. Own safe exact nonclinical source template or null, copied immutable training text or null; no arbitrary instructions.",
         "security": [
           {
             "SessionCookie": []
@@ -40470,6 +40539,16 @@
                                     "type": "null"
                                   }
                                 ]
+                              },
+                              "safeInstructionCopy": {
+                                "anyOf": [
+                                  {
+                                    "$ref": "#/components/schemas/DemoSafeFictionalInstructionCopy"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               }
                             },
                             "required": [
@@ -40477,7 +40556,8 @@
                               "appointmentId",
                               "label",
                               "revision",
-                              "importedReminderId"
+                              "importedReminderId",
+                              "safeInstructionCopy"
                             ],
                             "additionalProperties": false
                           },
@@ -40732,7 +40812,7 @@
           "Synthetic Reminder Completion"
         ],
         "summary": "POST /api/v1/demo-reminder-completion/import",
-        "description": "Synthetic demo only; unavailable in either restricted production profile. Exact latest own shared fictional draft revision with explicit confirmation, start today through +90 IST days, time user selected. New reminder disabled; no dose or frequency inferred. Same revision replay returns existing state, no duplicate.",
+        "description": "Synthetic demo only; unavailable in either restricted production profile. Exact latest own shared fictional draft revision with explicit confirmation, start today through +90 IST days, time user selected. New reminder disabled; no dose or frequency inferred. Same revision replay returns existing state, no duplicate. Optional explicit copyFictionalInstructions:true requires exact allowlisted shared nonclinical item/instruction template and current immutable revision. Copy stored exactly alongside provenance; mismatching source 400, different import mode replay 409. Default generic disabled placeholder unchanged; all imports disabled, never actual medicine/dose/treatment/timing or inferred schedule.",
         "security": [
           {
             "SessionCookie": []
@@ -40772,13 +40852,17 @@
                         },
                         "enabled": {
                           "type": "boolean"
+                        },
+                        "copiedFictionalInstructions": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
                         "reminderId",
                         "draftId",
                         "revision",
-                        "enabled"
+                        "enabled",
+                        "copiedFictionalInstructions"
                       ],
                       "additionalProperties": false
                     }
@@ -40896,13 +40980,17 @@
                         },
                         "enabled": {
                           "type": "boolean"
+                        },
+                        "copiedFictionalInstructions": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
                         "reminderId",
                         "draftId",
                         "revision",
-                        "enabled"
+                        "enabled",
+                        "copiedFictionalInstructions"
                       ],
                       "additionalProperties": false
                     }
@@ -40945,6 +41033,10 @@
                   },
                   "confirmedTraining": {
                     "const": true
+                  },
+                  "copyFictionalInstructions": {
+                    "type": "boolean",
+                    "default": false
                   }
                 },
                 "required": [
@@ -51218,6 +51310,1580 @@
           }
         }
       }
+    },
+    "/api/v1/demo-role-dashboard": {
+      "get": {
+        "operationId": "get_api_v1_demo_role_dashboard",
+        "tags": [
+          "Synthetic Role Dashboard"
+        ],
+        "summary": "GET /api/v1/demo-role-dashboard",
+        "description": "Synthetic demo only; unavailable in either restricted production profile. Actual role-specific own, scoped organization (max100 memberships), consented support queue or redacted synthetic-admin aggregate counts; no cross-role/private records. Own actor activity newest15 without resource ID, owner unread count and patient next own appointment only; null if absent. No clinical conclusions/real revenue.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DemoRoleDashboard"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or not owned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/demo-oversight/accounts": {
+      "get": {
+        "operationId": "get_api_v1_admin_demo_oversight_accounts",
+        "tags": [
+          "Synthetic Administrative Oversight"
+        ],
+        "summary": "GET /api/v1/admin/demo-oversight/accounts",
+        "description": "Synthetic demo only; unavailable in either restricted production profile. Redacted synthetic account IDs, role/active/revision/member counts, exact ID or case-insensitive role substring, page1–100 limit1–50 default25. No personal contact/medical content.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/DemoOversightAccount"
+                          },
+                          "maxItems": 50
+                        },
+                        "page": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100
+                        },
+                        "limit": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 50
+                        },
+                        "hasMore": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "items",
+                        "page",
+                        "limit",
+                        "hasMore"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or not owned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 30,
+              "pattern": "^[a-zA-Z0-9_]*$"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "patient",
+                "doctor",
+                "hospital_admin",
+                "receptionist",
+                "pharmacist",
+                "lab_technician",
+                "ambulance_operator",
+                "insurance_manager",
+                "support_executive",
+                "super_admin"
+              ]
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "active",
+                "inactive"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/demo-oversight/accounts/{id}/status": {
+      "patch": {
+        "operationId": "patch_api_v1_admin_demo_oversight_accounts_id_status",
+        "tags": [
+          "Synthetic Administrative Oversight"
+        ],
+        "summary": "PATCH /api/v1/admin/demo-oversight/accounts/{id}/status",
+        "description": "Synthetic demo only; unavailable in either restricted production profile. Exact optimistic revision, immutable super_admin accounts, only previously admin-suspended account reactivation. Suspension refuses existing linked/active workflows, revokes sessions/consents/tokens and clears opt-ins/recents; reactivation never restores them. No actual role escalation. Suspension preserves private unshared support history, only shared support/active assignment grants revoked; inactive provider consent grant and reminder delivery blocked under current account lock.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "revision": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 1000
+                        }
+                      },
+                      "required": [
+                        "revision"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or not owned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Invalid transition, stale optimistic revision, linked history or current workflow conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "active": {
+                    "type": "boolean"
+                  },
+                  "expectedRevision": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000
+                  },
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "TRAINING_REVIEW",
+                      "ACCOUNT_ACCESS",
+                      "OPERATOR_CORRECTION"
+                    ]
+                  },
+                  "confirmedTraining": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "active",
+                  "expectedRevision",
+                  "reason",
+                  "confirmedTraining"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/demo-oversight/accounts/{id}/history": {
+      "get": {
+        "operationId": "get_api_v1_admin_demo_oversight_accounts_id_history",
+        "tags": [
+          "Synthetic Administrative Oversight"
+        ],
+        "summary": "GET /api/v1/admin/demo-oversight/accounts/{id}/history",
+        "description": "Synthetic demo only; unavailable in either restricted production profile. Own synthetic administrative target history newest max1000; redacted actor ID, fixed action/reason and timestamp, no private content.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/DemoOversightAccountEvent"
+                      },
+                      "maxItems": 1000
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or not owned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/demo-oversight/organizations": {
+      "get": {
+        "operationId": "get_api_v1_admin_demo_oversight_organizations",
+        "tags": [
+          "Synthetic Administrative Oversight"
+        ],
+        "summary": "GET /api/v1/admin/demo-oversight/organizations",
+        "description": "Synthetic demo only; unavailable in either restricted production profile. Synthetic organization ID/type, unchanged canonical verified flag, independent local review state, revision and member count; filter exact ID or type substring, bounded paging. No actual licensing.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/DemoOversightOrganization"
+                          },
+                          "maxItems": 50
+                        },
+                        "page": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100
+                        },
+                        "limit": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 50
+                        },
+                        "hasMore": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "items",
+                        "page",
+                        "limit",
+                        "hasMore"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or not owned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 30,
+              "pattern": "^[a-zA-Z0-9_]*$"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "hospital",
+                "pharmacy",
+                "laboratory",
+                "ambulance",
+                "insurer"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/demo-oversight/organizations/{id}/members": {
+      "get": {
+        "operationId": "get_api_v1_admin_demo_oversight_organizations_id_members",
+        "tags": [
+          "Synthetic Administrative Oversight"
+        ],
+        "summary": "GET /api/v1/admin/demo-oversight/organizations/{id}/members",
+        "description": "Synthetic demo only; unavailable in either restricted production profile. Existing synthetic org scoped roster redacted ID/role/active, cap200 else 413. No contact or license.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9007199254740991
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "patient",
+                              "doctor",
+                              "hospital_admin",
+                              "receptionist",
+                              "pharmacist",
+                              "lab_technician",
+                              "ambulance_operator",
+                              "insurance_manager",
+                              "support_executive",
+                              "super_admin"
+                            ]
+                          },
+                          "active": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "role",
+                          "active"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 200
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or not owned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Bounded roster exceeds 200 members",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/demo-oversight/organizations/{id}/members/{userId}": {
+      "patch": {
+        "operationId": "patch_api_v1_admin_demo_oversight_organizations_id_members_userId",
+        "tags": [
+          "Synthetic Administrative Oversight"
+        ],
+        "summary": "PATCH /api/v1/admin/demo-oversight/organizations/{id}/members/{userId}",
+        "description": "Synthetic demo only; unavailable in either restricted production profile. Exact optimistic shared organization revision; existing active compatible role only, cap200, removal refuses linked history/current active work/last active same-role member. Changing membership cannot change global role; removal revokes sessions to prevent stale scope.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "revision": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 1000
+                        }
+                      },
+                      "required": [
+                        "revision"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or not owned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Invalid transition, stale optimistic revision, linked history or current workflow conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "member": {
+                    "type": "boolean"
+                  },
+                  "expectedRevision": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000
+                  },
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "TRAINING_REVIEW",
+                      "ACCOUNT_ACCESS",
+                      "OPERATOR_CORRECTION"
+                    ]
+                  },
+                  "confirmedTraining": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "member",
+                  "expectedRevision",
+                  "reason",
+                  "confirmedTraining"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                }
+              ]
+            }
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/demo-oversight/organizations/{id}/review": {
+      "patch": {
+        "operationId": "patch_api_v1_admin_demo_oversight_organizations_id_review",
+        "tags": [
+          "Synthetic Administrative Oversight"
+        ],
+        "summary": "PATCH /api/v1/admin/demo-oversight/organizations/{id}/review",
+        "description": "Synthetic demo only; unavailable in either restricted production profile. Exact optimistic shared organization revision; training reviewed/needs changes only; unchanged actual verified flag and global roles.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "revision": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 1000
+                        }
+                      },
+                      "required": [
+                        "revision"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or not owned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Invalid transition, stale optimistic revision, linked history or current workflow conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reviewStatus": {
+                    "type": "string",
+                    "enum": [
+                      "REVIEWED",
+                      "NEEDS_CHANGES"
+                    ]
+                  },
+                  "expectedRevision": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000
+                  },
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "TRAINING_REVIEW",
+                      "ACCOUNT_ACCESS",
+                      "OPERATOR_CORRECTION"
+                    ]
+                  },
+                  "confirmedTraining": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "reviewStatus",
+                  "expectedRevision",
+                  "reason",
+                  "confirmedTraining"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/demo-oversight/organizations/{id}/history": {
+      "get": {
+        "operationId": "get_api_v1_admin_demo_oversight_organizations_id_history",
+        "tags": [
+          "Synthetic Administrative Oversight"
+        ],
+        "summary": "GET /api/v1/admin/demo-oversight/organizations/{id}/history",
+        "description": "Synthetic demo only; unavailable in either restricted production profile. Newest max1000 append-only synthetic organization review and membership history with fixed action/reason, admin actor and optional member ID, no personal content.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/DemoOversightOrganizationEvent"
+                      },
+                      "maxItems": 1000
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or not owned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/demo-queue/status": {
+      "get": {
+        "operationId": "get_api_v1_admin_demo_queue_status",
+        "tags": [
+          "Synthetic Local Queue"
+        ],
+        "summary": "GET /api/v1/admin/demo-queue/status",
+        "description": "Synthetic demo only; unavailable in either restricted production profile. Actual database ping even if queue disabled; Redis ping and actual counts required for reachability, worker heartbeat null unless recent <=90 seconds. Disabled/unavailable Redis counts, heartbeat and deadLetters null. Retained failed count is local failed jobs, not separate external dead-letter archive; completed and failed cap1000 with lazy 24-hour age pruning. Only fixed local reminder_delivery/article_publication jobs; no HTTP enqueue, raw job data, private identity, credentials, external notification/payment or clinical workflow.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DemoQueueStatus"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -59973,6 +61639,16 @@
                 "type": "null"
               }
             ]
+          },
+          "copiedFictionalInstructions": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DemoSafeFictionalInstructionCopy"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -59981,7 +61657,8 @@
           "enabled",
           "expiryDate",
           "expiryState",
-          "importSource"
+          "importSource",
+          "copiedFictionalInstructions"
         ],
         "additionalProperties": false
       },
@@ -62253,6 +63930,459 @@
         "required": [
           "enabled",
           "available"
+        ],
+        "additionalProperties": false
+      },
+      "DemoRoleDashboard": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "patient",
+              "doctor",
+              "hospital_admin",
+              "receptionist",
+              "pharmacist",
+              "lab_technician",
+              "ambulance_operator",
+              "insurance_manager",
+              "support_executive",
+              "super_admin"
+            ]
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "value": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "href": {
+                  "type": "string"
+                },
+                "scope": {
+                  "type": "string",
+                  "enum": [
+                    "own",
+                    "organization",
+                    "synthetic_admin",
+                    "consented_queue"
+                  ]
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "value",
+                "href",
+                "scope"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 30
+          },
+          "activity": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "type": "string"
+                },
+                "resourceType": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "action",
+                "resourceType",
+                "createdAt"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 15
+          },
+          "nextAppointment": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "appointmentId": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "startsAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "doctorName": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "PENDING",
+                      "CONFIRMED",
+                      "CHECKED_IN",
+                      "IN_PROGRESS",
+                      "COMPLETED",
+                      "CANCELLED",
+                      "NO_SHOW"
+                    ]
+                  }
+                },
+                "required": [
+                  "appointmentId",
+                  "startsAt",
+                  "doctorName",
+                  "status"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unreadCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "notice": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "metrics",
+          "activity",
+          "nextAppointment",
+          "unreadCount",
+          "notice"
+        ],
+        "additionalProperties": false
+      },
+      "DemoOversightAccount": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "patient",
+              "doctor",
+              "hospital_admin",
+              "receptionist",
+              "pharmacist",
+              "lab_technician",
+              "ambulance_operator",
+              "insurance_manager",
+              "support_executive",
+              "super_admin"
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "membershipCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "id",
+          "role",
+          "active",
+          "revision",
+          "membershipCount"
+        ],
+        "additionalProperties": false
+      },
+      "DemoOversightOrganization": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "hospital",
+              "pharmacy",
+              "laboratory",
+              "ambulance",
+              "insurer"
+            ]
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "reviewStatus": {
+            "type": "string",
+            "enum": [
+              "NOT_REVIEWED",
+              "REVIEWED",
+              "NEEDS_CHANGES"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "membershipCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "verified",
+          "reviewStatus",
+          "revision",
+          "membershipCount"
+        ],
+        "additionalProperties": false
+      },
+      "DemoOversightAccountEvent": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "SUSPENDED",
+              "REACTIVATED"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "TRAINING_REVIEW",
+              "ACCOUNT_ACCESS",
+              "OPERATOR_CORRECTION"
+            ]
+          },
+          "actorId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "revision",
+          "action",
+          "reason",
+          "actorId",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "DemoOversightOrganizationEvent": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "MEMBER_ADDED",
+              "MEMBER_REMOVED",
+              "REVIEWED",
+              "NEEDS_CHANGES"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "TRAINING_REVIEW",
+              "ACCOUNT_ACCESS",
+              "OPERATOR_CORRECTION"
+            ]
+          },
+          "actorId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "memberId": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "revision",
+          "action",
+          "reason",
+          "actorId",
+          "memberId",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "DemoSafeFictionalInstructionCopy": {
+        "type": "object",
+        "properties": {
+          "demoItem": {
+            "const": "Demo training item A"
+          },
+          "instructions": {
+            "const": "Demo workflow instruction: record one fictional completion event in MediSync. No medication, dose, treatment or timing."
+          }
+        },
+        "required": [
+          "demoItem",
+          "instructions"
+        ],
+        "additionalProperties": false
+      },
+      "DemoQueueStatus": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "dbReachable": {
+            "type": "boolean"
+          },
+          "redisReachable": {
+            "type": "boolean"
+          },
+          "workerHeartbeat": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "counts": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "waiting": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "active": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "delayed": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "completed": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "failed": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "paused": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "waiting",
+                  "active",
+                  "delayed",
+                  "completed",
+                  "failed",
+                  "paused"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "deadLetters": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "enabled",
+          "dbReachable",
+          "redisReachable",
+          "workerHeartbeat",
+          "counts",
+          "deadLetters"
         ],
         "additionalProperties": false
       }
