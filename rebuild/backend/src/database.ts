@@ -7,6 +7,14 @@ import mysql, {
 } from "mysql2/promise";
 import { config } from "./config.js";
 export type Sql = Pool | PoolConnection;
+function trustedCa(path: string) {
+  try {
+    return readFileSync(path);
+  } catch {
+    throw new Error("Trusted database CA file unavailable");
+  }
+}
+
 export const pool = mysql.createPool({
   host: config.DB_HOST,
   port: config.DB_PORT,
@@ -18,8 +26,11 @@ export const pool = mysql.createPool({
   ...(config.DB_TLS_CA_PATH
     ? {
         ssl: {
-          ca: readFileSync(config.DB_TLS_CA_PATH),
+          ca: trustedCa(config.DB_TLS_CA_PATH),
           rejectUnauthorized: true,
+          ...(config.NODE_ENV === "production"
+            ? { verifyIdentity: true, minVersion: "TLSv1.2" as const }
+            : {}),
         },
       }
     : {}),

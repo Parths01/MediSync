@@ -47,7 +47,9 @@ export async function requireSecondFactor(
   isDemo: boolean,
   code: string | undefined,
 ) {
-  const m = await credential(tx, uid, true);
+  const m = await credential(tx, uid, config.NODE_ENV !== "production");
+  if (config.NODE_ENV === "production" && m)
+    fail(503, "Restricted production synthetic MFA state unavailable");
   if (!m || m.status !== "ENABLED") return;
   if (!isDemo || !mfaAvailable())
     fail(503, "Demo two-factor authentication is unavailable");

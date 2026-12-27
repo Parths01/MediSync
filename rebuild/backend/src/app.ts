@@ -1,4 +1,7 @@
 import express from "express";
+import { fileURLToPath } from "node:url";
+import { productionAccount } from "./production-account.js";
+import { productionApiAllowed, isApiLike } from "./production-policy.js";
 import { mfaRouter } from "./mfa-router.js";
 import { accountActions, type SandboxMail } from "./account-actions.js";
 import { integrations } from "./integrations.js";
@@ -84,7 +87,11 @@ export function createApp(
     ? (testLimits?.authentication ?? 250)
     : 60;
   const app = express();
+  const production = config.NODE_ENV === "production";
+  if (production && testMail)
+    throw new Error("Test transport unavailable in production");
   app.disable("x-powered-by");
+  if (production) app.set("case sensitive routing", true);
   app.use(helmet({ crossOriginResourcePolicy: { policy: "same-origin" } }));
   app.use(cors({ origin: config.CLIENT_URL, credentials: true }));
   app.use(express.json({ limit: "128kb" }));
@@ -103,6 +110,54 @@ export function createApp(
         return fail(415, "JSON required");
     }
     next();
+  });
+  if (production)
+    app.use((req, res, next) => {
+      if (isApiLike(req.path) && !productionApiAllowed(req.method, req.path)) {
+        res.set("Cache-Control", "no-store");
+        return next(
+          new ApiError(
+            503,
+            "Restricted account portal: clinical, signup and external services are not enabled",
+          ),
+        );
+      }
+      if (!isApiLike(req.path) && !["GET", "HEAD"].includes(req.method))
+        return next(new ApiError(404, "Route unavailable"));
+      next();
+    });
+  app.get("/api/v1/system/capabilities", (_req, res) =>
+    send(res, {
+      mode: production
+        ? "restricted_account"
+        : config.ENABLE_DEMO_DATA
+          ? "educational_demo"
+          : "development",
+      production,
+      clinicalEnabled: false,
+      signupEnabled: !production,
+      demoEnabled: config.ENABLE_DEMO_DATA,
+      message: production
+        ? "Restricted production account portal only. No clinical, appointment, payment, AI, signup or external integrations enabled."
+        : "Development workspace; no real clinical service.",
+    }),
+  );
+  app.get("/health", (_req, res) => send(res, { status: "alive" }));
+  app.get("/health/ready", async (_req, res) => {
+    await pool.query("SELECT 1");
+    if (production) {
+      const [row] = await rows<{ n: number }>(
+        pool,
+        "SELECT COUNT(*) AS n FROM users WHERE is_demo=TRUE",
+      );
+      const [mfa] = await rows<{ n: number }>(
+        pool,
+        "SELECT COUNT(*) AS n FROM demo_mfa_credentials",
+      );
+      if (Number(row?.n || 0) > 0 || Number(mfa?.n || 0) > 0)
+        fail(503, "Production account schema not eligible");
+    }
+    send(res, { status: "ready" });
   });
   app.use(
     "/api/v1",
@@ -124,8 +179,45 @@ export function createApp(
       message: { success: false, message: "Too many authentication requests" },
     }),
     auth,
-    accountActions(testMail),
+    ...(production ? [] : [accountActions(testMail)]),
   );
+  if (production) {
+    app.use("/api/v1/users/me", productionAccount);
+    const dist = fileURLToPath(
+      new URL("../../frontend/dist/", import.meta.url),
+    );
+    const index = fileURLToPath(
+      new URL("../../frontend/dist/index.html", import.meta.url),
+    );
+    app.use(
+      express.static(dist, {
+        index: false,
+        fallthrough: true,
+        dotfiles: "deny",
+        setHeaders: (res, file) => {
+          res.set(
+            "Cache-Control",
+            file.includes("/assets/")
+              ? "public,max-age=31536000,immutable"
+              : "no-store",
+          );
+        },
+      }),
+    );
+    app.use((req, res, next) => {
+      if (
+        ["GET", "HEAD"].includes(req.method) &&
+        !isApiLike(req.path) &&
+        !req.path.startsWith("/assets/") &&
+        req.accepts("html")
+      ) {
+        res.set("Cache-Control", "no-store");
+        res.sendFile(index);
+      } else next(new ApiError(404, "Route not found"));
+    });
+    app.use(errorHandler);
+    return app;
+  }
   for (const path of ["/api-docs", "/openapi.json"])
     app.get(path, async (_req, res) => {
       const spec = JSON.parse(
@@ -139,11 +231,7 @@ export function createApp(
   app.use("/api/v1/appointment-queue", queue);
   app.use("/api/v1/admin/audit/summary", auditSummary);
   app.use("/api/v1/auth/mfa", mfaRouter);
-  app.get("/health", (_req, res) => send(res, { status: "alive" }));
-  app.get("/health/ready", async (_req, res) => {
-    await pool.query("SELECT 1");
-    send(res, { status: "ready" });
-  });
+
   app.get("/api/v1/specialties", async (_req, res) =>
     send(
       res,

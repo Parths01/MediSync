@@ -1,10 +1,10 @@
-# MediSync rebuild — development only
+# MediSync rebuild — development and restricted account production foundation
 
 This is the revised React/Vite TypeScript + Express/TypeScript + MySQL 8 implementation, isolated from the original Next.js/FastAPI application in parent folders. No real patient data, licensed provider, medical recommendation, or transaction is represented by demo records.
 
 ## Setup
 
-For the isolated complete local container demo (no public deployment), see [development-deployment](../docs/development-deployment.md). It is separate from the legacy stack and the database-only Compose service. Use the demo environment with synthetic data only; production startup remains blocked.
+For the isolated complete local container demo (no public deployment), see [development-deployment](../docs/development-deployment.md). It is separate from the legacy stack and the database-only Compose service. Use the demo environment with synthetic data only; clinical and external production services remain blocked. For the separate restricted account-only production profile see [production deployment](../docs/production-deployment.md) and [production API](../docs/production-api.md).
 
 
 Node 22+ and MySQL 8.4 (Docker Compose optional). In this folder copy .env.example to .env, set a dedicated DB account/password, separate long random token secrets, and a separate MySQL root password only if using Compose. Start MySQL: `docker compose up -d mysql`. Or provision empty schema **medisync_rebuild** via a local administrator and grant dedicated account DDL rights for initial migration; for production split migration account from runtime DML account. Do not point at the legacy database. MySQL 8 caching_sha2 authentication requires secure TLS: configure DB_TLS_CA_PATH in .env to the trusted CA certificate for the local database. With the isolated Compose service, after startup obtain the expected generated CA using `docker compose cp mysql:/var/lib/mysql/ca.pem ./mysql-ca.pem` (store outside Git; *.pem is ignored). Keep certificate verification enabled; do not enable unauthenticated public key retrieval. For managed database use the provider trust bundle.

@@ -69,6 +69,12 @@ import {
   TrendingUp,
 } from "lucide-react";
 import "./style.css";
+import {
+  loadCapabilities,
+  RestrictedAccountPortal,
+  CapabilityUnavailable,
+} from "./production-account";
+import "./production-account.css";
 
 type User = {
   id: number | string;
@@ -9447,4 +9453,41 @@ function App() {
     </BrowserRouter>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+function CapabilityBootstrap() {
+  const [capability, setCapability] = useState<Awaited<
+      ReturnType<typeof loadCapabilities>
+    > | null>(null),
+    [loading, setLoading] = useState(true);
+  const sequence = useRef(0);
+  const retry = useCallback(async () => {
+    const n = ++sequence.current;
+    setLoading(true);
+    setCapability(null);
+    try {
+      const data = await loadCapabilities();
+      if (n === sequence.current) setCapability(data);
+    } catch {
+    } finally {
+      if (n === sequence.current) setLoading(false);
+    }
+  }, []);
+  useEffect(() => {
+    void retry();
+    return () => {
+      sequence.current++;
+    };
+  }, [retry]);
+  if (loading)
+    return (
+      <main className="restricted-shell restricted-unknown" role="status">
+        <p>Verifying service configuration…</p>
+      </main>
+    );
+  if (!capability) return <CapabilityUnavailable retry={retry} />;
+  return capability.mode === "restricted_account" ? (
+    <RestrictedAccountPortal capabilities={capability} />
+  ) : (
+    <App />
+  );
+}
+createRoot(document.getElementById("root")!).render(<CapabilityBootstrap />);

@@ -122,15 +122,26 @@ export async function requireAuth(
     return next(new ApiError(401, "Authentication required"));
   const [u] = await rows<UserRow>(
     pool,
-    `SELECT ${projection},m.status AS mfaStatus FROM sessions s JOIN users u ON u.id=s.user_id LEFT JOIN demo_mfa_credentials m ON m.user_id=u.id WHERE s.id=? AND s.user_id=? AND s.generation=? AND s.revoked_at IS NULL AND s.expiry>UTC_TIMESTAMP() AND u.is_active=TRUE`,
+    `SELECT ${projection},m.status AS mfaStatus FROM sessions s JOIN users u ON u.id=s.user_id LEFT JOIN demo_mfa_credentials m ON m.user_id=u.id WHERE s.id=? AND s.user_id=? AND s.generation=? AND s.revoked_at IS NULL AND s.expiry>UTC_TIMESTAMP() AND s.created_at>DATE_SUB(UTC_TIMESTAMP(),INTERVAL 30 DAY) AND u.is_active=TRUE`,
     [
       payload.sid,
       uid,
       Number.isSafeInteger(payload.generation) ? payload.generation : 0,
     ],
   );
-  if (!u || (!config.ENABLE_DEMO_DATA && u.isDemo))
+  if (
+    !u ||
+    (!config.ENABLE_DEMO_DATA && u.isDemo) ||
+    (config.NODE_ENV === "production" && !u.emailVerified)
+  )
     return next(new ApiError(401, "Authentication required"));
+  if (config.NODE_ENV === "production" && u.mfaStatus)
+    return next(
+      new ApiError(
+        503,
+        "Restricted production synthetic MFA state unavailable",
+      ),
+    );
   if (u.mfaStatus === "ENABLED" && !mfaAvailable())
     return next(
       new ApiError(503, "Demo two-factor authentication is unavailable"),
@@ -192,12 +203,20 @@ async function issueSession(
     refresh = randomBytes(48).toString("base64url"),
     device = deviceLabel(req);
   await transaction(async (tx) => {
-    const [u] = await rows<{ passwordHash: string; isDemo: number }>(
+    const [u] = await rows<{
+      passwordHash: string;
+      isDemo: number;
+      emailVerified: number;
+    }>(
       tx,
-      "SELECT password_hash AS passwordHash,is_demo AS isDemo FROM users WHERE id=? AND is_active=TRUE AND (? OR NOT is_demo) FOR UPDATE",
+      "SELECT password_hash AS passwordHash,is_demo AS isDemo,email_verified_at IS NOT NULL AS emailVerified FROM users WHERE id=? AND is_active=TRUE AND (? OR NOT is_demo) FOR UPDATE",
       [uid, config.ENABLE_DEMO_DATA],
     );
-    if (!u || u.passwordHash !== expectedHash)
+    if (
+      !u ||
+      u.passwordHash !== expectedHash ||
+      (config.NODE_ENV === "production" && (u.isDemo || !u.emailVerified))
+    )
       fail(401, "Invalid email or password");
     await requireSecondFactor(tx, uid, Boolean(u.isDemo), mfaCode);
     await execute(
@@ -214,6 +233,8 @@ function clearCookies(res: Response) {
   res.clearCookie("ms_refresh", cookie);
 }
 auth.post("/register", async (req, res) => {
+  if (config.NODE_ENV === "production")
+    fail(503, "Public registration is unavailable in restricted production");
   const b = registration.parse(req.body);
   if (b.email.endsWith(".invalid")) fail(400, "Use a real email address");
   const passwordHash = await bcrypt.hash(b.password, 12);
@@ -283,7 +304,13 @@ auth.post("/login", accountLoginThrottle, async (req, res) => {
     [b.email],
   );
   const valid = await bcrypt.compare(b.password, u?.passwordHash || dummyHash);
-  if (!u || !u.isActive || (!config.ENABLE_DEMO_DATA && u.isDemo) || !valid) {
+  if (
+    !u ||
+    !u.isActive ||
+    (!config.ENABLE_DEMO_DATA && u.isDemo) ||
+    (config.NODE_ENV === "production" && !u.emailVerified) ||
+    !valid
+  ) {
     if (u?.isActive && (config.ENABLE_DEMO_DATA || !u.isDemo))
       await history(pool, u.id, "LOGIN_FAILED", deviceLabel(req));
     fail(401, "Invalid email or password");
@@ -307,23 +334,29 @@ auth.post("/refresh", async (req, res) => {
   const result = await transaction(async (tx) => {
     const [u] = await rows(
       tx,
-      "SELECT id FROM users WHERE id=? AND is_active=TRUE AND (? OR NOT is_demo) FOR UPDATE",
-      [owner.userId, config.ENABLE_DEMO_DATA],
+      "SELECT id FROM users WHERE id=? AND is_active=TRUE AND (? OR NOT is_demo) AND (? OR email_verified_at IS NOT NULL) FOR UPDATE",
+      [owner.userId, config.ENABLE_DEMO_DATA, config.NODE_ENV !== "production"],
     );
     if (!u) fail(401, "Session expired");
-    const mfa = await credential(tx, owner.userId, true);
+    const mfa = await credential(
+      tx,
+      owner.userId,
+      config.NODE_ENV !== "production",
+    );
+    if (config.NODE_ENV === "production" && mfa)
+      fail(503, "Restricted production synthetic MFA state unavailable");
     if (mfa?.status === "ENABLED" && !mfaAvailable())
       fail(503, "Demo two-factor authentication is unavailable");
     const [s] = await rows<{ id: string; generation: number }>(
       tx,
-      "SELECT id,generation FROM sessions WHERE user_id=? AND refresh_hash=? AND revoked_at IS NULL AND expiry>UTC_TIMESTAMP() FOR UPDATE",
+      "SELECT id,generation FROM sessions WHERE user_id=? AND refresh_hash=? AND revoked_at IS NULL AND expiry>UTC_TIMESTAMP() AND created_at>DATE_SUB(UTC_TIMESTAMP(),INTERVAL 30 DAY) FOR UPDATE",
       [owner.userId, hash(old)],
     );
     if (!s) fail(401, "Session expired");
     const generation = s.generation + 1;
     await execute(
       tx,
-      "UPDATE sessions SET refresh_hash=?,generation=?,expiry=DATE_ADD(UTC_TIMESTAMP(),INTERVAL 7 DAY),last_seen_at=UTC_TIMESTAMP() WHERE id=?",
+      "UPDATE sessions SET refresh_hash=?,generation=?,expiry=LEAST(DATE_ADD(UTC_TIMESTAMP(),INTERVAL 7 DAY),DATE_ADD(created_at,INTERVAL 30 DAY)),last_seen_at=UTC_TIMESTAMP() WHERE id=?",
       [hash(next), generation, s.id],
     );
     return { sid: s.id, uid: owner.userId, generation };

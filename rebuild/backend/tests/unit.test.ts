@@ -174,3 +174,135 @@ test("TOTP replay window and account-specific hashed backup codes", () => {
   );
   assert.ok(backupDigest(first, key, 1) !== backupDigest(first, key, 2));
 });
+
+import { configuration, privateSecretFile } from "../src/configuration.js";
+import {
+  isApiLike,
+  productionApiAllowed,
+  validateRuntimeGrants,
+} from "../src/production-policy.js";
+import { mkdtempSync, writeFileSync, chmodSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+const productionFixture = {
+  NODE_ENV: "production",
+  PRODUCTION_PROFILE: "restricted_account",
+  PRODUCTION_SINGLE_INSTANCE: "true",
+  CLIENT_URL: "https://localhost:5443",
+  PORT: "5443",
+  DB_NAME: "medisync_production",
+  DB_HOST: "localhost",
+  DB_USER: "medisync_account_app",
+  DB_PASSWORD: "test-fixture-not-real-long-password",
+  DB_TLS_CA_PATH: "/private/test-ca.pem",
+  HTTPS_CERT_PATH: "/private/test-cert.pem",
+  HTTPS_KEY_PATH: "/private/test-key.pem",
+  JWT_ACCESS_SECRET: "a".repeat(64),
+  JWT_REFRESH_SECRET: "b".repeat(64),
+  ENABLE_DEMO_DATA: "false",
+};
+test("restricted production configuration requires exact HTTPS, separate schema, secrets and demo/external flags off", () => {
+  const cfg = configuration(productionFixture);
+  assert.equal(cfg.PRODUCTION_PROFILE, "restricted_account");
+  for (const invalid of [
+    { PRODUCTION_PROFILE: "disabled" },
+    { DB_NAME: "medisync_rebuild" },
+    { DB_HOST: "127.0.0.1" },
+    { DB_USER: "root" },
+    { DB_TLS_CA_PATH: "" },
+    { CLIENT_URL: "http://localhost:5443" },
+    { CLIENT_URL: "https://localhost:5443/path" },
+    { HTTPS_KEY_PATH: "" },
+    { ENABLE_DEMO_DATA: "true" },
+    { ENABLE_DEMO_SMTP: "true" },
+    { ENABLE_GEMINI_PLATFORM_HELP: "true" },
+    { ENABLE_PAYMENTS: "true" },
+    { JWT_ACCESS_SECRET: "short" },
+    { JWT_REFRESH_SECRET: "a".repeat(64) },
+    { DB_PASSWORD: "short" },
+    { PRODUCTION_SINGLE_INSTANCE: "false" },
+    { BIND_HOST: "0.0.0.0" },
+    { NODE_TLS_REJECT_UNAUTHORIZED: "0" },
+  ])
+    assert.throws(() => configuration({ ...productionFixture, ...invalid }));
+  assert.throws(() =>
+    configuration({ ...productionFixture, NODE_ENV: "development" }),
+  );
+  assert.doesNotThrow(() =>
+    configuration({
+      ...productionFixture,
+      BIND_HOST: "0.0.0.0",
+      PRODUCTION_PRIVATE_CONTAINER: "true",
+    }),
+  );
+});
+test("private secret file support validates permissions and disallows ambiguous sources", () => {
+  const dir = mkdtempSync(join(tmpdir(), "medisync-fixtures-")),
+    file = join(dir, "fixture.txt");
+  try {
+    const fake = "fixture-not-a-real-password-1234";
+    writeFileSync(file, fake + "\n", { mode: 0o600 });
+    assert.ok(privateSecretFile(file, "fixture") === fake);
+    assert.doesNotThrow(() =>
+      configuration({
+        ...productionFixture,
+        DB_PASSWORD: undefined,
+        DB_PASSWORD_FILE: file,
+      }),
+    );
+    assert.throws(() =>
+      configuration({ ...productionFixture, DB_PASSWORD_FILE: file }),
+    );
+    chmodSync(file, 0o644);
+    assert.throws(() => privateSecretFile(file, "fixture"));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+test("production API allowlist excludes clinical, demo, signup and alternate path tricks", () => {
+  for (const [method, path] of [
+    ["GET", "/health/ready"],
+    ["GET", "/api/v1/system/capabilities"],
+    ["POST", "/api/v1/auth/login"],
+    ["GET", "/api/v1/users/me/account-export"],
+    [
+      "PATCH",
+      "/api/v1/auth/sessions/12345678-1234-1234-1234-123456789abc/revoke",
+    ],
+  ])
+    assert.ok(productionApiAllowed(method!, path!));
+  for (const [method, path] of [
+    ["POST", "/api/v1/auth/register"],
+    ["GET", "/api/v1/appointments"],
+    ["GET", "/API/v1/auth/me"],
+    ["GET", "/api/v1/users/me/export"],
+    ["POST", "/api/v1/integrations/ai/help-preview"],
+    ["GET", "/openapi.json"],
+    ["GET", "/api/v1/auth/me/"],
+    ["GET", "/api/v1/auth/mfa/status"],
+  ])
+    assert.ok(isApiLike(path!) && !productionApiAllowed(method!, path!));
+});
+test("least-privilege grant check accepts exact account tables and rejects global/schema/clinical/write escalation", () => {
+  const grants = [
+    "GRANT USAGE ON *.* TO `medisync_account_app`@`%`",
+    "GRANT SELECT ON `medisync_production`.`schema_migrations` TO `medisync_account_app`@`%`",
+    "GRANT SELECT, UPDATE (`password_hash`) ON `medisync_production`.`users` TO `medisync_account_app`@`%`",
+    "GRANT SELECT, INSERT, UPDATE ON `medisync_production`.`sessions` TO `medisync_account_app`@`%`",
+    "GRANT SELECT, INSERT ON `medisync_production`.`login_history` TO `medisync_account_app`@`%`",
+    "GRANT SELECT ON `medisync_production`.`demo_mfa_credentials` TO `medisync_account_app`@`%`",
+    "GRANT SELECT, UPDATE (`revoked_at`) ON `medisync_production`.`account_action_tokens` TO `medisync_account_app`@`%`",
+  ];
+  assert.equal(validateRuntimeGrants(grants), true);
+  assert.equal(validateRuntimeGrants(grants.slice(0, -1)), false);
+  for (const extra of [
+    "GRANT ALL PRIVILEGES ON *.* TO user",
+    "GRANT SELECT ON medisync_production.* TO user",
+    "GRANT SELECT ON medisync_production.medical_records TO user",
+    "GRANT UPDATE ON medisync_production.users TO user",
+    "GRANT SELECT ON medisync_production.sessions TO user WITH GRANT OPTION",
+    "GRANT account_admin TO user",
+  ]) {
+    assert.equal(validateRuntimeGrants([...grants, extra]), false);
+  }
+});
