@@ -1,13 +1,16 @@
 import { test, expect, type Page } from "@playwright/test";
 const base = process.env.MEDISYNC_TEST_URL || "http://localhost:5173";
 const password = process.env.DEMO_PASSWORD;
-test.setTimeout(120_000);
+test.setTimeout(150_000);
+const actionTimeout = 15_000;
 async function login(
   page: Page,
   role: "patient" | "support_executive" | "super_admin",
 ) {
   if (!password)
     throw Error("DEMO_PASSWORD required; isolated synthetic fixture only.");
+  page.setDefaultTimeout(actionTimeout);
+  page.setDefaultNavigationTimeout(actionTimeout);
   await page.goto(base + "/login");
   await page
     .getByLabel("Email address", { exact: true })
@@ -17,6 +20,18 @@ async function login(
   await expect(
     page.getByText("Demo workspace. Do not enter real patient information."),
   ).toBeVisible();
+}
+async function mutate(page: Page, path: string, action: () => Promise<void>) {
+  const response = page.waitForResponse(
+    (r) =>
+      new URL(r.url()).pathname === "/api/v1" + path &&
+      r.request().method() === "PATCH",
+    { timeout: actionTimeout },
+  );
+  await action();
+  const result = await response;
+  expect(result.ok(), "Workflow mutation failed at " + path).toBeTruthy();
+  return result;
 }
 async function createTicket(page: Page, subject: string, shared: boolean) {
   await page.getByLabel("Subject", { exact: true }).fill(subject);
@@ -44,13 +59,18 @@ test("synthetic shared support workflow, redacted admin assignment and consent r
   page,
   browser,
 }) => {
-  await login(page, "patient");
-  await page.goto(base + "/dashboard/support");
+  await test.step("Sign in as synthetic patient and open own support", async () => {
+    await login(page, "patient");
+    await page.goto(base + "/dashboard/support");
+  });
   const stamp = Date.now(),
     subject = "Demo D support " + stamp,
     ownerOnly = "Demo private D support " + stamp;
-  const ticketId = await createTicket(page, subject, true);
-  const privateId = await createTicket(page, ownerOnly, false);
+  const ticketId =
+    await test.step("Create explicitly shared synthetic ticket", () =>
+      createTicket(page, subject, true));
+  const privateId = await test.step("Create private synthetic ticket", () =>
+    createTicket(page, ownerOnly, false));
   const ticket = page.locator(".record-row").filter({ hasText: subject });
   await expect(ticket.getByText("Unassigned", { exact: true })).toBeVisible();
   const privateTicket = page
@@ -60,7 +80,10 @@ test("synthetic shared support workflow, redacted admin assignment and consent r
     privateTicket.getByText("Owner only", { exact: false }),
   ).toBeVisible();
   await expect(
-    privateTicket.getByLabel("Shared ticket workflow details"),
+    privateTicket.getByRole("group", {
+      name: "Shared ticket workflow details",
+      exact: true,
+    }),
   ).toHaveCount(0);
   const noOwnerMetadata = await page.request.get(
     base + "/api/v1/support-workflow/" + privateId,
@@ -70,18 +93,27 @@ test("synthetic shared support workflow, redacted admin assignment and consent r
   const adminContext = await browser.newContext();
   try {
     const worker = await workerContext.newPage();
-    await login(worker, "support_executive");
-    await worker.goto(base + "/dashboard/support-queue");
-    const controls = worker.getByLabel(
-      "Support workflow for ticket " + ticketId,
-      { exact: true },
-    );
+    await test.step("Sign in as demo worker and load consented queue", async () => {
+      await login(worker, "support_executive");
+      await worker.goto(base + "/dashboard/support-queue");
+      await expect(
+        worker.getByRole("heading", {
+          name: "Opted-in inquiries",
+          exact: true,
+        }),
+      ).toBeVisible();
+    });
+    const controls = worker.getByRole("group", {
+      name: "Support workflow for ticket " + ticketId,
+      exact: true,
+    });
     const shared = worker.locator(".record-row").filter({ hasText: subject });
     await expect(
       controls.getByText("Unassigned", { exact: true }),
     ).toBeVisible();
     await expect(
-      worker.getByLabel("Support workflow for ticket " + privateId, {
+      worker.getByRole("group", {
+        name: "Support workflow for ticket " + privateId,
         exact: true,
       }),
     ).toHaveCount(0);
@@ -91,9 +123,13 @@ test("synthetic shared support workflow, redacted admin assignment and consent r
     await expect(
       shared.getByRole("link", { name: "Review conversation", exact: true }),
     ).toHaveCount(0);
-    await controls
-      .getByRole("button", { name: "Claim ticket", exact: true })
-      .click();
+    await test.step("Worker claims the exact shared ticket", async () => {
+      await mutate(worker, "/support-workflow/" + ticketId, () =>
+        controls
+          .getByRole("button", { name: "Claim ticket", exact: true })
+          .click(),
+      );
+    });
     await expect(
       controls.getByText("Assigned to you", { exact: true }),
     ).toBeVisible();
@@ -106,32 +142,44 @@ test("synthetic shared support workflow, redacted admin assignment and consent r
     await controls
       .getByLabel("Support priority", { exact: true })
       .selectOption("HIGH");
-    await controls
-      .getByRole("button", { name: "Save priority", exact: true })
-      .click();
+    await test.step("Worker persists administrative priority", async () => {
+      await mutate(worker, "/support-workflow/" + ticketId, () =>
+        controls
+          .getByRole("button", { name: "Save priority", exact: true })
+          .click(),
+      );
+    });
     await expect(
       controls.getByText("Priority: High", { exact: true }),
     ).toBeVisible();
     await controls
       .getByLabel("Escalation reason", { exact: true })
       .selectOption("account_access");
-    await controls
-      .getByRole("button", { name: "Escalate ticket", exact: true })
-      .click();
+    await test.step("Worker persists fixed escalation", async () => {
+      await mutate(worker, "/support-workflow/" + ticketId, () =>
+        controls
+          .getByRole("button", { name: "Escalate ticket", exact: true })
+          .click(),
+      );
+    });
     await expect(
       controls.getByText("Escalation: Account access", { exact: true }),
     ).toBeVisible();
-    await worker.reload();
-    await expect(
-      controls.getByText("Priority: High", { exact: true }),
-    ).toBeVisible();
+    await test.step("Reload worker view and verify prior priority", async () => {
+      await worker.reload();
+      await expect(
+        controls.getByText("Priority: High", { exact: true }),
+      ).toBeVisible();
+    });
     await expect(
       controls.getByText("Escalation: Account access", { exact: true }),
     ).toBeVisible();
-    await page.reload();
-    await expect(
-      ticket.getByText("Assigned to demo support", { exact: true }),
-    ).toBeVisible();
+    await test.step("Reload owner view and verify generic assigned metadata", async () => {
+      await page.reload();
+      await expect(
+        ticket.getByText("Assigned to demo support", { exact: true }),
+      ).toBeVisible();
+    });
     await expect(
       ticket.getByText("Priority: High", { exact: true }),
     ).toBeVisible();
@@ -153,8 +201,10 @@ test("synthetic shared support workflow, redacted admin assignment and consent r
     expect(ownerData).not.toHaveProperty("ownerId");
 
     const admin = await adminContext.newPage();
-    await login(admin, "super_admin");
-    await admin.goto(base + "/dashboard/audit");
+    await test.step("Sign in as demo administrator and load redacted audit tools", async () => {
+      await login(admin, "super_admin");
+      await admin.goto(base + "/dashboard/audit");
+    });
     const overview = admin.getByRole("region", {
       name: "Synthetic workflow overview",
     });
@@ -205,12 +255,19 @@ test("synthetic shared support workflow, redacted admin assignment and consent r
     await adminTicket
       .getByLabel("Assign to synthetic worker", { exact: true })
       .selectOption("");
-    await adminTicket
-      .getByRole("button", { name: "Save assignment", exact: true })
-      .click();
-    await expect(
-      adminTicket.getByText("Assigned worker: Unassigned", { exact: true }),
-    ).toBeVisible();
+    await test.step("Administrator releases assigned ticket and verifies queue", async () => {
+      await mutate(
+        admin,
+        "/admin/operations/support/" + ticketId + "/assignment",
+        () =>
+          adminTicket
+            .getByRole("button", { name: "Save assignment", exact: true })
+            .click(),
+      );
+      await expect(
+        adminTicket.getByText("Assigned worker: Unassigned", { exact: true }),
+      ).toBeVisible();
+    });
     await worker.reload();
     await expect(
       controls.getByText("Unassigned", { exact: true }),
@@ -221,18 +278,17 @@ test("synthetic shared support workflow, redacted admin assignment and consent r
     await adminTicket
       .getByLabel("Assign to synthetic worker", { exact: true })
       .selectOption(workerId);
-    const assignmentSaved = admin.waitForResponse(
-      (r) =>
-        r
-          .url()
-          .endsWith(
-            "/api/v1/admin/operations/support/" + ticketId + "/assignment",
-          ) && r.request().method() === "PATCH",
-    );
-    await adminTicket
-      .getByRole("button", { name: "Save assignment", exact: true })
-      .click();
-    const assignmentResult = await assignmentSaved;
+    const assignmentResult =
+      await test.step("Administrator reassigns the exact synthetic worker", () =>
+        mutate(
+          admin,
+          "/admin/operations/support/" + ticketId + "/assignment",
+          () =>
+            adminTicket
+              .getByRole("button", { name: "Save assignment", exact: true })
+              .click(),
+        ));
+
     expect(assignmentResult.ok()).toBeTruthy();
     expect(String((await assignmentResult.json()).data.assignedWorkerId)).toBe(
       workerId,
@@ -244,36 +300,56 @@ test("synthetic shared support workflow, redacted admin assignment and consent r
     await expect(
       controls.getByText("Assigned to you", { exact: true }),
     ).toBeVisible();
-    await controls
-      .getByRole("button", { name: "Clear escalation", exact: true })
-      .click();
+    await test.step("Worker clears the escalation", async () => {
+      await mutate(worker, "/support-workflow/" + ticketId, () =>
+        controls
+          .getByRole("button", { name: "Clear escalation", exact: true })
+          .click(),
+      );
+    });
     await expect(
       controls.getByText("No escalation", { exact: true }),
     ).toBeVisible();
     await controls
       .getByRole("button", { name: "Release ticket", exact: true })
       .click();
-    await controls
-      .getByRole("button", { name: "Confirm release", exact: true })
-      .click();
+    await test.step("Worker confirms release", async () => {
+      await mutate(worker, "/support-workflow/" + ticketId, () =>
+        controls
+          .getByRole("button", { name: "Confirm release", exact: true })
+          .click(),
+      );
+    });
     await expect(
       controls.getByText("Unassigned", { exact: true }),
     ).toBeVisible();
-    await controls
-      .getByRole("button", { name: "Claim ticket", exact: true })
-      .click();
+    await test.step("Worker claims released ticket again", () =>
+      mutate(worker, "/support-workflow/" + ticketId, () =>
+        controls
+          .getByRole("button", { name: "Claim ticket", exact: true })
+          .click(),
+      ));
     await expect(
       controls.getByText("Assigned to you", { exact: true }),
     ).toBeVisible();
 
-    await ticket
-      .getByRole("button", { name: "Revoke demo support access", exact: true })
-      .click();
+    await test.step("Owner revokes support consent", () =>
+      mutate(page, "/support/" + ticketId + "/revoke-share", () =>
+        ticket
+          .getByRole("button", {
+            name: "Revoke demo support access",
+            exact: true,
+          })
+          .click(),
+      ));
     await expect(
       ticket.getByText("Owner only", { exact: false }),
     ).toBeVisible();
     await expect(
-      ticket.getByLabel("Shared ticket workflow details"),
+      ticket.getByRole("group", {
+        name: "Shared ticket workflow details",
+        exact: true,
+      }),
     ).toHaveCount(0);
     await worker.reload();
     await expect(controls).toHaveCount(0);
@@ -307,7 +383,7 @@ test("synthetic shared support workflow, redacted admin assignment and consent r
       ),
     ).toBeFalsy();
   } finally {
-    await workerContext.close();
-    await adminContext.close();
+    // Cleanup must never mask the actual failing action or selector.
+    await Promise.allSettled([workerContext.close(), adminContext.close()]);
   }
 });

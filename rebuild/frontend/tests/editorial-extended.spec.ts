@@ -6,21 +6,28 @@ const headers = { Origin: new URL(base).origin };
 async function login(page: Page, role: string) {
   if (!password)
     throw Error("DEMO_PASSWORD required synthetic editorial fixtures");
-  await page.goto(base + "/login");
-  await page
-    .getByLabel("Email address", { exact: true })
-    .fill(role + "@demo.invalid");
-  await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(
-    page.getByRole("navigation", { name: "Workspace navigation" }),
-  ).toBeVisible({ timeout: 15_000 });
+  page.setDefaultTimeout(15_000);
+  page.setDefaultNavigationTimeout(20_000);
+  await test.step("Sign in as synthetic " + role, async () => {
+    await page.goto(base + "/login");
+    await page
+      .getByLabel("Email address", { exact: true })
+      .fill(role + "@demo.invalid");
+    await page.getByLabel("Password", { exact: true }).fill(password);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(
+      page.getByRole("navigation", { name: "Workspace navigation" }),
+    ).toBeVisible({ timeout: 15_000 });
+  });
 }
 async function nav(page: Page, name: string) {
-  await page
-    .getByRole("navigation", { name: "Workspace navigation" })
-    .getByRole("link", { name, exact: true })
-    .click();
+  await test.step("Open workspace navigation: " + name, async () => {
+    const link = page
+      .getByRole("navigation", { name: "Workspace navigation" })
+      .getByRole("link", { name, exact: true });
+    await expect(link).toBeVisible({ timeout: 15_000 });
+    await link.click({ timeout: 15_000 });
+  });
 }
 async function data(response: Awaited<ReturnType<Page["request"]["get"]>>) {
   expect(response.ok()).toBeTruthy();
@@ -263,23 +270,27 @@ test("owner feedback revision, independent provider response moderation and repo
     await expect(row.getByText("Pending", { exact: true })).toBeVisible({
       timeout: 15_000,
     });
-    await row.getByRole("button", { name: "Edit my feedback" }).click();
-    await row
-      .getByRole("combobox", { name: "Edited rating" })
-      .selectOption("5");
-    await row.getByLabel("Edited workflow feedback").fill(edit);
-    await row.getByRole("button", { name: "Submit edited feedback" }).click();
+    await test.step("Owner submits an edited feedback revision", async () => {
+      await row.getByRole("button", { name: "Edit my feedback" }).click();
+      await row
+        .getByRole("combobox", { name: "Edited rating" })
+        .selectOption("5");
+      await row.getByLabel("Edited workflow feedback").fill(edit);
+      await row.getByRole("button", { name: "Submit edited feedback" }).click();
+    });
     const edited = patient.locator(".record-row").filter({ hasText: edit });
     await expect(edited.getByText("Pending", { exact: true })).toBeVisible({
       timeout: 15_000,
     });
     await nav(admin, "Review moderation");
     const adminRow = admin.locator(".record-row").filter({ hasText: edit });
-    await adminRow
-      .getByRole("button", { name: "Publish demo review", exact: true })
-      .click();
-    await expect(adminRow.getByText("Published", { exact: true })).toBeVisible({
-      timeout: 15_000,
+    await test.step("Admin publishes the current feedback revision", async () => {
+      await adminRow
+        .getByRole("button", { name: "Publish demo review", exact: true })
+        .click();
+      await expect(
+        adminRow.getByText("Published", { exact: true }),
+      ).toBeVisible({ timeout: 15_000 });
     });
     await nav(doctor, "Provider feedback responses");
     const providerRow = doctor.getByTestId("provider-feedback-" + id);
@@ -313,12 +324,18 @@ test("owner feedback revision, independent provider response moderation and repo
     await expect(responseRow.getByText(reply, { exact: true })).toBeVisible({
       timeout: 15_000,
     });
-    await responseRow
-      .getByLabel(/I independently reviewed this platform-only response/)
-      .check();
-    await responseRow
-      .getByRole("button", { name: "Publish provider response" })
-      .click();
+    await test.step("Admin independently approves provider response", async () => {
+      await responseRow
+        .getByLabel(/I independently reviewed this platform-only response/)
+        .check();
+      await responseRow
+        .getByRole("button", { name: "Publish provider response" })
+        .click();
+      await expect(responseRow.locator(".badge")).toHaveText(
+        "Published · Review Published",
+        { timeout: 15_000 },
+      );
+    });
     await reporter.reload();
     await expect(reporter.getByText(reply, { exact: true })).toBeVisible({
       timeout: 15_000,
@@ -348,10 +365,12 @@ test("owner feedback revision, independent provider response moderation and repo
     expect(Boolean(report)).toBeTruthy();
     await admin.reload();
     const reportRow = admin.getByTestId("feedback-report-" + report.id);
-    await reportRow
-      .getByRole("button", { name: "Hide reported feedback" })
-      .click();
-    await expect(reportRow).toContainText("Hidden", { timeout: 15_000 });
+    await test.step("Admin hides the reported current revision", async () => {
+      await reportRow
+        .getByRole("button", { name: "Hide reported feedback" })
+        .click();
+      await expect(reportRow).toContainText("Hidden", { timeout: 15_000 });
+    });
     await reporter.reload();
     await expect(reporter.getByText(edit, { exact: true })).toHaveCount(0);
     await expect(reporter.getByText(reply, { exact: true })).toHaveCount(0);
