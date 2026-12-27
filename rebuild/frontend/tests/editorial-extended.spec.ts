@@ -276,18 +276,69 @@ test("owner feedback revision, independent provider response moderation and repo
         .getByRole("combobox", { name: "Edited rating" })
         .selectOption("5");
       await row.getByLabel("Edited workflow feedback").fill(edit);
+      const editResponse = patient.waitForResponse(
+        (r) =>
+          new URL(r.url()).pathname ===
+            "/api/v1/review-tools/" + id + "/edit" &&
+          r.request().method() === "PATCH",
+        { timeout: 15000 },
+      );
       await row.getByRole("button", { name: "Submit edited feedback" }).click();
+      const response = await editResponse;
+      expect(response.ok()).toBeTruthy();
+      expect((await response.json()).data).toEqual({
+        revision: 2,
+        status: "PENDING",
+      });
     });
     const edited = patient.locator(".record-row").filter({ hasText: edit });
+    await expect(edited.getByText(edit, { exact: true })).toBeVisible({
+      timeout: 15000,
+    });
     await expect(edited.getByText("Pending", { exact: true })).toBeVisible({
       timeout: 15_000,
     });
+    const adminList = await data(
+      await admin.request.get(base + "/api/v1/admin/reviews"),
+    );
+    const pending = adminList.find(
+      (r: { id: number }) => String(r.id) === String(id),
+    );
+    expect(pending).toMatchObject({
+      revision: 2,
+      status: "PENDING",
+      comment: edit,
+      rating: 5,
+    });
     await nav(admin, "Review moderation");
-    const adminRow = admin.locator(".record-row").filter({ hasText: edit });
+    const adminRow = admin
+      .locator(".record-row")
+      .filter({
+        has: admin.getByText(new RegExp("Synthetic feedback #" + id + "$")),
+      });
+    await expect(adminRow.getByText(edit, { exact: true })).toBeVisible({
+      timeout: 15000,
+    });
+    await expect(adminRow.getByText("Pending", { exact: true })).toBeVisible({
+      timeout: 15000,
+    });
     await test.step("Admin publishes the current feedback revision", async () => {
+      const moderation = admin.waitForResponse(
+        (r) =>
+          new URL(r.url()).pathname ===
+            "/api/v1/admin/reviews/" + id + "/status" &&
+          r.request().method() === "PATCH",
+        { timeout: 15000 },
+      );
       await adminRow
         .getByRole("button", { name: "Publish demo review", exact: true })
         .click();
+      const response = await moderation;
+      expect(response.ok()).toBeTruthy();
+      expect(response.request().postDataJSON()).toEqual({
+        status: "PUBLISHED",
+        revision: 2,
+      });
       await expect(
         adminRow.getByText("Published", { exact: true }),
       ).toBeVisible({ timeout: 15_000 });
