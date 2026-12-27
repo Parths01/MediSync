@@ -945,4 +945,91 @@ Constraints: `FOREIGN KEY(notification_id) REFERENCES notification_events(id) ON
 
 Constraints: `PRIMARY KEY(reminder_id,occurrence_date)`; `FOREIGN KEY(reminder_id) REFERENCES medication_reminders(id) ON DELETE CASCADE`; `FOREIGN KEY(notification_id) REFERENCES notification_events(id) ON DELETE CASCADE`. Transactional owner lock and unique occurrence receipt avoid duplicate events; quiet hours, logs and active snooze suppress new delivery. Generic in-app message does not contain medication names. Owner export includes due-occurrence date, receipt creation time and reminder ID only, not linked notification ID or internal delivery state; owner delivery preference/refill/snooze metadata also included. Explicit optional minute ticker only in development demo; manual authenticated check available to synthetic patient.
 
-**Application tables declared: 66.** The migration runner also maintains the separate `schema_migrations` ledger (not patient data): `version VARCHAR(100) PRIMARY KEY`, `checksum CHAR(64) NOT NULL`, and `applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`. See the migration SQL for exact definition and rollback/backup instructions.
+## Migration `016_demo_support_operations.sql`
+
+Fictional consent-scoped administrative support metadata, not clinical or real customer case processing.
+
+### `demo_support_ticket_operations`
+
+| Column | SQL type / definition |
+|---|---|
+| `ticket_id` | `BIGINT UNSIGNED PRIMARY KEY` |
+| `assigned_worker_id` | `BIGINT UNSIGNED NULL` |
+| `priority` | `ENUM('LOW','NORMAL','HIGH') NOT NULL DEFAULT 'NORMAL'` |
+| `escalation` | `ENUM('workflow_blocker','account_access','policy_question') NULL` |
+| `updated_at` | `TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints/index: `FOREIGN KEY(ticket_id) REFERENCES support_demo_scope(ticket_id) ON DELETE CASCADE`; `FOREIGN KEY(assigned_worker_id) REFERENCES users(id) ON DELETE SET NULL`; `INDEX(assigned_worker_id,priority)`. A synthetic ticket scope revocation deletes metadata; account deactivation removes own sharing and releases worker assignments. Claim and assignment serialize with consent/owner guards. Worker queue is redacted; legacy ticket content limited to unassigned or own worker assignment. Owner export includes own ticket workflow metadata but not assigned worker identity.
+
+## Migration `017_demo_editorial_extensions.sql`
+
+Owner explicit nonclinical platform-help library, content-bound reviewed publication scheduling, and revision-bound synthetic feedback/reports/replies. No clinical content/qualification or real testimonials are asserted.
+
+### `demo_article_library`
+
+| Column | SQL type / definition |
+|---|---|
+| `user_id` | `BIGINT UNSIGNED NOT NULL` |
+| `article_id` | `BIGINT UNSIGNED NOT NULL` |
+| `bookmarked` | `BOOLEAN NOT NULL DEFAULT FALSE` |
+| `last_read_at` | `DATETIME NULL` |
+| `updated_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `PRIMARY KEY(user_id,article_id)`; `FOREIGN KEY(user_id) REFERENCES users(id)`; `FOREIGN KEY(article_id) REFERENCES demo_help_articles(id)`; `INDEX(user_id,updated_at)`. Own explicit preference only; published synthetic articles visible in library; unbookmark/clear may remove any own entry. Owner-scoped cap 500.
+
+### `demo_article_publication_schedules`
+
+| Column | SQL type / definition |
+|---|---|
+| `article_id` | `BIGINT UNSIGNED PRIMARY KEY` |
+| `approved_by` | `BIGINT UNSIGNED NOT NULL` |
+| `approved_hash` | `CHAR(64) NOT NULL` |
+| `scheduled_at` | `DATETIME NOT NULL` |
+| `status` | `ENUM('SCHEDULED','CANCELLED','PUBLISHED') NOT NULL DEFAULT 'SCHEDULED'` |
+| `approved_at` | `DATETIME NOT NULL` |
+| `updated_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `FOREIGN KEY(article_id) REFERENCES demo_help_articles(id)`; `FOREIGN KEY(approved_by) REFERENCES users(id)`; `INDEX(status,scheduled_at)`. Hash binds exact title/summary/body/category, reviewer and draft checked under transaction when due. Private admin article projection supplies current contentHash for explicit review; stale manual publish/schedule is refused. Schedule listing exposes neither stored approval hash nor identity. Draft edits or manual status changes cancel active schedule.
+
+### `demo_review_revision_state`
+
+| Column | SQL type / definition |
+|---|---|
+| `review_id` | `BIGINT UNSIGNED PRIMARY KEY` |
+| `revision` | `INT UNSIGNED NOT NULL CHECK(revision BETWEEN 2 AND 1000)` |
+| `updated_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints: `FOREIGN KEY(review_id) REFERENCES demo_appointment_reviews(id)`. No row means original revision 1. Eligible patient edit increments revision, resets PENDING; old replies/reports cannot apply to edited review.
+
+### `demo_review_reports`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `review_id` | `BIGINT UNSIGNED NOT NULL` |
+| `review_revision` | `INT UNSIGNED NOT NULL CHECK(review_revision BETWEEN 1 AND 1000)` |
+| `reporter_id` | `BIGINT UNSIGNED NOT NULL` |
+| `reason` | `ENUM('private_identifiers','clinical_claim','abuse','other') NOT NULL` |
+| `status` | `ENUM('OPEN','RESOLVED') NOT NULL DEFAULT 'OPEN'` |
+| `resolution` | `ENUM('DISMISSED','HIDDEN','OBSOLETE') NULL` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+| `resolved_at` | `DATETIME NULL` |
+
+Constraints/indexes: `UNIQUE(review_id,review_revision,reporter_id)`; `FOREIGN KEY(review_id) REFERENCES demo_appointment_reviews(id)`; `FOREIGN KEY(reporter_id) REFERENCES users(id)`; `INDEX(status,created_at)`. Owner-only report export; admin list omits reporter identity. Stale or ineligible review revisions can be resolved obsolete, not hide updated feedback.
+
+### `demo_review_provider_replies`
+
+| Column | SQL type / definition |
+|---|---|
+| `review_id` | `BIGINT UNSIGNED NOT NULL` |
+| `review_revision` | `INT UNSIGNED NOT NULL CHECK(review_revision BETWEEN 1 AND 1000)` |
+| `author_id` | `BIGINT UNSIGNED NOT NULL` |
+| `reply_version` | `INT UNSIGNED NOT NULL DEFAULT 1 CHECK(reply_version BETWEEN 1 AND 1000)` |
+| `reply_text` | `VARCHAR(500) NOT NULL` |
+| `status` | `ENUM('PENDING','PUBLISHED','REJECTED') NOT NULL DEFAULT 'PENDING'` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+| `updated_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `PRIMARY KEY(review_id,review_revision)`; `FOREIGN KEY(review_id) REFERENCES demo_appointment_reviews(id)`; `FOREIGN KEY(author_id) REFERENCES users(id)`; `INDEX(status,updated_at)`. Own eligible provider create/edit guarded by expected reply version (0 when absent). New response PENDING; independent moderation must match current review and reply version. Public only when both published and current revision, active synthetic completed appointment participants. Own provider author export excludes other users' author identity.
+
+**Application tables declared: 72.** The migration runner also maintains the separate `schema_migrations` ledger (not patient data): `version VARCHAR(100) PRIMARY KEY`, `checksum CHAR(64) NOT NULL`, and `applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`. See the migration SQL for exact definition and rollback/backup instructions.

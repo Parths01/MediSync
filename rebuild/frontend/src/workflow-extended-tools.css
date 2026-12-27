@@ -1,0 +1,188 @@
+.workflow-extended {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.65rem;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.workflow-extended .workflow-panel,
+.workflow-extended .workflow-record,
+.workflow-extended .workflow-list,
+.workflow-extended .workflow-receipts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.8rem;
+  min-width: 0;
+  max-width: 100%;
+}
+.workflow-extended .workflow-panel {
+  gap: 1rem;
+}
+.workflow-extended .workflow-heading,
+.workflow-extended .workflow-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  min-width: 0;
+  max-width: 100%;
+}
+.workflow-extended .workflow-heading {
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.workflow-extended .workflow-meta small {
+  flex-basis: 100%;
+}
+.workflow-extended .workflow-meta .badge {
+  white-space: normal;
+  max-width: 100%;
+}
+.workflow-extended .workflow-form-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.65rem;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+}
+.workflow-extended .workflow-form-row label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.35rem;
+  flex: 1 1 140px;
+  min-width: 0;
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+.workflow-extended .workflow-form-row select,
+.workflow-extended .workflow-form-row input {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--soft);
+  border-radius: 9px;
+  min-height: 44px;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  padding: 0.6rem;
+}
+.workflow-extended .workflow-form-row button,
+.workflow-extended .button {
+  min-height: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.workflow-extended .workflow-owner {
+  border-left: 3px solid var(--soft);
+  padding: 0.45rem 0.65rem;
+  margin-top: 0.45rem;
+}
+.workflow-extended .workflow-control {
+  border-top: 1px solid var(--soft);
+  padding-top: 0.65rem;
+  margin-top: 0.65rem;
+}
+.workflow-extended.workflow-control,
+.workflow-extended.workflow-owner {
+  width: 100%;
+}
+.workflow-extended .workflow-error,
+.workflow-extended .workflow-success,
+.workflow-extended .workflow-empty {
+  padding: 0.65rem 0.8rem;
+  background: var(--bg);
+  color: var(--text);
+  border-radius: 9px;
+  border: 1px solid var(--soft);
+  max-width: 100%;
+  min-width: 0;
+}
+.workflow-extended .workflow-error {
+  border-inline-start: 4px solid #dc2626;
+}
+.workflow-extended .workflow-success {
+  border-inline-start: 4px solid var(--primary-bright);
+}
+.workflow-extended .workflow-empty {
+  border-style: dashed;
+  color: var(--muted);
+}
+.workflow-extended .workflow-fit {
+  justify-self: start;
+}
+.workflow-admin {
+  margin-top: 1.25rem;
+  gap: 1.25rem;
+}
+.workflow-extended .workflow-counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr));
+  gap: 0.7rem;
+  min-width: 0;
+}
+.workflow-extended .workflow-count {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.35rem;
+  background: var(--bg);
+  border: 1px solid var(--soft);
+  border-radius: 12px;
+  padding: 0.85rem;
+  min-width: 0;
+}
+.workflow-extended .workflow-count strong {
+  font-size: 1.45rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.workflow-extended .workflow-count span {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.workflow-extended .workflow-record {
+  border: 1px solid var(--soft);
+  border-radius: 12px;
+  padding: 0.9rem;
+}
+.workflow-extended .workflow-entities {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+.workflow-extended .workflow-entities li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.workflow-extended .workflow-receipts {
+  border-top: 1px solid var(--soft);
+  padding-top: 1rem;
+}
+.workflow-extended .workflow-panel > *,
+.workflow-extended .workflow-record > *,
+.workflow-extended .workflow-heading > *,
+.workflow-extended .workflow-control > * {
+  min-width: 0;
+  max-width: 100%;
+}
+@media (max-width: 480px) {
+  .workflow-extended .workflow-form-row label {
+    flex-basis: 100%;
+  }
+  .workflow-extended .workflow-counts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .workflow-extended .workflow-record {
+    padding: 0.65rem;
+  }
+  .workflow-extended .workflow-heading {
+    align-items: stretch;
+  }
+}

@@ -426,6 +426,26 @@ selfAccount.get("/me/export", async (req, res) => {
         [u.id],
       ],
       [
+        "demoArticleLibrary",
+        "SELECT article_id AS articleId,bookmarked,last_read_at AS readAt FROM demo_article_library WHERE user_id=? ORDER BY article_id",
+        [u.id],
+      ],
+      [
+        "demoReviewReports",
+        "SELECT review_id AS reviewId,review_revision AS revision,reason,status,resolution,created_at AS createdAt FROM demo_review_reports WHERE reporter_id=? ORDER BY id",
+        [u.id],
+      ],
+      [
+        "ownDemoProviderReplies",
+        "SELECT review_id AS reviewId,review_revision AS revision,reply_version AS replyVersion,reply_text AS replyText,status FROM demo_review_provider_replies WHERE author_id=? ORDER BY review_id,review_revision",
+        [u.id],
+      ],
+      [
+        "ownSupportWorkflow",
+        "SELECT t.id AS ticketId,o.priority,o.escalation,o.assigned_worker_id IS NOT NULL AS assigned,o.updated_at AS updatedAt FROM demo_support_ticket_operations o JOIN support_tickets t ON t.id=o.ticket_id WHERE t.user_id=? ORDER BY t.id",
+        [u.id],
+      ],
+      [
         "supportTickets",
         "SELECT subject,message,status,created_at AS createdAt FROM support_tickets WHERE user_id=? ORDER BY id",
         [u.id],
@@ -595,7 +615,7 @@ selfAccount.get("/me/export", async (req, res) => {
         ],
         [
           "demoReviews",
-          "SELECT id,appointment_id AS appointmentId,doctor_id AS doctorId,rating,comment,status FROM demo_appointment_reviews WHERE patient_id=? ORDER BY id",
+          "SELECT r.id,r.appointment_id AS appointmentId,r.doctor_id AS doctorId,r.rating,r.comment,r.status,COALESCE(v.revision,1) AS revision FROM demo_appointment_reviews r LEFT JOIN demo_review_revision_state v ON v.review_id=r.id WHERE r.patient_id=? ORDER BY r.id",
           [u.id],
         ],
         [
@@ -668,6 +688,16 @@ selfAccount.post("/me/deactivate", async (req, res) => {
     await execute(
       tx,
       "UPDATE account_action_tokens SET revoked_at=COALESCE(revoked_at,UTC_TIMESTAMP()) WHERE user_id=? AND consumed_at IS NULL",
+      [u.id],
+    );
+    await execute(
+      tx,
+      "DELETE sc FROM support_demo_scope sc JOIN support_tickets t ON t.id=sc.ticket_id WHERE t.user_id=?",
+      [u.id],
+    );
+    await execute(
+      tx,
+      "UPDATE demo_support_ticket_operations SET assigned_worker_id=NULL WHERE assigned_worker_id=?",
       [u.id],
     );
     await execute(tx, "UPDATE users SET is_active=FALSE WHERE id=?", [u.id]);

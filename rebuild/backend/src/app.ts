@@ -1,3 +1,9 @@
+import { supportWorkflow, adminOperations } from "./support-workflow.js";
+import {
+  articleLibrary,
+  articleSchedules,
+  reviewTools,
+} from "./editorial-extended.js";
 import { search } from "./search.js";
 import { notificationDelivery } from "./inapp-delivery.js";
 import { healthExtended, remindersExtended } from "./patient-extended.js";
@@ -277,6 +283,9 @@ export function createApp(
   app.use("/api/v1/admin/articles", adminArticles);
   app.use("/api/v1/reviews", reviews);
   app.use("/api/v1/admin/reviews", adminReviews);
+  app.use("/api/v1/article-library", articleLibrary);
+  app.use("/api/v1/admin/article-schedules", articleSchedules);
+  app.use("/api/v1/review-tools", reviewTools);
   app.use("/api/v1/emergency", emergency);
   app.use("/api/v1/family", family);
   app.use("/api/v1/health-passport", passport);
@@ -296,6 +305,8 @@ export function createApp(
   app.use("/api/v1/medical-records", records);
   app.use("/api/v1/notifications", notificationDelivery, notifications);
   app.use("/api/v1/search", search);
+  app.use("/api/v1/support-workflow", supportWorkflow);
+  app.use("/api/v1/admin/operations", adminOperations);
   app.use("/api/v1/support", supportExtended);
   app.use("/api/v1/support", support);
   app.use("/api/v1/consents", consents);

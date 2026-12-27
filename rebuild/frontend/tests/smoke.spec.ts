@@ -491,6 +491,9 @@ test("synthetic personal text attachment and explicitly shared support conversat
       .click();
     const queued = p.locator(".record-row").filter({ hasText: subject });
     await queued
+      .getByRole("button", { name: "Claim ticket", exact: true })
+      .click();
+    await queued
       .getByRole("button", { name: "Mark in progress", exact: true })
       .click();
     await expect(
@@ -866,6 +869,9 @@ test("demo administrator drafts, edits, publishes and archives original platform
   await page
     .getByRole("button", { name: "Save article draft", exact: true })
     .click();
+  await row
+    .getByLabel("I reviewed this exact platform-help draft", { exact: true })
+    .check();
   await row
     .getByRole("button", { name: "Publish demo article", exact: true })
     .click();

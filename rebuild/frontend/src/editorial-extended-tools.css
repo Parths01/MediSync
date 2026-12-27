@@ -1,0 +1,101 @@
+.editorial-extended {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  max-width: 100%;
+  margin-block: 18px;
+}
+.editorial-extended > label {
+  display: grid;
+  gap: 6px;
+  font-weight: 650;
+  font-size: 0.9rem;
+  max-width: 320px;
+}
+.editorial-extended > label select {
+  background: var(--bg);
+  border: 1px solid var(--soft);
+  border-radius: 8px;
+  color: var(--text);
+  padding: 9px;
+  min-width: 0;
+  max-width: 100%;
+}
+.editorial-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--soft);
+  padding: 14px 0;
+  min-width: 0;
+}
+.editorial-row > div:first-child {
+  flex: 1;
+  min-width: min(100%, 180px);
+  overflow-wrap: anywhere;
+}
+.editorial-row p,
+.editorial-review-card p,
+.editorial-reply p {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  line-height: 1.55;
+}
+.editorial-row small,
+.editorial-reply small {
+  font-size: 0.83rem;
+  color: var(--muted);
+}
+.editorial-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.editorial-review-actions,
+.editorial-manual {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+  max-width: 100%;
+  min-width: 0;
+}
+.editorial-review-card {
+  border: 1px solid var(--soft);
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 14px;
+  display: grid;
+  gap: 11px;
+  min-width: 0;
+  max-width: 100%;
+}
+.editorial-reply {
+  background: var(--surface);
+  border-left: 3px solid var(--primary-text);
+  padding: 12px;
+  display: grid;
+  gap: 7px;
+}
+.article-library-actions {
+  padding: 15px;
+  border-top: 1px solid var(--soft);
+}
+.editorial-extended .form,
+.editorial-review-actions .form,
+.editorial-extended .form label,
+.editorial-review-actions .form label {
+  min-width: 0;
+  max-width: 100%;
+}
+@media (max-width: 480px) {
+  .editorial-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .editorial-actions .button {
+    white-space: normal;
+  }
+}

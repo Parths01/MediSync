@@ -1223,10 +1223,14 @@ test("demo platform-help CMS draft moderation and public visibility", async () =
     .set("Origin", origin)
     .send({ ...bdy, summary: "Updated synthetic platform help" });
   assert.equal(r.status, 200);
+  const drafts = await admin.get("/api/v1/admin/articles");
+  const expectedContentHash = drafts.body.data.find(
+    (row: any) => row.id === articleId,
+  ).contentHash;
   r = await admin
     .patch("/api/v1/admin/articles/" + articleId + "/status")
     .set("Origin", origin)
-    .send({ status: "PUBLISHED" });
+    .send({ status: "PUBLISHED", expectedContentHash });
   assert.equal(r.status, 200);
   r = await request(app).get("/api/v1/articles/" + articleId);
   assert.equal(r.status, 200);

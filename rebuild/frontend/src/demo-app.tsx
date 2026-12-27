@@ -1,3 +1,18 @@
+import {
+  ArticleLibrary,
+  ArticleLibraryActions,
+  ArticleScheduleTools,
+  ReviewEditTools,
+  PublicReviewTools,
+  ProviderReviewTools,
+  AdminReviewModerationTools,
+} from "./editorial-extended-tools";
+import {
+  useSupportWorkflowQueue,
+  SupportWorkflowControls,
+  SupportOwnerDetails,
+  AdminOperationsTools,
+} from "./workflow-extended-tools";
 import { GlobalSearchTools } from "./global-search-tools";
 import { InAppDeliveryTools } from "./inapp-delivery-tools";
 import {
@@ -1319,6 +1334,15 @@ function DashboardShell() {
           ...(user.isDemo
             ? [
                 {
+                  name: "Provider feedback responses",
+                  to: "/dashboard/provider-reviews",
+                  icon: Star,
+                },
+              ]
+            : []),
+          ...(user.isDemo
+            ? [
+                {
                   name: "Provider leave",
                   to: "/dashboard/leave",
                   icon: CalendarClock,
@@ -1686,6 +1710,16 @@ function DashboardShell() {
             <Route
               path="reviews"
               element={patient ? <MyReviews /> : <Unavailable />}
+            />
+            <Route
+              path="provider-reviews"
+              element={
+                user.isDemo && isDoctor ? (
+                  <ProviderReviewTools api={api} />
+                ) : (
+                  <Unavailable />
+                )
+              }
             />
             <Route
               path="emergency-training"
@@ -2528,6 +2562,11 @@ function Support() {
           ) : (
             (list.data || []).map((row) => (
               <SupportTicketRow key={rowId(row)} row={row}>
+                <SupportOwnerDetails
+                  api={api}
+                  ticketId={rowId(row)}
+                  enabled={Boolean(user?.isDemo && row.sharedWithSupport)}
+                />
                 {user?.isDemo && Boolean(row.sharedWithSupport) && (
                   <button
                     className="button outline"
@@ -5699,10 +5738,12 @@ function SupportTicketRow({
   row,
   queue = false,
   children,
+  showConversation = true,
 }: {
   row: Row;
   queue?: boolean;
   children?: ReactNode;
+  showConversation?: boolean;
 }) {
   return (
     <div className="record-row">
@@ -5721,12 +5762,14 @@ function SupportTicketRow({
         {children}
       </div>
       <span className="badge">{statusLabel(row.status)}</span>
-      <Link
-        className="button outline"
-        to={"/dashboard/support/" + rowId(row) + "/messages"}
-      >
-        {queue ? "Review conversation" : "Open conversation"}
-      </Link>
+      {showConversation && (
+        <Link
+          className="button outline"
+          to={"/dashboard/support/" + rowId(row) + "/messages"}
+        >
+          {queue ? "Review conversation" : "Open conversation"}
+        </Link>
+      )}
     </div>
   );
 }
@@ -5740,6 +5783,13 @@ function SupportQueue() {
     [error, setError] = useState(""),
     [success, setSuccess] = useState(""),
     [busy, setBusy] = useState(false);
+  const workflow = useSupportWorkflowQueue(
+    api,
+    Boolean(user?.isDemo && user.role === "support_executive"),
+  );
+  async function refreshQueue() {
+    await Promise.all([list.reload(), workflow.reload()]);
+  }
   const change = async (row: Row, status: string) => {
     setBusy(true);
     setError("");
@@ -5747,7 +5797,7 @@ function SupportQueue() {
     try {
       await api("/support/" + rowId(row) + "/status", "PATCH", { status });
       setSuccess("Demo support status updated.");
-      await list.reload();
+      await refreshQueue();
     } catch (e) {
       setError(message(e));
     } finally {
@@ -5768,41 +5818,81 @@ function SupportQueue() {
       </div>
       <section className="panel">
         <h2>Opted-in inquiries</h2>
-        <Feedback error={error || list.error} success={success} />
-        {list.loading ? (
+        <Feedback
+          error={error || list.error || workflow.error}
+          success={success}
+        />
+        {list.loading || workflow.loading ? (
           <Waiting />
         ) : (
-          (list.data || []).map((row) => (
-            <SupportTicketRow row={row} queue key={rowId(row)}>
-              <div className="row-actions">
-                {String(row.status).toUpperCase() === "OPEN" && (
-                  <button
-                    className="button outline"
-                    disabled={busy}
-                    onClick={() => change(row, "IN_PROGRESS")}
-                  >
-                    Mark in progress
-                  </button>
+          (workflow.data || []).map((meta) => {
+            const row = (list.data || []).find(
+              (item) => String(rowId(item)) === String(meta.ticketId),
+            );
+            if (meta.assignment === "OTHER" || !row)
+              return (
+                <div className="record-row" key={meta.ticketId}>
+                  <div className="row-main">
+                    <strong>Shared ticket #{meta.ticketId}</strong>
+                    <p>
+                      Assigned to another demo support worker; contents
+                      restricted.
+                    </p>
+                    <SupportWorkflowControls
+                      api={api}
+                      row={meta}
+                      onChanged={refreshQueue}
+                    />
+                  </div>
+                </div>
+              );
+            return (
+              <SupportTicketRow
+                row={row}
+                queue
+                key={rowId(row)}
+                showConversation={meta.assignment === "MINE"}
+              >
+                <SupportWorkflowControls
+                  api={api}
+                  row={meta}
+                  onChanged={refreshQueue}
+                />
+                {meta.assignment === "MINE" && (
+                  <div className="row-actions">
+                    {String(row.status).toUpperCase() === "OPEN" && (
+                      <button
+                        className="button outline"
+                        disabled={busy}
+                        onClick={() => change(row, "IN_PROGRESS")}
+                      >
+                        Mark in progress
+                      </button>
+                    )}
+                    {String(row.status).toUpperCase() === "IN_PROGRESS" && (
+                      <button
+                        className="button primary"
+                        disabled={busy}
+                        onClick={() => change(row, "RESOLVED")}
+                      >
+                        Mark resolved
+                      </button>
+                    )}
+                  </div>
                 )}
-                {String(row.status).toUpperCase() === "IN_PROGRESS" && (
-                  <button
-                    className="button primary"
-                    disabled={busy}
-                    onClick={() => change(row, "RESOLVED")}
-                  >
-                    Mark resolved
-                  </button>
-                )}
-              </div>
-            </SupportTicketRow>
-          ))
+              </SupportTicketRow>
+            );
+          })
         )}
-        {!list.loading && !list.error && list.data?.length === 0 && (
-          <Empty
-            title="No shared tickets"
-            body="Only volunteered demo tickets appear here."
-          />
-        )}
+        {!list.loading &&
+          !workflow.loading &&
+          !workflow.error &&
+          workflow.data?.length === 0 && (
+            <Empty
+              title="No shared tickets"
+              body="Only volunteered demo tickets appear here."
+            />
+          )}
       </section>
     </>
   );
@@ -6058,6 +6148,7 @@ type HelpArticle = {
   title: string;
   summary: string;
   body?: string;
+  contentHash?: string;
   category: string;
   status?: string;
   publishedAt?: string;
@@ -6067,6 +6158,7 @@ type HelpArticle = {
 const helpCategories = ["platform_help", "privacy", "account", "demo_workflow"];
 const articlePath = (id: number | string) => "/help/" + id;
 function PublicArticles() {
+  const { user } = useContext(Auth);
   const [category, setCategory] = useState(""),
     list = useLoad<HelpArticle[]>(
       "/articles" +
@@ -6086,6 +6178,7 @@ function PublicArticles() {
             </p>
           </div>
         </div>
+        {user?.isDemo && <ArticleLibrary api={api} />}
         <section className="panel">
           <div className="section-heading">
             <h2>Published help articles</h2>
@@ -6156,6 +6249,7 @@ function PublicArticles() {
   );
 }
 function PublicArticle() {
+  const { user } = useContext(Auth);
   const { articleId } = useParams(),
     list = useLoad<HelpArticle>(
       validRef(articleId) ? "/articles/" + articleId : null,
@@ -6176,6 +6270,9 @@ function PublicArticle() {
               {localTime(list.data.publishedAt)}
             </small>
             <div className="article-body">{list.data.body}</div>
+            {user?.isDemo && (
+              <ArticleLibraryActions api={api} articleId={list.data.id} />
+            )}
             <Link className="button outline" to="/help">
               Back to help center
             </Link>
@@ -6197,6 +6294,9 @@ function PublicArticle() {
 }
 function AdminArticles() {
   const list = useLoad<HelpArticle[]>("/admin/articles");
+  const [reviewedHashes, setReviewedHashes] = useState<Record<string, string>>(
+    {},
+  );
   const [editing, setEditing] = useState<HelpArticle | null>(null),
     [title, setTitle] = useState(""),
     [summary, setSummary] = useState(""),
@@ -6247,7 +6347,12 @@ function AdminArticles() {
     const ok = await action(
       "/admin/articles/" + row.id + "/status",
       "PATCH",
-      { status: next },
+      {
+        status: next,
+        ...(next === "PUBLISHED"
+          ? { expectedContentHash: row.contentHash }
+          : {}),
+      },
       next === "PUBLISHED"
         ? "Demo help article published."
         : "Help article archived.",
@@ -6345,9 +6450,38 @@ function AdminArticles() {
                   <strong>{row.title}</strong>
                   <small>{statusLabel(row.category)}</small>
                   <p>{row.summary}</p>
+                  {row.status === "DRAFT" && (
+                    <details>
+                      <summary>Review full draft before publication</summary>
+                      <p>{row.body}</p>
+                      <small>
+                        Only publish synthetic platform-help content. The exact
+                        reviewed draft hash is required by the server.
+                      </small>
+                    </details>
+                  )}
                   <div className="row-actions">
                     {row.status === "DRAFT" && (
                       <>
+                        <label className="checkline">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(
+                              row.contentHash &&
+                              reviewedHashes[String(row.id)] ===
+                                row.contentHash,
+                            )}
+                            onChange={(e) =>
+                              setReviewedHashes((old) => ({
+                                ...old,
+                                [String(row.id)]: e.target.checked
+                                  ? row.contentHash || ""
+                                  : "",
+                              }))
+                            }
+                          />{" "}
+                          I reviewed this exact platform-help draft
+                        </label>
                         <button
                           className="button outline"
                           disabled={busy}
@@ -6363,7 +6497,11 @@ function AdminArticles() {
                         </button>
                         <button
                           className="button primary"
-                          disabled={busy}
+                          disabled={
+                            busy ||
+                            !row.contentHash ||
+                            reviewedHashes[String(row.id)] !== row.contentHash
+                          }
                           onClick={() => status(row, "PUBLISHED")}
                         >
                           Publish demo article
@@ -6398,6 +6536,11 @@ function AdminArticles() {
           )}
         </section>
       </div>
+      <ArticleScheduleTools
+        api={api}
+        articles={list.data || []}
+        onChanged={() => void list.reload()}
+      />
     </>
   );
 }
@@ -6411,6 +6554,8 @@ type ReviewRow = {
   createdAt: string;
   isDemo?: boolean;
   status?: string;
+  revision?: number;
+  providerReply?: string | null;
 };
 type ReviewSummary = { count: number; average: number | null };
 function Rating({ rating }: { rating: number }) {
@@ -6425,6 +6570,7 @@ function Rating({ rating }: { rating: number }) {
   );
 }
 function PublicReviews() {
+  const { user } = useContext(Auth);
   const loc = useLocation(),
     nav = useNavigate(),
     selected = new URLSearchParams(loc.search).get("doctorId") || "";
@@ -6516,6 +6662,11 @@ function PublicReviews() {
                     )?.displayName || "Demo provider"}{" "}
                     · {localTime(row.createdAt)} · Moderated demo feedback
                   </small>
+                  <PublicReviewTools
+                    api={api}
+                    review={row}
+                    reportEnabled={Boolean(user?.isDemo)}
+                  />
                 </div>
                 <span className="badge warning">Synthetic</span>
               </div>
@@ -6684,6 +6835,11 @@ function MyReviews() {
                     {row.doctorName || "Demo provider"} ·{" "}
                     {localTime(row.createdAt)}
                   </small>
+                  <ReviewEditTools
+                    api={api}
+                    review={row}
+                    onChanged={() => void mine.reload()}
+                  />
                   {["PENDING", "PUBLISHED"].includes(String(row.status)) && (
                     <button
                       className="button outline"
@@ -6726,7 +6882,10 @@ function AdminReviews() {
     setError("");
     setSuccess("");
     try {
-      await api("/admin/reviews/" + row.id + "/status", "PATCH", { status });
+      await api("/admin/reviews/" + row.id + "/status", "PATCH", {
+        status,
+        revision: row.revision ?? 1,
+      });
       setSuccess(
         status === "PUBLISHED"
           ? "Synthetic feedback published."
@@ -6804,6 +6963,10 @@ function AdminReviews() {
           />
         )}
       </section>
+      <AdminReviewModerationTools
+        api={api}
+        onChanged={() => void list.reload()}
+      />
     </>
   );
 }
@@ -8182,6 +8345,7 @@ type AuditStats = {
   loginEvents: Array<{ event: string; count: number }>;
 };
 function AuditSummary() {
+  const { user } = useContext(Auth);
   const [period, setPeriod] = useState(7),
     l = useLoad<AuditStats>("/admin/audit/summary?periodDays=" + period);
   return (
@@ -8301,6 +8465,9 @@ function AuditSummary() {
           )
         )}
       </section>
+      {user?.isDemo && user.role === "super_admin" && (
+        <AdminOperationsTools api={api} />
+      )}
     </>
   );
 }
