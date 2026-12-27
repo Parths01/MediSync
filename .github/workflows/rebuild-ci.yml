@@ -1,7 +1,7 @@
 name: MediSync rebuild checks
 on:
   push:
-    branches: [rival/medisync-rebuild, rival/medisync-production-candidate, rival/medisync-scheduling-candidate, rival/medisync-operations-candidate, main]
+    branches: [rival/medisync-rebuild, rival/medisync-production-candidate, rival/medisync-scheduling-candidate, rival/medisync-operations-candidate, rival/medisync-sample-candidate, main]
     paths: ["rebuild/**", ".github/workflows/rebuild-ci.yml", "docs/**"]
   workflow_dispatch:
 permissions:
@@ -215,3 +215,52 @@ jobs:
       - name: Remove only disposable dataset CI resources
         if: always()
         run: bash scripts/dataset-import-ci-cleanup.sh
+
+  fictional-sample-portfolio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: rebuild
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: rebuild/package-lock.json
+      - run: npm ci
+      - name: Run actual local setup and import 267 fictional rows
+        run: MEDISYNC_SAMPLE_SETUP_ACK=CREATE_ISOLATED_SAMPLE_DEMO bash scripts/setup-sample-demo.sh
+      - name: Validate exact persisted sample and idempotent retry
+        run: node --env-file=.sample-local/runtime.env --test backend/tests/sample-import.integration.mjs
+      - run: npx playwright install --with-deps chromium
+      - name: Real sample API and browser verification with actual localhost app
+        run: |
+          set -a
+          source .sample-local/runtime.env
+          set +a
+          node --env-file=.sample-local/runtime.env --import tsx backend/src/server.ts > /tmp/medisync-sample-api.log 2>&1 &
+          api_pid=$!
+          (cd frontend && npx vite --host 127.0.0.1 --strictPort) > /tmp/medisync-sample-web.log 2>&1 &
+          web_pid=$!
+          trap 'kill "$api_pid" "$web_pid" 2>/dev/null || true' EXIT
+          for i in {1..40}; do
+            if curl -fsS http://127.0.0.1:5000/health/ready >/dev/null && curl -fsS http://localhost:5173 >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:5000/health/ready
+          curl -fsS http://localhost:5173 >/dev/null
+          node --env-file=.sample-local/runtime.env --test backend/tests/sample-api.integration.mjs
+          npx playwright test frontend/tests/sample-portfolio.spec.ts --workers=1
+      - name: Collect sample portfolio screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fictional-sample-portfolio-previews
+          path: rebuild/sample-previews/*.png
+          retention-days: 3
+          if-no-files-found: warn
+      - name: Remove only this isolated sample fixture
+        if: always()
+        run: bash scripts/sample-demo-ci-cleanup.sh

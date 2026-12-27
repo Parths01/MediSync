@@ -1,0 +1,2299 @@
+{
+  "schemaVersion": "medisync-demo-dataset/1",
+  "datasetId": "demo_dataset_113413",
+  "isDemo": true,
+  "referenceDate": "2026-12-27",
+  "patients": [
+    {
+      "id": "demo_patient_000001",
+      "isDemo": true,
+      "email": "demo_patient_000001@demo.invalid",
+      "displayName": "Demo Patient 000001",
+      "city": "Pune",
+      "preferredLanguage": "hi"
+    },
+    {
+      "id": "demo_patient_000002",
+      "isDemo": true,
+      "email": "demo_patient_000002@demo.invalid",
+      "displayName": "Demo Patient 000002",
+      "city": "Mumbai",
+      "preferredLanguage": "mr"
+    },
+    {
+      "id": "demo_patient_000003",
+      "isDemo": true,
+      "email": "demo_patient_000003@demo.invalid",
+      "displayName": "Demo Patient 000003",
+      "city": "Bengaluru",
+      "preferredLanguage": "kn"
+    },
+    {
+      "id": "demo_patient_000004",
+      "isDemo": true,
+      "email": "demo_patient_000004@demo.invalid",
+      "displayName": "Demo Patient 000004",
+      "city": "Pune",
+      "preferredLanguage": "en"
+    },
+    {
+      "id": "demo_patient_000005",
+      "isDemo": true,
+      "email": "demo_patient_000005@demo.invalid",
+      "displayName": "Demo Patient 000005",
+      "city": "Mumbai",
+      "preferredLanguage": "hi"
+    },
+    {
+      "id": "demo_patient_000006",
+      "isDemo": true,
+      "email": "demo_patient_000006@demo.invalid",
+      "displayName": "Demo Patient 000006",
+      "city": "Bengaluru",
+      "preferredLanguage": "mr"
+    },
+    {
+      "id": "demo_patient_100001",
+      "isDemo": true,
+      "email": "demo_patient_100001@demo.invalid",
+      "displayName": "Demo Patient 100001",
+      "city": "Pune",
+      "preferredLanguage": "kn"
+    },
+    {
+      "id": "demo_patient_000008",
+      "isDemo": true,
+      "email": "demo_patient_000008@demo.invalid",
+      "displayName": "Demo Patient 000008",
+      "city": "Mumbai",
+      "preferredLanguage": "en"
+    },
+    {
+      "id": "demo_patient_000009",
+      "isDemo": true,
+      "email": "demo_patient_000009@demo.invalid",
+      "displayName": "Demo Patient 000009",
+      "city": "Bengaluru",
+      "preferredLanguage": "hi"
+    },
+    {
+      "id": "demo_patient_000010",
+      "isDemo": true,
+      "email": "demo_patient_000010@demo.invalid",
+      "displayName": "Demo Patient 000010",
+      "city": "Pune",
+      "preferredLanguage": "mr"
+    },
+    {
+      "id": "demo_patient_000011",
+      "isDemo": true,
+      "email": "demo_patient_000011@demo.invalid",
+      "displayName": "Demo Patient 000011",
+      "city": "Mumbai",
+      "preferredLanguage": "kn"
+    },
+    {
+      "id": "demo_patient_000012",
+      "isDemo": true,
+      "email": "demo_patient_000012@demo.invalid",
+      "displayName": "Demo Patient 000012",
+      "city": "Bengaluru",
+      "preferredLanguage": "en"
+    },
+    {
+      "id": "demo_patient_000013",
+      "isDemo": true,
+      "email": "demo_patient_000013@demo.invalid",
+      "displayName": "Demo Patient 000013",
+      "city": "Pune",
+      "preferredLanguage": "hi"
+    },
+    {
+      "id": "demo_patient_100002",
+      "isDemo": true,
+      "email": "demo_patient_100002@demo.invalid",
+      "displayName": "Demo Patient 100002",
+      "city": "Mumbai",
+      "preferredLanguage": "mr"
+    },
+    {
+      "id": "demo_patient_000015",
+      "isDemo": true,
+      "email": "demo_patient_000015@demo.invalid",
+      "displayName": "Demo Patient 000015",
+      "city": "Bengaluru",
+      "preferredLanguage": "kn"
+    },
+    {
+      "id": "demo_patient_000016",
+      "isDemo": true,
+      "email": "demo_patient_000016@demo.invalid",
+      "displayName": "Demo Patient 000016",
+      "city": "Pune",
+      "preferredLanguage": "en"
+    },
+    {
+      "id": "demo_patient_000017",
+      "isDemo": true,
+      "email": "demo_patient_000017@demo.invalid",
+      "displayName": "Demo Patient 000017",
+      "city": "Mumbai",
+      "preferredLanguage": "hi"
+    },
+    {
+      "id": "demo_patient_000018",
+      "isDemo": true,
+      "email": "demo_patient_000018@demo.invalid",
+      "displayName": "Demo Patient 000018",
+      "city": "Bengaluru",
+      "preferredLanguage": "mr"
+    },
+    {
+      "id": "demo_patient_000019",
+      "isDemo": true,
+      "email": "demo_patient_000019@demo.invalid",
+      "displayName": "Demo Patient 000019",
+      "city": "Pune",
+      "preferredLanguage": "kn"
+    },
+    {
+      "id": "demo_patient_000020",
+      "isDemo": true,
+      "email": "demo_patient_000020@demo.invalid",
+      "displayName": "Demo Patient 000020",
+      "city": "Mumbai",
+      "preferredLanguage": "en"
+    },
+    {
+      "id": "demo_patient_100003",
+      "isDemo": true,
+      "email": "demo_patient_100003@demo.invalid",
+      "displayName": "Demo Patient 100003",
+      "city": "Bengaluru",
+      "preferredLanguage": "hi"
+    },
+    {
+      "id": "demo_patient_000022",
+      "isDemo": true,
+      "email": "demo_patient_000022@demo.invalid",
+      "displayName": "Demo Patient 000022",
+      "city": "Pune",
+      "preferredLanguage": "mr"
+    },
+    {
+      "id": "demo_patient_000023",
+      "isDemo": true,
+      "email": "demo_patient_000023@demo.invalid",
+      "displayName": "Demo Patient 000023",
+      "city": "Mumbai",
+      "preferredLanguage": "kn"
+    },
+    {
+      "id": "demo_patient_000024",
+      "isDemo": true,
+      "email": "demo_patient_000024@demo.invalid",
+      "displayName": "Demo Patient 000024",
+      "city": "Bengaluru",
+      "preferredLanguage": "en"
+    },
+    {
+      "id": "demo_patient_000025",
+      "isDemo": true,
+      "email": "demo_patient_000025@demo.invalid",
+      "displayName": "Demo Patient 000025",
+      "city": "Pune",
+      "preferredLanguage": "hi"
+    },
+    {
+      "id": "demo_patient_000026",
+      "isDemo": true,
+      "email": "demo_patient_000026@demo.invalid",
+      "displayName": "Demo Patient 000026",
+      "city": "Mumbai",
+      "preferredLanguage": "mr"
+    },
+    {
+      "id": "demo_patient_000027",
+      "isDemo": true,
+      "email": "demo_patient_000027@demo.invalid",
+      "displayName": "Demo Patient 000027",
+      "city": "Bengaluru",
+      "preferredLanguage": "kn"
+    },
+    {
+      "id": "demo_patient_100004",
+      "isDemo": true,
+      "email": "demo_patient_100004@demo.invalid",
+      "displayName": "Demo Patient 100004",
+      "city": "Pune",
+      "preferredLanguage": "en"
+    },
+    {
+      "id": "demo_patient_000029",
+      "isDemo": true,
+      "email": "demo_patient_000029@demo.invalid",
+      "displayName": "Demo Patient 000029",
+      "city": "Mumbai",
+      "preferredLanguage": "hi"
+    },
+    {
+      "id": "demo_patient_000030",
+      "isDemo": true,
+      "email": "demo_patient_000030@demo.invalid",
+      "displayName": "Demo Patient 000030",
+      "city": "Bengaluru",
+      "preferredLanguage": "mr"
+    }
+  ],
+  "doctors": [
+    {
+      "id": "demo_doctor_000001",
+      "isDemo": true,
+      "email": "demo_doctor_000001@demo.invalid",
+      "displayName": "Demo Doctor 000001",
+      "city": "Pune",
+      "hospitalId": "demo_hospital_000001",
+      "specialty": "General Practice",
+      "bio": "Synthetic educational profile. Not a real practitioner.",
+      "consultationFeePaise": 0
+    },
+    {
+      "id": "demo_doctor_000002",
+      "isDemo": true,
+      "email": "demo_doctor_000002@demo.invalid",
+      "displayName": "Demo Doctor 000002",
+      "city": "Mumbai",
+      "hospitalId": "demo_hospital_000002",
+      "specialty": "Cardiology",
+      "bio": "Synthetic educational profile. Not a real practitioner.",
+      "consultationFeePaise": 0
+    },
+    {
+      "id": "demo_doctor_000003",
+      "isDemo": true,
+      "email": "demo_doctor_000003@demo.invalid",
+      "displayName": "Demo Doctor 000003",
+      "city": "Bengaluru",
+      "hospitalId": "demo_hospital_000003",
+      "specialty": "Pediatrics",
+      "bio": "Synthetic educational profile. Not a real practitioner.",
+      "consultationFeePaise": 0
+    },
+    {
+      "id": "demo_doctor_000004",
+      "isDemo": true,
+      "email": "demo_doctor_000004@demo.invalid",
+      "displayName": "Demo Doctor 000004",
+      "city": "Pune",
+      "hospitalId": "demo_hospital_000004",
+      "specialty": "Dermatology",
+      "bio": "Synthetic educational profile. Not a real practitioner.",
+      "consultationFeePaise": 0
+    },
+    {
+      "id": "demo_doctor_000005",
+      "isDemo": true,
+      "email": "demo_doctor_000005@demo.invalid",
+      "displayName": "Demo Doctor 000005",
+      "city": "Mumbai",
+      "hospitalId": "demo_hospital_000005",
+      "specialty": "Orthopedics",
+      "bio": "Synthetic educational profile. Not a real practitioner.",
+      "consultationFeePaise": 0
+    },
+    {
+      "id": "demo_doctor_000006",
+      "isDemo": true,
+      "email": "demo_doctor_000006@demo.invalid",
+      "displayName": "Demo Doctor 000006",
+      "city": "Pune",
+      "hospitalId": "demo_hospital_000001",
+      "specialty": "Neurology",
+      "bio": "Synthetic educational profile. Not a real practitioner.",
+      "consultationFeePaise": 0
+    },
+    {
+      "id": "demo_doctor_000007",
+      "isDemo": true,
+      "email": "demo_doctor_000007@demo.invalid",
+      "displayName": "Demo Doctor 000007",
+      "city": "Mumbai",
+      "hospitalId": "demo_hospital_000002",
+      "specialty": "Ophthalmology",
+      "bio": "Synthetic educational profile. Not a real practitioner.",
+      "consultationFeePaise": 0
+    },
+    {
+      "id": "demo_doctor_000008",
+      "isDemo": true,
+      "email": "demo_doctor_000008@demo.invalid",
+      "displayName": "Demo Doctor 000008",
+      "city": "Bengaluru",
+      "hospitalId": "demo_hospital_000003",
+      "specialty": "General Practice",
+      "bio": "Synthetic educational profile. Not a real practitioner.",
+      "consultationFeePaise": 0
+    },
+    {
+      "id": "demo_doctor_000009",
+      "isDemo": true,
+      "email": "demo_doctor_000009@demo.invalid",
+      "displayName": "Demo Doctor 000009",
+      "city": "Pune",
+      "hospitalId": "demo_hospital_000004",
+      "specialty": "General Practice",
+      "bio": "Synthetic educational profile. Not a real practitioner.",
+      "consultationFeePaise": 0
+    },
+    {
+      "id": "demo_doctor_000010",
+      "isDemo": true,
+      "email": "demo_doctor_000010@demo.invalid",
+      "displayName": "Demo Doctor 000010",
+      "city": "Mumbai",
+      "hospitalId": "demo_hospital_000005",
+      "specialty": "General Practice",
+      "bio": "Synthetic educational profile. Not a real practitioner.",
+      "consultationFeePaise": 0
+    },
+    {
+      "id": "demo_doctor_000011",
+      "isDemo": true,
+      "email": "demo_doctor_000011@demo.invalid",
+      "displayName": "Demo Doctor 000011",
+      "city": "Pune",
+      "hospitalId": "demo_hospital_000001",
+      "specialty": "General Practice",
+      "bio": "Synthetic educational profile. Not a real practitioner.",
+      "consultationFeePaise": 0
+    },
+    {
+      "id": "demo_doctor_000012",
+      "isDemo": true,
+      "email": "demo_doctor_000012@demo.invalid",
+      "displayName": "Demo Doctor 000012",
+      "city": "Mumbai",
+      "hospitalId": "demo_hospital_000002",
+      "specialty": "Cardiology",
+      "bio": "Synthetic educational profile. Not a real practitioner.",
+      "consultationFeePaise": 0
+    },
+    {
+      "id": "demo_doctor_000013",
+      "isDemo": true,
+      "email": "demo_doctor_000013@demo.invalid",
+      "displayName": "Demo Doctor 000013",
+      "city": "Bengaluru",
+      "hospitalId": "demo_hospital_000003",
+      "specialty": "Pediatrics",
+      "bio": "Synthetic educational profile. Not a real practitioner.",
+      "consultationFeePaise": 0
+    },
+    {
+      "id": "demo_doctor_000014",
+      "isDemo": true,
+      "email": "demo_doctor_000014@demo.invalid",
+      "displayName": "Demo Doctor 000014",
+      "city": "Pune",
+      "hospitalId": "demo_hospital_000004",
+      "specialty": "Dermatology",
+      "bio": "Synthetic educational profile. Not a real practitioner.",
+      "consultationFeePaise": 0
+    },
+    {
+      "id": "demo_doctor_000015",
+      "isDemo": true,
+      "email": "demo_doctor_000015@demo.invalid",
+      "displayName": "Demo Doctor 000015",
+      "city": "Mumbai",
+      "hospitalId": "demo_hospital_000005",
+      "specialty": "Orthopedics",
+      "bio": "Synthetic educational profile. Not a real practitioner.",
+      "consultationFeePaise": 0
+    }
+  ],
+  "hospitals": [
+    {
+      "id": "demo_hospital_000001",
+      "isDemo": true,
+      "name": "Demo Hospital 000001",
+      "city": "Pune"
+    },
+    {
+      "id": "demo_hospital_000002",
+      "isDemo": true,
+      "name": "Demo Hospital 000002",
+      "city": "Mumbai"
+    },
+    {
+      "id": "demo_hospital_000003",
+      "isDemo": true,
+      "name": "Demo Hospital 000003",
+      "city": "Bengaluru"
+    },
+    {
+      "id": "demo_hospital_000004",
+      "isDemo": true,
+      "name": "Demo Hospital 000004",
+      "city": "Pune"
+    },
+    {
+      "id": "demo_hospital_000005",
+      "isDemo": true,
+      "name": "Demo Hospital 000005",
+      "city": "Mumbai"
+    }
+  ],
+  "pharmacies": [
+    {
+      "id": "demo_pharmacy_000001",
+      "isDemo": true,
+      "name": "Demo Pharmacy 000001",
+      "city": "Pune"
+    },
+    {
+      "id": "demo_pharmacy_000002",
+      "isDemo": true,
+      "name": "Demo Pharmacy 000002",
+      "city": "Mumbai"
+    },
+    {
+      "id": "demo_pharmacy_000003",
+      "isDemo": true,
+      "name": "Demo Pharmacy 000003",
+      "city": "Bengaluru"
+    },
+    {
+      "id": "demo_pharmacy_000004",
+      "isDemo": true,
+      "name": "Demo Pharmacy 000004",
+      "city": "Pune"
+    },
+    {
+      "id": "demo_pharmacy_000005",
+      "isDemo": true,
+      "name": "Demo Pharmacy 000005",
+      "city": "Mumbai"
+    }
+  ],
+  "laboratories": [
+    {
+      "id": "demo_lab_000001",
+      "isDemo": true,
+      "name": "Demo Laboratory 000001",
+      "city": "Pune"
+    },
+    {
+      "id": "demo_lab_000002",
+      "isDemo": true,
+      "name": "Demo Laboratory 000002",
+      "city": "Mumbai"
+    },
+    {
+      "id": "demo_lab_000003",
+      "isDemo": true,
+      "name": "Demo Laboratory 000003",
+      "city": "Bengaluru"
+    },
+    {
+      "id": "demo_lab_000004",
+      "isDemo": true,
+      "name": "Demo Laboratory 000004",
+      "city": "Pune"
+    },
+    {
+      "id": "demo_lab_000005",
+      "isDemo": true,
+      "name": "Demo Laboratory 000005",
+      "city": "Mumbai"
+    }
+  ],
+  "insurers": [
+    {
+      "id": "demo_insurer_000001",
+      "isDemo": true,
+      "name": "Demo Insurer 000001",
+      "city": "Pune"
+    },
+    {
+      "id": "demo_insurer_000002",
+      "isDemo": true,
+      "name": "Demo Insurer 000002",
+      "city": "Mumbai"
+    },
+    {
+      "id": "demo_insurer_000003",
+      "isDemo": true,
+      "name": "Demo Insurer 000003",
+      "city": "Bengaluru"
+    },
+    {
+      "id": "demo_insurer_000004",
+      "isDemo": true,
+      "name": "Demo Insurer 000004",
+      "city": "Pune"
+    },
+    {
+      "id": "demo_insurer_000005",
+      "isDemo": true,
+      "name": "Demo Insurer 000005",
+      "city": "Mumbai"
+    }
+  ],
+  "appointment_slots": [
+    {
+      "id": "demo_slot_000001",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000001",
+      "startsAt": "2026-12-29T04:30:00Z",
+      "endsAt": "2026-12-29T05:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000002",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000001",
+      "startsAt": "2026-12-30T05:30:00Z",
+      "endsAt": "2026-12-30T06:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000003",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000001",
+      "startsAt": "2026-12-31T06:30:00Z",
+      "endsAt": "2026-12-31T07:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000004",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000002",
+      "startsAt": "2026-12-26T07:30:00Z",
+      "endsAt": "2026-12-26T08:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000005",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000002",
+      "startsAt": "2026-12-30T08:30:00Z",
+      "endsAt": "2026-12-30T09:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000006",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000002",
+      "startsAt": "2026-12-31T03:30:00Z",
+      "endsAt": "2026-12-31T04:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000007",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000003",
+      "startsAt": "2026-12-25T04:30:00Z",
+      "endsAt": "2026-12-25T05:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000008",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000003",
+      "startsAt": "2026-12-30T05:30:00Z",
+      "endsAt": "2026-12-30T06:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000009",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000003",
+      "startsAt": "2026-12-31T06:30:00Z",
+      "endsAt": "2026-12-31T07:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000010",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000004",
+      "startsAt": "2026-12-29T07:30:00Z",
+      "endsAt": "2026-12-29T08:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000011",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000004",
+      "startsAt": "2026-12-24T08:30:00Z",
+      "endsAt": "2026-12-24T09:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000012",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000004",
+      "startsAt": "2026-12-31T03:30:00Z",
+      "endsAt": "2026-12-31T04:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000013",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000005",
+      "startsAt": "2026-12-29T04:30:00Z",
+      "endsAt": "2026-12-29T05:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000014",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000005",
+      "startsAt": "2026-12-23T05:30:00Z",
+      "endsAt": "2026-12-23T06:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000015",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000005",
+      "startsAt": "2026-12-31T06:30:00Z",
+      "endsAt": "2026-12-31T07:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000016",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000006",
+      "startsAt": "2026-12-29T07:30:00Z",
+      "endsAt": "2026-12-29T08:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000017",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000006",
+      "startsAt": "2026-12-30T08:30:00Z",
+      "endsAt": "2026-12-30T09:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000018",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000006",
+      "startsAt": "2026-12-22T03:30:00Z",
+      "endsAt": "2026-12-22T04:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000019",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000007",
+      "startsAt": "2026-12-29T04:30:00Z",
+      "endsAt": "2026-12-29T05:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000020",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000007",
+      "startsAt": "2026-12-30T05:30:00Z",
+      "endsAt": "2026-12-30T06:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000021",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000007",
+      "startsAt": "2026-12-31T06:30:00Z",
+      "endsAt": "2026-12-31T07:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000022",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000008",
+      "startsAt": "2026-12-29T07:30:00Z",
+      "endsAt": "2026-12-29T08:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000023",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000008",
+      "startsAt": "2026-12-30T08:30:00Z",
+      "endsAt": "2026-12-30T09:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000024",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000008",
+      "startsAt": "2026-12-31T03:30:00Z",
+      "endsAt": "2026-12-31T04:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000025",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000009",
+      "startsAt": "2026-12-29T04:30:00Z",
+      "endsAt": "2026-12-29T05:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000026",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000009",
+      "startsAt": "2026-12-30T05:30:00Z",
+      "endsAt": "2026-12-30T06:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000027",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000009",
+      "startsAt": "2026-12-31T06:30:00Z",
+      "endsAt": "2026-12-31T07:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000028",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000010",
+      "startsAt": "2026-12-29T07:30:00Z",
+      "endsAt": "2026-12-29T08:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000029",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000010",
+      "startsAt": "2026-12-30T08:30:00Z",
+      "endsAt": "2026-12-30T09:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000030",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000010",
+      "startsAt": "2026-12-31T03:30:00Z",
+      "endsAt": "2026-12-31T04:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000031",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000011",
+      "startsAt": "2026-12-29T04:30:00Z",
+      "endsAt": "2026-12-29T05:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000032",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000011",
+      "startsAt": "2026-12-30T05:30:00Z",
+      "endsAt": "2026-12-30T06:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000033",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000011",
+      "startsAt": "2026-12-31T06:30:00Z",
+      "endsAt": "2026-12-31T07:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000034",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000012",
+      "startsAt": "2026-12-29T07:30:00Z",
+      "endsAt": "2026-12-29T08:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000035",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000012",
+      "startsAt": "2026-12-30T08:30:00Z",
+      "endsAt": "2026-12-30T09:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000036",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000012",
+      "startsAt": "2026-12-31T03:30:00Z",
+      "endsAt": "2026-12-31T04:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000037",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000013",
+      "startsAt": "2026-12-29T04:30:00Z",
+      "endsAt": "2026-12-29T05:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000038",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000013",
+      "startsAt": "2026-12-30T05:30:00Z",
+      "endsAt": "2026-12-30T06:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000039",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000013",
+      "startsAt": "2026-12-31T06:30:00Z",
+      "endsAt": "2026-12-31T07:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000040",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000014",
+      "startsAt": "2026-12-29T07:30:00Z",
+      "endsAt": "2026-12-29T08:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000041",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000014",
+      "startsAt": "2026-12-30T08:30:00Z",
+      "endsAt": "2026-12-30T09:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000042",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000014",
+      "startsAt": "2026-12-31T03:30:00Z",
+      "endsAt": "2026-12-31T04:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000043",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000015",
+      "startsAt": "2026-12-29T04:30:00Z",
+      "endsAt": "2026-12-29T05:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000044",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000015",
+      "startsAt": "2026-12-30T05:30:00Z",
+      "endsAt": "2026-12-30T06:00:00Z",
+      "enabled": true
+    },
+    {
+      "id": "demo_slot_000045",
+      "isDemo": true,
+      "doctorId": "demo_doctor_000015",
+      "startsAt": "2026-12-31T06:30:00Z",
+      "endsAt": "2026-12-31T07:00:00Z",
+      "enabled": true
+    }
+  ],
+  "appointments": [
+    {
+      "id": "demo_appointment_000001",
+      "isDemo": true,
+      "patientId": "demo_patient_000001",
+      "slotId": "demo_slot_000001",
+      "consultationType": "in_person",
+      "status": "PENDING",
+      "reason": "Synthetic scheduling exercise only"
+    },
+    {
+      "id": "demo_appointment_000002",
+      "isDemo": true,
+      "patientId": "demo_patient_000002",
+      "slotId": "demo_slot_000002",
+      "consultationType": "in_person",
+      "status": "CONFIRMED",
+      "reason": "Synthetic scheduling exercise only"
+    },
+    {
+      "id": "demo_appointment_000003",
+      "isDemo": true,
+      "patientId": "demo_patient_000003",
+      "slotId": "demo_slot_000003",
+      "consultationType": "in_person",
+      "status": "CONFIRMED",
+      "reason": "Synthetic scheduling exercise only"
+    },
+    {
+      "id": "demo_appointment_000004",
+      "isDemo": true,
+      "patientId": "demo_patient_000004",
+      "slotId": "demo_slot_000004",
+      "consultationType": "in_person",
+      "status": "COMPLETED",
+      "reason": "Synthetic scheduling exercise only"
+    },
+    {
+      "id": "demo_appointment_000005",
+      "isDemo": true,
+      "patientId": "demo_patient_000005",
+      "slotId": "demo_slot_000005",
+      "consultationType": "online",
+      "status": "CANCELLED",
+      "reason": "Synthetic scheduling exercise only"
+    },
+    {
+      "id": "demo_appointment_000006",
+      "isDemo": true,
+      "patientId": "demo_patient_000006",
+      "slotId": "demo_slot_000006",
+      "consultationType": "in_person",
+      "status": "PENDING",
+      "reason": "Synthetic scheduling exercise only"
+    },
+    {
+      "id": "demo_appointment_000007",
+      "isDemo": true,
+      "patientId": "demo_patient_100001",
+      "slotId": "demo_slot_000007",
+      "consultationType": "in_person",
+      "status": "NO_SHOW",
+      "reason": "Synthetic scheduling exercise only"
+    },
+    {
+      "id": "demo_appointment_000008",
+      "isDemo": true,
+      "patientId": "demo_patient_000008",
+      "slotId": "demo_slot_000008",
+      "consultationType": "in_person",
+      "status": "PENDING",
+      "reason": "Synthetic scheduling exercise only"
+    },
+    {
+      "id": "demo_appointment_000009",
+      "isDemo": true,
+      "patientId": "demo_patient_000009",
+      "slotId": "demo_slot_000009",
+      "consultationType": "in_person",
+      "status": "CONFIRMED",
+      "reason": "Synthetic scheduling exercise only"
+    },
+    {
+      "id": "demo_appointment_000010",
+      "isDemo": true,
+      "patientId": "demo_patient_000010",
+      "slotId": "demo_slot_000010",
+      "consultationType": "in_person",
+      "status": "CONFIRMED",
+      "reason": "Synthetic scheduling exercise only"
+    },
+    {
+      "id": "demo_appointment_000011",
+      "isDemo": true,
+      "patientId": "demo_patient_000011",
+      "slotId": "demo_slot_000011",
+      "consultationType": "online",
+      "status": "COMPLETED",
+      "reason": "Synthetic scheduling exercise only"
+    },
+    {
+      "id": "demo_appointment_000012",
+      "isDemo": true,
+      "patientId": "demo_patient_000012",
+      "slotId": "demo_slot_000012",
+      "consultationType": "in_person",
+      "status": "CANCELLED",
+      "reason": "Synthetic scheduling exercise only"
+    },
+    {
+      "id": "demo_appointment_000013",
+      "isDemo": true,
+      "patientId": "demo_patient_000013",
+      "slotId": "demo_slot_000013",
+      "consultationType": "in_person",
+      "status": "PENDING",
+      "reason": "Synthetic scheduling exercise only"
+    },
+    {
+      "id": "demo_appointment_000014",
+      "isDemo": true,
+      "patientId": "demo_patient_100002",
+      "slotId": "demo_slot_000014",
+      "consultationType": "in_person",
+      "status": "NO_SHOW",
+      "reason": "Synthetic scheduling exercise only"
+    },
+    {
+      "id": "demo_appointment_000015",
+      "isDemo": true,
+      "patientId": "demo_patient_000015",
+      "slotId": "demo_slot_000015",
+      "consultationType": "in_person",
+      "status": "PENDING",
+      "reason": "Synthetic scheduling exercise only"
+    },
+    {
+      "id": "demo_appointment_000016",
+      "isDemo": true,
+      "patientId": "demo_patient_000016",
+      "slotId": "demo_slot_000016",
+      "consultationType": "in_person",
+      "status": "CONFIRMED",
+      "reason": "Synthetic scheduling exercise only"
+    },
+    {
+      "id": "demo_appointment_000017",
+      "isDemo": true,
+      "patientId": "demo_patient_000017",
+      "slotId": "demo_slot_000017",
+      "consultationType": "online",
+      "status": "CONFIRMED",
+      "reason": "Synthetic scheduling exercise only"
+    },
+    {
+      "id": "demo_appointment_000018",
+      "isDemo": true,
+      "patientId": "demo_patient_000018",
+      "slotId": "demo_slot_000018",
+      "consultationType": "in_person",
+      "status": "COMPLETED",
+      "reason": "Synthetic scheduling exercise only"
+    },
+    {
+      "id": "demo_appointment_000019",
+      "isDemo": true,
+      "patientId": "demo_patient_000019",
+      "slotId": "demo_slot_000019",
+      "consultationType": "in_person",
+      "status": "CANCELLED",
+      "reason": "Synthetic scheduling exercise only"
+    },
+    {
+      "id": "demo_appointment_000020",
+      "isDemo": true,
+      "patientId": "demo_patient_000020",
+      "slotId": "demo_slot_000020",
+      "consultationType": "in_person",
+      "status": "PENDING",
+      "reason": "Synthetic scheduling exercise only"
+    },
+    {
+      "id": "demo_appointment_100001",
+      "isDemo": true,
+      "patientId": "demo_patient_000001",
+      "slotId": "demo_slot_000021",
+      "consultationType": "in_person",
+      "status": "PENDING",
+      "reason": "Synthetic scheduling exercise only"
+    },
+    {
+      "id": "demo_appointment_100002",
+      "isDemo": true,
+      "patientId": "demo_patient_000002",
+      "slotId": "demo_slot_000022",
+      "consultationType": "in_person",
+      "status": "PENDING",
+      "reason": "Synthetic scheduling exercise only"
+    },
+    {
+      "id": "demo_appointment_100003",
+      "isDemo": true,
+      "patientId": "demo_patient_000003",
+      "slotId": "demo_slot_000023",
+      "consultationType": "online",
+      "status": "PENDING",
+      "reason": "Synthetic scheduling exercise only"
+    },
+    {
+      "id": "demo_appointment_100004",
+      "isDemo": true,
+      "patientId": "demo_patient_000004",
+      "slotId": "demo_slot_000024",
+      "consultationType": "in_person",
+      "status": "PENDING",
+      "reason": "Synthetic scheduling exercise only"
+    },
+    {
+      "id": "demo_appointment_100005",
+      "isDemo": true,
+      "patientId": "demo_patient_000005",
+      "slotId": "demo_slot_000025",
+      "consultationType": "in_person",
+      "status": "PENDING",
+      "reason": "Synthetic scheduling exercise only"
+    },
+    {
+      "id": "demo_appointment_100006",
+      "isDemo": true,
+      "patientId": "demo_patient_000006",
+      "slotId": "demo_slot_000026",
+      "consultationType": "in_person",
+      "status": "PENDING",
+      "reason": "Synthetic scheduling exercise only"
+    },
+    {
+      "id": "demo_appointment_100007",
+      "isDemo": true,
+      "patientId": "demo_patient_100001",
+      "slotId": "demo_slot_000027",
+      "consultationType": "in_person",
+      "status": "PENDING",
+      "reason": "Synthetic scheduling exercise only"
+    },
+    {
+      "id": "demo_appointment_100008",
+      "isDemo": true,
+      "patientId": "demo_patient_000008",
+      "slotId": "demo_slot_000028",
+      "consultationType": "in_person",
+      "status": "PENDING",
+      "reason": "Synthetic scheduling exercise only"
+    },
+    {
+      "id": "demo_appointment_100009",
+      "isDemo": true,
+      "patientId": "demo_patient_000009",
+      "slotId": "demo_slot_000029",
+      "consultationType": "online",
+      "status": "PENDING",
+      "reason": "Synthetic scheduling exercise only"
+    },
+    {
+      "id": "demo_appointment_100010",
+      "isDemo": true,
+      "patientId": "demo_patient_000010",
+      "slotId": "demo_slot_000030",
+      "consultationType": "in_person",
+      "status": "PENDING",
+      "reason": "Synthetic scheduling exercise only"
+    }
+  ],
+  "lab_test_catalog": [
+    {
+      "id": "demo_test_100001",
+      "isDemo": true,
+      "laboratoryId": "demo_lab_000001",
+      "name": "Demo Laboratory Exercise 100001",
+      "category": "Educational example"
+    },
+    {
+      "id": "demo_test_100002",
+      "isDemo": true,
+      "laboratoryId": "demo_lab_000001",
+      "name": "Demo Laboratory Exercise 100002",
+      "category": "Educational example"
+    },
+    {
+      "id": "demo_test_100003",
+      "isDemo": true,
+      "laboratoryId": "demo_lab_000002",
+      "name": "Demo Laboratory Exercise 100003",
+      "category": "Educational example"
+    },
+    {
+      "id": "demo_test_100004",
+      "isDemo": true,
+      "laboratoryId": "demo_lab_000002",
+      "name": "Demo Laboratory Exercise 100004",
+      "category": "Educational example"
+    },
+    {
+      "id": "demo_test_100005",
+      "isDemo": true,
+      "laboratoryId": "demo_lab_000003",
+      "name": "Demo Laboratory Exercise 100005",
+      "category": "Educational example"
+    },
+    {
+      "id": "demo_test_100006",
+      "isDemo": true,
+      "laboratoryId": "demo_lab_000003",
+      "name": "Demo Laboratory Exercise 100006",
+      "category": "Educational example"
+    },
+    {
+      "id": "demo_test_100007",
+      "isDemo": true,
+      "laboratoryId": "demo_lab_000004",
+      "name": "Demo Laboratory Exercise 100007",
+      "category": "Educational example"
+    },
+    {
+      "id": "demo_test_100008",
+      "isDemo": true,
+      "laboratoryId": "demo_lab_000004",
+      "name": "Demo Laboratory Exercise 100008",
+      "category": "Educational example"
+    },
+    {
+      "id": "demo_test_100009",
+      "isDemo": true,
+      "laboratoryId": "demo_lab_000005",
+      "name": "Demo Laboratory Exercise 100009",
+      "category": "Educational example"
+    },
+    {
+      "id": "demo_test_100010",
+      "isDemo": true,
+      "laboratoryId": "demo_lab_000005",
+      "name": "Demo Laboratory Exercise 100010",
+      "category": "Educational example"
+    }
+  ],
+  "medicine_catalog": [
+    {
+      "id": "demo_medicine_100001",
+      "isDemo": true,
+      "pharmacyId": "demo_pharmacy_000001",
+      "name": "Demo Catalog Item 100001",
+      "category": "Educational example",
+      "prescriptionRequired": false
+    },
+    {
+      "id": "demo_medicine_100002",
+      "isDemo": true,
+      "pharmacyId": "demo_pharmacy_000001",
+      "name": "Demo Catalog Item 100002",
+      "category": "Restricted example",
+      "prescriptionRequired": true
+    },
+    {
+      "id": "demo_medicine_100003",
+      "isDemo": true,
+      "pharmacyId": "demo_pharmacy_000002",
+      "name": "Demo Catalog Item 100003",
+      "category": "Educational example",
+      "prescriptionRequired": false
+    },
+    {
+      "id": "demo_medicine_100004",
+      "isDemo": true,
+      "pharmacyId": "demo_pharmacy_000002",
+      "name": "Demo Catalog Item 100004",
+      "category": "Restricted example",
+      "prescriptionRequired": true
+    },
+    {
+      "id": "demo_medicine_100005",
+      "isDemo": true,
+      "pharmacyId": "demo_pharmacy_000003",
+      "name": "Demo Catalog Item 100005",
+      "category": "Educational example",
+      "prescriptionRequired": false
+    },
+    {
+      "id": "demo_medicine_100006",
+      "isDemo": true,
+      "pharmacyId": "demo_pharmacy_000003",
+      "name": "Demo Catalog Item 100006",
+      "category": "Restricted example",
+      "prescriptionRequired": true
+    },
+    {
+      "id": "demo_medicine_100007",
+      "isDemo": true,
+      "pharmacyId": "demo_pharmacy_000004",
+      "name": "Demo Catalog Item 100007",
+      "category": "Educational example",
+      "prescriptionRequired": false
+    },
+    {
+      "id": "demo_medicine_100008",
+      "isDemo": true,
+      "pharmacyId": "demo_pharmacy_000004",
+      "name": "Demo Catalog Item 100008",
+      "category": "Restricted example",
+      "prescriptionRequired": true
+    },
+    {
+      "id": "demo_medicine_100009",
+      "isDemo": true,
+      "pharmacyId": "demo_pharmacy_000005",
+      "name": "Demo Catalog Item 100009",
+      "category": "Educational example",
+      "prescriptionRequired": false
+    },
+    {
+      "id": "demo_medicine_100010",
+      "isDemo": true,
+      "pharmacyId": "demo_pharmacy_000005",
+      "name": "Demo Catalog Item 100010",
+      "category": "Restricted example",
+      "prescriptionRequired": true
+    }
+  ],
+  "health_logs": [
+    {
+      "id": "demo_health_100001",
+      "isDemo": true,
+      "patientId": "demo_patient_000001",
+      "metric": "steps",
+      "value": 100,
+      "unit": "steps",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100002",
+      "isDemo": true,
+      "patientId": "demo_patient_000001",
+      "metric": "water",
+      "value": 100,
+      "unit": "mL",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100003",
+      "isDemo": true,
+      "patientId": "demo_patient_000001",
+      "metric": "sleep",
+      "value": 1,
+      "unit": "h",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100004",
+      "isDemo": true,
+      "patientId": "demo_patient_000002",
+      "metric": "steps",
+      "value": 110,
+      "unit": "steps",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100005",
+      "isDemo": true,
+      "patientId": "demo_patient_000002",
+      "metric": "water",
+      "value": 105,
+      "unit": "mL",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100006",
+      "isDemo": true,
+      "patientId": "demo_patient_000002",
+      "metric": "sleep",
+      "value": 1.1,
+      "unit": "h",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100007",
+      "isDemo": true,
+      "patientId": "demo_patient_000003",
+      "metric": "steps",
+      "value": 120,
+      "unit": "steps",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100008",
+      "isDemo": true,
+      "patientId": "demo_patient_000003",
+      "metric": "water",
+      "value": 110,
+      "unit": "mL",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100009",
+      "isDemo": true,
+      "patientId": "demo_patient_000003",
+      "metric": "sleep",
+      "value": 1.2,
+      "unit": "h",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100010",
+      "isDemo": true,
+      "patientId": "demo_patient_000004",
+      "metric": "steps",
+      "value": 130,
+      "unit": "steps",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100011",
+      "isDemo": true,
+      "patientId": "demo_patient_000004",
+      "metric": "water",
+      "value": 115,
+      "unit": "mL",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100012",
+      "isDemo": true,
+      "patientId": "demo_patient_000004",
+      "metric": "sleep",
+      "value": 1.3,
+      "unit": "h",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100013",
+      "isDemo": true,
+      "patientId": "demo_patient_000005",
+      "metric": "steps",
+      "value": 140,
+      "unit": "steps",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100014",
+      "isDemo": true,
+      "patientId": "demo_patient_000005",
+      "metric": "water",
+      "value": 120,
+      "unit": "mL",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100015",
+      "isDemo": true,
+      "patientId": "demo_patient_000005",
+      "metric": "sleep",
+      "value": 1.4,
+      "unit": "h",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100016",
+      "isDemo": true,
+      "patientId": "demo_patient_000006",
+      "metric": "steps",
+      "value": 150,
+      "unit": "steps",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100017",
+      "isDemo": true,
+      "patientId": "demo_patient_000006",
+      "metric": "water",
+      "value": 125,
+      "unit": "mL",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100018",
+      "isDemo": true,
+      "patientId": "demo_patient_000006",
+      "metric": "sleep",
+      "value": 1.5,
+      "unit": "h",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100019",
+      "isDemo": true,
+      "patientId": "demo_patient_100001",
+      "metric": "steps",
+      "value": 160,
+      "unit": "steps",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100020",
+      "isDemo": true,
+      "patientId": "demo_patient_100001",
+      "metric": "water",
+      "value": 130,
+      "unit": "mL",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100021",
+      "isDemo": true,
+      "patientId": "demo_patient_100001",
+      "metric": "sleep",
+      "value": 1.6,
+      "unit": "h",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100022",
+      "isDemo": true,
+      "patientId": "demo_patient_000008",
+      "metric": "steps",
+      "value": 170,
+      "unit": "steps",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100023",
+      "isDemo": true,
+      "patientId": "demo_patient_000008",
+      "metric": "water",
+      "value": 135,
+      "unit": "mL",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100024",
+      "isDemo": true,
+      "patientId": "demo_patient_000008",
+      "metric": "sleep",
+      "value": 1.7,
+      "unit": "h",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100025",
+      "isDemo": true,
+      "patientId": "demo_patient_000009",
+      "metric": "steps",
+      "value": 180,
+      "unit": "steps",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100026",
+      "isDemo": true,
+      "patientId": "demo_patient_000009",
+      "metric": "water",
+      "value": 140,
+      "unit": "mL",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100027",
+      "isDemo": true,
+      "patientId": "demo_patient_000009",
+      "metric": "sleep",
+      "value": 1.8,
+      "unit": "h",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100028",
+      "isDemo": true,
+      "patientId": "demo_patient_000010",
+      "metric": "steps",
+      "value": 190,
+      "unit": "steps",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100029",
+      "isDemo": true,
+      "patientId": "demo_patient_000010",
+      "metric": "water",
+      "value": 145,
+      "unit": "mL",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100030",
+      "isDemo": true,
+      "patientId": "demo_patient_000010",
+      "metric": "sleep",
+      "value": 1.9,
+      "unit": "h",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100031",
+      "isDemo": true,
+      "patientId": "demo_patient_000011",
+      "metric": "steps",
+      "value": 200,
+      "unit": "steps",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100032",
+      "isDemo": true,
+      "patientId": "demo_patient_000011",
+      "metric": "water",
+      "value": 150,
+      "unit": "mL",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100033",
+      "isDemo": true,
+      "patientId": "demo_patient_000011",
+      "metric": "sleep",
+      "value": 1,
+      "unit": "h",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100034",
+      "isDemo": true,
+      "patientId": "demo_patient_000012",
+      "metric": "steps",
+      "value": 210,
+      "unit": "steps",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100035",
+      "isDemo": true,
+      "patientId": "demo_patient_000012",
+      "metric": "water",
+      "value": 155,
+      "unit": "mL",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100036",
+      "isDemo": true,
+      "patientId": "demo_patient_000012",
+      "metric": "sleep",
+      "value": 1.1,
+      "unit": "h",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100037",
+      "isDemo": true,
+      "patientId": "demo_patient_000013",
+      "metric": "steps",
+      "value": 220,
+      "unit": "steps",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100038",
+      "isDemo": true,
+      "patientId": "demo_patient_000013",
+      "metric": "water",
+      "value": 160,
+      "unit": "mL",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100039",
+      "isDemo": true,
+      "patientId": "demo_patient_000013",
+      "metric": "sleep",
+      "value": 1.2,
+      "unit": "h",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100040",
+      "isDemo": true,
+      "patientId": "demo_patient_100002",
+      "metric": "steps",
+      "value": 230,
+      "unit": "steps",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100041",
+      "isDemo": true,
+      "patientId": "demo_patient_100002",
+      "metric": "water",
+      "value": 165,
+      "unit": "mL",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100042",
+      "isDemo": true,
+      "patientId": "demo_patient_100002",
+      "metric": "sleep",
+      "value": 1.3,
+      "unit": "h",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100043",
+      "isDemo": true,
+      "patientId": "demo_patient_000015",
+      "metric": "steps",
+      "value": 240,
+      "unit": "steps",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100044",
+      "isDemo": true,
+      "patientId": "demo_patient_000015",
+      "metric": "water",
+      "value": 170,
+      "unit": "mL",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100045",
+      "isDemo": true,
+      "patientId": "demo_patient_000015",
+      "metric": "sleep",
+      "value": 1.4,
+      "unit": "h",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100046",
+      "isDemo": true,
+      "patientId": "demo_patient_000016",
+      "metric": "steps",
+      "value": 250,
+      "unit": "steps",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100047",
+      "isDemo": true,
+      "patientId": "demo_patient_000016",
+      "metric": "water",
+      "value": 175,
+      "unit": "mL",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100048",
+      "isDemo": true,
+      "patientId": "demo_patient_000016",
+      "metric": "sleep",
+      "value": 1.5,
+      "unit": "h",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100049",
+      "isDemo": true,
+      "patientId": "demo_patient_000017",
+      "metric": "steps",
+      "value": 260,
+      "unit": "steps",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100050",
+      "isDemo": true,
+      "patientId": "demo_patient_000017",
+      "metric": "water",
+      "value": 180,
+      "unit": "mL",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100051",
+      "isDemo": true,
+      "patientId": "demo_patient_000017",
+      "metric": "sleep",
+      "value": 1.6,
+      "unit": "h",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100052",
+      "isDemo": true,
+      "patientId": "demo_patient_000018",
+      "metric": "steps",
+      "value": 270,
+      "unit": "steps",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100053",
+      "isDemo": true,
+      "patientId": "demo_patient_000018",
+      "metric": "water",
+      "value": 185,
+      "unit": "mL",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100054",
+      "isDemo": true,
+      "patientId": "demo_patient_000018",
+      "metric": "sleep",
+      "value": 1.7,
+      "unit": "h",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100055",
+      "isDemo": true,
+      "patientId": "demo_patient_000019",
+      "metric": "steps",
+      "value": 280,
+      "unit": "steps",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100056",
+      "isDemo": true,
+      "patientId": "demo_patient_000019",
+      "metric": "water",
+      "value": 190,
+      "unit": "mL",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100057",
+      "isDemo": true,
+      "patientId": "demo_patient_000019",
+      "metric": "sleep",
+      "value": 1.8,
+      "unit": "h",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100058",
+      "isDemo": true,
+      "patientId": "demo_patient_000020",
+      "metric": "steps",
+      "value": 290,
+      "unit": "steps",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100059",
+      "isDemo": true,
+      "patientId": "demo_patient_000020",
+      "metric": "water",
+      "value": 195,
+      "unit": "mL",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100060",
+      "isDemo": true,
+      "patientId": "demo_patient_000020",
+      "metric": "sleep",
+      "value": 1.9,
+      "unit": "h",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100061",
+      "isDemo": true,
+      "patientId": "demo_patient_100003",
+      "metric": "steps",
+      "value": 300,
+      "unit": "steps",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100062",
+      "isDemo": true,
+      "patientId": "demo_patient_100003",
+      "metric": "water",
+      "value": 200,
+      "unit": "mL",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100063",
+      "isDemo": true,
+      "patientId": "demo_patient_100003",
+      "metric": "sleep",
+      "value": 1,
+      "unit": "h",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100064",
+      "isDemo": true,
+      "patientId": "demo_patient_000022",
+      "metric": "steps",
+      "value": 310,
+      "unit": "steps",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100065",
+      "isDemo": true,
+      "patientId": "demo_patient_000022",
+      "metric": "water",
+      "value": 205,
+      "unit": "mL",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100066",
+      "isDemo": true,
+      "patientId": "demo_patient_000022",
+      "metric": "sleep",
+      "value": 1.1,
+      "unit": "h",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100067",
+      "isDemo": true,
+      "patientId": "demo_patient_000023",
+      "metric": "steps",
+      "value": 320,
+      "unit": "steps",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100068",
+      "isDemo": true,
+      "patientId": "demo_patient_000023",
+      "metric": "water",
+      "value": 210,
+      "unit": "mL",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100069",
+      "isDemo": true,
+      "patientId": "demo_patient_000023",
+      "metric": "sleep",
+      "value": 1.2,
+      "unit": "h",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100070",
+      "isDemo": true,
+      "patientId": "demo_patient_000024",
+      "metric": "steps",
+      "value": 330,
+      "unit": "steps",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100071",
+      "isDemo": true,
+      "patientId": "demo_patient_000024",
+      "metric": "water",
+      "value": 215,
+      "unit": "mL",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100072",
+      "isDemo": true,
+      "patientId": "demo_patient_000024",
+      "metric": "sleep",
+      "value": 1.3,
+      "unit": "h",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100073",
+      "isDemo": true,
+      "patientId": "demo_patient_000025",
+      "metric": "steps",
+      "value": 340,
+      "unit": "steps",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100074",
+      "isDemo": true,
+      "patientId": "demo_patient_000025",
+      "metric": "water",
+      "value": 220,
+      "unit": "mL",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100075",
+      "isDemo": true,
+      "patientId": "demo_patient_000025",
+      "metric": "sleep",
+      "value": 1.4,
+      "unit": "h",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100076",
+      "isDemo": true,
+      "patientId": "demo_patient_000026",
+      "metric": "steps",
+      "value": 350,
+      "unit": "steps",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100077",
+      "isDemo": true,
+      "patientId": "demo_patient_000026",
+      "metric": "water",
+      "value": 225,
+      "unit": "mL",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100078",
+      "isDemo": true,
+      "patientId": "demo_patient_000026",
+      "metric": "sleep",
+      "value": 1.5,
+      "unit": "h",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100079",
+      "isDemo": true,
+      "patientId": "demo_patient_000027",
+      "metric": "steps",
+      "value": 360,
+      "unit": "steps",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100080",
+      "isDemo": true,
+      "patientId": "demo_patient_000027",
+      "metric": "water",
+      "value": 230,
+      "unit": "mL",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100081",
+      "isDemo": true,
+      "patientId": "demo_patient_000027",
+      "metric": "sleep",
+      "value": 1.6,
+      "unit": "h",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100082",
+      "isDemo": true,
+      "patientId": "demo_patient_100004",
+      "metric": "steps",
+      "value": 370,
+      "unit": "steps",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100083",
+      "isDemo": true,
+      "patientId": "demo_patient_100004",
+      "metric": "water",
+      "value": 235,
+      "unit": "mL",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100084",
+      "isDemo": true,
+      "patientId": "demo_patient_100004",
+      "metric": "sleep",
+      "value": 1.7,
+      "unit": "h",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100085",
+      "isDemo": true,
+      "patientId": "demo_patient_000029",
+      "metric": "steps",
+      "value": 380,
+      "unit": "steps",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100086",
+      "isDemo": true,
+      "patientId": "demo_patient_000029",
+      "metric": "water",
+      "value": 240,
+      "unit": "mL",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100087",
+      "isDemo": true,
+      "patientId": "demo_patient_000029",
+      "metric": "sleep",
+      "value": 1.8,
+      "unit": "h",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100088",
+      "isDemo": true,
+      "patientId": "demo_patient_000030",
+      "metric": "steps",
+      "value": 390,
+      "unit": "steps",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100089",
+      "isDemo": true,
+      "patientId": "demo_patient_000030",
+      "metric": "water",
+      "value": 245,
+      "unit": "mL",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    },
+    {
+      "id": "demo_health_100090",
+      "isDemo": true,
+      "patientId": "demo_patient_000030",
+      "metric": "sleep",
+      "value": 1.9,
+      "unit": "h",
+      "measuredAt": "2026-12-26T08:00:00Z"
+    }
+  ],
+  "support_tickets": [
+    {
+      "id": "demo_ticket_100001",
+      "isDemo": true,
+      "patientId": "demo_patient_000001",
+      "subject": "Demo platform support request",
+      "message": "Synthetic workflow exercise only. No patient or clinical data.",
+      "status": "OPEN",
+      "shareWithSupport": false
+    },
+    {
+      "id": "demo_ticket_100002",
+      "isDemo": true,
+      "patientId": "demo_patient_000002",
+      "subject": "Demo platform support request",
+      "message": "Synthetic workflow exercise only. No patient or clinical data.",
+      "status": "OPEN",
+      "shareWithSupport": false
+    },
+    {
+      "id": "demo_ticket_100003",
+      "isDemo": true,
+      "patientId": "demo_patient_000003",
+      "subject": "Demo platform support request",
+      "message": "Synthetic workflow exercise only. No patient or clinical data.",
+      "status": "OPEN",
+      "shareWithSupport": false
+    },
+    {
+      "id": "demo_ticket_100004",
+      "isDemo": true,
+      "patientId": "demo_patient_000004",
+      "subject": "Demo platform support request",
+      "message": "Synthetic workflow exercise only. No patient or clinical data.",
+      "status": "OPEN",
+      "shareWithSupport": false
+    },
+    {
+      "id": "demo_ticket_100005",
+      "isDemo": true,
+      "patientId": "demo_patient_000005",
+      "subject": "Demo platform support request",
+      "message": "Synthetic workflow exercise only. No patient or clinical data.",
+      "status": "OPEN",
+      "shareWithSupport": false
+    },
+    {
+      "id": "demo_ticket_100006",
+      "isDemo": true,
+      "patientId": "demo_patient_000006",
+      "subject": "Demo platform support request",
+      "message": "Synthetic workflow exercise only. No patient or clinical data.",
+      "status": "OPEN",
+      "shareWithSupport": false
+    },
+    {
+      "id": "demo_ticket_100007",
+      "isDemo": true,
+      "patientId": "demo_patient_100001",
+      "subject": "Demo platform support request",
+      "message": "Synthetic workflow exercise only. No patient or clinical data.",
+      "status": "OPEN",
+      "shareWithSupport": false
+    },
+    {
+      "id": "demo_ticket_100008",
+      "isDemo": true,
+      "patientId": "demo_patient_000008",
+      "subject": "Demo platform support request",
+      "message": "Synthetic workflow exercise only. No patient or clinical data.",
+      "status": "OPEN",
+      "shareWithSupport": false
+    },
+    {
+      "id": "demo_ticket_100009",
+      "isDemo": true,
+      "patientId": "demo_patient_000009",
+      "subject": "Demo platform support request",
+      "message": "Synthetic workflow exercise only. No patient or clinical data.",
+      "status": "OPEN",
+      "shareWithSupport": false
+    },
+    {
+      "id": "demo_ticket_100010",
+      "isDemo": true,
+      "patientId": "demo_patient_000010",
+      "subject": "Demo platform support request",
+      "message": "Synthetic workflow exercise only. No patient or clinical data.",
+      "status": "OPEN",
+      "shareWithSupport": false
+    }
+  ],
+  "help_articles": [
+    {
+      "id": "demo_article_100001",
+      "isDemo": true,
+      "title": "Demo platform navigation 100001",
+      "summary": "Synthetic help for navigating the demonstration platform.",
+      "body": "Use the demo navigation to explore fictional workflows. No real services are offered.",
+      "category": "platform_help",
+      "status": "DRAFT"
+    },
+    {
+      "id": "demo_article_100002",
+      "isDemo": true,
+      "title": "Demo privacy notice 100002",
+      "summary": "Privacy instructions for synthetic demo data.",
+      "body": "Use fictional identifiers only. Do not enter real names, contact details, medical records or credentials.",
+      "category": "privacy",
+      "status": "DRAFT"
+    },
+    {
+      "id": "demo_article_100003",
+      "isDemo": true,
+      "title": "Demo account navigation 100003",
+      "summary": "Synthetic help for account and session navigation.",
+      "body": "Use synthetic accounts to explore sign-in and session controls. Do not reuse credentials.",
+      "category": "account",
+      "status": "DRAFT"
+    },
+    {
+      "id": "demo_article_100004",
+      "isDemo": true,
+      "title": "Demo workflow practice 100004",
+      "summary": "A fictional coordination workflow exercise.",
+      "body": "Practice fictional coordination requests. A demo status does not mean a real service was booked or delivered.",
+      "category": "demo_workflow",
+      "status": "DRAFT"
+    }
+  ],
+  "reviews": [
+    {
+      "id": "demo_review_100001",
+      "isDemo": true,
+      "appointmentId": "demo_appointment_000004",
+      "rating": 3,
+      "comment": "Synthetic workflow feedback only. Not a genuine patient testimonial.",
+      "status": "PENDING"
+    },
+    {
+      "id": "demo_review_100002",
+      "isDemo": true,
+      "appointmentId": "demo_appointment_000011",
+      "rating": 4,
+      "comment": "Synthetic workflow feedback only. Not a genuine patient testimonial.",
+      "status": "PENDING"
+    },
+    {
+      "id": "demo_review_100003",
+      "isDemo": true,
+      "appointmentId": "demo_appointment_000018",
+      "rating": 5,
+      "comment": "Synthetic workflow feedback only. Not a genuine patient testimonial.",
+      "status": "PENDING"
+    }
+  ]
+}

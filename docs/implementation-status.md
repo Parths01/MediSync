@@ -143,3 +143,11 @@ Candidate `a9ec2c07b19909625a9fd05c824aa83fe7c34543` passed [all four CI jobs](h
 ### Operations candidate
 
 Strict offline versioned synthetic dataset validator and local-only transactional import with stable source mapping, idempotent receipts, no overwrite/publish; raw files remain private. New operator-only reviewed production provisioning tool with owner-only files and exact separate TLS principal, 24-hour initial credential expiry, forced first password rotation and atomic session revocation. Neither a real account nor a real dataset or production database has been provisioned/imported; isolated regression CI pending. User-supplied dataset incomplete, no missing records fabricated.
+
+### Verified operations main promotion
+
+Candidate `a6e3e78e0591992eaa294b3343ac748a51f4bf62` passed [five CI jobs](https://github.com/Parths01/MediSync/actions/runs/52161459343), including the independent 16-row actual MySQL TLS transactional importer, 13 offline validator tests, mandatory reviewed account provisioning, initial credential restriction/expiry/rotation and browser flow, 94 declared passing scenarios overall. Normal main merge `9fdb3d525b9eef8879ae59c962f6a789d2dd7bed` passed [main rebuild CI](https://github.com/Parths01/MediSync/actions/runs/52161851082), [legacy CI](https://github.com/Parths01/MediSync/actions/runs/52161851104) and [existing Pages auto-build](https://github.com/Parths01/MediSync/actions/runs/52161848460). No actual accounts/data imported into production.
+
+### Owner-approved fictional portfolio sample candidate
+
+The complete independently validated 267 fictional-row file is a corrected synthetic fixture, not a reconstruction of missing original material. Explicit owner approval for public sanitized sample sharing; no raw source, repair report, real personal information, credentials, clinical claims or production records committed. Local importer dry-run zero issues. Test candidate runs the same local setup helper and attempts actual isolated MySQL sample import, idempotence and actual API/Chromium read verification; exact candidate CI pending. The default account-only/production and clinical gates remain unchanged.
