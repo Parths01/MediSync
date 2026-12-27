@@ -182,7 +182,7 @@ test("synthetic patient creates administrative pharmacy, lab, insurance and onbo
   await expect(labTest.locator("option").nth(1)).toBeAttached();
   await labTest.selectOption({ index: 1 });
   await page
-    .getByLabel("Requested date")
+    .getByLabel("Requested date", { exact: true })
     .fill(new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10));
   await page.getByRole("button", { name: "Save request", exact: true }).click();
   await expect(
@@ -365,7 +365,7 @@ test("synthetic family, temporary passport, private export and hospital intake",
   ).toBeAttached({ timeout: 15000 });
   await bed.selectOption(String(availableBed!.id));
   await page
-    .getByLabel("Requested date")
+    .getByLabel("Requested date", { exact: true })
     .fill(new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10));
   const requestNote = "Synthetic intake request " + Date.now();
   await page.getByLabel("Fictional request note").fill(requestNote);
@@ -815,7 +815,7 @@ test("synthetic lab request reviewed by scoped technician and shared report", as
     const item=page.getByRole("combobox",{name:"Test",exact:true});
     await expect(item.locator("option").nth(1)).toBeAttached();
     await item.selectOption({index:1});
-    await page.getByLabel("Requested date").fill(date);
+    await page.getByLabel("Requested date", { exact: true }).fill(date);
     const response=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/v1/lab-bookings"&&r.request().method()==="POST",{timeout:15000});
     await page.getByRole("button",{name:"Save request",exact:true}).click();
     const created=await response;
