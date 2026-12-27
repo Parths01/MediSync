@@ -1,6 +1,6 @@
 # Implemented API route matrix and verification guide
 
-This is the source-derived contract for isolated development/demo use, not a clinical readiness claim. Routes below are mounted in the rebuilt Express app, not the legacy server. The machine-readable [OpenAPI 3.1 definition](../rebuild/openapi.json) declares request constraints, success envelopes and error shapes, role/ownership and synthetic-only boundaries. Generated-state transitions and SQL visibility predicates still apply. Runtime tests are authoritative. Structural validation checks 217 documented method/path operations (including shared capabilities, P1–P5 extensions and two non-API SEO routes), local references, unique operation IDs, matching path parameters and JSON Schema Draft 2020-12 shapes. This does not replace full OpenAPI validator or runtime contract testing.
+This is the source-derived contract for isolated development/demo use, not a clinical readiness claim. Routes below are mounted in the rebuilt Express app, not the legacy server. The machine-readable [OpenAPI 3.1 definition](../rebuild/openapi.json) declares request constraints, success envelopes and error shapes, role/ownership and synthetic-only boundaries. Generated-state transitions and SQL visibility predicates still apply. Runtime tests are authoritative. Structural validation checks 231 documented method/path operations (including shared capabilities, P1–P6 extensions and two non-API SEO routes), local references, unique operation IDs, matching path parameters and JSON Schema Draft 2020-12 shapes. This does not replace full OpenAPI validator or runtime contract testing.
 
 ## Consumption
 
@@ -18,13 +18,15 @@ P3 synthetic check-in is a short-lived one-time HMAC proof-of-possession only, n
 
 Non-API `GET /robots.txt` and `GET /sitemap.xml` are public mode-gated routes, no-store. Educational demo lists eight public canonical paths using configured CLIENT_URL (not Host), excluding account/dashboard/medical/private; restricted production and non-demo get robots Disallow all and sitemap 404. These are not restricted API operation additions; separate account and scheduling allowlists unchanged.
 
-Optional isolated WS-only Socket.IO metadata signaling is separate from the 217 HTTP operations. See [demo realtime event contract](demo-realtime-api.md). Exact Origin/access-cookie and live session+thread authorization required on watch/read/typing, every poll and recipient; no message body or presence identity over socket, actual message send/read remains scoped REST. Default off, no production/WebRTC/TURN/external notifications; one thread per connection, bounded request sizes/rates. Read receipt stores only latest own message ID, no raw authentication material. Local interface preferences en/hi/mr (not translation of arbitrary content), owner-only fictional contacts and redacted summary PDF do not provide real emergency communications or official health passport.
+Optional isolated WS-only Socket.IO metadata signaling is separate from the 231 HTTP operations. See [demo realtime event contract](demo-realtime-api.md). Exact Origin/access-cookie and live session+thread authorization required on watch/read/typing, every poll and recipient; no message body or presence identity over socket, actual message send/read remains scoped REST. Default off, no production/WebRTC/TURN/external notifications; one thread per connection, bounded request sizes/rates. Read receipt stores only latest own message ID, no raw authentication material. Local interface preferences en/hi/mr (not translation of arbitrary content), owner-only fictional contacts and redacted summary PDF do not provide real emergency communications or official health passport.
 
 P5 aggregate reports are bounded to an inclusive 31-day IST created-date cohort and current statuses, not historical financial or clinical data. 25 synthetic domains and support analytics, fixed zero-inclusive buckets, role/consent/assignment guards, actual new resolution timestamps only; missing legacy timestamps counted, durations null if no eligible timestamps. CSV/PDF/XLSX no-store and redacted. Fictional readiness card is local non-bearer ID/checklist, never official health ID or dispatch; training simulated payment ledger/report is not a receipt, tax invoice or real charge. Directory match deterministic exact filters on active synthetic profiles (including unverified), excludes any overlapping leave, not AI recommendation. Local VERIFIED/UNVERIFIED flags in aggregate buckets are not credential verification. Queue estimate uses real synthetic preceding same-provider/day entry count times ten illustrative minutes, not measured service time or promise. Separate Socket.IO presence signal reports only current authorized opposite-side watch boolean, no identities.
 
+P6 personal notes are fictional self-authored administrative categories; latest canonical patient_note remains available to existing valid consent readers, never prior history. Legacy unversioned fallback rev1; amendments preserve exact original and append immutable versions, optimistic version cap 100. Doctor-author unshared educational drafts only may amend; exact current locking revision needed at sharing (concurrent stale share refused), patient only final shared version/PDF. Metadata PDF contains no patient identity, directions, prescription, diagnostic or clinical content. Synthetic insurance tracking policy dates/renewal placeholder and one-active claim scenario with role-scoped state transitions are not actual policy eligibility, claim approval, coverage or settlement. No external credentials or communications. Active REQUESTED/NEEDS_INFORMATION synthetic insurance claims block owner deactivation (409). New own export sections use existing 1000-row cap and limitedSections.
+
 ## Restricted production profiles (separate offline contracts)
 
-This educational/demo contract for 217 documented operations is not the restricted production allowlist. The shared capability endpoint now reports schedulingEnabled by profile. The account-only profile allows [20 method/path operations across 13 paths](production-api.md) (including HEAD); the separately opted-in scheduling coordination profile [allows 41 operations across 24 paths](scheduling-api.md) (including account routes and HEAD). These restricted profiles are account/coordination-only, never clinical or publicly deployed by this documentation. Their offline contracts remain separate. Migration 011 adds four separate coordination tables guarded by profile-specific runtime grants; no access through the default account-only profile. Separate profile source checks include 3 restricted-account API, 4 restricted-account Chromium (including new SEO nonindexing scenario), 1 restricted-scheduling API and 1 restricted-scheduling Chromium scenario, in addition to 16 current unit, 13 offline dataset validation, 58 demo API integration (37 base, 5 P1, 3 P2, 5 P3, 4 P4 including two real Socket.IO scenarios, 4 P5), 2 isolated dataset importer scenarios (16-row independent fixture and 14-row legacy projection), 2 sample import/API integration, 45 demo/quality Chromium scenarios (19 base, 7 P1, 3 P2, 6 P3, 4 P4, 6 P5), and 1 separate sample Chromium scenario; source declarations are not runtime pass claims. Migrations 012/013 add three tables for demo import receipts/mapping and reviewed production account provenance respectively. Both production profiles require mandatory initial password rotation; the local operator provisioning and synthetic dataset CLI tools do not add any HTTP routes. See the separate profile contracts.
+This educational/demo contract for 231 documented operations is not the restricted production allowlist. The shared capability endpoint now reports schedulingEnabled by profile. The account-only profile allows [20 method/path operations across 13 paths](production-api.md) (including HEAD); the separately opted-in scheduling coordination profile [allows 41 operations across 24 paths](scheduling-api.md) (including account routes and HEAD). These restricted profiles are account/coordination-only, never clinical or publicly deployed by this documentation. Their offline contracts remain separate. Migration 011 adds four separate coordination tables guarded by profile-specific runtime grants; no access through the default account-only profile. Separate profile source checks include 3 restricted-account API, 4 restricted-account Chromium (including new SEO nonindexing scenario), 1 restricted-scheduling API and 1 restricted-scheduling Chromium scenario, in addition to 16 current unit, 13 offline dataset validation, 61 demo API integration (37 base, 5 P1, 3 P2, 5 P3, 4 P4 including two real Socket.IO scenarios, 4 P5, 3 P6), 2 isolated dataset importer scenarios (16-row independent fixture and 14-row legacy projection), 2 sample import/API integration, 48 demo/quality Chromium scenarios (19 base, 7 P1, 3 P2, 6 P3, 4 P4, 6 P5, 3 P6), and 1 separate sample Chromium scenario; source declarations are not runtime pass claims. Migrations 012/013 add three tables for demo import receipts/mapping and reviewed production account provenance respectively. Both production profiles require mandatory initial password rotation; the local operator provisioning and synthetic dataset CLI tools do not add any HTTP routes. See the separate profile contracts.
 
 ## Access and payload matrix
 
@@ -101,10 +103,10 @@ This educational/demo contract for 217 documented operations is not the restrict
 | POST `/api/v1/appointment-messages/{appointmentId}` | Demo owning patient or owning doctor | message | 201 | Chat open in PENDING, CONFIRMED, CHECKED_IN, IN_PROGRESS, COMPLETED only |
 | GET `/api/v1/consultation-notes/{appointmentId}` | Demo owning patient or owning doctor | — | 200 | Patient sees shared only, doctor authored records only |
 | POST `/api/v1/consultation-notes/{appointmentId}` | Demo owning doctor, author | title, summary | 201 | IN_PROGRESS or COMPLETED only; synthetic draft, not clinical recommendation or prescription |
-| PATCH `/api/v1/consultation-notes/{appointmentId}/{id}/share` | Demo owning doctor, author | — | 200 | Author shares DRAFT only; synthetic, no clinical effect |
+| PATCH `/api/v1/consultation-notes/{appointmentId}/{id}/share` | Demo owning doctor, author | expectedRevision (optional only at revision 1) | 200 | Author shares DRAFT only; synthetic, no clinical effect |
 | GET `/api/v1/prescription-drafts/{appointmentId}` | Demo owning patient or owning doctor | — | 200 | Patient sees shared only, doctor authored records only |
 | POST `/api/v1/prescription-drafts/{appointmentId}` | Demo owning doctor, author | label, demoItem, instructions | 201 | IN_PROGRESS or COMPLETED only; synthetic draft, not clinical recommendation or prescription |
-| PATCH `/api/v1/prescription-drafts/{appointmentId}/{id}/share` | Demo owning doctor, author | — | 200 | Author shares DRAFT only; synthetic, no clinical effect |
+| PATCH `/api/v1/prescription-drafts/{appointmentId}/{id}/share` | Demo owning doctor, author | expectedRevision (optional only at revision 1) | 200 | Author shares DRAFT only; synthetic, no clinical effect |
 | GET `/api/v1/lab-bookings/{id}/report` | Demo patient owner or organization-scoped lab technician | — | 200 | Patient shared only, scoped tech authored drafts and shared only |
 | POST `/api/v1/lab-bookings/{id}/report` | Demo lab technician, scoped | title, summary | 201 | REVIEWED request only; synthetic metadata, not clinical result |
 | PATCH `/api/v1/lab-bookings/{id}/report/{reportId}/share` | Demo lab technician, scoped author | — | 200 | DRAFT→SHARED and REVIEWED request only |
@@ -247,12 +249,26 @@ This educational/demo contract for 217 documented operations is not the restrict
 | GET `/api/v1/demo-billing/{id}/statement.pdf` | Demo patient owner | — | 200 | Synthetic demo only; unavailable in either restricted production profile. Own simulation record statement PDF, synthetic reference/status/amount/date only. No charge, merchant, settlement, invoice, receipt or real payment. Foreign/absent 404; no-store filename medisync-training-payment-statement.pdf. |
 | GET `/api/v1/demo-directory-match` | Public (synthetic demo enabled) | specialty, city, date (all optional) | 200 | Synthetic demo only; unavailable in either restricted production profile. Exact selected specialty/city and optional date today through next 90 IST days. Active synthetic demo provider profiles, including unverified demo profiles; no professional credentials verified. Future enabled unreserved listed slots must not overlap any active leave interval, sorted availability then ID; maximum 50, date filters out unavailable. Explanatory reasons are directory filters only, not clinical recommendations or guarantees. |
 | GET `/api/v1/demo-queue-estimates` | Demo patient owner | — | 200 | Synthetic demo only; unavailable in either restricted production profile. Own active WAITING/CALLED synthetic queue entries up to 100; count earlier active same-provider and same-IST-slot-date waiting/called eligible tickets by created time/ID. CALLED yields zero. 10 illustrative minutes per ahead count, capped 10000; not measured service time or guarantee, no patient identity or changes to queue/appointment. |
+| GET `/api/v1/demo-record-tools` | Demo patient owner/author | page, limit, category, q, from/to optional | 200 | Synthetic demo only; unavailable in either restricted production profile. Own self-authored patient_note only. Optional category, literal escaped title/content substring q (1–100), paired from/to inclusive IST created-date max366 days, bounded DB date range 1000-01-01–9998-12-30. Newest first, page<=100, limit<=50, hasMore (no total). Legacy patient_note fallback revision 1 and category personal_note. No clinician records or clinical advice; audited. |
+| POST `/api/v1/demo-record-tools` | Demo patient owner/author | title, content, category, confirmedDemo:true | 201 | Synthetic demo only; unavailable in either restricted production profile. Explicit fictional confirmation, owner title/content and category creates canonical patient_note and immutable initial revision 1 atomically. Append-only history, no generated clinical facts. |
+| PATCH `/api/v1/demo-record-tools/{id}` | Demo patient owner/author | title, content, category, confirmedDemo:true, expectedRevision | 200 | Synthetic demo only; unavailable in either restricted production profile. Exact expectedRevision 1–100, revision 100 cap yields 409; stale/no-change/integrity guard. First legacy amendment retains exact original revision (if existing title/content exceed bounds reject); atomically update canonical latest patient_note and append immutable revision. Existing active provider consent readers see latest only; never history. Audited. |
+| GET `/api/v1/demo-record-tools/{id}/history` | Demo patient owner/author | page, limit optional | 200 | Synthetic demo only; unavailable in either restricted production profile. Own self-authored patient note only, bounded descending revision page <=100/limit<=50, legacy fallback one revision on first page. No clinician/other user access. Audited. |
+| GET `/api/v1/demo-draft-history/{kind}/{appointmentId}/{draftId}` | Owning synthetic doctor author or own patient if shared | — | 200 | Synthetic demo only; unavailable in either restricted production profile. Kind consultation/prescription. Active synthetic appointment owner/provider, owning author sees all immutable revisions descending up to 100; patient sees only latest version after SHARED, no private draft history. Legacy fallback revision 1. Audited, no clinical effect. |
+| PATCH `/api/v1/demo-draft-history/{kind}/{appointmentId}/{draftId}` | Owning synthetic doctor author | expectedRevision, label, text; demoItem required for prescription only | 200 | Synthetic demo only; unavailable in either restricted production profile. Author only, eligible IN_PROGRESS or COMPLETED appointment and unshared DRAFT only; current expectedRevision 1–99 required before append latest 100 max, stale 409. Preserve exact original before first amend. Request shape matches path kind: consultation text 1–2000 and no demoItem; prescription text and demoItem require Demo prefix, text 5–1000 and item 5–160, label always Demo prefix. Nonclinical educational text only. Patient can never amend; shared draft immutable. |
+| GET `/api/v1/demo-draft-history/{kind}/{appointmentId}/{draftId}/statement.pdf` | Owning synthetic doctor author or own patient if shared | — | 200 | Synthetic demo only; unavailable in either restricted production profile. Private no-store educational metadata PDF: kind, current revision, DRAFT/SHARED status and UTC timestamp only, no identity, title/text, medication directions, signature, diagnosis or official clinical credential. Patient only after SHARED; filename medisync-educational-draft-metadata.pdf. |
+| GET `/api/v1/insurance-policies` | Demo patient owner | — | 200 | Synthetic demo only; unavailable in either restricted production profile. Own latest 100 synthetic policy tracking rows incl archived, generated local reference, insurer label and computed date validity UPCOMING/ACTIVE/EXPIRED (not coverage). |
+| POST `/api/v1/insurance-policies` | Demo patient owner | insurerId, validFrom, validTo, renewalReminderDate | 201 | Synthetic demo only; unavailable in either restricted production profile. Select synthetic insurer; generated local tracking reference only. Dates within past365 through future730 IST days, validFrom<=validTo and interval <=365 elapsed days; renewal reminder within period. Local dates only, no renewal delivery or actual coverage. |
+| PATCH `/api/v1/insurance-policies/{id}` | Demo patient owner | validFrom, validTo, renewalReminderDate | 200 | Synthetic demo only; unavailable in either restricted production profile. Own TRACKING policy only, no active REQUESTED/NEEDS_INFORMATION claim scenario; no insurer/ref change. Dates within past365 through future730 IST days, validFrom<=validTo and interval <=365 elapsed days; renewal reminder within period. Local dates only, no renewal delivery or actual coverage. |
+| DELETE `/api/v1/insurance-policies/{id}` | Demo patient owner | — | 200 | Synthetic demo only; unavailable in either restricted production profile. Archive only (no hard delete), own scope and no active claim scenario; retains history, idempotent archive. No real policy cancellation. |
+| GET `/api/v1/insurance-claims` | Demo patient owner or same-insurer organization member insurance manager | — | 200 | Synthetic demo only; unavailable in either restricted production profile. Own synthetic claim scenarios or active owner same-insurer scoped reviewer; latest100, no patient ID or notes, no coverage/settlement. |
+| POST `/api/v1/insurance-claims` | Demo patient owner | policyId, scenario, confirmTraining:true | 201 | Synthetic demo only; unavailable in either restricted production profile. Own active-date TRACKING fictional policy, fixed scenario and explicit training confirmation. At most one REQUESTED/NEEDS_INFORMATION scenario per policy via transaction and generated unique active_policy. Generated reference, no documents or coverage determination. |
+| PATCH `/api/v1/insurance-claims/{id}/status` | Demo patient owner or same-insurer organization member insurance manager | status | 200 | Synthetic demo only; unavailable in either restricted production profile. Owner only REQUESTED/NEEDS_INFORMATION→CANCELLED; assigned same-insurer org member reviewer REQUESTED→REVIEWED/NEEDS_INFORMATION or NEEDS_INFORMATION→REVIEWED. No re-open terminal, no real approvals, settlement or coverage. |
 
 ## Verification inventory (tests defined in source)
 
 These tests exercise workflows and boundaries, not necessarily every branch of every route. Source test names are listed without implying they ran in the current commit. See the exact GitHub Actions run and logs for execution evidence.
 
-### Backend integration suite (58 declared; 37 base, 5 P1, 3 P2, 5 P3, 4 P4 and 4 P5)
+### Backend integration suite (61 declared; 37 base, 5 P1, 3 P2, 5 P3, 4 P4, 4 P5 and 3 P6)
 
 - **I01:** auth: no self-escalation, origin gate, protected session
 - **I02:** concurrent booking and cancellation isolate patient records
@@ -319,6 +335,10 @@ These tests exercise workflows and boundaries, not necessarily every branch of e
 - **I57:** deterministic explicit directory filters and own earlier same-provider/day queue estimates.
 - **I58:** bounded synthetic aggregate cohorts, actual support-resolution transitions and consent/assignment privacy, CSV/PDF/XLSX.
 
+- **I59:** fictional note categories, escaped search, IST filters/pagination, owner-scope immutable concurrent amendments.
+- **I60:** owner-authored educational draft revision access, exact share revision/concurrent stale-share prevention and redacted metadata PDF.
+- **I61:** fictional policy date bounds, owner and scoped claim states, archive and IDOR guards.
+
 ### Backend unit suite (16 declared; initial 11 below, plus 5 restricted-configuration/grant cases)
 
 - **U01:** appointment transitions prevent reopening closed statuses
@@ -335,7 +355,7 @@ These tests exercise workflows and boundaries, not necessarily every branch of e
 
 - **U12–U16:** restricted production configuration, private file secrets, exact API allowlist, least-privilege grants, scheduling profile isolation.
 
-### Browser suite (45 declared; base 19 plus 7 P1, 3 P2, 6 P3, 4 P4 and 6 P5)
+### Browser suite (48 declared; base 19 plus 7 P1, 3 P2, 6 P3, 4 P4, 6 P5 and 3 P6)
 
 - **B01:** public home and directory adapt to mobile without overflow
 - **B02:** seeded synthetic patient logs in, reads profile and saves personal note
@@ -378,6 +398,10 @@ Separate offline legacy-projection rehearsal: 6 tests for strict fictional mappi
 - **B40–B41:** stable owner readiness and private checklist PDF, isolated synthetic payment ledger and export.
 - **B42–B43:** synthetic admin aggregates and actual CSV/PDF/XLSX downloads, support-worker scope/no admin exports.
 - **B44–B45:** directory filter explanations and actual earlier-entry own queue estimate without other patient identities.
+
+- **B46:** owner note categories/filters and immutable history across optimistic amendment.
+- **B47:** educational doctor amendments, scoped revisions and patient shared-final-only PDF.
+- **B48:** fictional policy dates, claim exercise/reviewer scope and archive without real insurance.
 
 ### Direct HTTP-call references in integration test source
 
@@ -450,10 +474,10 @@ This companion matrix is a conservative static trace of literal calls and common
 | POST `/api/v1/appointment-messages/{appointmentId}` | I16 |
 | GET `/api/v1/consultation-notes/{appointmentId}` | I16 |
 | POST `/api/v1/consultation-notes/{appointmentId}` | I16 |
-| PATCH `/api/v1/consultation-notes/{appointmentId}/{id}/share` | — |
+| PATCH `/api/v1/consultation-notes/{appointmentId}/{id}/share` | expectedRevision (optional only at revision 1) |
 | GET `/api/v1/prescription-drafts/{appointmentId}` | I16 |
 | POST `/api/v1/prescription-drafts/{appointmentId}` | I16 |
-| PATCH `/api/v1/prescription-drafts/{appointmentId}/{id}/share` | — |
+| PATCH `/api/v1/prescription-drafts/{appointmentId}/{id}/share` | expectedRevision (optional only at revision 1) |
 | GET `/api/v1/lab-bookings/{id}/report` | I17 |
 | POST `/api/v1/lab-bookings/{id}/report` | I17 |
 | PATCH `/api/v1/lab-bookings/{id}/report/{reportId}/share` | — |
@@ -602,6 +626,20 @@ This companion matrix is a conservative static trace of literal calls and common
 | GET `/api/v1/demo-billing/{id}/statement.pdf` | I56 |
 | GET `/api/v1/demo-directory-match` | I57 |
 | GET `/api/v1/demo-queue-estimates` | I57 |
+| GET `/api/v1/demo-record-tools` | I59 |
+| POST `/api/v1/demo-record-tools` | I59 |
+| PATCH `/api/v1/demo-record-tools/{id}` | I59 |
+| GET `/api/v1/demo-record-tools/{id}/history` | I59 |
+| GET `/api/v1/demo-draft-history/{kind}/{appointmentId}/{draftId}` | I60 |
+| PATCH `/api/v1/demo-draft-history/{kind}/{appointmentId}/{draftId}` | I60 |
+| GET `/api/v1/demo-draft-history/{kind}/{appointmentId}/{draftId}/statement.pdf` | I60 |
+| GET `/api/v1/insurance-policies` | I61 |
+| POST `/api/v1/insurance-policies` | I61 |
+| PATCH `/api/v1/insurance-policies/{id}` | I61 |
+| DELETE `/api/v1/insurance-policies/{id}` | I61 |
+| GET `/api/v1/insurance-claims` | I61 |
+| POST `/api/v1/insurance-claims` | I61 |
+| PATCH `/api/v1/insurance-claims/{id}/status` | I61 |
 
 ### Remaining verification
 

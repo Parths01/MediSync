@@ -1,4 +1,9 @@
 import {
+  RecordVersionTools,
+  EducationalDraftHistoryTools,
+} from "./record-draft-tools";
+import { InsurancePolicyTools } from "./insurance-policy-tools";
+import {
   DirectoryMatchTools,
   QueueEstimateTools,
 } from "./directory-queue-tools";
@@ -2515,45 +2520,59 @@ async function downloadHealthReport(path: string, format: "csv" | "pdf") {
 }
 function Records() {
   const { user } = useContext(Auth);
+  const [extended, setExtended] = useState(false);
   return (
-    <Module
-      title="Your personal health notes."
-      kicker="Health notes"
-      subtitle="Organize personal notes. This feature does not create verified clinical records."
-      endpoint="/medical-records"
-      fields={[
-        { name: "title", label: "Note title" },
-        {
-          name: "category",
-          label: "Category",
-          options: [["patient_note", "Personal note"]],
-        },
-        { name: "content", label: "Note content", type: "textarea" },
-      ]}
-      submitLabel="Save note"
-      emptyTitle="No notes yet"
-      emptyBody="Keep a personal note for your next consultation."
-      render={(row) => (
-        <div className="record-row">
-          <span className="glyph">
-            <FileText />
-          </span>
-          <div className="row-main">
-            <strong>{asText(row.title)}</strong>
-            <small>{statusLabel(row.category)}</small>
-            <p>{asText(row.content, "")}</p>
-            {user?.isDemo && (
-              <Link
-                className="button outline"
-                to={"/dashboard/records/" + rowId(row) + "/attachments"}
-              >
-                <Paperclip size={16} /> Demo text attachments
-              </Link>
-            )}
-          </div>
-        </div>
+    <>
+      {!extended && (
+        <Module
+          title="Your personal health notes."
+          kicker="Health notes"
+          subtitle="Organize personal notes. This feature does not create verified clinical records."
+          endpoint="/medical-records"
+          fields={[
+            { name: "title", label: "Note title" },
+            {
+              name: "category",
+              label: "Category",
+              options: [["patient_note", "Personal note"]],
+            },
+            { name: "content", label: "Note content", type: "textarea" },
+          ]}
+          submitLabel="Save note"
+          emptyTitle="No notes yet"
+          emptyBody="Keep a personal note for your next consultation."
+          render={(row) => (
+            <div className="record-row">
+              <span className="glyph">
+                <FileText />
+              </span>
+              <div className="row-main">
+                <strong>{asText(row.title)}</strong>
+                <small>{statusLabel(row.category)}</small>
+                <p>{asText(row.content, "")}</p>
+                {user?.isDemo && (
+                  <Link
+                    className="button outline"
+                    to={"/dashboard/records/" + rowId(row) + "/attachments"}
+                  >
+                    <Paperclip size={16} /> Demo text attachments
+                  </Link>
+                )}
+              </div>
+            </div>
+          )}
+        />
       )}
-    />
+      {user?.isDemo && user.role === "patient" && (
+        <details
+          className="panel"
+          onToggle={(e) => setExtended(e.currentTarget.open)}
+        >
+          <summary>Open versioned fictional note workspace</summary>
+          {extended && <RecordVersionTools api={api} />}
+        </details>
+      )}
+    </>
   );
 }
 function Support() {
@@ -2683,6 +2702,9 @@ async function downloadTrainingReport(
 ) {
   const allowed =
     path === "/demo-readiness/card.pdf" ||
+    /^\/demo-draft-history\/(consultation|prescription)\/\d+\/\d+\/statement\.pdf$/.test(
+      path,
+    ) ||
     /^\/demo-billing\/\d+\/statement\.pdf$/.test(path) ||
     path === "/demo-billing/report.csv" ||
     /^\/admin\/reports\/download\?/.test(path);
@@ -2710,13 +2732,15 @@ async function downloadTrainingReport(
   const url = URL.createObjectURL(blob),
     a = document.createElement("a");
   a.href = url;
-  a.download = path.startsWith("/demo-readiness")
-    ? "medisync-training-readiness-card.pdf"
-    : path.includes("/statement.pdf")
-      ? "medisync-training-payment-statement.pdf"
-      : path === "/demo-billing/report.csv"
-        ? "medisync-training-payment-report.csv"
-        : `medisync-training-admin-report.${format}`;
+  a.download = path.startsWith("/demo-draft-history/")
+    ? "medisync-educational-draft-metadata.pdf"
+    : path.startsWith("/demo-readiness")
+      ? "medisync-training-readiness-card.pdf"
+      : path.includes("/statement.pdf")
+        ? "medisync-training-payment-statement.pdf"
+        : path === "/demo-billing/report.csv"
+          ? "medisync-training-payment-report.csv"
+          : `medisync-training-admin-report.${format}`;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -4181,6 +4205,9 @@ function InsuranceRequests() {
           )}
         </section>
       </div>
+      {user?.isDemo && (
+        <InsurancePolicyTools api={api} patient={user.role === "patient"} />
+      )}
     </>
   );
 }
@@ -5736,7 +5763,13 @@ function DemoClinicalDrafts({
     setError("");
     setSuccess("");
     try {
-      await api(path + "/" + rowId(row) + "/share", "PATCH");
+      await api(
+        path + "/" + rowId(row) + "/share",
+        "PATCH",
+        kind === "lab"
+          ? undefined
+          : { expectedRevision: Number(row.revision ?? 1) },
+      );
       setSuccess(
         "Demo draft shared with the authorized recipient. No clinical decision or order was issued.",
       );
@@ -5817,6 +5850,18 @@ function DemoClinicalDrafts({
               <small>{localTime(row.createdAt)}</small>
             </div>
             <span className="badge">{statusLabel(row.status)}</span>
+            {kind !== "lab" && (
+              <EducationalDraftHistoryTools
+                api={api}
+                kind={kind}
+                appointmentId={Number(path.split("/").at(-1))}
+                draftId={Number(rowId(row))}
+                writer={writer}
+                status={String(row.status) as "DRAFT" | "SHARED"}
+                download={downloadTrainingReport}
+                onChanged={list.reload}
+              />
+            )}
             {writer && String(row.status).toUpperCase() === "DRAFT" && (
               <button
                 className="button outline"
