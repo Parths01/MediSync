@@ -119,3 +119,12 @@ No live diagnosis, prescribing, clinical document upload, lab measurement, medic
 | GET /emergency/training-centers                     | Demo educational centers only                                                                                                                                                                                       |
 | GET/POST /emergency/exercises                       | Demo patient own or scoped demo ambulance operator; POST {organizationId,scenario,trainingOnly:true}; scenario fixed practice_navigation/practice_contact/practice_checklist, no actual location/clinical/free-text |
 | PATCH /emergency/exercises/:id/status               | Patient RECORDED→CANCELLED or assigned demo operator RECORDED→REVIEWED training log, explicitly NO alert/response/dispatch                                                                                          |
+
+
+### Phase 6 account and dashboard APIs
+
+- GET /api/v1/auth/sessions: self account only; stable opaque session id is for revocation actions, not credential, device is coarse browser label. GET /api/v1/auth/login-history recent own login/security events.
+- PATCH /api/v1/auth/sessions/:id/revoke: only own other active session, 400 current use sign-out, 404 unknown/not owned. POST /api/v1/auth/logout-all {password} and POST /api/v1/auth/password/change {currentPassword,newPassword} reauthenticate, revoke all sessions and clear cookies. New password 12–72 UTF-8 bytes, different from previous. Refresh generation prevents old access credential reuse.
+- GET/POST /api/v1/favorites for patient only; POST {entityType:"doctor"|"hospital",entityId}; idempotent save. DELETE /api/v1/favorites/:entityType/:entityId scope owner; visible verified non-demo vs synthetic demo targets only.
+- GET /api/v1/health-tracking/trends?metric=weight&periodDays=7 (7/30/90, default 30): own patient-entered metrics, numeric average/min/max/count by IST calendar date, no diagnosis or advice.
+- Raw OpenAPI 3.1 spec GET /api-docs or /openapi.json; [route matrix](api-route-matrix.md), [database dictionary](database-dictionary.md). No external docs CDN, authentication tokens, or fabricated endpoints.

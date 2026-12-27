@@ -8,7 +8,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { z } from "zod";
-import { pool, rows, execute, transaction } from "./database.js";
+import { pool, rows, execute, transaction, type Sql } from "./database.js";
 import { config } from "./config.js";
 import { ApiError, fail, send } from "./errors.js";
 export const roles = [
@@ -62,10 +62,16 @@ const hash = (s: string) =>
     .update(config.JWT_REFRESH_SECRET)
     .update(s)
     .digest("hex");
-function setCookies(res: Response, sid: string, uid: number, refresh: string) {
+function setCookies(
+  res: Response,
+  sid: string,
+  uid: number,
+  refresh: string,
+  generation = 0,
+) {
   res.cookie(
     "ms_access",
-    jwt.sign({ sid }, config.JWT_ACCESS_SECRET, {
+    jwt.sign({ sid, generation }, config.JWT_ACCESS_SECRET, {
       subject: String(uid),
       expiresIn: "15m",
       algorithm: "HS256",
@@ -109,11 +115,20 @@ export async function requireAuth(
     return next(new ApiError(401, "Authentication required"));
   const [u] = await rows<UserRow>(
     pool,
-    `SELECT ${projection} FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id=? AND s.user_id=? AND s.revoked_at IS NULL AND s.expiry>UTC_TIMESTAMP() AND u.is_active=TRUE`,
-    [payload.sid, uid],
+    `SELECT ${projection} FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id=? AND s.user_id=? AND s.generation=? AND s.revoked_at IS NULL AND s.expiry>UTC_TIMESTAMP() AND u.is_active=TRUE`,
+    [
+      payload.sid,
+      uid,
+      Number.isSafeInteger(payload.generation) ? payload.generation : 0,
+    ],
   );
   if (!u || (!config.ENABLE_DEMO_DATA && u.isDemo))
     return next(new ApiError(401, "Authentication required"));
+  await execute(
+    pool,
+    "UPDATE sessions SET last_seen_at=UTC_TIMESTAMP() WHERE id=? AND revoked_at IS NULL AND (last_seen_at IS NULL OR last_seen_at<DATE_SUB(UTC_TIMESTAMP(),INTERVAL 1 MINUTE))",
+    [payload.sid],
+  );
   req.user = publicUser(u);
   req.sid = payload.sid;
   next();
@@ -124,15 +139,62 @@ export function current(req: AuthRequest, ...allowed: Role[]): User {
     fail(403, "Access denied");
   return req.user;
 }
-async function issueSession(res: Response, uid: number) {
-  const sid = randomUUID(),
-    refresh = randomBytes(48).toString("base64url");
+type HistoryEvent =
+  | "LOGIN_SUCCESS"
+  | "LOGIN_FAILED"
+  | "PASSWORD_CHANGED"
+  | "LOGOUT_ALL"
+  | "SESSION_REVOKED";
+function deviceLabel(req: Request): string {
+  const ua = req.get("user-agent") || "";
+  if (/Edg\//.test(ua)) return "Edge";
+  if (/Firefox\//.test(ua)) return "Firefox";
+  if (/Chrome\//.test(ua)) return "Chrome";
+  if (/Safari\//.test(ua)) return "Safari";
+  return ua ? "Other browser" : "Unknown browser";
+}
+async function history(
+  tx: Sql,
+  uid: number,
+  event: HistoryEvent,
+  device: string,
+) {
   await execute(
-    pool,
-    "INSERT INTO sessions(id,user_id,refresh_hash,expiry) VALUES(?,?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 7 DAY))",
-    [sid, uid, hash(refresh)],
+    tx,
+    "INSERT INTO login_history(user_id,event,device_label) VALUES(?,?,?)",
+    [uid, event, device],
   );
+}
+const dummyHash = bcrypt.hashSync(randomBytes(24).toString("hex"), 12);
+async function issueSession(
+  res: Response,
+  req: Request,
+  uid: number,
+  expectedHash: string,
+) {
+  const sid = randomUUID(),
+    refresh = randomBytes(48).toString("base64url"),
+    device = deviceLabel(req);
+  await transaction(async (tx) => {
+    const [u] = await rows<{ passwordHash: string }>(
+      tx,
+      "SELECT password_hash AS passwordHash FROM users WHERE id=? AND is_active=TRUE AND (? OR NOT is_demo) FOR UPDATE",
+      [uid, config.ENABLE_DEMO_DATA],
+    );
+    if (!u || u.passwordHash !== expectedHash)
+      fail(401, "Invalid email or password");
+    await execute(
+      tx,
+      "INSERT INTO sessions(id,user_id,refresh_hash,expiry,device_label,last_seen_at) VALUES(?,?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 7 DAY),?,UTC_TIMESTAMP())",
+      [sid, uid, hash(refresh), device],
+    );
+    await history(tx, uid, "LOGIN_SUCCESS", device);
+  });
   setCookies(res, sid, uid, refresh);
+}
+function clearCookies(res: Response) {
+  res.clearCookie("ms_access", cookie);
+  res.clearCookie("ms_refresh", cookie);
 }
 auth.post("/register", async (req, res) => {
   const b = registration.parse(req.body);
@@ -149,7 +211,7 @@ auth.post("/register", async (req, res) => {
     ]);
     return r.insertId;
   });
-  await issueSession(res, uid);
+  await issueSession(res, req, uid, passwordHash);
   send(
     res,
     {
@@ -184,14 +246,13 @@ auth.post("/login", async (req, res) => {
     `SELECT ${projection},u.password_hash AS passwordHash FROM users u WHERE email=?`,
     [b.email],
   );
-  if (
-    !u ||
-    !u.isActive ||
-    (!config.ENABLE_DEMO_DATA && u.isDemo) ||
-    !(await bcrypt.compare(b.password, u.passwordHash))
-  )
+  const valid = await bcrypt.compare(b.password, u?.passwordHash || dummyHash);
+  if (!u || !u.isActive || (!config.ENABLE_DEMO_DATA && u.isDemo) || !valid) {
+    if (u?.isActive && (config.ENABLE_DEMO_DATA || !u.isDemo))
+      await history(pool, u.id, "LOGIN_FAILED", deviceLabel(req));
     fail(401, "Invalid email or password");
-  await issueSession(res, u.id);
+  }
+  await issueSession(res, req, u.id, u.passwordHash);
   send(res, publicUser(u), "Signed in");
 });
 auth.get("/me", requireAuth, (req, res) => send(res, current(req)));
@@ -199,38 +260,208 @@ auth.post("/refresh", async (req, res) => {
   const old = req.cookies.ms_refresh;
   if (typeof old !== "string" || old.length > 128) fail(401, "Session expired");
   const next = randomBytes(48).toString("base64url");
+  // Identify the owner without locking the session first. All auth mutations lock
+  // the owner before session rows, serializing refresh/revocation/password changes.
+  const [owner] = await rows<{ userId: number }>(
+    pool,
+    "SELECT user_id AS userId FROM sessions WHERE refresh_hash=?",
+    [hash(old)],
+  );
+  if (!owner) fail(401, "Session expired");
   const result = await transaction(async (tx) => {
-    const [s] = await rows<{ id: string; userId: number }>(
+    const [u] = await rows(
       tx,
-      "SELECT s.id,s.user_id AS userId FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.refresh_hash=? AND s.revoked_at IS NULL AND s.expiry>UTC_TIMESTAMP() AND u.is_active=TRUE AND (? OR NOT u.is_demo) FOR UPDATE",
-      [hash(old), config.ENABLE_DEMO_DATA],
+      "SELECT id FROM users WHERE id=? AND is_active=TRUE AND (? OR NOT is_demo) FOR UPDATE",
+      [owner.userId, config.ENABLE_DEMO_DATA],
+    );
+    if (!u) fail(401, "Session expired");
+    const [s] = await rows<{ id: string; generation: number }>(
+      tx,
+      "SELECT id,generation FROM sessions WHERE user_id=? AND refresh_hash=? AND revoked_at IS NULL AND expiry>UTC_TIMESTAMP() FOR UPDATE",
+      [owner.userId, hash(old)],
     );
     if (!s) fail(401, "Session expired");
+    const generation = s.generation + 1;
     await execute(
       tx,
-      "UPDATE sessions SET revoked_at=UTC_TIMESTAMP() WHERE id=?",
-      [s.id],
+      "UPDATE sessions SET refresh_hash=?,generation=?,expiry=DATE_ADD(UTC_TIMESTAMP(),INTERVAL 7 DAY),last_seen_at=UTC_TIMESTAMP() WHERE id=?",
+      [hash(next), generation, s.id],
     );
-    const sid = randomUUID();
-    await execute(
-      tx,
-      "INSERT INTO sessions(id,user_id,refresh_hash,expiry) VALUES(?,?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 7 DAY))",
-      [sid, s.userId, hash(next)],
-    );
-    return { sid, uid: s.userId };
+    return { sid: s.id, uid: owner.userId, generation };
   });
-  setCookies(res, result.sid, result.uid, next);
+  setCookies(res, result.sid, result.uid, next, result.generation);
   send(res, null, "Session refreshed");
 });
 auth.post("/logout", async (req, res) => {
   const old = req.cookies.ms_refresh;
-  if (typeof old === "string" && old.length <= 128)
-    await execute(
+  let sid: string | undefined, uid: number | undefined;
+  // A still-valid signed access token identifies the stable session even if refresh
+  // just rotated its credential in another tab; never trust a caller-provided id.
+  try {
+    const p = jwt.verify(
+      req.cookies.ms_access || "",
+      config.JWT_ACCESS_SECRET,
+      { algorithms: ["HS256"], issuer: "medisync", audience: "medisync-api" },
+    ) as jwt.JwtPayload;
+    if (typeof p.sid === "string" && Number.isSafeInteger(Number(p.sub))) {
+      sid = p.sid;
+      uid = Number(p.sub);
+    }
+  } catch {}
+  if (!sid && typeof old === "string" && old.length <= 128) {
+    const [s] = await rows<{ id: string; userId: number }>(
       pool,
-      "UPDATE sessions SET revoked_at=UTC_TIMESTAMP() WHERE refresh_hash=?",
+      "SELECT id,user_id AS userId FROM sessions WHERE refresh_hash=?",
       [hash(old)],
     );
-  res.clearCookie("ms_access", cookie);
-  res.clearCookie("ms_refresh", cookie);
+    sid = s?.id;
+    uid = s?.userId;
+  }
+  if (sid && uid)
+    await transaction(async (tx) => {
+      await rows(tx, "SELECT id FROM users WHERE id=? FOR UPDATE", [uid]);
+      await execute(
+        tx,
+        "UPDATE sessions SET revoked_at=UTC_TIMESTAMP() WHERE id=? AND user_id=? AND revoked_at IS NULL",
+        [sid, uid],
+      );
+    });
+  clearCookies(res);
   send(res, null, "Signed out");
+});
+auth.get("/sessions", requireAuth, async (req: AuthRequest, res) => {
+  const u = current(req);
+  const data = await rows(
+    pool,
+    `SELECT id,CONCAT(DATE_FORMAT(created_at,'%Y-%m-%dT%H:%i:%s'),'Z') AS createdAt,CONCAT(DATE_FORMAT(expiry,'%Y-%m-%dT%H:%i:%s'),'Z') AS expiresAt,CONCAT(DATE_FORMAT(last_seen_at,'%Y-%m-%dT%H:%i:%s'),'Z') AS lastSeenAt,id=? AS isCurrent,device_label AS deviceLabel,CONCAT(DATE_FORMAT(revoked_at,'%Y-%m-%dT%H:%i:%s'),'Z') AS revokedAt FROM sessions WHERE user_id=? AND (expiry>UTC_TIMESTAMP() OR created_at>DATE_SUB(UTC_TIMESTAMP(),INTERVAL 30 DAY)) ORDER BY (id=?) DESC,created_at DESC LIMIT 100`,
+    [req.sid, u.id, req.sid],
+  );
+  send(res, data);
+});
+auth.get("/login-history", requireAuth, async (req, res) =>
+  send(
+    res,
+    await rows(
+      pool,
+      `SELECT id,event,device_label AS deviceLabel,CONCAT(DATE_FORMAT(created_at,'%Y-%m-%dT%H:%i:%s'),'Z') AS createdAt FROM login_history WHERE user_id=? ORDER BY id DESC LIMIT 100`,
+      [current(req).id],
+    ),
+  ),
+);
+auth.patch(
+  "/sessions/:id/revoke",
+  requireAuth,
+  async (req: AuthRequest, res) => {
+    const u = current(req),
+      sid = z.uuid().parse(req.params.id);
+    if (sid === req.sid) fail(400, "Use sign out for the current session");
+    await transaction(async (tx) => {
+      if (
+        !(
+          await rows(
+            tx,
+            "SELECT id FROM users WHERE id=? AND is_active=TRUE FOR UPDATE",
+            [u.id],
+          )
+        ).length
+      )
+        fail(401, "Authentication required");
+      if (
+        !(
+          await rows(
+            tx,
+            "SELECT id FROM sessions WHERE id=? AND user_id=? AND revoked_at IS NULL AND expiry>UTC_TIMESTAMP() FOR UPDATE",
+            [req.sid, u.id],
+          )
+        ).length
+      )
+        fail(401, "Authentication required");
+      const result = await execute(
+        tx,
+        "UPDATE sessions SET revoked_at=UTC_TIMESTAMP() WHERE id=? AND user_id=? AND revoked_at IS NULL AND expiry>UTC_TIMESTAMP()",
+        [sid, u.id],
+      );
+      if (!result.affectedRows) fail(404, "Active session not found");
+      await history(tx, u.id, "SESSION_REVOKED", deviceLabel(req));
+    });
+    send(res, null, "Session revoked");
+  },
+);
+const reauthPassword = z
+  .string()
+  .min(1)
+  .max(72)
+  .refine((v) => Buffer.byteLength(v, "utf8") <= 72);
+async function revokeAll(
+  req: AuthRequest,
+  res: Response,
+  currentPassword: string,
+  newPassword?: string,
+) {
+  const u = current(req),
+    [account] = await rows<{ passwordHash: string }>(
+      pool,
+      "SELECT password_hash AS passwordHash FROM users WHERE id=? AND is_active=TRUE",
+      [u.id],
+    );
+  if (
+    !account ||
+    !(await bcrypt.compare(currentPassword, account.passwordHash))
+  )
+    fail(401, "Password verification failed");
+  if (
+    newPassword !== undefined &&
+    (await bcrypt.compare(newPassword, account.passwordHash))
+  )
+    fail(400, "Choose a different password");
+  const nextHash =
+    newPassword === undefined ? null : await bcrypt.hash(newPassword, 12);
+  await transaction(async (tx) => {
+    const [locked] = await rows<{ passwordHash: string }>(
+      tx,
+      "SELECT password_hash AS passwordHash FROM users WHERE id=? AND is_active=TRUE FOR UPDATE",
+      [u.id],
+    );
+    if (!locked || locked.passwordHash !== account.passwordHash)
+      fail(401, "Authentication required");
+    const [session] = await rows(
+      tx,
+      "SELECT id FROM sessions WHERE id=? AND user_id=? AND revoked_at IS NULL AND expiry>UTC_TIMESTAMP() FOR UPDATE",
+      [req.sid, u.id],
+    );
+    if (!session) fail(401, "Authentication required");
+    if (nextHash)
+      await execute(tx, "UPDATE users SET password_hash=? WHERE id=?", [
+        nextHash,
+        u.id,
+      ]);
+    await execute(
+      tx,
+      "UPDATE sessions SET revoked_at=UTC_TIMESTAMP() WHERE user_id=? AND revoked_at IS NULL",
+      [u.id],
+    );
+    await history(
+      tx,
+      u.id,
+      nextHash ? "PASSWORD_CHANGED" : "LOGOUT_ALL",
+      deviceLabel(req),
+    );
+  });
+  clearCookies(res);
+  send(
+    res,
+    null,
+    nextHash ? "Password changed; sign in again" : "All sessions revoked",
+  );
+}
+auth.post("/logout-all", requireAuth, async (req, res) => {
+  const b = z.object({ password: reauthPassword }).strict().parse(req.body);
+  await revokeAll(req, res, b.password);
+});
+auth.post("/password/change", requireAuth, async (req, res) => {
+  const b = z
+    .object({ currentPassword: reauthPassword, newPassword: password })
+    .strict()
+    .parse(req.body);
+  await revokeAll(req, res, b.currentPassword, b.newPassword);
 });

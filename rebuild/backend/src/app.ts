@@ -1,4 +1,6 @@
 import express from "express";
+import { readFile } from "node:fs/promises";
+import { favorites } from "./favorites.js";
 import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
@@ -116,6 +118,14 @@ export function createApp(testLimits?: {
     }),
     auth,
   );
+  for (const path of ["/api-docs", "/openapi.json"])
+    app.get(path, async (_req, res) => {
+      const spec = JSON.parse(
+        await readFile(new URL("../../openapi.json", import.meta.url), "utf8"),
+      );
+      res.json(spec);
+    });
+  app.use("/api/v1/favorites", favorites);
   app.get("/health", (_req, res) => send(res, { status: "alive" }));
   app.get("/health/ready", async (_req, res) => {
     await pool.query("SELECT 1");

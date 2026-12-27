@@ -1410,3 +1410,310 @@ test("refresh rotates, logout invalidates current session", async () => {
   assert.equal(r.status, 200);
   assert.equal((await a.get("/api/v1/auth/me")).status, 401);
 });
+
+test("account security: owner-only sessions, stable refresh identity, password change and logout-all", async () => {
+  const x = request.agent(app),
+    y = request.agent(app),
+    zed = request.agent(app);
+  const email = uid + "-security@example.com";
+  const first = await x
+    .post("/api/v1/auth/register")
+    .set("Origin", origin)
+    .send({ email, displayName: "Synthetic security test", password: pw });
+  assert.equal(first.status, 201);
+  const login = (agent: ReturnType<typeof request.agent>, pass: string) =>
+    agent
+      .post("/api/v1/auth/login")
+      .set("Origin", origin)
+      .set("User-Agent", "Mozilla/5.0 Chrome/100.0 privacy-test-extra")
+      .send({ email, password: pass });
+  const originalDevice = await login(y, pw);
+  assert.equal(originalDevice.status, 200);
+  const priorCredentials = (
+    originalDevice.headers["set-cookie"] as unknown as string[]
+  )
+    .map((v) => v.split(";")[0])
+    .join("; ");
+
+  assert.equal((await login(zed, "wrong password")).status, 401);
+  const list = (await x.get("/api/v1/auth/sessions")).body.data;
+  assert.equal(list.length, 2);
+  const current = list.find((s: any) => s.isCurrent),
+    other = list.find((s: any) => !s.isCurrent);
+  assert.ok(current && other);
+  assert.equal(other.deviceLabel, "Chrome");
+  assert.ok(!JSON.stringify(list).includes("privacy-test-extra"));
+  assert.ok(!JSON.stringify(list).includes("refresh_hash"));
+  assert.equal(
+    (
+      await x
+        .patch("/api/v1/auth/sessions/" + current.id + "/revoke")
+        .set("Origin", origin)
+        .send({})
+    ).status,
+    400,
+  );
+  assert.equal(
+    (
+      await b
+        .patch("/api/v1/auth/sessions/" + other.id + "/revoke")
+        .set("Origin", origin)
+        .send({})
+    ).status,
+    404,
+  );
+  assert.equal(
+    (await y.post("/api/v1/auth/refresh").set("Origin", origin).send({}))
+      .status,
+    200,
+  );
+  assert.equal(
+    (await request(app).get("/api/v1/auth/me").set("Cookie", priorCredentials))
+      .status,
+    401,
+  );
+  assert.equal(
+    (
+      await request(app)
+        .post("/api/v1/auth/refresh")
+        .set("Origin", origin)
+        .set("Cookie", priorCredentials)
+        .send({})
+    ).status,
+    401,
+  );
+  assert.equal(
+    (await y.get("/api/v1/auth/sessions")).body.data.find(
+      (s: any) => s.isCurrent,
+    ).id,
+    other.id,
+  );
+  assert.equal(
+    (
+      await x
+        .patch("/api/v1/auth/sessions/" + other.id + "/revoke")
+        .set("Origin", origin)
+        .send({})
+    ).status,
+    200,
+  );
+  assert.equal((await y.get("/api/v1/auth/me")).status, 401);
+  assert.equal(
+    (await y.post("/api/v1/auth/refresh").set("Origin", origin).send({}))
+      .status,
+    401,
+  );
+  assert.equal((await login(y, pw)).status, 200);
+  assert.equal(
+    (
+      await x.post("/api/v1/auth/password/change").set("Origin", origin).send({
+        currentPassword: "wrong",
+        newPassword: "new-test-password-2027",
+      })
+    ).status,
+    401,
+  );
+  assert.equal((await y.get("/api/v1/auth/me")).status, 200);
+  assert.equal(
+    (
+      await x
+        .post("/api/v1/auth/password/change")
+        .set("Origin", origin)
+        .send({ currentPassword: pw, newPassword: pw })
+    ).status,
+    400,
+  );
+  const replacement = "new-test-password-2027";
+  assert.equal(
+    (
+      await x
+        .post("/api/v1/auth/password/change")
+        .set("Origin", origin)
+        .send({ currentPassword: pw, newPassword: replacement })
+    ).status,
+    200,
+  );
+  assert.equal((await x.get("/api/v1/auth/me")).status, 401);
+  assert.equal((await y.get("/api/v1/auth/me")).status, 401);
+  assert.equal((await login(zed, pw)).status, 401);
+  assert.equal((await login(x, replacement)).status, 200);
+  assert.equal((await login(y, replacement)).status, 200);
+  const history = (await x.get("/api/v1/auth/login-history")).body.data;
+  for (const event of [
+    "LOGIN_SUCCESS",
+    "LOGIN_FAILED",
+    "PASSWORD_CHANGED",
+    "SESSION_REVOKED",
+  ])
+    assert.ok(
+      history.some((h: any) => h.event === event),
+      event,
+    );
+  assert.ok(!JSON.stringify(history).includes("privacy-test-extra"));
+  assert.ok(!JSON.stringify(history).includes("passwordHash"));
+  assert.equal(
+    (
+      await x
+        .post("/api/v1/auth/logout-all")
+        .set("Origin", origin)
+        .send({ password: replacement })
+    ).status,
+    200,
+  );
+  assert.equal((await y.get("/api/v1/auth/me")).status, 401);
+  assert.equal((await login(x, replacement)).status, 200);
+  assert.ok(
+    (await x.get("/api/v1/auth/login-history")).body.data.some(
+      (h: any) => h.event === "LOGOUT_ALL",
+    ),
+  );
+});
+
+test("favorites: account scoping, matching visible provider, idempotent add and remove", async () => {
+  const [hospital] = await rows<{ id: number }>(
+    pool,
+    "SELECT id FROM organizations WHERE type='hospital' AND is_demo=TRUE LIMIT 1",
+  );
+  assert.ok(hospital);
+  const post = (
+    agent: ReturnType<typeof request.agent>,
+    entityType: string,
+    entityId: number,
+  ) =>
+    agent
+      .post("/api/v1/favorites")
+      .set("Origin", origin)
+      .send({ entityType, entityId });
+  assert.equal((await post(b, "doctor", doctorId)).status, 200);
+  assert.equal((await post(b, "doctor", doctorId)).status, 200);
+  assert.equal((await post(b, "hospital", hospital.id)).status, 200);
+  const list = (await b.get("/api/v1/favorites")).body.data;
+  assert.equal(
+    list.filter(
+      (r: any) => r.entityType === "doctor" && r.entityId === doctorId,
+    ).length,
+    1,
+  );
+  assert.ok(
+    list.some(
+      (r: any) => r.entityType === "hospital" && r.entityId === hospital.id,
+    ),
+  );
+  assert.equal((await doc.get("/api/v1/favorites")).status, 403);
+  assert.equal((await post(b, "doctor", 900000000)).status, 404);
+  const outsider = request.agent(app);
+  assert.equal(
+    (
+      await outsider
+        .post("/api/v1/auth/register")
+        .set("Origin", origin)
+        .send({
+          email: uid + "-favorite@example.com",
+          displayName: "Outside favorite test",
+          password: pw,
+        })
+    ).status,
+    201,
+  );
+  assert.equal((await post(outsider, "doctor", doctorId)).status, 404);
+  assert.equal((await outsider.get("/api/v1/favorites")).body.data.length, 0);
+  assert.equal(
+    (
+      await outsider
+        .delete("/api/v1/favorites/doctor/" + doctorId)
+        .set("Origin", origin)
+    ).status,
+    200,
+  );
+  assert.equal((await b.get("/api/v1/favorites")).body.data.length, 2);
+  assert.equal(
+    (
+      await b
+        .delete("/api/v1/favorites/doctor/" + doctorId)
+        .set("Origin", origin)
+    ).status,
+    200,
+  );
+  assert.equal((await b.get("/api/v1/favorites")).body.data.length, 1);
+});
+
+test("health trends: own patient-entered samples, IST calendar window, numeric aggregation", async () => {
+  const x = request.agent(app);
+  assert.equal(
+    (
+      await x
+        .post("/api/v1/auth/register")
+        .set("Origin", origin)
+        .send({
+          email: uid + "-trend@example.com",
+          displayName: "Synthetic trend test",
+          password: pw,
+        })
+    ).status,
+    201,
+  );
+  const userId = (await x.get("/api/v1/auth/me")).body.data.id;
+  const istToday = new Date(Date.now() + 5.5 * 3600000)
+    .toISOString()
+    .slice(0, 10);
+  // Previous local day 00:01 is still previous UTC date; check IST bucket.
+  const measuredAt = new Date(
+    Date.parse(istToday + "T00:01:00+05:30") - 86400000,
+  ).toISOString();
+  for (const value of [60, 80])
+    assert.equal(
+      (
+        await x
+          .post("/api/v1/health-tracking")
+          .set("Origin", origin)
+          .send({ metric: "weight", value, unit: "kg", measuredAt })
+      ).status,
+      201,
+    );
+  await execute(
+    pool,
+    "INSERT INTO health_measurements(patient_id,metric,value,unit,measured_at,source) VALUES(?,'weight',100,'kg',DATE_SUB(UTC_TIMESTAMP(),INTERVAL 1 SECOND),'clinician_verified'),(?,'weight',110,'kg',DATE_SUB(UTC_TIMESTAMP(),INTERVAL 10 DAY),'patient_entered')",
+    [userId, userId],
+  );
+  await execute(
+    pool,
+    "INSERT INTO health_measurements(patient_id,metric,value,unit,measured_at,source) VALUES(?,'weight',95,'kg',?,'patient_entered')",
+    [p2, measuredAt.slice(0, 19).replace("T", " ")],
+  );
+  const result = await x.get(
+    "/api/v1/health-tracking/trends?metric=weight&periodDays=7",
+  );
+  assert.equal(result.status, 200);
+  assert.equal(result.body.data.source, "patient_entered");
+  assert.equal(result.body.data.periodDays, 7);
+  assert.equal(result.body.data.points.length, 1);
+  assert.equal(
+    result.body.data.points[0].date,
+    new Date(Date.parse(istToday + "T00:00:00Z") - 86400000)
+      .toISOString()
+      .slice(0, 10),
+  );
+  assert.deepEqual(
+    { ...result.body.data.points[0], date: undefined },
+    { date: undefined, average: 70, min: 60, max: 80, count: 2, unit: "kg" },
+  );
+  assert.equal(
+    (await x.get("/api/v1/health-tracking/trends?metric=weight&periodDays=15"))
+      .status,
+    400,
+  );
+  assert.equal(
+    (await doc.get("/api/v1/health-tracking/trends?metric=weight")).status,
+    403,
+  );
+});
+
+test("machine readable OpenAPI published without authentication or secret values", async () => {
+  const r = await request(app).get("/api-docs");
+  assert.equal(r.status, 200);
+  assert.match(r.body.openapi, /^3\.1\./);
+  assert.ok(
+    r.body.paths["/api/v1/auth/sessions"] || r.body.paths["/auth/sessions"],
+  );
+  assert.ok(!JSON.stringify(r.body).includes(config.JWT_ACCESS_SECRET));
+});

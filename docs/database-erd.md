@@ -51,3 +51,6 @@ See versioned SQL in rebuild/database/migrations for complete columns, types, co
 - demo_help_articles references demo super-admin author and explicit draft/publish/archive state.
 - demo_appointment_reviews references exactly one completed appointment, owning patient and demo provider; one review per appointment; anonymized publication requires moderation, withdrawal removes public visibility.
 - demo_emergency_exercises references demo patient and education-only ambulance organization; fixed scenario choices, scoped reviewer and training log state only, no real location or dispatch.
+
+
+Phase 6: users 1:N sessions (generation, coarse browser, last activity), users 1:N login_history; patients N:M doctors via favorite_doctors and N:M hospitals via favorite_hospitals. Both link tables enforce unique composite primary keys; read/write scopes check role and visibility. See [database dictionary](database-dictionary.md) for all implemented tables.

@@ -3,6 +3,7 @@ const schema = z.object({
   NODE_ENV: z
     .enum(["development", "test", "production"])
     .default("development"),
+  BIND_HOST: z.enum(["127.0.0.1", "0.0.0.0"]).default("127.0.0.1"),
   PORT: z.coerce.number().int().min(1024).max(65535).default(5000),
   CLIENT_URL: z.url().default("http://localhost:5173"),
   DB_HOST: z.string().default("127.0.0.1"),

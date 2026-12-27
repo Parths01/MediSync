@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
+import AxeBuilder from "@axe-core/playwright";
 test.setTimeout(60_000);
 
 const baseURL = process.env.MEDISYNC_TEST_URL || "http://localhost:5173";
@@ -911,11 +912,9 @@ test("synthetic completed appointment feedback is moderated, public, then withdr
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     const nav = page.getByRole("navigation", { name: "Workspace navigation" });
     await nav.getByRole("link", { name: "Find doctors", exact: true }).click();
-    const doctor = page
-      .locator(".doctor-card")
-      .filter({
-        has: page.getByRole("heading", { name: "Demo doctor", exact: true }),
-      });
+    const doctor = page.locator(".doctor-card").filter({
+      has: page.getByRole("heading", { name: "Demo doctor", exact: true }),
+    });
     await doctor
       .getByRole("button", { name: "View available times", exact: true })
       .click();
@@ -1143,4 +1142,374 @@ test("emergency information is real 112 link only, training exercise is syntheti
   } finally {
     await context.close().catch(() => {});
   }
+});
+
+test("own sessions revoke, sign-out everywhere and password change on an isolated synthetic account", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  page.setDefaultTimeout(15_000);
+  const stamp = Date.now(),
+    email = "security-browser-" + stamp + "@example.test",
+    initialPassword = "SyntheticOnly-" + stamp + "-A!",
+    newPassword = "SyntheticOnly-" + stamp + "-B!";
+  await test.step("Register a fresh synthetic account without changing shared demo credentials", async () => {
+    await page.goto(baseURL + "/register");
+    await page.getByLabel("Full name").fill("Synthetic Security Browser");
+    await page.getByLabel("Email address").fill(email);
+    await page.locator('input[name="password"]').fill(initialPassword);
+    await page
+      .getByRole("button", { name: "Create patient account", exact: true })
+      .click();
+    await expect(
+      page.getByRole("heading", { name: /hello, synthetic/i, level: 1 }),
+    ).toBeVisible({ timeout: 15_000 });
+  });
+  const other = await browser.newContext();
+  try {
+    const p = await other.newPage();
+    p.setDefaultTimeout(15_000);
+    const login = async (target: typeof p, pw: string) => {
+      await target.goto(baseURL + "/login");
+      await target.getByLabel("Email address").fill(email);
+      await target.getByLabel("Password", { exact: true }).fill(pw);
+      await target
+        .getByRole("button", { name: "Sign in", exact: true })
+        .click();
+      await expect(
+        target.getByRole("heading", { name: /hello, synthetic/i, level: 1 }),
+      ).toBeVisible({ timeout: 15_000 });
+    };
+    const security = () =>
+      page
+        .getByRole("navigation", { name: "Workspace navigation" })
+        .getByRole("link", { name: "Security and sessions", exact: true })
+        .click();
+    await test.step("Second session is visible and only the noncurrent session can be revoked", async () => {
+      await login(p, initialPassword);
+      await security();
+      await expect(
+        page.getByText("Current session", { exact: true }),
+      ).toBeVisible();
+      const revoke = page.getByRole("button", {
+        name: /^Revoke session [0-9]+ on /,
+      });
+      await expect(revoke).toHaveCount(1);
+      await revoke.click();
+      await page
+        .getByRole("button", { name: "Confirm revoke session", exact: true })
+        .click();
+      await expect(
+        page.getByText(
+          "Selected session revoked. That session can no longer access your account.",
+          { exact: true },
+        ),
+      ).toBeVisible();
+      await expect(
+        page.getByText("Session revoked", { exact: true }),
+      ).toBeVisible();
+      await p.reload();
+      await expect(
+        p.getByRole("heading", { name: "Welcome back", exact: true }),
+      ).toBeVisible();
+    });
+    await test.step("Password-confirmed sign-out everywhere revokes all sessions", async () => {
+      await login(p, initialPassword);
+      await page
+        .getByRole("button", {
+          name: "Review all-session sign-out",
+          exact: true,
+        })
+        .click();
+      await page
+        .getByLabel("Current password", { exact: true })
+        .fill(initialPassword);
+      const action = page.getByRole("button", {
+        name: "Sign out everywhere",
+        exact: true,
+      });
+      await expect(action).toBeDisabled();
+      await page
+        .getByRole("checkbox", {
+          name: /I understand this signs out every session/i,
+        })
+        .check();
+      await action.click();
+      await expect(
+        page.getByRole("heading", { name: "Welcome back", exact: true }),
+      ).toBeVisible();
+      await p.reload();
+      await expect(
+        p.getByRole("heading", { name: "Welcome back", exact: true }),
+      ).toBeVisible();
+    });
+    await test.step("Change unique test password, then verify old password denied and new one works", async () => {
+      await login(page, initialPassword);
+      await security();
+      await expect(
+        page.getByText("All sessions signed out", { exact: true }),
+      ).toBeVisible();
+      await page
+        .getByRole("button", { name: "Review password change", exact: true })
+        .click();
+      await page
+        .getByLabel("Current password", { exact: true })
+        .fill(initialPassword);
+      await page.locator('input[name="newPassword"]').fill(newPassword);
+      await page
+        .getByLabel("Repeat new password", { exact: true })
+        .fill(newPassword);
+      const action = page.getByRole("button", {
+        name: "Change password and sign out",
+        exact: true,
+      });
+      await expect(action).toBeDisabled();
+      await page
+        .getByRole("checkbox", { name: /I understand changing my password/i })
+        .check();
+      await action.click();
+      await expect(
+        page.getByRole("heading", { name: "Welcome back", exact: true }),
+      ).toBeVisible();
+      await page.getByLabel("Email address").fill(email);
+      await page.getByLabel("Password", { exact: true }).fill(initialPassword);
+      await page.getByRole("button", { name: "Sign in", exact: true }).click();
+      await expect(page.getByRole("alert")).toContainText(
+        /password|credentials/i,
+      );
+      await page.getByLabel("Password", { exact: true }).fill(newPassword);
+      await page.getByRole("button", { name: "Sign in", exact: true }).click();
+      await expect(
+        page.getByRole("heading", { name: /hello, synthetic/i, level: 1 }),
+      ).toBeVisible();
+      await security();
+      await expect(
+        page.getByText("Password changed", { exact: true }),
+      ).toBeVisible();
+    });
+  } finally {
+    await other.close().catch(() => {});
+  }
+});
+
+test("saved synthetic providers, actual trend aggregation and keyboard navigation", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  if (!password) throw new Error("DEMO_PASSWORD required for synthetic smoke.");
+  await page.goto(baseURL + "/login");
+  await page.getByLabel("Email address").fill("patient@demo.invalid");
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  const nav = page.getByRole("navigation", { name: "Workspace navigation" });
+  await nav.getByRole("link", { name: "Find doctors", exact: true }).click();
+  const doctor = page.locator(".doctor-card").filter({
+    has: page.getByRole("heading", { name: "Demo doctor", exact: true }),
+  });
+  const saveDoctor = doctor.getByRole("button", {
+    name: "Save Demo doctor to saved providers",
+    exact: true,
+  });
+  await saveDoctor.click();
+  await expect(
+    doctor.getByRole("button", {
+      name: "Remove Demo doctor from saved providers",
+      exact: true,
+    }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await nav.getByRole("link", { name: "Saved providers", exact: true }).click();
+  await expect(
+    page.locator(".record-row").filter({ hasText: "Demo doctor" }),
+  ).toBeVisible();
+  await page
+    .getByRole("link", { name: "Explore hospitals", exact: true })
+    .click();
+  const hospital = page.locator(".doctor-card").filter({
+    has: page.getByRole("heading", {
+      name: "Demo City Hospital",
+      exact: true,
+    }),
+  });
+  await hospital
+    .getByRole("button", {
+      name: "Save Demo City Hospital to saved providers",
+      exact: true,
+    })
+    .click();
+  await expect(
+    hospital.getByRole("button", {
+      name: "Remove Demo City Hospital from saved providers",
+      exact: true,
+    }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await page.goto(baseURL + "/dashboard/favorites");
+  await expect(
+    page.locator(".record-row").filter({ hasText: "Demo City Hospital" }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", {
+      name: "Remove Demo doctor from saved providers",
+      exact: true,
+    })
+    .click();
+  await expect(
+    page.locator(".record-row").filter({ hasText: "Demo doctor" }),
+  ).toHaveCount(0);
+  await page
+    .getByRole("button", {
+      name: "Remove Demo City Hospital from saved providers",
+      exact: true,
+    })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "No saved providers", exact: true }),
+  ).toBeVisible();
+  await nav.getByRole("link", { name: "Health tracking", exact: true }).click();
+  const day = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  for (const [value, time] of [
+    ["123", "10:00"],
+    ["321", "11:00"],
+  ]) {
+    await page.getByLabel("Measurement (unit)").selectOption("water");
+    await page.getByLabel("Measured value in the listed unit").fill(value);
+    await page.getByLabel("Measured at").fill(day + "T" + time);
+    await page
+      .getByRole("button", { name: "Save reading", exact: true })
+      .click();
+    await expect(
+      page.getByText("Saved successfully.", { exact: true }),
+    ).toBeVisible();
+  }
+  await nav.getByRole("link", { name: "Health trends", exact: true }).click();
+  const responsePromise = page.waitForResponse(
+    (r) =>
+      r.request().method() === "GET" &&
+      r.url().includes("/api/v1/health-tracking/trends?metric=water") &&
+      r.status() === 200,
+  );
+  await page
+    .getByRole("combobox", { name: "Trend measurement", exact: true })
+    .selectOption("water");
+  const result = await (await responsePromise).json();
+  expect(result.data.source).toBe("patient_entered");
+  const point = result.data.points.find(
+    (p: { date: string }) => p.date === day,
+  );
+  expect(point).toBeTruthy();
+  expect(point.count).toBeGreaterThanOrEqual(2);
+  expect(point.min).toBeLessThanOrEqual(123);
+  expect(point.max).toBeGreaterThanOrEqual(321);
+  const table = page.getByRole("table", {
+    name: "Actual patient-entered measurements by date",
+  });
+  await expect(table).toBeVisible();
+  const row = table
+    .getByRole("row")
+    .filter({ has: page.getByRole("rowheader", { name: day, exact: true }) });
+  await expect(row).toContainText("mL");
+  await expect(
+    page.getByRole("img", {
+      name: /Daily average and observed minimum and maximum for Water/i,
+    }),
+  ).toBeVisible();
+  await page
+    .getByRole("combobox", { name: "Trend period", exact: true })
+    .selectOption("30");
+  await expect(table).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  const toggle = page.getByRole("button", { name: "Open menu", exact: true });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Escape");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(toggle).toBeFocused();
+  const skip = page.getByRole("link", { name: "Skip to content", exact: true });
+  await skip.focus();
+  await skip.press("Enter");
+  await expect(page.getByRole("main")).toBeFocused();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(391);
+});
+
+test("measure automated accessibility of public landing and synthetic dashboard", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  if (!password)
+    throw new Error(
+      "DEMO_PASSWORD required for synthetic accessibility audit.",
+    );
+  const tags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
+  const report: Array<{
+    page: string;
+    passes: number;
+    incomplete: number;
+    violations: Array<{
+      id: string;
+      impact: string | null | undefined;
+      description: string;
+      help: string;
+      helpUrl: string;
+      nodes: Array<{ target: unknown; failureSummary: string | undefined }>;
+    }>;
+  }> = [];
+  async function scan(name: string) {
+    const result = await new AxeBuilder({ page }).withTags(tags).analyze();
+    expect(result.passes.length).toBeGreaterThan(0);
+    report.push({
+      page: name,
+      passes: result.passes.length,
+      incomplete: result.incomplete.length,
+      violations: result.violations.map((rule) => ({
+        id: rule.id,
+        impact: rule.impact,
+        description: rule.description,
+        help: rule.help,
+        helpUrl: rule.helpUrl,
+        nodes: rule.nodes.map((node) => ({
+          target: node.target,
+          failureSummary: node.failureSummary,
+        })),
+      })),
+    });
+    console.log("axe WCAG 2.0/2.1 A/AA result", name, {
+      passes: result.passes.length,
+      incomplete: result.incomplete.length,
+      violations: result.violations.map((v) => ({
+        id: v.id,
+        impact: v.impact,
+        count: v.nodes.length,
+      })),
+    });
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(baseURL);
+  await expect(
+    page.getByRole("heading", { name: /your health/i, level: 1 }),
+  ).toBeVisible();
+  await scan("Public landing");
+  await page.goto(baseURL + "/login");
+  await page.getByLabel("Email address").fill("patient@demo.invalid");
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: /hello, demo/i, level: 1 }),
+  ).toBeVisible();
+  await scan("Synthetic patient dashboard");
+  mkdirSync("ci-previews", { recursive: true });
+  writeFileSync(
+    "ci-previews/accessibility.json",
+    JSON.stringify(
+      {
+        scope:
+          "Automated checks only; this is not an accessibility certification. No rules or nodes excluded.",
+        tags,
+        pages: report,
+      },
+      null,
+      2,
+    ),
+  );
 });

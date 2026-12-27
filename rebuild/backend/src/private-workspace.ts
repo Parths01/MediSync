@@ -401,6 +401,16 @@ selfAccount.get("/me/export", async (req, res) => {
   const result = await transaction(async (tx) => {
     const specs: [string, string, any[]][] = [
       [
+        "loginHistory",
+        "SELECT event,device_label AS deviceLabel,created_at AS createdAt FROM login_history WHERE user_id=? ORDER BY id",
+        [u.id],
+      ],
+      [
+        "sessionMetadata",
+        "SELECT device_label AS deviceLabel,created_at AS createdAt,last_seen_at AS lastSeenAt,expiry AS expiresAt,revoked_at AS revokedAt FROM sessions WHERE user_id=? ORDER BY created_at",
+        [u.id],
+      ],
+      [
         "notifications",
         "SELECT title,body,read_at AS readAt,created_at AS createdAt FROM notification_events WHERE user_id=? ORDER BY id",
         [u.id],
@@ -423,6 +433,16 @@ selfAccount.get("/me/export", async (req, res) => {
     ];
     if (u.role === "patient")
       specs.push(
+        [
+          "favoriteDoctors",
+          "SELECT doctor_id AS doctorId,created_at AS createdAt FROM favorite_doctors WHERE patient_id=?",
+          [u.id],
+        ],
+        [
+          "favoriteHospitals",
+          "SELECT hospital_id AS hospitalId,created_at AS createdAt FROM favorite_hospitals WHERE patient_id=?",
+          [u.id],
+        ],
         [
           "profile",
           "SELECT phone,city,preferred_language AS preferredLanguage FROM patient_profiles WHERE user_id=?",

@@ -1,0 +1,318 @@
+# Implemented API route matrix and verification guide
+
+This is the source-derived contract for isolated development/demo use, not a clinical readiness claim. Routes below are mounted in the rebuilt Express app, not the legacy server. The machine-readable [OpenAPI 3.1 definition](../rebuild/openapi.json) declares request constraints, success envelopes and error shapes, role/ownership and synthetic-only boundaries. Generated-state transitions and SQL visibility predicates still apply. Runtime tests are authoritative. Structural validation checks 115 mounted method/path operations against source (no missing or extra paths), 692 local references, unique operation IDs, matching path parameters, and 942 JSON Schema Draft 2020-12 shapes. This does not replace full OpenAPI validator or runtime contract testing.
+
+## Consumption
+
+- Import `rebuild/openapi.json` in Postman (Import → File) or local Swagger Editor/UI with demo data; the spec is portable and creates no external service. Use a trusted local editor rather than uploading a medical dataset.
+- Set server URL to backend port from `rebuild/.env.example` / local configuration, not the legacy server. The standard local server defaults to port 5000. The backend serves the same raw OpenAPI document at `/api-docs` and `/openapi.json`. Importing creates a contract, not working credentials.
+- Use cookies from a legitimate demo login. `ms_access` is HttpOnly, rotating `ms_refresh` is needed for refresh. Swagger running on a different origin may be unable to set/send these cookies; prefer same-origin client or cookie-aware local Postman/curl. Mutations require exact configured `CLIENT_URL` Origin and JSON body where applicable. Do not disable protections to make a test pass. Do not use actual patient data, external payment credentials or real provider identity.
+- OPs are API-relative to `/api/v1` except health and documentation endpoints. Success: `{success:true,message,data}`; normal failure: `{success:false,message}`, validation may include issues. Download endpoint uses text/plain attachment, documentation endpoints return raw JSON; all errors remain JSON. ID strings or positive safe integers accepted as validated. Database boolean fields may arrive as 0/1; DECIMAL measurement values may be strings. Lists bounded (usually 100, 250, export 1,000); not a pagination guarantee.
+- Clinical records, official prescriptions, real dispensing, emergency dispatch, insurer claims, live payments and required external integrations are not implemented as operational services.
+
+## Access and payload matrix
+
+| Method & path | Access scope | Request fields | Success | Boundary |
+|---|---|---|---|---|
+| GET `/health` | Public | — | 200 | Standard scope rules |
+| GET `/health/ready` | Public | — | 200 | Database SELECT 1 readiness |
+| POST `/api/v1/auth/register` | Public | email, password, displayName | 201 | Only patient registration; .invalid email rejected, email verification unavailable. Sets both cookies. |
+| POST `/api/v1/auth/login` | Public | email, password | 200 | Invalid credentials or inactive account return 401. Sets both cookies. |
+| GET `/api/v1/auth/me` | Authenticated account | — | 200 | Standard scope rules |
+| POST `/api/v1/auth/refresh` | Refresh cookie | — | 200 | Rotates refresh secret and access generation in the same session; previous credentials invalidated |
+| POST `/api/v1/auth/logout` | Public | — | 200 | Revokes matching refresh session if present and clears cookies |
+| GET `/api/v1/specialties` | Public | — | 200 | Standard scope rules |
+| GET `/api/v1/doctors` | Public | — | 200 | Verified real or explicitly labeled demo directory; active provider only |
+| GET `/api/v1/doctors/{id}/slots` | Public | — | 200 | Available future enabled slot; excludes active reservations |
+| GET `/api/v1/appointments` | Patient owner or own qualified doctor | — | 200 | Standard scope rules |
+| POST `/api/v1/appointments` | Patient, owner | slotId, consultationType, reason | 201 | Same demo/non-demo cohort; real paid/online and unverified email booking gated. Conflicts and overlaps checked. |
+| PATCH `/api/v1/appointments/{id}/cancel` | Patient, owner | — | 200 | PENDING or CONFIRMED only |
+| PATCH `/api/v1/appointments/{id}/reschedule` | Patient, owner | slotId | 200 | Future PENDING/CONFIRMED same provider, original unchanged on failure, new status PENDING |
+| PATCH `/api/v1/appointments/{id}/status` | Doctor, own verified or explicitly eligible demo provider | status | 200 | Server state machine; cannot reopen terminal states |
+| GET `/api/v1/availability` | Doctor, own schedule | — | 200 | Standard scope rules |
+| POST `/api/v1/availability` | Doctor, own verified or explicitly eligible demo provider | startsAt, endsAt | 201 | Nonoverlapping future slot |
+| GET `/api/v1/patients/profile` | Patient, owner | — | 200 | Standard scope rules |
+| PATCH `/api/v1/patients/profile` | Patient, owner | phone, city, preferredLanguage | 200 | Standard scope rules |
+| GET `/api/v1/health-tracking` | Patient, owner | — | 200 | Standard scope rules |
+| POST `/api/v1/health-tracking` | Patient, owner | metric, value, unit, measuredAt | 201 | Patient-entered input, not diagnosis. Unit and numeric bounds validated per metric; no future timestamps. |
+| GET `/api/v1/reminders` | Patient, owner | — | 200 | Today status uses IST |
+| POST `/api/v1/reminders` | Patient, owner | medicineName, doseText, instructions, reminderTime, startDate, endDate | 201 | In-app tracking only; no medication recommendation. |
+| PATCH `/api/v1/reminders/{id}` | Patient, owner | enabled | 200 | Standard scope rules |
+| POST `/api/v1/reminders/{id}/log` | Patient, owner | date, status | 200 | Date must be within scheduled days and not future IST |
+| GET `/api/v1/medical-records` | Patient own notes or doctor with current matching consent and verification | — | 200 | patientId required for doctor, ignored for patient; access audited |
+| POST `/api/v1/medical-records` | Patient, owner | title, category, content | 201 | Personal note only |
+| GET `/api/v1/consents` | Patient, owner | — | 200 | Standard scope rules |
+| POST `/api/v1/consents` | Patient, owner | doctorId, scope, expiresAt | 201 | Same cohort, eligible provider, future expiry within 30 days; prescriptions scope does not enable live prescribing |
+| PATCH `/api/v1/consents/{id}/revoke` | Patient, owner | — | 200 | Standard scope rules |
+| GET `/api/v1/notifications` | Authenticated account | — | 200 | Standard scope rules |
+| PATCH `/api/v1/notifications/{id}/read` | Authenticated account | — | 200 | Standard scope rules |
+| GET `/api/v1/support` | Authenticated account | — | 200 | Standard scope rules |
+| POST `/api/v1/support` | Authenticated account | subject, message, shareWithSupport | 201 | Staff sharing only for demo accounts; default private |
+| GET `/api/v1/pharmacies` | Public | — | 200 | Verified real or explicitly marked demo labels; no fulfillment |
+| GET `/api/v1/laboratories` | Public | — | 200 | Verified real or explicitly marked demo labels; no fulfillment |
+| GET `/api/v1/hospitals` | Public | — | 200 | Verified real or explicitly marked demo labels; no fulfillment |
+| GET `/api/v1/insurers` | Public | — | 200 | Verified real or explicitly marked demo labels; no fulfillment |
+| GET `/api/v1/medicines` | Public | — | 200 | Synthetic catalog, empty if demo disabled |
+| GET `/api/v1/lab-tests` | Public | — | 200 | Synthetic catalog, empty if demo disabled |
+| GET `/api/v1/orders` | Demo owning patient or organization-scoped pharmacist | — | 200 | Standard scope rules |
+| POST `/api/v1/orders` | Demo patient, owner | pharmacyId, medicineId, quantity | 201 | Only synthetic nonprescription item; no purchase/dispensing |
+| PATCH `/api/v1/orders/{id}/status` | Demo owning patient or organization-scoped pharmacist | status | 200 | Patient REQUESTED→CANCELLED, scoped reviewer REQUESTED→REVIEWED/DECLINED only |
+| GET `/api/v1/lab-bookings` | Demo owning patient or organization-scoped lab_technician | — | 200 | Standard scope rules |
+| POST `/api/v1/lab-bookings` | Demo patient, owner | labId, testId, requestedDate | 201 | Date in next 90 days IST; no real clinical test or fee |
+| PATCH `/api/v1/lab-bookings/{id}/status` | Demo owning patient or organization-scoped lab_technician | status | 200 | Patient REQUESTED→CANCELLED, scoped reviewer REQUESTED→REVIEWED/DECLINED only |
+| GET `/api/v1/insurance` | Demo owning patient or organization-scoped insurance_manager | — | 200 | Standard scope rules |
+| POST `/api/v1/insurance` | Demo patient, owner | insurerId, providerName, policyReference, description | 201 | Exactly one synthetic insurer by name/optional id; no coverage, authorization, claim or financial effect |
+| PATCH `/api/v1/insurance/{id}/status` | Demo owning patient or organization-scoped insurance_manager | status | 200 | Patient REQUESTED→CANCELLED, scoped reviewer REQUESTED→REVIEWED/DECLINED only |
+| GET `/api/v1/organizations/applications` | Demo patient owner or demo super_admin | — | 200 | Standard scope rules |
+| POST `/api/v1/organizations/applications` | Demo patient, owner | name, type, city, requestedRole, documentsNote | 201 | Organization type must match role; no actual verification, privilege or membership |
+| PATCH `/api/v1/organizations/applications/{id}/status` | Demo super_admin | status | 200 | REQUESTED→REVIEWED/DECLINED only; no role assignment |
+| GET `/api/v1/workspace` | Authenticated account | — | 200 | Own memberships and scope-safe live DB totals |
+| GET `/api/v1/family` | Demo patient, owner | — | 200 | Standard scope rules |
+| POST `/api/v1/family` | Demo patient, owner | name, relationship, ageBand | 201 | Fictional profile only, no guardian/dependent clinical access |
+| PATCH `/api/v1/family/{id}` | Demo patient, owner | name, relationship, ageBand | 200 | Standard scope rules |
+| DELETE `/api/v1/family/{id}` | Demo patient, owner | — | 200 | Standard scope rules |
+| GET `/api/v1/health-passport` | Demo patient, owner | — | 200 | Metadata only; never returns token hash/plaintext |
+| POST `/api/v1/health-passport` | Demo patient, owner | label, expiresMinutes | 201 | Opaque bearer returned once. Keep private; never identity or PHI. |
+| GET `/api/v1/health-passport/share` | Bearer opaque demo token | — | 200 | No cookie required; expired/revoked/invalid/inactive owner token returns 404; use no-store, no-referrer. No token query parameter. |
+| PATCH `/api/v1/health-passport/{id}/revoke` | Demo patient, owner | — | 200 | Standard scope rules |
+| GET `/api/v1/hospital-beds` | Public | — | 200 | Demo availability only (empty if demo disabled) |
+| GET `/api/v1/hospital-intake` | Demo patient owner or organization-scoped hospital_admin/receptionist | — | 200 | Standard scope rules |
+| POST `/api/v1/hospital-intake` | Demo patient, owner | hospitalId, bedId, requestedDate, notes | 201 | Date within 90 days IST, synthetic request only, no admission |
+| PATCH `/api/v1/hospital-intake/{id}/status` | Demo patient owner or organization-scoped hospital_admin/receptionist | status | 200 | Patient cancel REQUESTED; reviewer reserve/decline REQUESTED or release RESERVED. Unique active bed reservation, no clinical admission. |
+| GET `/api/v1/users/me/export` | Authenticated account | — | 200 | Bounded own-account snapshot only, no credential hashes, tokens or other patients' records; see limitedSections. |
+| POST `/api/v1/users/me/deactivate` | Patient, owner | password, confirm | 200 | Resolve active requests first; disable, revoke sessions, consents and passport shares; records retained |
+| GET `/api/v1/appointment-messages/{appointmentId}` | Demo owning patient or owning doctor | — | 200 | Latest 250 in chronological order; audited, synthetic |
+| POST `/api/v1/appointment-messages/{appointmentId}` | Demo owning patient or owning doctor | message | 201 | Chat open in PENDING, CONFIRMED, CHECKED_IN, IN_PROGRESS, COMPLETED only |
+| GET `/api/v1/consultation-notes/{appointmentId}` | Demo owning patient or owning doctor | — | 200 | Patient sees shared only, doctor authored records only |
+| POST `/api/v1/consultation-notes/{appointmentId}` | Demo owning doctor, author | title, summary | 201 | IN_PROGRESS or COMPLETED only; synthetic draft, not clinical recommendation or prescription |
+| PATCH `/api/v1/consultation-notes/{appointmentId}/{id}/share` | Demo owning doctor, author | — | 200 | Author shares DRAFT only; synthetic, no clinical effect |
+| GET `/api/v1/prescription-drafts/{appointmentId}` | Demo owning patient or owning doctor | — | 200 | Patient sees shared only, doctor authored records only |
+| POST `/api/v1/prescription-drafts/{appointmentId}` | Demo owning doctor, author | label, demoItem, instructions | 201 | IN_PROGRESS or COMPLETED only; synthetic draft, not clinical recommendation or prescription |
+| PATCH `/api/v1/prescription-drafts/{appointmentId}/{id}/share` | Demo owning doctor, author | — | 200 | Author shares DRAFT only; synthetic, no clinical effect |
+| GET `/api/v1/lab-bookings/{id}/report` | Demo patient owner or organization-scoped lab technician | — | 200 | Patient shared only, scoped tech authored drafts and shared only |
+| POST `/api/v1/lab-bookings/{id}/report` | Demo lab technician, scoped | title, summary | 201 | REVIEWED request only; synthetic metadata, not clinical result |
+| PATCH `/api/v1/lab-bookings/{id}/report/{reportId}/share` | Demo lab technician, scoped author | — | 200 | DRAFT→SHARED and REVIEWED request only |
+| GET `/api/v1/support/demo-queue` | Demo support executive, opted-in active demo owner | — | 200 | Only opted-in active demo owners, queue read audited |
+| PATCH `/api/v1/support/{id}/status` | Demo support executive, opted-in active demo owner | status | 200 | OPEN→IN_PROGRESS→RESOLVED |
+| PATCH `/api/v1/support/{id}/revoke-share` | Demo account, ticket owner | — | 200 | Staff access revoked; prior messages retained |
+| GET `/api/v1/support/{id}/messages` | Ticket owner or opted-in demo support executive | — | 200 | Latest 250 chronological, audited |
+| POST `/api/v1/support/{id}/messages` | Ticket owner or opted-in demo support executive | message | 201 | Resolved ticket is read-only |
+| GET `/api/v1/medical-records/{id}/attachments` | Demo patient, owner | — | 200 | Personal note owner only |
+| POST `/api/v1/medical-records/{id}/attachments` | Demo patient, owner | fileName, content | 201 | Text-only, 1–8192 UTF-8 bytes, safe filename; no real clinical documents |
+| GET `/api/v1/medical-records/{recordId}/attachments/{id}/download` | Demo patient, owner | — | 200 | SHA-256 checked owner-only synthetic text/plain attachment |
+| GET `/api/v1/articles` | Public | — | 200 | Only published synthetic platform-help text |
+| GET `/api/v1/articles/{id}` | Public | — | 200 | Standard scope rules |
+| GET `/api/v1/admin/articles` | Demo super_admin | — | 200 | Audit queue read |
+| POST `/api/v1/admin/articles` | Demo super_admin | title, summary, body, category | 201 | Nonclinical user-authored demo draft, no generated medical article |
+| PATCH `/api/v1/admin/articles/{id}` | Demo super_admin | title, summary, body, category | 200 | DRAFT only |
+| PATCH `/api/v1/admin/articles/{id}/status` | Demo super_admin | status | 200 | DRAFT→PUBLISHED/ARCHIVED; PUBLISHED→ARCHIVED |
+| GET `/api/v1/reviews` | Public | — | 200 | Published moderated eligible synthetic reviews. Account/appointment IDs omitted; commenter free text may identify them; not genuine testimonials. |
+| GET `/api/v1/reviews/summary` | Public | — | 200 | Actual published synthetic aggregate rounded to 2 decimals, null if none |
+| GET `/api/v1/reviews/mine` | Demo patient, owner | — | 200 | Standard scope rules |
+| POST `/api/v1/reviews` | Demo patient, owner | appointmentId, rating, comment | 201 | Own completed synthetic appointment, unique review per appointment, PENDING moderation |
+| PATCH `/api/v1/reviews/{id}/withdraw` | Demo patient, owner | — | 200 | PENDING or PUBLISHED→WITHDRAWN |
+| GET `/api/v1/admin/reviews` | Demo super_admin | — | 200 | Moderation queue audited |
+| PATCH `/api/v1/admin/reviews/{id}/status` | Demo super_admin | status | 200 | Eligible PENDING→PUBLISHED/REJECTED |
+| GET `/api/v1/emergency/info` | Public | — | 200 | Official India emergency resource; app DOES NOT dispatch |
+| GET `/api/v1/emergency/training-centers` | Public | — | 200 | Synthetic only |
+| GET `/api/v1/emergency/exercises` | Demo patient owner or organization-scoped ambulance_operator | — | 200 | Standard scope rules |
+| POST `/api/v1/emergency/exercises` | Demo patient, owner | organizationId, scenario, trainingOnly | 201 | Fixed-choice training log only; NO alert, location, response or dispatch |
+| PATCH `/api/v1/emergency/exercises/{id}/status` | Demo owning patient or scoped ambulance_operator | status | 200 | RECORDED→CANCELLED owner, RECORDED→REVIEWED trainer; no dispatch |
+| GET `/api/v1/auth/sessions` | Authenticated account, self only | — | 200 | Active and recently created sessions, limit 100; device label is coarse browser category, no raw UA/IP/token/hash. |
+| GET `/api/v1/auth/login-history` | Authenticated account, self only | — | 200 | Latest 100 self security events, no raw UA/IP or password. |
+| PATCH `/api/v1/auth/sessions/{id}/revoke` | Authenticated account, self only | — | 200 | Own active other session only; current session uses logout; revocation audited. |
+| POST `/api/v1/auth/logout-all` | Authenticated account, self only | password | 200 | Password reauthentication; revokes all sessions, clears both cookies. |
+| POST `/api/v1/auth/password/change` | Authenticated account, self only | currentPassword, newPassword | 200 | Current password required; new password differs; all sessions revoked, clears both cookies. |
+| GET `/api/v1/favorites` | Patient owner | — | 200 | Only currently visible same-cohort doctors and hospitals, capped 200. |
+| POST `/api/v1/favorites` | Patient owner | entityType, entityId | 200 | Idempotent save of visible same-cohort provider; no booking. |
+| DELETE `/api/v1/favorites/{entityType}/{entityId}` | Patient owner | — | 200 | Idempotent owner removal. |
+| GET `/api/v1/health-tracking/trends` | Patient owner | — | 200 | Daily IST aggregate of patient-entered matching metric/unit; no diagnostic inference. |
+| GET `/api-docs` | Public | — | 200 | Machine-readable local documentation |
+| GET `/openapi.json` | Public | — | 200 | Machine-readable local documentation |
+
+## Verification inventory (tests defined in source)
+
+These tests exercise workflows and boundaries, not necessarily every branch of every route. Source test names are listed without implying they ran in the current commit. See the exact GitHub Actions run and logs for execution evidence.
+
+### Backend integration suite (28 declared)
+
+- **I01:** auth: no self-escalation, origin gate, protected session
+- **I02:** concurrent booking and cancellation isolate patient records
+- **I03:** same patient cannot hold overlapping slots with separate providers
+- **I04:** unverified non-demo provider cannot list sensitive appointments
+- **I05:** patient record access and consent revocation
+- **I06:** measurement units validated, account ownership enforced
+- **I07:** demo pharmacy request is catalog restricted and reviewer scoped
+- **I08:** lab request respects catalog, date, ownership and scoped reviewer
+- **I09:** insurance inquiry rejects non-demo references; onboarding never grants privileges
+- **I10:** non-demo accounts cannot create synthetic service requests
+- **I11:** same-provider reschedule preserves old slot on failure, records success
+- **I12:** family and passport ownership, public bearer privacy and revocation
+- **I13:** concurrent synthetic hospital reservations preserve unique active bed
+- **I14:** self export is account-scoped and excludes credentials, deactivation revokes sessions and passports
+- **I15:** inactive patient gate blocks a request racing deactivation
+- **I16:** scoped demo appointment conversation and draft sharing enforce participants and stage
+- **I17:** demo laboratory draft metadata scoped to assigned reviewer and owning patient
+- **I18:** opted-in synthetic support ticket conversations and access revocation
+- **I19:** record attachments are bounded synthetic text, integrity verified and owner only
+- **I20:** demo platform-help CMS draft moderation and public visibility
+- **I21:** demo reviews require completed owned appointment, moderation and real aggregate
+- **I22:** emergency training accepts fixed scenarios only and scoped educational review
+- **I23:** isolated test still enforces bounded request throttling
+- **I24:** refresh rotates, logout invalidates current session
+- **I25:** account security: owner-only sessions, stable refresh identity, password change and logout-all
+- **I26:** favorites: account scoping, matching visible provider, idempotent add and remove
+- **I27:** health trends: own patient-entered samples, IST calendar window, numeric aggregation
+- **I28:** machine readable OpenAPI published without authentication or secret values
+
+### Backend unit suite (6 declared)
+
+- **U01:** appointment transitions prevent reopening closed statuses
+- **U02:** timestamp normalizes to UTC
+- **U03:** resource ids reject negative and decimal
+- **U04:** measurement units are explicit
+- **U05:** service request review cannot imply fulfillment or reopen a completed request
+- **U06:** demo hospital reserved bed only released by reviewer and request never admits patient
+
+### Browser suite (14 declared)
+
+- **B01:** public home and directory adapt to mobile without overflow
+- **B02:** seeded synthetic patient logs in, reads profile and saves personal note
+- **B03:** synthetic patient creates administrative pharmacy, lab, insurance and onboarding requests
+- **B04:** synthetic family, temporary passport, private export and hospital intake
+- **B05:** synthetic appointment reschedules with the same provider and can be cancelled
+- **B06:** synthetic personal text attachment and explicitly shared support conversation
+- **B07:** synthetic appointment participant messages and explicitly shared doctor drafts
+- **B08:** synthetic lab request reviewed by scoped technician and shared report
+- **B09:** demo administrator drafts, edits, publishes and archives original platform help
+- **B10:** synthetic completed appointment feedback is moderated, public, then withdrawn
+- **B11:** emergency information is real 112 link only, training exercise is synthetic scoped review
+- **B12:** own sessions revoke, sign-out everywhere and password change on an isolated synthetic account
+- **B13:** saved synthetic providers, actual trend aggregation and keyboard navigation
+- **B14:** measure automated accessibility of public landing and synthetic dashboard (axe WCAG A/AA tags; measured report, not certification)
+
+### Direct HTTP-call references in integration test source
+
+This companion matrix is a conservative static trace of literal calls and common ID interpolations in the integration test source. Dynamic helper/loop calls, browser coverage, invalid URL calls, and indirect assertions may be omitted. A dash means no direct uniquely matched source call, not proof of missing coverage. A reference does not imply a pass or full branch coverage.
+
+| Method & route | Direct source test IDs |
+|---|---|
+| GET `/health` | — |
+| GET `/health/ready` | — |
+| POST `/api/v1/auth/register` | I01, I10, I25, I26, I27 |
+| POST `/api/v1/auth/login` | I01, I04, I07, I08, I09, I13, I14, I15, I17, I18, I20, I21, I22, I25 |
+| GET `/api/v1/auth/me` | I01, I09, I14, I24, I25, I27 |
+| POST `/api/v1/auth/refresh` | I14, I24, I25 |
+| POST `/api/v1/auth/logout` | I24 |
+| GET `/api/v1/specialties` | I23 |
+| GET `/api/v1/doctors` | — |
+| GET `/api/v1/doctors/{id}/slots` | — |
+| GET `/api/v1/appointments` | I01, I02, I04 |
+| POST `/api/v1/appointments` | I02, I03 |
+| PATCH `/api/v1/appointments/{id}/cancel` | I02 |
+| PATCH `/api/v1/appointments/{id}/reschedule` | I11 |
+| PATCH `/api/v1/appointments/{id}/status` | I02, I16, I21 |
+| GET `/api/v1/availability` | — |
+| POST `/api/v1/availability` | — |
+| GET `/api/v1/patients/profile` | — |
+| PATCH `/api/v1/patients/profile` | — |
+| GET `/api/v1/reminders` | — |
+| POST `/api/v1/reminders` | — |
+| PATCH `/api/v1/reminders/{id}` | — |
+| POST `/api/v1/reminders/{id}/log` | — |
+| GET `/api/v1/medical-records` | I05, I14 |
+| POST `/api/v1/medical-records` | I05, I14 |
+| GET `/api/v1/consents` | — |
+| POST `/api/v1/consents` | I05, I14 |
+| PATCH `/api/v1/consents/{id}/revoke` | I05 |
+| GET `/api/v1/notifications` | — |
+| PATCH `/api/v1/notifications/{id}/read` | — |
+| GET `/api/v1/support` | — |
+| POST `/api/v1/support` | I18 |
+| GET `/api/v1/pharmacies` | I07, I15 |
+| GET `/api/v1/laboratories` | I08 |
+| GET `/api/v1/hospitals` | I13 |
+| GET `/api/v1/insurers` | — |
+| GET `/api/v1/medicines` | I07, I15 |
+| GET `/api/v1/lab-tests` | I08 |
+| GET `/api/v1/orders` | I07 |
+| POST `/api/v1/orders` | I07, I15 |
+| PATCH `/api/v1/orders/{id}/status` | I07 |
+| GET `/api/v1/lab-bookings` | I08 |
+| POST `/api/v1/lab-bookings` | I08 |
+| PATCH `/api/v1/lab-bookings/{id}/status` | I08 |
+| GET `/api/v1/insurance` | — |
+| POST `/api/v1/insurance` | I09, I10 |
+| PATCH `/api/v1/insurance/{id}/status` | I09 |
+| GET `/api/v1/organizations/applications` | I09 |
+| POST `/api/v1/organizations/applications` | I09 |
+| PATCH `/api/v1/organizations/applications/{id}/status` | I09 |
+| GET `/api/v1/workspace` | I09 |
+| GET `/api/v1/family` | I12 |
+| POST `/api/v1/family` | I12 |
+| PATCH `/api/v1/family/{id}` | I12 |
+| DELETE `/api/v1/family/{id}` | I12 |
+| GET `/api/v1/hospital-beds` | I13 |
+| GET `/api/v1/hospital-intake` | — |
+| POST `/api/v1/hospital-intake` | I13 |
+| PATCH `/api/v1/hospital-intake/{id}/status` | I13 |
+| GET `/api/v1/users/me/export` | I14 |
+| POST `/api/v1/users/me/deactivate` | I14 |
+| GET `/api/v1/appointment-messages/{appointmentId}` | I16 |
+| POST `/api/v1/appointment-messages/{appointmentId}` | I16 |
+| GET `/api/v1/consultation-notes/{appointmentId}` | I16 |
+| POST `/api/v1/consultation-notes/{appointmentId}` | I16 |
+| PATCH `/api/v1/consultation-notes/{appointmentId}/{id}/share` | — |
+| GET `/api/v1/prescription-drafts/{appointmentId}` | I16 |
+| POST `/api/v1/prescription-drafts/{appointmentId}` | I16 |
+| PATCH `/api/v1/prescription-drafts/{appointmentId}/{id}/share` | — |
+| GET `/api/v1/lab-bookings/{id}/report` | I17 |
+| POST `/api/v1/lab-bookings/{id}/report` | I17 |
+| PATCH `/api/v1/lab-bookings/{id}/report/{reportId}/share` | — |
+| GET `/api/v1/support/demo-queue` | I18 |
+| PATCH `/api/v1/support/{id}/status` | I18 |
+| PATCH `/api/v1/support/{id}/revoke-share` | I18 |
+| GET `/api/v1/support/{id}/messages` | I18 |
+| POST `/api/v1/support/{id}/messages` | I18 |
+| GET `/api/v1/medical-records/{id}/attachments` | I19 |
+| POST `/api/v1/medical-records/{id}/attachments` | I19 |
+| GET `/api/v1/medical-records/{recordId}/attachments/{id}/download` | — |
+| GET `/api/v1/articles` | I20 |
+| GET `/api/v1/articles/{id}` | I20 |
+| GET `/api/v1/admin/articles` | — |
+| POST `/api/v1/admin/articles` | I20 |
+| PATCH `/api/v1/admin/articles/{id}` | I20 |
+| PATCH `/api/v1/admin/articles/{id}/status` | I20 |
+| GET `/api/v1/reviews` | I21 |
+| POST `/api/v1/reviews` | I21 |
+| GET `/api/v1/reviews/summary` | I21 |
+| GET `/api/v1/reviews/mine` | — |
+| PATCH `/api/v1/reviews/{id}/withdraw` | I21 |
+| GET `/api/v1/admin/reviews` | — |
+| PATCH `/api/v1/admin/reviews/{id}/status` | I21 |
+| GET `/api/v1/emergency/info` | I22 |
+| GET `/api/v1/emergency/training-centers` | I22 |
+| GET `/api/v1/emergency/exercises` | I22 |
+| POST `/api/v1/emergency/exercises` | I22 |
+| PATCH `/api/v1/emergency/exercises/{id}/status` | I22 |
+| GET `/api/v1/health-tracking` | I06 |
+| POST `/api/v1/health-tracking` | I06, I27 |
+| GET `/api/v1/health-passport` | I12 |
+| POST `/api/v1/health-passport` | I12, I14 |
+| GET `/api/v1/health-passport/share` | I12, I14 |
+| PATCH `/api/v1/health-passport/{id}/revoke` | I12 |
+| GET `/api/v1/auth/sessions` | I25 |
+| GET `/api/v1/auth/login-history` | I25 |
+| PATCH `/api/v1/auth/sessions/{id}/revoke` | I25 |
+| POST `/api/v1/auth/logout-all` | I25 |
+| POST `/api/v1/auth/password/change` | I25 |
+| GET `/api/v1/favorites` | I26 |
+| POST `/api/v1/favorites` | I26 |
+| DELETE `/api/v1/favorites/{entityType}/{entityId}` | I26 |
+| GET `/api/v1/health-tracking/trends` | I27 |
+| GET `/api-docs` | I28 |
+| GET `/openapi.json` | — |
+
+### Remaining verification
+
+Real external credentials, live clinical workflows, full production security/privacy compliance, insurance/payment/dispatch and actual provider verification remain intentionally outside the demo contract. API documentation/spec syntax checks are not security certification.

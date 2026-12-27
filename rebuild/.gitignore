@@ -17,3 +17,6 @@ private/
 *.key
 
 ci-previews/
+
+# Local generated demo credentials and TLS state
+docker/.env.demo

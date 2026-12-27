@@ -63,6 +63,10 @@ import {
   Star,
   AlertTriangle,
   PhoneCall,
+  Bookmark,
+  LockKeyhole,
+  MonitorSmartphone,
+  TrendingUp,
 } from "lucide-react";
 import "./style.css";
 
@@ -164,10 +168,29 @@ async function api<T>(
     if (
       e instanceof ApiError &&
       e.status === 401 &&
-      !path.startsWith("/auth/")
+      (!path.startsWith("/auth/") ||
+        (e.message === "Authentication required" &&
+          (path === "/auth/sessions" ||
+            path === "/auth/login-history" ||
+            path.startsWith("/auth/sessions/"))))
     ) {
       await refreshSession();
       return rawApi<T>(path, method, data);
+    }
+    throw e;
+  }
+}
+async function reauthApi(path: string, data: unknown) {
+  try {
+    return await rawApi(path, "POST", data);
+  } catch (e) {
+    if (
+      e instanceof ApiError &&
+      e.status === 401 &&
+      e.message === "Authentication required"
+    ) {
+      await refreshSession();
+      return rawApi(path, "POST", data);
     }
     throw e;
   }
@@ -355,19 +378,44 @@ function ThemeToggle() {
 function Header() {
   const { user } = useContext(Auth);
   const [open, setOpen] = useState(false);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        toggleRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
   return (
     <header className="public-header">
+      <a
+        className="skip-link"
+        href="#main-content"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById("main-content")?.focus();
+        }}
+      >
+        Skip to content
+      </a>
       <div className="header-inner">
         <Logo />
         <button
           className="icon-button mobile-menu"
           onClick={() => setOpen((v) => !v)}
           aria-label="Toggle navigation"
+          ref={toggleRef}
+          aria-controls="public-navigation"
           aria-expanded={open}
         >
           {open ? <X /> : <Menu />}
         </button>
         <nav
+          id="public-navigation"
           className={open ? "public-nav show" : "public-nav"}
           aria-label="Main navigation"
           onClick={() => setOpen(false)}
@@ -480,7 +528,7 @@ function Home() {
   return (
     <>
       <Header />
-      <main>
+      <main id="main-content" tabIndex={-1}>
         <section className="hero container">
           <div className="hero-copy">
             <div className="pill">
@@ -654,7 +702,7 @@ function Login({ register = false }: { register?: boolean }) {
   return (
     <>
       <Header />
-      <main className="auth-layout container">
+      <main className="auth-layout container" id="main-content" tabIndex={-1}>
         <aside className="auth-aside">
           <div className="pill light">
             <HeartHandshake size={19} /> Welcome to MediSync
@@ -682,7 +730,14 @@ function Login({ register = false }: { register?: boolean }) {
               ? "Register a patient account to get started."
               : "Sign in to your MediSync workspace."}
           </p>
-          <Feedback error={error} />
+          <Feedback
+            error={error}
+            success={
+              typeof (location.state as any)?.securityNotice === "string"
+                ? (location.state as any).securityNotice
+                : undefined
+            }
+          />
           <form className="form" onSubmit={submit}>
             {register && (
               <label>
@@ -768,6 +823,7 @@ function Doctors({ inside = false }: { inside?: boolean }) {
     [success, setSuccess] = useState("");
   const list = useLoad<Doctor[]>("/doctors" + criteria),
     slots = useLoad<Slot[]>(doctor ? "/doctors/" + doctor.id + "/slots" : null);
+  const favorites = useFavorites(auth.user?.role === "patient");
   const search = (e: FormEvent) => {
     e.preventDefault();
     const p = new URLSearchParams();
@@ -856,7 +912,15 @@ function Doctors({ inside = false }: { inside?: boolean }) {
           Search
         </button>
       </form>
-      <Feedback error={list.error} />
+      <Feedback
+        error={list.error || favorites.error}
+        success={favorites.success}
+      />
+      {favorites.loadError && (
+        <button className="button outline" onClick={favorites.reload}>
+          Retry saved providers
+        </button>
+      )}
       {list.error && (
         <button className="button outline" onClick={list.reload}>
           Retry
@@ -885,6 +949,15 @@ function Doctors({ inside = false }: { inside?: boolean }) {
                 <p>{d.bio}</p>
                 <div className="doctor-footer">
                   <strong>{formatINR(d.feePaise)}</strong>
+                  {auth.user?.role === "patient" &&
+                    Boolean(d.isDemo) === Boolean(auth.user.isDemo) && (
+                      <FavoriteButton
+                        favorites={favorites}
+                        entityType="doctor"
+                        entityId={d.id}
+                        name={d.displayName}
+                      />
+                    )}
                   {d.isDemo && (
                     <Link
                       className="inline-link"
@@ -1047,7 +1120,9 @@ function Doctors({ inside = false }: { inside?: boolean }) {
   ) : (
     <>
       <Header />
-      <main className="container public-page">{contents}</main>
+      <main className="container public-page" id="main-content" tabIndex={-1}>
+        {contents}
+      </main>
       <Footer />
     </>
   );
@@ -1056,7 +1131,9 @@ const navItems = [
   { name: "Overview", to: "/dashboard", icon: House },
   { name: "Find doctors", to: "/dashboard/doctors", icon: Stethoscope },
   { name: "Appointments", to: "/dashboard/appointments", icon: CalendarDays },
+  { name: "Saved providers", to: "/dashboard/favorites", icon: Bookmark },
   { name: "Health tracking", to: "/dashboard/health", icon: Activity },
+  { name: "Health trends", to: "/dashboard/trends", icon: TrendingUp },
   { name: "Medicine reminders", to: "/dashboard/reminders", icon: Pill },
   { name: "Health notes", to: "/dashboard/records", icon: FileText },
   { name: "Sharing permissions", to: "/dashboard/consents", icon: ShieldCheck },
@@ -1084,6 +1161,11 @@ const navItems = [
   },
   { name: "Review moderation", to: "/dashboard/admin-reviews", icon: Star },
   { name: "Account and data", to: "/dashboard/account", icon: Settings },
+  {
+    name: "Security and sessions",
+    to: "/dashboard/security",
+    icon: LockKeyhole,
+  },
   { name: "Notifications", to: "/dashboard/notifications", icon: Bell },
   { name: "Profile", to: "/dashboard/profile", icon: UserRound },
   { name: "Support", to: "/dashboard/support", icon: CircleHelp },
@@ -1099,6 +1181,18 @@ function DashboardShell() {
     navigate = useNavigate();
   const [open, setOpen] = useState(false),
     [error, setError] = useState("");
+  const menuToggle = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        menuToggle.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
   if (auth.loading) return <Waiting />;
   if (!auth.user)
     return <Navigate to="/login" state={{ from: loc.pathname }} replace />;
@@ -1131,6 +1225,7 @@ function DashboardShell() {
               "Notifications",
               "Support",
               "Account and data",
+              "Security and sessions",
             ].includes(i.name),
           ),
           {
@@ -1150,6 +1245,7 @@ function DashboardShell() {
             "Notifications",
             "Support",
             "Account and data",
+            "Security and sessions",
             ...(hospitalStaff ? ["Hospital intake"] : []),
             ...(supportWorker ? ["Support demo queue"] : []),
             ...(pharmacist ? ["Pharmacy requests"] : []),
@@ -1166,9 +1262,80 @@ function DashboardShell() {
             ...(ambulanceOperator ? ["Emergency training"] : []),
           ].includes(i.name),
         );
+  const grouped = [
+    { label: "", items: nav.filter((x) => x.name === "Overview") },
+    {
+      label: "Care workspace",
+      items: nav.filter((x) =>
+        [
+          "Find doctors",
+          "Appointments",
+          "Saved providers",
+          "Pharmacy requests",
+          "Lab requests",
+          "Insurance requests",
+          "Hospital intake",
+          "My demo reviews",
+          "Emergency training",
+          "Availability",
+        ].includes(x.name),
+      ),
+    },
+    {
+      label: "Health information",
+      items: nav.filter((x) =>
+        [
+          "Health tracking",
+          "Health trends",
+          "Medicine reminders",
+          "Health notes",
+          "Sharing permissions",
+          "Family profiles",
+          "Health passport",
+          "Consented health notes",
+        ].includes(x.name),
+      ),
+    },
+    {
+      label: "Account",
+      items: nav.filter((x) =>
+        [
+          "Account and data",
+          "Security and sessions",
+          "Notifications",
+          "Profile",
+          "Support",
+        ].includes(x.name),
+      ),
+    },
+    {
+      label: "Operations",
+      items: nav.filter((x) =>
+        [
+          "Organization application",
+          "Help article editor",
+          "Review moderation",
+          "Support demo queue",
+        ].includes(x.name),
+      ),
+    },
+  ];
   return (
     <div className="app-shell">
-      <aside className={open ? "sidebar open" : "sidebar"}>
+      <a
+        className="skip-link"
+        href="#main-content"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById("main-content")?.focus();
+        }}
+      >
+        Skip to content
+      </a>
+      <aside
+        id="workspace-sidebar"
+        className={open ? "sidebar open" : "sidebar"}
+      >
         <div className="side-brand">
           <Logo />
           <button
@@ -1181,17 +1348,26 @@ function DashboardShell() {
         </div>
         <div className="side-label">Your workspace</div>
         <nav aria-label="Workspace navigation">
-          {nav.map(({ name, to, icon: Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={to === "/dashboard"}
-              onClick={() => setOpen(false)}
-            >
-              <Icon size={19} />
-              {name}
-            </NavLink>
-          ))}
+          {grouped
+            .filter((group) => group.items.length > 0)
+            .map((group) => (
+              <div className="sidebar-group" key={group.label || "overview"}>
+                {group.label && (
+                  <span className="sidebar-group-label">{group.label}</span>
+                )}
+                {group.items.map(({ name, to, icon: Icon }) => (
+                  <NavLink
+                    key={to}
+                    to={to}
+                    end={to === "/dashboard"}
+                    onClick={() => setOpen(false)}
+                  >
+                    <Icon size={19} />
+                    {name}
+                  </NavLink>
+                ))}
+              </div>
+            ))}
         </nav>
         <div className="sidebar-bottom">
           <div className="privacy-note">
@@ -1222,6 +1398,9 @@ function DashboardShell() {
           <button
             className="icon-button mobile-menu"
             aria-label="Open menu"
+            ref={menuToggle}
+            aria-expanded={open}
+            aria-controls="workspace-sidebar"
             onClick={() => setOpen(!open)}
           >
             <Menu />
@@ -1252,7 +1431,7 @@ function DashboardShell() {
             </div>
           </div>
         </header>
-        <main className="app-content">
+        <main className="app-content" id="main-content" tabIndex={-1}>
           {user.isDemo && (
             <div className="demo-banner">
               <CircleAlert size={18} /> Demo workspace. Do not enter real
@@ -1294,6 +1473,14 @@ function DashboardShell() {
             <Route
               path="health"
               element={patient ? <Health /> : <Unavailable />}
+            />
+            <Route
+              path="trends"
+              element={patient ? <HealthTrends /> : <Unavailable />}
+            />
+            <Route
+              path="favorites"
+              element={patient ? <FavoritesPage /> : <Unavailable />}
             />
             <Route
               path="reminders"
@@ -1404,6 +1591,7 @@ function DashboardShell() {
               }
             />
             <Route path="account" element={<AccountData />} />
+            <Route path="security" element={<SecurityPage />} />
             <Route path="notifications" element={<Notifications />} />
             <Route path="support" element={<Support />} />
             <Route
@@ -2473,10 +2661,12 @@ function Notifications() {
 }
 function Hospitals() {
   const l = useLoad<Row[]>("/hospitals");
+  const { user } = useContext(Auth),
+    favorites = useFavorites(user?.role === "patient");
   return (
     <>
       <Header />
-      <main className="container public-page">
+      <main className="container public-page" id="main-content" tabIndex={-1}>
         <div className="page-heading">
           <div>
             <span className="kicker">Care directory</span>
@@ -2484,7 +2674,15 @@ function Hospitals() {
             <p>Only available hospital directory entries are displayed.</p>
           </div>
         </div>
-        <Feedback error={l.error} />
+        <Feedback
+          error={l.error || favorites.error}
+          success={favorites.success}
+        />
+        {favorites.loadError && (
+          <button className="button outline" onClick={favorites.reload}>
+            Retry saved providers
+          </button>
+        )}
         {l.loading ? (
           <Waiting />
         ) : (
@@ -2503,6 +2701,15 @@ function Hospitals() {
                   {Boolean(row.isDemo) && (
                     <span className="badge warning">Demonstration only</span>
                   )}
+                  {user?.role === "patient" &&
+                    Boolean(row.isDemo) === Boolean(user.isDemo) && (
+                      <FavoriteButton
+                        favorites={favorites}
+                        entityType="hospital"
+                        entityId={rowId(row)}
+                        name={rowName(row)}
+                      />
+                    )}
                 </div>
               </article>
             ))}
@@ -2851,7 +3058,7 @@ function PublicCatalog({ kind }: { kind: CatalogKind }) {
   return (
     <>
       <Header />
-      <main className="container public-page">
+      <main className="container public-page" id="main-content" tabIndex={-1}>
         <div className="page-heading">
           <div>
             <span className="kicker">Verified and demonstration catalog</span>
@@ -4297,7 +4504,7 @@ function SharedPassport() {
     return () => window.clearTimeout(timer);
   }, [state.data]);
   return (
-    <main className="container public-page">
+    <main className="container public-page" id="main-content" tabIndex={-1}>
       <section className="panel narrow passport-public">
         <Logo />
         <span className="badge warning">Temporary demo share</span>
@@ -4400,6 +4607,9 @@ function AccountData() {
           <h1>Your data and account.</h1>
           <p>Manage your own data export and account status.</p>
         </div>
+        <Link className="button outline" to="/dashboard/security">
+          <LockKeyhole size={18} /> Security and sessions
+        </Link>
       </div>
       <Feedback error={error} success={success} />
       <section className="panel narrow">
@@ -5537,7 +5747,7 @@ function PublicArticles() {
   return (
     <>
       <Header />
-      <main className="container public-page">
+      <main className="container public-page" id="main-content" tabIndex={-1}>
         <div className="page-heading">
           <div>
             <span className="kicker">MediSync platform resources</span>
@@ -5625,7 +5835,7 @@ function PublicArticle() {
   return (
     <>
       <Header />
-      <main className="container public-page">
+      <main className="container public-page" id="main-content" tabIndex={-1}>
         {list.loading ? (
           <Waiting />
         ) : list.data ? (
@@ -5902,7 +6112,7 @@ function PublicReviews() {
   return (
     <>
       <Header />
-      <main className="container public-page">
+      <main className="container public-page" id="main-content" tabIndex={-1}>
         <div className="page-heading">
           <div>
             <span className="kicker">
@@ -6282,7 +6492,7 @@ function EmergencyInfo() {
   return (
     <>
       <Header />
-      <main className="container public-page">
+      <main className="container public-page" id="main-content" tabIndex={-1}>
         <div className="emergency-banner">
           <div>
             <span className="pill warning">
@@ -6545,6 +6755,831 @@ function EmergencyTraining() {
     </>
   );
 }
+type SessionInfo = {
+  id: string;
+  createdAt: string;
+  expiresAt: string;
+  lastSeenAt: string | null;
+  isCurrent: boolean;
+  deviceLabel: string;
+  revokedAt: string | null;
+};
+type LoginEvent = {
+  id: number | string;
+  event: string;
+  deviceLabel: string;
+  createdAt: string;
+};
+const authEventLabels: Record<string, string> = {
+  LOGIN_SUCCESS: "Successful sign-in",
+  LOGIN_FAILED: "Failed sign-in attempt",
+  PASSWORD_CHANGED: "Password changed",
+  LOGOUT_ALL: "All sessions signed out",
+  SESSION_REVOKED: "Session revoked",
+};
+function SecurityPage() {
+  const auth = useContext(Auth),
+    navigate = useNavigate(),
+    sessions = useLoad<SessionInfo[]>("/auth/sessions"),
+    history = useLoad<LoginEvent[]>("/auth/login-history");
+  const [error, setError] = useState(""),
+    [success, setSuccess] = useState(""),
+    [busy, setBusy] = useState(false),
+    [confirmSession, setConfirmSession] = useState(""),
+    [showAll, setShowAll] = useState(false),
+    [showPassword, setShowPassword] = useState(false),
+    [confirmAll, setConfirmAll] = useState(false),
+    [confirmPassword, setConfirmPassword] = useState(false);
+  async function revoke(row: SessionInfo) {
+    if (row.isCurrent || row.revokedAt || confirmSession !== row.id) return;
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      await api(
+        "/auth/sessions/" + encodeURIComponent(row.id) + "/revoke",
+        "PATCH",
+      );
+      setSuccess(
+        "Selected session revoked. That session can no longer access your account.",
+      );
+      setConfirmSession("");
+      await sessions.reload();
+      void history.reload();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function logoutAll(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!confirmAll) return;
+    const form = e.currentTarget,
+      d = new FormData(form);
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      await reauthApi("/auth/logout-all", { password: d.get("password") });
+      form.reset();
+      await auth.refresh();
+      navigate("/login", {
+        replace: true,
+        state: {
+          securityNotice: "Signed out of every session, including this one.",
+        },
+      });
+    } catch (e) {
+      setError(message(e));
+      form.reset();
+      setConfirmAll(false);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function changePassword(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!confirmPassword) return;
+    const form = e.currentTarget,
+      d = new FormData(form),
+      current = String(d.get("currentPassword") || ""),
+      next = String(d.get("newPassword") || ""),
+      repeat = String(d.get("confirmPassword") || "");
+    const size = new TextEncoder().encode(next).length;
+    if (
+      next !== repeat ||
+      next === current ||
+      size < 12 ||
+      size > 72 ||
+      next.length < 12
+    ) {
+      setError(
+        "Use a new password with at least 12 characters and 12–72 UTF-8 bytes, different from your current password; re-enter it exactly.",
+      );
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      await reauthApi("/auth/password/change", {
+        currentPassword: current,
+        newPassword: next,
+      });
+      form.reset();
+      await auth.refresh();
+      navigate("/login", {
+        replace: true,
+        state: {
+          securityNotice:
+            "Password changed. Sign in again with your new password.",
+        },
+      });
+    } catch (e) {
+      setError(message(e));
+      form.reset();
+      setConfirmPassword(false);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <span className="kicker">Account protection</span>
+          <h1>Security and sessions.</h1>
+          <p>
+            Review only your own sessions and sign-in events. Device labels are
+            approximate; no raw session identifiers or network addresses are
+            displayed.
+          </p>
+        </div>
+        <Link to="/dashboard/account" className="button outline">
+          Account and data
+        </Link>
+      </div>
+      <Feedback
+        error={error || sessions.error || history.error}
+        success={success}
+      />
+      <div className="module-grid">
+        <section className="panel">
+          <div className="section-heading">
+            <h2>Device sessions</h2>
+            <button
+              className="button outline"
+              disabled={sessions.loading}
+              onClick={() => {
+                void sessions.reload();
+                void history.reload();
+              }}
+            >
+              Refresh
+            </button>
+          </div>
+          {sessions.loading ? (
+            <Waiting />
+          ) : (
+            (sessions.data || []).map((row, i) => (
+              <div className="record-row" key={row.id}>
+                <span className="glyph blue">
+                  <MonitorSmartphone />
+                </span>
+                <div className="row-main">
+                  <strong>{row.deviceLabel || "Unknown device"}</strong>
+                  <small>Started {localTime(row.createdAt)}</small>
+                  <small>Last activity {localTime(row.lastSeenAt)}</small>
+                  <small>Expires {localTime(row.expiresAt)}</small>
+                  {row.revokedAt && (
+                    <small>Revoked {localTime(row.revokedAt)}</small>
+                  )}
+                  {!row.isCurrent &&
+                    !row.revokedAt &&
+                    new Date(row.expiresAt).getTime() > Date.now() && (
+                      <div className="row-actions">
+                        {confirmSession === row.id ? (
+                          <>
+                            <button
+                              className="button danger"
+                              disabled={busy}
+                              onClick={() => revoke(row)}
+                            >
+                              Confirm revoke session
+                            </button>
+                            <button
+                              className="button outline"
+                              onClick={() => setConfirmSession("")}
+                            >
+                              Keep session
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            className="button outline"
+                            aria-label={
+                              "Revoke session " +
+                              (i + 1) +
+                              " on " +
+                              (row.deviceLabel || "Unknown device")
+                            }
+                            disabled={busy}
+                            onClick={() => setConfirmSession(row.id)}
+                          >
+                            Revoke session
+                          </button>
+                        )}
+                      </div>
+                    )}
+                </div>
+                <span className={"badge " + (row.isCurrent ? "good" : "")}>
+                  {row.isCurrent
+                    ? "Current session"
+                    : row.revokedAt
+                      ? "Revoked"
+                      : new Date(row.expiresAt).getTime() <= Date.now()
+                        ? "Expired"
+                        : "Active"}
+                </span>
+              </div>
+            ))
+          )}
+          {!sessions.loading &&
+            !sessions.error &&
+            sessions.data?.length === 0 && (
+              <Empty
+                title="No sessions listed"
+                body="Account sessions will appear when available."
+              />
+            )}
+        </section>
+        <section className="panel">
+          <h2>Sign-in history</h2>
+          {history.loading ? (
+            <Waiting />
+          ) : (
+            (history.data || []).map((row) => (
+              <div className="record-row" key={row.id}>
+                <span className="glyph">
+                  <LockKeyhole />
+                </span>
+                <div className="row-main">
+                  <strong>
+                    {authEventLabels[row.event] || statusLabel(row.event)}
+                  </strong>
+                  <small>
+                    {row.deviceLabel || "Unknown device"} ·{" "}
+                    {localTime(row.createdAt)}
+                  </small>
+                </div>
+              </div>
+            ))
+          )}
+          {!history.loading && !history.error && history.data?.length === 0 && (
+            <Empty
+              title="No recorded sign-in events"
+              body="Security events will appear when available."
+            />
+          )}
+        </section>
+      </div>
+      <section className="panel narrow service-status">
+        <h2>Sign out of all sessions</h2>
+        <p>
+          This revokes access across every device, including this one. You will
+          need to sign in again.
+        </p>
+        {showAll ? (
+          <form className="form" onSubmit={logoutAll}>
+            <label>
+              Current password
+              <input
+                type="password"
+                name="password"
+                autoComplete="current-password"
+                required
+                maxLength={72}
+              />
+            </label>
+            <label className="check-row">
+              <input
+                type="checkbox"
+                checked={confirmAll}
+                onChange={(e) => setConfirmAll(e.target.checked)}
+              />
+              I understand this signs out every session, including mine.
+            </label>
+            <div className="row-actions">
+              <button className="button danger" disabled={busy || !confirmAll}>
+                Sign out everywhere
+              </button>
+              <button
+                type="button"
+                className="button outline"
+                disabled={busy}
+                onClick={() => {
+                  setShowAll(false);
+                  setConfirmAll(false);
+                }}
+              >
+                Keep sessions
+              </button>
+            </div>
+          </form>
+        ) : (
+          <button
+            className="button outline spaced-button"
+            onClick={() => {
+              setShowPassword(false);
+              setConfirmPassword(false);
+              setShowAll(true);
+            }}
+          >
+            Review all-session sign-out
+          </button>
+        )}
+      </section>
+      <section className="panel narrow service-status">
+        <h2>Change password</h2>
+        <p>
+          A successful password change revokes every session. Create a new
+          strong password and sign in again afterward.
+        </p>
+        {showPassword ? (
+          <form className="form" onSubmit={changePassword}>
+            <label>
+              Current password
+              <input
+                type="password"
+                name="currentPassword"
+                autoComplete="current-password"
+                required
+                maxLength={72}
+              />
+            </label>
+            <label>
+              New password
+              <input
+                type="password"
+                name="newPassword"
+                autoComplete="new-password"
+                required
+                minLength={12}
+                maxLength={72}
+              />
+              <small>
+                At least 12 characters, at most 72 UTF-8 bytes; use a unique
+                password.
+              </small>
+            </label>
+            <label>
+              Repeat new password
+              <input
+                type="password"
+                name="confirmPassword"
+                autoComplete="new-password"
+                required
+                minLength={12}
+                maxLength={72}
+              />
+            </label>
+            <label className="check-row">
+              <input
+                type="checkbox"
+                checked={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.checked)}
+              />
+              I understand changing my password signs out every session.
+            </label>
+            <div className="row-actions">
+              <button
+                className="button primary"
+                disabled={busy || !confirmPassword}
+              >
+                Change password and sign out
+              </button>
+              <button
+                type="button"
+                className="button outline"
+                disabled={busy}
+                onClick={() => {
+                  setShowPassword(false);
+                  setConfirmPassword(false);
+                }}
+              >
+                Cancel password change
+              </button>
+            </div>
+          </form>
+        ) : (
+          <button
+            className="button primary spaced-button"
+            onClick={() => {
+              setShowAll(false);
+              setConfirmAll(false);
+              setShowPassword(true);
+            }}
+          >
+            Review password change
+          </button>
+        )}
+      </section>
+    </>
+  );
+}
+type Favorite = {
+  entityType: "doctor" | "hospital";
+  entityId: number | string;
+  name: string;
+  city: string;
+  specialty?: string;
+  isDemo: boolean;
+};
+function useFavorites(enabled: boolean) {
+  const list = useLoad<Favorite[]>(enabled ? "/favorites" : null),
+    [error, setError] = useState(""),
+    [success, setSuccess] = useState(""),
+    [busy, setBusy] = useState("");
+  const has = (entityType: Favorite["entityType"], entityId: number | string) =>
+    (list.data || []).some(
+      (row) =>
+        row.entityType === entityType &&
+        String(row.entityId) === String(entityId),
+    );
+  const toggle = async (
+    entityType: Favorite["entityType"],
+    entityId: number | string,
+  ) => {
+    if (!enabled || busy || list.loading || list.error) return;
+    const key = entityType + ":" + entityId;
+    setBusy(key);
+    setError("");
+    setSuccess("");
+    try {
+      if (has(entityType, entityId)) {
+        await api(
+          "/favorites/" +
+            entityType +
+            "/" +
+            encodeURIComponent(String(entityId)),
+          "DELETE",
+        );
+        setSuccess("Removed from your saved providers.");
+      } else {
+        await api("/favorites", "POST", { entityType, entityId });
+        setSuccess("Added to your saved providers.");
+      }
+      await list.reload();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy("");
+    }
+  };
+  return {
+    ...list,
+    has,
+    toggle,
+    busy,
+    loadError: list.error,
+    error: error || list.error,
+    success,
+  };
+}
+function FavoriteButton({
+  favorites,
+  entityType,
+  entityId,
+  name,
+}: {
+  favorites: ReturnType<typeof useFavorites>;
+  entityType: Favorite["entityType"];
+  entityId: number | string;
+  name: string;
+}) {
+  const saved = favorites.has(entityType, entityId);
+  return (
+    <button
+      type="button"
+      className="button outline"
+      aria-label={
+        (saved ? "Remove " : "Save ") +
+        name +
+        (saved ? " from saved providers" : " to saved providers")
+      }
+      aria-pressed={saved}
+      disabled={
+        Boolean(favorites.busy) ||
+        favorites.loading ||
+        Boolean(favorites.loadError)
+      }
+      onClick={() => favorites.toggle(entityType, entityId)}
+    >
+      <Bookmark size={17} fill={saved ? "currentColor" : "none"} />
+      {saved ? "Saved" : "Save"}
+    </button>
+  );
+}
+function FavoritesPage() {
+  const favorites = useFavorites(true);
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <span className="kicker">Your saved care directory</span>
+          <h1>Saved providers.</h1>
+          <p>
+            Keep a private list of directory entries. A saved provider is
+            neither a medical recommendation nor a confirmed appointment.
+          </p>
+        </div>
+        <div className="row-actions">
+          <Link to="/dashboard/doctors" className="button primary">
+            Find doctors
+          </Link>
+          <Link to="/hospitals" className="button outline">
+            Explore hospitals
+          </Link>
+        </div>
+      </div>
+      <Feedback error={favorites.error} success={favorites.success} />
+      {favorites.loadError && (
+        <button className="button outline" onClick={favorites.reload}>
+          Retry saved providers
+        </button>
+      )}
+      <section className="panel">
+        <h2>Your favorites</h2>
+        {favorites.loading ? (
+          <Waiting />
+        ) : (
+          (favorites.data || []).map((row) => (
+            <div
+              className="record-row"
+              key={row.entityType + ":" + row.entityId}
+            >
+              <span className="glyph">
+                {row.entityType === "doctor" ? <Stethoscope /> : <HeartPulse />}
+              </span>
+              <div className="row-main">
+                <strong>{row.name}</strong>
+                <small>
+                  {statusLabel(row.entityType)} ·{" "}
+                  {row.specialty ? row.specialty + " · " : ""}
+                  {row.city}
+                </small>
+                {row.isDemo && (
+                  <span className="badge warning">Demo listing</span>
+                )}
+              </div>
+              <FavoriteButton
+                favorites={favorites}
+                entityType={row.entityType}
+                entityId={row.entityId}
+                name={row.name}
+              />
+            </div>
+          ))
+        )}
+        {!favorites.loading &&
+          !favorites.error &&
+          favorites.data?.length === 0 && (
+            <Empty
+              title="No saved providers"
+              body="Save available doctors or hospitals from their directory."
+            />
+          )}
+      </section>
+    </>
+  );
+}
+type TrendPoint = {
+  date: string;
+  average: number;
+  min: number;
+  max: number;
+  count: number;
+  unit: string;
+};
+type TrendResponse = {
+  metric: string;
+  periodDays: number;
+  source: string;
+  points: TrendPoint[];
+};
+function HealthTrends() {
+  const [metric, setMetric] = useState("weight"),
+    [period, setPeriod] = useState("7");
+  const list = useLoad<TrendResponse>(
+    "/health-tracking/trends?metric=" +
+      encodeURIComponent(metric) +
+      "&periodDays=" +
+      period,
+  );
+  const points = (list.data?.points || []).filter((p) =>
+    [p.average, p.min, p.max, p.count].every(Number.isFinite),
+  );
+  const fmt = (n: number) =>
+    new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(n);
+  const low = points.length ? Math.min(...points.map((x) => x.min)) : 0,
+    high = points.length ? Math.max(...points.map((x) => x.max)) : 0,
+    pad =
+      high === low ? Math.max(Math.abs(high) * 0.05, 1) : (high - low) * 0.08,
+    domainLow = low - pad,
+    domainHigh = high + pad;
+  const start = points.length ? Date.parse(points[0].date + "T00:00:00Z") : 0,
+    end = points.length
+      ? Date.parse(points[points.length - 1].date + "T00:00:00Z")
+      : 0;
+  const x = (date: string) =>
+    start === end
+      ? 310
+      : 56 + ((Date.parse(date + "T00:00:00Z") - start) / (end - start)) * 510;
+  const y = (value: number) =>
+    188 - ((value - domainLow) / (domainHigh - domainLow)) * 148;
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <span className="kicker">Patient-entered measurements</span>
+          <h1>Health trends.</h1>
+          <p>
+            Review descriptive summaries of your own recorded values using
+            calendar dates in India Standard Time. No diagnosis, normal range,
+            clinical interpretation or predicted value is provided.
+          </p>
+        </div>
+        <Link to="/dashboard/health" className="button outline">
+          Record a measurement
+        </Link>
+      </div>
+      <section className="panel">
+        <div className="section-heading">
+          <div>
+            <h2>Daily recorded measurements</h2>
+            <p>
+              Points represent actual days with entries. Missing days are not
+              invented.
+            </p>
+          </div>
+          <div className="trend-filters">
+            <label>
+              Measurement
+              <select
+                aria-label="Trend measurement"
+                value={metric}
+                onChange={(e) => setMetric(e.target.value)}
+              >
+                {Object.entries(metricUnits).map(([key, unit]) => (
+                  <option value={key} key={key}>
+                    {statusLabel(key)} ({unit})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Period
+              <select
+                aria-label="Trend period"
+                value={period}
+                onChange={(e) => setPeriod(e.target.value)}
+              >
+                {[7, 30, 90].map((n) => (
+                  <option key={n} value={n}>
+                    Last {n} days
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </div>
+        <Feedback error={list.error} />
+        {list.loading ? (
+          <Waiting />
+        ) : points.length ? (
+          <>
+            <div className="trend-summary">
+              <strong>
+                {points.length} recorded day{points.length === 1 ? "" : "s"}
+              </strong>
+              <span>
+                {points.reduce((sum, p) => sum + p.count, 0)} patient-entered
+                measurement(s)
+              </span>
+              <span>Unit: {points[0].unit}</span>
+            </div>
+            <figure className="trend-figure">
+              <svg
+                viewBox="0 0 620 240"
+                role="img"
+                aria-label={
+                  "Daily average and observed minimum and maximum for " +
+                  statusLabel(metric) +
+                  ", " +
+                  points.length +
+                  " recorded days"
+                }
+              >
+                <line
+                  x1="56"
+                  y1="188"
+                  x2="566"
+                  y2="188"
+                  className="chart-axis"
+                />
+                <line x1="56" y1="40" x2="56" y2="188" className="chart-axis" />
+                {[domainLow, (domainLow + domainHigh) / 2, domainHigh].map(
+                  (n) => (
+                    <g key={n}>
+                      <line
+                        x1="56"
+                        y1={y(n)}
+                        x2="566"
+                        y2={y(n)}
+                        className="chart-grid"
+                      />
+                      <text x="49" y={y(n) + 4} textAnchor="end">
+                        {fmt(n)}
+                      </text>
+                    </g>
+                  ),
+                )}
+                {points.map((p, i) => (
+                  <g key={p.date}>
+                    {i > 0 &&
+                      Date.parse(p.date + "T00:00:00Z") -
+                        Date.parse(points[i - 1].date + "T00:00:00Z") ===
+                        86400000 && (
+                        <line
+                          className="chart-connection"
+                          x1={x(points[i - 1].date)}
+                          y1={y(points[i - 1].average)}
+                          x2={x(p.date)}
+                          y2={y(p.average)}
+                        />
+                      )}
+                    <line
+                      className="chart-range"
+                      x1={x(p.date)}
+                      x2={x(p.date)}
+                      y1={y(p.min)}
+                      y2={y(p.max)}
+                    />
+                    <circle
+                      className="chart-point"
+                      cx={x(p.date)}
+                      cy={y(p.average)}
+                      r="4"
+                    >
+                      <title>
+                        {p.date}: average {fmt(p.average)} {p.unit}; min{" "}
+                        {fmt(p.min)}, max {fmt(p.max)}
+                      </title>
+                    </circle>
+                    {(i === 0 || i === points.length - 1) && (
+                      <text x={x(p.date)} y="212" textAnchor="middle">
+                        {p.date}
+                      </text>
+                    )}
+                  </g>
+                ))}
+              </svg>
+              <figcaption>
+                Dots show each recorded day's average; vertical bars show
+                observed minimum and maximum. Consecutive measured days may be
+                connected; gaps remain empty.
+              </figcaption>
+            </figure>
+            <div
+              className="table-scroll"
+              tabIndex={0}
+              role="region"
+              aria-label="Detailed daily measurements table"
+            >
+              <table className="trend-table">
+                <caption>Actual patient-entered measurements by date</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Date (IST)</th>
+                    <th scope="col">Average</th>
+                    <th scope="col">Min</th>
+                    <th scope="col">Max</th>
+                    <th scope="col">Count</th>
+                    <th scope="col">Unit</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {points.map((p) => (
+                    <tr key={p.date}>
+                      <th scope="row">{p.date}</th>
+                      <td>{fmt(p.average)}</td>
+                      <td>{fmt(p.min)}</td>
+                      <td>{fmt(p.max)}</td>
+                      <td>{p.count}</td>
+                      <td>{p.unit}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        ) : (
+          !list.error && (
+            <Empty
+              title="No recorded measurements in this period"
+              body="Add your own readings first. MediSync does not generate substitute values."
+            >
+              <Link className="button outline" to="/dashboard/health">
+                Record a measurement
+              </Link>
+            </Empty>
+          )
+        )}
+      </section>
+    </>
+  );
+}
 function App() {
   return (
     <BrowserRouter>
@@ -6571,7 +7606,11 @@ function App() {
             element={
               <>
                 <Header />
-                <main className="container public-page">
+                <main
+                  className="container public-page"
+                  id="main-content"
+                  tabIndex={-1}
+                >
                   <Empty
                     title="Page not found"
                     body="This page is not available."

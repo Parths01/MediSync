@@ -1,0 +1,643 @@
+# Rebuild MySQL data dictionary
+
+Source-derived from the isolated rebuild migrations. No legacy schema, production records, credentials, or generated demo rows are read. SQL definitions are the authority; this summary records columns and constraints, not clinical or regulatory certification. All listed tables are InnoDB/utf8mb4 as declared. Store only synthetic or authorized nonclinical development data. Sensitive fields (hashes, token hashes, content, account details and user-entered records) are not public outputs.
+
+## Migration `001_core.sql`
+
+### `users`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY` |
+| `email` | `VARCHAR(255) NOT NULL UNIQUE` |
+| `password_hash` | `VARCHAR(255) NOT NULL` |
+| `display_name` | `VARCHAR(120) NOT NULL` |
+| `role` | `ENUM('patient','doctor','hospital_admin','receptionist','pharmacist','lab_technician','ambulance_operator','insurance_manager','support_executive','super_admin') NOT NULL DEFAULT 'patient'` |
+| `is_active` | `BOOLEAN NOT NULL DEFAULT TRUE` |
+| `email_verified_at` | `TIMESTAMP NULL` |
+| `is_demo` | `BOOLEAN NOT NULL DEFAULT FALSE` |
+| `created_at` | `TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP` |
+| `updated_at` | `TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+### `sessions`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `CHAR(36) PRIMARY KEY` |
+| `user_id` | `BIGINT UNSIGNED NOT NULL` |
+| `refresh_hash` | `CHAR(64) NOT NULL UNIQUE` |
+| `expiry` | `DATETIME NOT NULL` |
+| `revoked_at` | `DATETIME NULL` |
+| `created_at` | `TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE`; `INDEX(user_id,revoked_at,expiry)`.
+
+### `organizations`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY` |
+| `name` | `VARCHAR(160) NOT NULL` |
+| `type` | `ENUM('hospital','pharmacy','laboratory','ambulance','insurer') NOT NULL` |
+| `city` | `VARCHAR(100) NOT NULL` |
+| `verified` | `BOOLEAN NOT NULL DEFAULT FALSE` |
+| `is_demo` | `BOOLEAN NOT NULL DEFAULT FALSE` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+| `updated_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+### `organization_members`
+
+| Column | SQL type / definition |
+|---|---|
+| `organization_id` | `BIGINT UNSIGNED NOT NULL` |
+| `user_id` | `BIGINT UNSIGNED NOT NULL` |
+
+Constraints/indexes: `PRIMARY KEY(organization_id,user_id)`; `FOREIGN KEY(organization_id) REFERENCES organizations(id)`; `FOREIGN KEY(user_id) REFERENCES users(id)`.
+
+### `patient_profiles`
+
+| Column | SQL type / definition |
+|---|---|
+| `user_id` | `BIGINT UNSIGNED PRIMARY KEY` |
+| `phone` | `VARCHAR(30)` |
+| `city` | `VARCHAR(100)` |
+| `preferred_language` | `VARCHAR(10) DEFAULT 'en'` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+| `updated_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE RESTRICT`.
+
+### `specialties`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `name` | `VARCHAR(120) NOT NULL UNIQUE` |
+
+### `doctors`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `user_id` | `BIGINT UNSIGNED NOT NULL UNIQUE` |
+| `organization_id` | `BIGINT UNSIGNED` |
+| `specialty_id` | `BIGINT UNSIGNED NOT NULL` |
+| `bio` | `VARCHAR(1000) NOT NULL DEFAULT ''` |
+| `city` | `VARCHAR(100) NOT NULL` |
+| `consultation_fee_paise` | `INT UNSIGNED NOT NULL DEFAULT 0` |
+| `registration_number` | `VARCHAR(100)` |
+| `verified` | `BOOLEAN NOT NULL DEFAULT FALSE` |
+| `is_demo` | `BOOLEAN NOT NULL DEFAULT FALSE` |
+
+Constraints/indexes: `FOREIGN KEY(user_id) REFERENCES users(id)`; `FOREIGN KEY(organization_id) REFERENCES organizations(id)`; `FOREIGN KEY(specialty_id) REFERENCES specialties(id)`; `INDEX(city, specialty_id, verified)`; `FULLTEXT(bio)`.
+
+### `appointment_slots`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `doctor_id` | `BIGINT UNSIGNED NOT NULL` |
+| `starts_at` | `DATETIME NOT NULL` |
+| `ends_at` | `DATETIME NOT NULL` |
+| `enabled` | `BOOLEAN NOT NULL DEFAULT TRUE` |
+
+Constraints/indexes: `UNIQUE(doctor_id,starts_at)`; `CHECK(ends_at > starts_at)`; `FOREIGN KEY(doctor_id) REFERENCES doctors(id)`.
+
+### `appointments`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `patient_id` | `BIGINT UNSIGNED NOT NULL` |
+| `slot_id` | `BIGINT UNSIGNED NOT NULL` |
+| `consultation_type` | `ENUM('in_person','online') NOT NULL` |
+| `reason` | `VARCHAR(1000) NOT NULL` |
+| `status` | `ENUM('PENDING','CONFIRMED','CHECKED_IN','IN_PROGRESS','COMPLETED','CANCELLED','NO_SHOW') NOT NULL DEFAULT 'PENDING'` |
+| `active_slot` | `BIGINT UNSIGNED GENERATED ALWAYS AS (CASE WHEN status IN ('PENDING','CONFIRMED','CHECKED_IN','IN_PROGRESS') THEN slot_id ELSE NULL END) STORED` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+| `updated_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `UNIQUE(active_slot)`; `FOREIGN KEY(patient_id) REFERENCES users(id)`; `FOREIGN KEY(slot_id) REFERENCES appointment_slots(id)`; `INDEX(patient_id,created_at)`.
+
+### `notification_events`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `user_id` | `BIGINT UNSIGNED NOT NULL` |
+| `title` | `VARCHAR(140) NOT NULL` |
+| `body` | `VARCHAR(500) NOT NULL` |
+| `read_at` | `TIMESTAMP NULL` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `FOREIGN KEY(user_id) REFERENCES users(id)`; `INDEX(user_id,read_at,created_at)`.
+
+### `health_measurements`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `patient_id` | `BIGINT UNSIGNED NOT NULL` |
+| `metric` | `ENUM('weight','heart_rate','blood_glucose','temperature','oxygen_saturation','sleep','water','steps','systolic_bp','diastolic_bp') NOT NULL` |
+| `value` | `DECIMAL(10,3) NOT NULL` |
+| `unit` | `VARCHAR(24) NOT NULL` |
+| `measured_at` | `DATETIME NOT NULL` |
+| `source` | `ENUM('patient_entered','clinician_verified') NOT NULL DEFAULT 'patient_entered'` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `CHECK(value>=0)`; `FOREIGN KEY(patient_id) REFERENCES users(id)`; `INDEX(patient_id,metric,measured_at)`.
+
+### `medication_reminders`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `patient_id` | `BIGINT UNSIGNED NOT NULL` |
+| `medicine_name` | `VARCHAR(160) NOT NULL` |
+| `dose_text` | `VARCHAR(120) NOT NULL` |
+| `instructions` | `VARCHAR(500)` |
+| `reminder_time` | `TIME NOT NULL` |
+| `start_date` | `DATE NOT NULL` |
+| `end_date` | `DATE NULL` |
+| `enabled` | `BOOLEAN NOT NULL DEFAULT TRUE` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+| `updated_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `CHECK(end_date IS NULL OR end_date>=start_date)`; `FOREIGN KEY(patient_id) REFERENCES users(id)`; `INDEX(patient_id,enabled)`.
+
+### `medication_logs`
+
+| Column | SQL type / definition |
+|---|---|
+| `reminder_id` | `BIGINT UNSIGNED NOT NULL` |
+| `occurrence_date` | `DATE NOT NULL` |
+| `status` | `ENUM('taken','skipped') NOT NULL` |
+| `logged_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `PRIMARY KEY(reminder_id,occurrence_date)`; `FOREIGN KEY(reminder_id) REFERENCES medication_reminders(id)`.
+
+### `consent_records`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `patient_id` | `BIGINT UNSIGNED NOT NULL` |
+| `grantee_id` | `BIGINT UNSIGNED NOT NULL` |
+| `scope` | `ENUM('medical_records','prescriptions') NOT NULL` |
+| `expires_at` | `DATETIME NOT NULL` |
+| `revoked_at` | `DATETIME NULL` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `FOREIGN KEY(patient_id) REFERENCES users(id)`; `FOREIGN KEY(grantee_id) REFERENCES users(id)`; `INDEX(patient_id,grantee_id,scope,expires_at)`.
+
+### `medical_records`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `patient_id` | `BIGINT UNSIGNED NOT NULL` |
+| `created_by` | `BIGINT UNSIGNED NOT NULL` |
+| `title` | `VARCHAR(160) NOT NULL` |
+| `category` | `ENUM('patient_note','consultation','laboratory','imaging','vaccination','allergy','other') NOT NULL` |
+| `content` | `TEXT NOT NULL` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `FOREIGN KEY(patient_id) REFERENCES users(id)`; `FOREIGN KEY(created_by) REFERENCES users(id)`; `INDEX(patient_id,created_at)`.
+
+### `audit_logs`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `actor_id` | `BIGINT UNSIGNED NULL` |
+| `action` | `VARCHAR(100) NOT NULL` |
+| `resource_type` | `VARCHAR(60) NOT NULL` |
+| `resource_id` | `VARCHAR(100) NOT NULL` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `FOREIGN KEY(actor_id) REFERENCES users(id) ON DELETE SET NULL`; `INDEX(actor_id,created_at)`.
+
+### `support_tickets`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `user_id` | `BIGINT UNSIGNED NOT NULL` |
+| `subject` | `VARCHAR(180) NOT NULL` |
+| `message` | `TEXT NOT NULL` |
+| `status` | `ENUM('OPEN','IN_PROGRESS','RESOLVED') NOT NULL DEFAULT 'OPEN'` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+| `updated_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `FOREIGN KEY(user_id) REFERENCES users(id)`; `INDEX(user_id,status)`.
+
+## Migration `002_service_requests.sql`
+
+### `medicines`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `name` | `VARCHAR(160) NOT NULL` |
+| `category` | `VARCHAR(80) NOT NULL` |
+| `prescription_required` | `BOOLEAN NOT NULL DEFAULT TRUE` |
+| `is_demo` | `BOOLEAN NOT NULL DEFAULT FALSE` |
+| `source_reference` | `VARCHAR(255)` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `UNIQUE(name,is_demo)`.
+
+### `pharmacy_catalog`
+
+| Column | SQL type / definition |
+|---|---|
+| `pharmacy_id` | `BIGINT UNSIGNED NOT NULL` |
+| `medicine_id` | `BIGINT UNSIGNED NOT NULL` |
+
+Constraints/indexes: `PRIMARY KEY(pharmacy_id,medicine_id)`; `FOREIGN KEY(pharmacy_id) REFERENCES organizations(id)`; `FOREIGN KEY(medicine_id) REFERENCES medicines(id)`.
+
+### `lab_tests`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `name` | `VARCHAR(160) NOT NULL` |
+| `category` | `VARCHAR(80) NOT NULL` |
+| `is_demo` | `BOOLEAN NOT NULL DEFAULT FALSE` |
+| `source_reference` | `VARCHAR(255)` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `UNIQUE(name,is_demo)`.
+
+### `lab_catalog`
+
+| Column | SQL type / definition |
+|---|---|
+| `lab_id` | `BIGINT UNSIGNED NOT NULL` |
+| `test_id` | `BIGINT UNSIGNED NOT NULL` |
+
+Constraints/indexes: `PRIMARY KEY(lab_id,test_id)`; `FOREIGN KEY(lab_id) REFERENCES organizations(id)`; `FOREIGN KEY(test_id) REFERENCES lab_tests(id)`.
+
+### `pharmacy_requests`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `patient_id` | `BIGINT UNSIGNED NOT NULL` |
+| `pharmacy_id` | `BIGINT UNSIGNED NOT NULL` |
+| `medicine_id` | `BIGINT UNSIGNED NOT NULL` |
+| `quantity` | `SMALLINT UNSIGNED NOT NULL CHECK(quantity BETWEEN 1 AND 10)` |
+| `status` | `ENUM('REQUESTED','REVIEWED','DECLINED','CANCELLED') NOT NULL DEFAULT 'REQUESTED'` |
+| `is_demo` | `BOOLEAN NOT NULL DEFAULT TRUE CHECK(is_demo=TRUE)` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+| `updated_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `FOREIGN KEY(patient_id) REFERENCES users(id)`; `FOREIGN KEY(pharmacy_id,medicine_id) REFERENCES pharmacy_catalog(pharmacy_id,medicine_id)`; `INDEX(patient_id,created_at)`; `INDEX(pharmacy_id,status)`.
+
+### `lab_requests`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `patient_id` | `BIGINT UNSIGNED NOT NULL` |
+| `lab_id` | `BIGINT UNSIGNED NOT NULL` |
+| `test_id` | `BIGINT UNSIGNED NOT NULL` |
+| `requested_date` | `DATE NOT NULL` |
+| `status` | `ENUM('REQUESTED','REVIEWED','DECLINED','CANCELLED') NOT NULL DEFAULT 'REQUESTED'` |
+| `is_demo` | `BOOLEAN NOT NULL DEFAULT TRUE CHECK(is_demo=TRUE)` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+| `updated_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `FOREIGN KEY(patient_id) REFERENCES users(id)`; `FOREIGN KEY(lab_id,test_id) REFERENCES lab_catalog(lab_id,test_id)`; `INDEX(patient_id,created_at)`; `INDEX(lab_id,status)`.
+
+### `insurance_requests`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `patient_id` | `BIGINT UNSIGNED NOT NULL` |
+| `insurer_id` | `BIGINT UNSIGNED NULL` |
+| `provider_name` | `VARCHAR(160) NOT NULL` |
+| `policy_reference` | `VARCHAR(90) NOT NULL` |
+| `description` | `VARCHAR(1000) NOT NULL` |
+| `status` | `ENUM('REQUESTED','REVIEWED','DECLINED','CANCELLED') NOT NULL DEFAULT 'REQUESTED'` |
+| `is_demo` | `BOOLEAN NOT NULL DEFAULT TRUE CHECK(is_demo=TRUE)` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+| `updated_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `FOREIGN KEY(patient_id) REFERENCES users(id)`; `FOREIGN KEY(insurer_id) REFERENCES organizations(id)`; `INDEX(patient_id,created_at)`; `INDEX(insurer_id,status)`.
+
+### `organization_applications`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `applicant_id` | `BIGINT UNSIGNED NOT NULL` |
+| `name` | `VARCHAR(160) NOT NULL` |
+| `type` | `ENUM('hospital','pharmacy','laboratory','ambulance','insurer') NOT NULL` |
+| `city` | `VARCHAR(100) NOT NULL` |
+| `requested_role` | `ENUM('doctor','hospital_admin','receptionist','pharmacist','lab_technician','ambulance_operator','insurance_manager') NOT NULL` |
+| `documents_note` | `VARCHAR(1000) NOT NULL` |
+| `status` | `ENUM('REQUESTED','REVIEWED','DECLINED','CANCELLED') NOT NULL DEFAULT 'REQUESTED'` |
+| `is_demo` | `BOOLEAN NOT NULL DEFAULT TRUE CHECK(is_demo=TRUE)` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+| `updated_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `FOREIGN KEY(applicant_id) REFERENCES users(id)`; `INDEX(applicant_id,created_at)`; `INDEX(status,created_at)`.
+
+## Migration `003_private_workspace.sql`
+
+### `appointment_reschedules`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `appointment_id` | `BIGINT UNSIGNED NOT NULL` |
+| `patient_id` | `BIGINT UNSIGNED NOT NULL` |
+| `previous_slot_id` | `BIGINT UNSIGNED NOT NULL` |
+| `new_slot_id` | `BIGINT UNSIGNED NOT NULL` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `FOREIGN KEY(appointment_id) REFERENCES appointments(id)`; `FOREIGN KEY(patient_id) REFERENCES users(id)`; `FOREIGN KEY(previous_slot_id) REFERENCES appointment_slots(id)`; `FOREIGN KEY(new_slot_id) REFERENCES appointment_slots(id)`; `INDEX(appointment_id,created_at)`.
+
+### `family_profiles`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `owner_id` | `BIGINT UNSIGNED NOT NULL` |
+| `name` | `VARCHAR(120) NOT NULL` |
+| `relationship` | `ENUM('partner','child','parent','sibling','other') NOT NULL` |
+| `age_band` | `ENUM('child','adolescent','adult','older_adult') NOT NULL` |
+| `is_demo` | `BOOLEAN NOT NULL DEFAULT TRUE CHECK(is_demo=TRUE)` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+| `updated_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `FOREIGN KEY(owner_id) REFERENCES users(id)`; `INDEX(owner_id,created_at)`.
+
+### `passport_shares`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `patient_id` | `BIGINT UNSIGNED NOT NULL` |
+| `label` | `VARCHAR(120) NOT NULL` |
+| `token_hash` | `CHAR(64) NOT NULL UNIQUE` |
+| `expires_at` | `DATETIME NOT NULL` |
+| `revoked_at` | `DATETIME NULL` |
+| `is_demo` | `BOOLEAN NOT NULL DEFAULT TRUE CHECK(is_demo=TRUE)` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `FOREIGN KEY(patient_id) REFERENCES users(id)`; `INDEX(patient_id,created_at)`; `INDEX(expires_at,revoked_at)`.
+
+### `passport_access_events`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `share_id` | `BIGINT UNSIGNED NOT NULL` |
+| `accessed_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `FOREIGN KEY(share_id) REFERENCES passport_shares(id)`; `INDEX(share_id,accessed_at)`.
+
+### `hospital_wards`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `hospital_id` | `BIGINT UNSIGNED NOT NULL` |
+| `name` | `VARCHAR(100) NOT NULL` |
+| `is_demo` | `BOOLEAN NOT NULL DEFAULT TRUE CHECK(is_demo=TRUE)` |
+
+Constraints/indexes: `UNIQUE(hospital_id,name)`; `FOREIGN KEY(hospital_id) REFERENCES organizations(id)`.
+
+### `hospital_beds`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `ward_id` | `BIGINT UNSIGNED NOT NULL` |
+| `bed_label` | `VARCHAR(50) NOT NULL` |
+| `bed_type` | `ENUM('general','private','intensive_demo') NOT NULL` |
+| `maintenance` | `BOOLEAN NOT NULL DEFAULT FALSE` |
+| `is_demo` | `BOOLEAN NOT NULL DEFAULT TRUE CHECK(is_demo=TRUE)` |
+
+Constraints/indexes: `FOREIGN KEY(ward_id) REFERENCES hospital_wards(id)`; `UNIQUE(ward_id,bed_label)`.
+
+### `hospital_intake_requests`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `patient_id` | `BIGINT UNSIGNED NOT NULL` |
+| `hospital_id` | `BIGINT UNSIGNED NOT NULL` |
+| `bed_id` | `BIGINT UNSIGNED NOT NULL` |
+| `requested_date` | `DATE NOT NULL` |
+| `notes` | `VARCHAR(1000) NOT NULL` |
+| `status` | `ENUM('REQUESTED','RESERVED','DECLINED','CANCELLED','RELEASED') NOT NULL DEFAULT 'REQUESTED'` |
+| `reserved_bed` | `BIGINT UNSIGNED GENERATED ALWAYS AS (CASE WHEN status='RESERVED' THEN bed_id ELSE NULL END) STORED` |
+| `is_demo` | `BOOLEAN NOT NULL DEFAULT TRUE CHECK(is_demo=TRUE)` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+| `updated_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `UNIQUE(reserved_bed)`; `FOREIGN KEY(patient_id) REFERENCES users(id)`; `FOREIGN KEY(hospital_id) REFERENCES organizations(id)`; `FOREIGN KEY(bed_id) REFERENCES hospital_beds(id)`; `INDEX(patient_id,created_at)`; `INDEX(hospital_id,status)`.
+
+## Migration `004_scoped_collaboration.sql`
+
+### `appointment_messages`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `appointment_id` | `BIGINT UNSIGNED NOT NULL` |
+| `sender_id` | `BIGINT UNSIGNED NOT NULL` |
+| `sender_role` | `ENUM('patient','doctor') NOT NULL` |
+| `body` | `VARCHAR(2000) NOT NULL` |
+| `is_demo` | `BOOLEAN NOT NULL DEFAULT TRUE CHECK(is_demo=TRUE)` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `FOREIGN KEY(appointment_id) REFERENCES appointments(id)`; `FOREIGN KEY(sender_id) REFERENCES users(id)`; `INDEX(appointment_id,created_at)`.
+
+### `consultation_demo_notes`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `appointment_id` | `BIGINT UNSIGNED NOT NULL` |
+| `author_id` | `BIGINT UNSIGNED NOT NULL` |
+| `title` | `VARCHAR(160) NOT NULL` |
+| `summary` | `VARCHAR(2000) NOT NULL` |
+| `status` | `ENUM('DRAFT','SHARED') NOT NULL DEFAULT 'DRAFT'` |
+| `is_demo` | `BOOLEAN NOT NULL DEFAULT TRUE CHECK(is_demo=TRUE)` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+| `shared_at` | `TIMESTAMP NULL` |
+
+Constraints/indexes: `FOREIGN KEY(appointment_id) REFERENCES appointments(id)`; `FOREIGN KEY(author_id) REFERENCES users(id)`; `INDEX(appointment_id,status)`.
+
+### `prescription_demo_drafts`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `appointment_id` | `BIGINT UNSIGNED NOT NULL` |
+| `author_id` | `BIGINT UNSIGNED NOT NULL` |
+| `label` | `VARCHAR(160) NOT NULL` |
+| `demo_item` | `VARCHAR(160) NOT NULL` |
+| `instructions` | `VARCHAR(1000) NOT NULL` |
+| `status` | `ENUM('DRAFT','SHARED') NOT NULL DEFAULT 'DRAFT'` |
+| `is_demo` | `BOOLEAN NOT NULL DEFAULT TRUE CHECK(is_demo=TRUE)` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+| `shared_at` | `TIMESTAMP NULL` |
+
+Constraints/indexes: `FOREIGN KEY(appointment_id) REFERENCES appointments(id)`; `FOREIGN KEY(author_id) REFERENCES users(id)`; `INDEX(appointment_id,status)`.
+
+### `lab_demo_reports`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `request_id` | `BIGINT UNSIGNED NOT NULL` |
+| `author_id` | `BIGINT UNSIGNED NOT NULL` |
+| `title` | `VARCHAR(160) NOT NULL` |
+| `summary` | `VARCHAR(2000) NOT NULL` |
+| `status` | `ENUM('DRAFT','SHARED') NOT NULL DEFAULT 'DRAFT'` |
+| `is_demo` | `BOOLEAN NOT NULL DEFAULT TRUE CHECK(is_demo=TRUE)` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+| `shared_at` | `TIMESTAMP NULL` |
+
+Constraints/indexes: `FOREIGN KEY(request_id) REFERENCES lab_requests(id)`; `FOREIGN KEY(author_id) REFERENCES users(id)`; `INDEX(request_id,status)`.
+
+### `support_demo_scope`
+
+| Column | SQL type / definition |
+|---|---|
+| `ticket_id` | `BIGINT UNSIGNED PRIMARY KEY` |
+| `is_demo` | `BOOLEAN NOT NULL DEFAULT TRUE CHECK(is_demo=TRUE)` |
+| `consented_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `FOREIGN KEY(ticket_id) REFERENCES support_tickets(id)`.
+
+### `support_messages`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `ticket_id` | `BIGINT UNSIGNED NOT NULL` |
+| `sender_id` | `BIGINT UNSIGNED NOT NULL` |
+| `sender_role` | `ENUM('owner','support') NOT NULL` |
+| `body` | `VARCHAR(2000) NOT NULL` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `FOREIGN KEY(ticket_id) REFERENCES support_tickets(id)`; `FOREIGN KEY(sender_id) REFERENCES users(id)`; `INDEX(ticket_id,created_at)`.
+
+### `record_demo_attachments`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `record_id` | `BIGINT UNSIGNED NOT NULL` |
+| `owner_id` | `BIGINT UNSIGNED NOT NULL` |
+| `file_name` | `VARCHAR(95) NOT NULL` |
+| `content_text` | `TEXT NOT NULL` |
+| `size_bytes` | `INT UNSIGNED NOT NULL CHECK(size_bytes BETWEEN 1 AND 8192)` |
+| `sha256` | `CHAR(64) NOT NULL` |
+| `is_demo` | `BOOLEAN NOT NULL DEFAULT TRUE CHECK(is_demo=TRUE)` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `FOREIGN KEY(record_id) REFERENCES medical_records(id)`; `FOREIGN KEY(owner_id) REFERENCES users(id)`; `INDEX(record_id,created_at)`.
+
+## Migration `005_editorial_and_training.sql`
+
+### `demo_help_articles`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `author_id` | `BIGINT UNSIGNED NOT NULL` |
+| `title` | `VARCHAR(160) NOT NULL` |
+| `summary` | `VARCHAR(300) NOT NULL` |
+| `body` | `TEXT NOT NULL` |
+| `category` | `ENUM('platform_help','privacy','account','demo_workflow') NOT NULL` |
+| `status` | `ENUM('DRAFT','PUBLISHED','ARCHIVED') NOT NULL DEFAULT 'DRAFT'` |
+| `is_demo` | `BOOLEAN NOT NULL DEFAULT TRUE CHECK(is_demo=TRUE)` |
+| `published_at` | `DATETIME NULL` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+| `updated_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `FOREIGN KEY(author_id) REFERENCES users(id)`; `INDEX(status,category,published_at)`.
+
+### `demo_appointment_reviews`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `appointment_id` | `BIGINT UNSIGNED NOT NULL UNIQUE` |
+| `patient_id` | `BIGINT UNSIGNED NOT NULL` |
+| `doctor_id` | `BIGINT UNSIGNED NOT NULL` |
+| `rating` | `TINYINT UNSIGNED NOT NULL CHECK(rating BETWEEN 1 AND 5)` |
+| `comment` | `VARCHAR(500) NOT NULL` |
+| `status` | `ENUM('PENDING','PUBLISHED','REJECTED','WITHDRAWN') NOT NULL DEFAULT 'PENDING'` |
+| `is_demo` | `BOOLEAN NOT NULL DEFAULT TRUE CHECK(is_demo=TRUE)` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+| `updated_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `FOREIGN KEY(appointment_id) REFERENCES appointments(id)`; `FOREIGN KEY(patient_id) REFERENCES users(id)`; `FOREIGN KEY(doctor_id) REFERENCES doctors(id)`; `INDEX(doctor_id,status,created_at)`; `INDEX(patient_id,created_at)`.
+
+### `demo_emergency_exercises`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `patient_id` | `BIGINT UNSIGNED NOT NULL` |
+| `organization_id` | `BIGINT UNSIGNED NOT NULL` |
+| `scenario` | `ENUM('practice_navigation','practice_contact','practice_checklist') NOT NULL` |
+| `status` | `ENUM('RECORDED','REVIEWED','CANCELLED') NOT NULL DEFAULT 'RECORDED'` |
+| `is_demo` | `BOOLEAN NOT NULL DEFAULT TRUE CHECK(is_demo=TRUE)` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+| `updated_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `FOREIGN KEY(patient_id) REFERENCES users(id)`; `FOREIGN KEY(organization_id) REFERENCES organizations(id)`; `INDEX(patient_id,created_at)`; `INDEX(organization_id,status)`.
+
+## Migration `006_account_security_and_favorites.sql`
+
+### `login_history`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `user_id` | `BIGINT UNSIGNED NOT NULL` |
+| `event` | `ENUM('LOGIN_SUCCESS','LOGIN_FAILED','PASSWORD_CHANGED','LOGOUT_ALL','SESSION_REVOKED') NOT NULL` |
+| `device_label` | `VARCHAR(40) NOT NULL` |
+| `created_at` | `TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE`; `INDEX(user_id,created_at)`.
+
+### `favorite_doctors`
+
+| Column | SQL type / definition |
+|---|---|
+| `patient_id` | `BIGINT UNSIGNED NOT NULL` |
+| `doctor_id` | `BIGINT UNSIGNED NOT NULL` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `PRIMARY KEY(patient_id,doctor_id)`; `FOREIGN KEY(patient_id) REFERENCES users(id) ON DELETE CASCADE`; `FOREIGN KEY(doctor_id) REFERENCES doctors(id) ON DELETE CASCADE`.
+
+### `favorite_hospitals`
+
+| Column | SQL type / definition |
+|---|---|
+| `patient_id` | `BIGINT UNSIGNED NOT NULL` |
+| `hospital_id` | `BIGINT UNSIGNED NOT NULL` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `PRIMARY KEY(patient_id,hospital_id)`; `FOREIGN KEY(patient_id) REFERENCES users(id) ON DELETE CASCADE`; `FOREIGN KEY(hospital_id) REFERENCES organizations(id) ON DELETE CASCADE`.
+
+Additional table changes:
+
+```sql
+ALTER TABLE sessions ADD COLUMN device_label VARCHAR(40) NOT NULL DEFAULT 'Unknown browser',
+ ADD COLUMN last_seen_at DATETIME NULL, ADD COLUMN generation INT UNSIGNED NOT NULL DEFAULT 0;
+```
+
+
+**Application tables declared: 45.** The migration runner also maintains the separate `schema_migrations` ledger (not patient data): `version VARCHAR(100) PRIMARY KEY`, `checksum CHAR(64) NOT NULL`, and `applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`. See the migration SQL for exact definition and rollback/backup instructions.

@@ -82,6 +82,52 @@ health.get("/", async (req, res) => {
     ),
   );
 });
+health.get("/trends", async (req, res) => {
+  const u = current(req, "patient"),
+    q = z
+      .object({
+        metric: z.enum(
+          Object.keys(unitFor) as [
+            keyof typeof unitFor,
+            ...(keyof typeof unitFor)[],
+          ],
+        ),
+        periodDays: z.enum(["7", "30", "90"]).default("30").transform(Number),
+      })
+      .strict()
+      .parse(req.query);
+  const today = new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
+  const start = new Date(
+    Date.parse(today + "T00:00:00+05:30") - (q.periodDays - 1) * 86400000,
+  )
+    .toISOString()
+    .slice(0, 19)
+    .replace("T", " ");
+  const raw = await rows<{
+    date: string;
+    average: string;
+    min: string;
+    max: string;
+    count: number;
+    unit: string;
+  }>(
+    pool,
+    `SELECT DATE_FORMAT(DATE_ADD(measured_at,INTERVAL 330 MINUTE),'%Y-%m-%d') AS date,AVG(value) AS average,MIN(value) AS min,MAX(value) AS max,COUNT(*) AS count,unit FROM health_measurements WHERE patient_id=? AND metric=? AND unit=? AND source='patient_entered' AND measured_at>=? AND measured_at<=UTC_TIMESTAMP() GROUP BY date,unit ORDER BY date`,
+    [u.id, q.metric, unitFor[q.metric], start],
+  );
+  send(res, {
+    metric: q.metric,
+    periodDays: q.periodDays,
+    source: "patient_entered",
+    points: raw.map((p) => ({
+      ...p,
+      average: Number(p.average),
+      min: Number(p.min),
+      max: Number(p.max),
+      count: Number(p.count),
+    })),
+  });
+});
 health.post("/", async (req, res) => {
   const u = current(req, "patient");
   const b = z

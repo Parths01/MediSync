@@ -87,8 +87,32 @@ jobs:
           path: |
             rebuild/ci-previews/landing.png
             rebuild/ci-previews/dashboard.png
+            rebuild/ci-previews/accessibility.json
           retention-days: 3
           if-no-files-found: warn
       - run: npm run build
       - name: Dependency audit
         run: npm audit --audit-level=high
+  local-container-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: rebuild
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate isolated local demo configuration
+        run: sh docker/init-demo-env.sh
+      - name: Validate and build local-only services
+        run: |
+          docker compose -p "medisync-demo-ci-$GITHUB_RUN_ID" --env-file docker/.env.demo -f docker-compose.demo.yaml config --quiet
+          docker compose -p "medisync-demo-ci-$GITHUB_RUN_ID" --env-file docker/.env.demo -f docker-compose.demo.yaml up -d --build web
+      - name: Smoke local deployment
+        run: python3 docker/smoke-demo.py
+      - name: Remove only this run's isolated containers and volumes
+        if: always()
+        run: |
+          if [ -f docker/.env.demo ]; then
+            docker compose -p "medisync-demo-ci-$GITHUB_RUN_ID" --env-file docker/.env.demo -f docker-compose.demo.yaml down -v
+            rm -f docker/.env.demo
+          fi
