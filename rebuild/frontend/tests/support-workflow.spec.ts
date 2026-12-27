@@ -22,15 +22,26 @@ async function login(
   ).toBeVisible();
 }
 async function mutate(page: Page, path: string, action: () => Promise<void>) {
+  const refreshPath = path.startsWith("/support-workflow/")
+    ? "/support-workflow/queue"
+    : path.startsWith("/admin/operations/support/")
+      ? "/admin/operations/support"
+      : "/support";
   const response = page.waitForResponse(
     (r) =>
       new URL(r.url()).pathname === "/api/v1" + path &&
       r.request().method() === "PATCH",
     { timeout: actionTimeout },
   );
-  await action();
-  const result = await response;
+  const refresh = page.waitForResponse(
+    (r) =>
+      new URL(r.url()).pathname === "/api/v1" + refreshPath &&
+      r.request().method() === "GET",
+    { timeout: actionTimeout },
+  );
+  const [result, queue] = await Promise.all([response, refresh, action()]);
   expect(result.ok(), "Workflow mutation failed at " + path).toBeTruthy();
+  expect(queue.ok(), "Workflow refresh failed at " + refreshPath).toBeTruthy();
   return result;
 }
 async function createTicket(page: Page, subject: string, shared: boolean) {
