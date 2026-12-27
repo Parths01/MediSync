@@ -1,0 +1,19 @@
+CREATE TABLE IF NOT EXISTS demo_service_feedback (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,kind ENUM('pharmacy','lab','hospital') NOT NULL,patient_id BIGINT UNSIGNED NOT NULL,organization_id BIGINT UNSIGNED NOT NULL,
+ pharmacy_request_id BIGINT UNSIGNED NULL UNIQUE,lab_request_id BIGINT UNSIGNED NULL UNIQUE,intake_id BIGINT UNSIGNED NULL UNIQUE,
+ rating TINYINT UNSIGNED NOT NULL CHECK(rating BETWEEN 1 AND 5),comment ENUM('REQUEST_CLEAR','STATUS_CLEAR','WORKFLOW_CONFUSING') NOT NULL,
+ status ENUM('PENDING','PUBLISHED','REJECTED','WITHDRAWN') NOT NULL DEFAULT 'PENDING',revision SMALLINT UNSIGNED NOT NULL DEFAULT 1 CHECK(revision BETWEEN 1 AND 100),
+ created_at DATETIME DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ CHECK((kind='pharmacy' AND pharmacy_request_id IS NOT NULL AND lab_request_id IS NULL AND intake_id IS NULL) OR (kind='lab' AND pharmacy_request_id IS NULL AND lab_request_id IS NOT NULL AND intake_id IS NULL) OR (kind='hospital' AND pharmacy_request_id IS NULL AND lab_request_id IS NULL AND intake_id IS NOT NULL)),
+ FOREIGN KEY(patient_id) REFERENCES users(id),FOREIGN KEY(organization_id) REFERENCES organizations(id),FOREIGN KEY(pharmacy_request_id) REFERENCES pharmacy_requests(id),FOREIGN KEY(lab_request_id) REFERENCES lab_requests(id),FOREIGN KEY(intake_id) REFERENCES hospital_intake_requests(id),INDEX(patient_id,created_at),INDEX(organization_id,status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS demo_service_feedback_replies (
+ review_id BIGINT UNSIGNED NOT NULL,author_id BIGINT UNSIGNED NOT NULL,revision SMALLINT UNSIGNED NOT NULL,
+ comment ENUM('THANK_YOU','WORKFLOW_NOTED','TRAINING_HELP_AVAILABLE') NOT NULL,status ENUM('PENDING','PUBLISHED','REJECTED') NOT NULL DEFAULT 'PENDING',created_at DATETIME DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(review_id,revision),
+ FOREIGN KEY(review_id) REFERENCES demo_service_feedback(id) ON DELETE CASCADE,FOREIGN KEY(author_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS demo_service_feedback_reports (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,review_id BIGINT UNSIGNED NOT NULL,reporter_id BIGINT UNSIGNED NOT NULL,revision SMALLINT UNSIGNED NOT NULL,
+ reason ENUM('INACCURATE','UNSUITABLE') NOT NULL,status ENUM('OPEN','DISMISSED','HIDDEN','OBSOLETE') NOT NULL DEFAULT 'OPEN',created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY(review_id) REFERENCES demo_service_feedback(id) ON DELETE CASCADE,FOREIGN KEY(reporter_id) REFERENCES users(id),UNIQUE(review_id,reporter_id,revision)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

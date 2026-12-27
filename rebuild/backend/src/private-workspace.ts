@@ -805,6 +805,30 @@ selfAccount.get("/me/export", async (req, res) => {
           [u.id],
         ],
       );
+    if (u.isDemo)
+      specs.push(
+        [
+          "ownFictionalNewsletterConsent",
+          "SELECT subscribed,consented_at AS consentedAt,unsubscribed_at AS unsubscribedAt FROM demo_newsletter_preferences WHERE user_id=?",
+          [u.id],
+        ],
+        [
+          "ownServiceFeedbackReports",
+          "SELECT review_id AS reviewId,revision,reason,status FROM demo_service_feedback_reports WHERE reporter_id=? ORDER BY id",
+          [u.id],
+        ],
+        [
+          "ownServiceFeedbackReplies",
+          "SELECT review_id AS reviewId,revision,comment,status FROM demo_service_feedback_replies WHERE author_id=? ORDER BY review_id",
+          [u.id],
+        ],
+      );
+    if (u.isDemo && u.role === "patient")
+      specs.push([
+        "ownServiceFeedback",
+        "SELECT id,kind,organization_id AS organizationId,COALESCE(pharmacy_request_id,lab_request_id,intake_id) AS serviceId,rating,comment,status,revision FROM demo_service_feedback WHERE patient_id=? ORDER BY id",
+        [u.id],
+      ]);
     const limited: string[] = [];
     for (const [key, query, args] of specs) {
       const result = await rows(tx, query + " LIMIT 1001", args);
@@ -886,6 +910,12 @@ selfAccount.post("/me/deactivate", async (req, res) => {
       "UPDATE demo_hospital_staff_assignments SET status='RELEASED' WHERE staff_id=? AND status='ACTIVE'",
       [u.id],
     );
+    if (u.isDemo)
+      await execute(
+        tx,
+        "UPDATE demo_newsletter_preferences SET subscribed=FALSE,unsubscribed_at=UTC_TIMESTAMP() WHERE user_id=? AND subscribed=TRUE",
+        [u.id],
+      );
     if (u.isDemo)
       await execute(
         tx,

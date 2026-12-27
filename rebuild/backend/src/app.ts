@@ -1,3 +1,5 @@
+import { demoNewsletter } from "./demo-newsletter.js";
+import { demoServiceFeedback } from "./demo-service-feedback.js";
 import { demoFamilySchedule } from "./demo-family-schedule.js";
 import { demoReminderCompletion } from "./demo-reminder-completion.js";
 import { demoDescriptiveHealth } from "./demo-descriptive-health.js";
@@ -435,6 +437,8 @@ export function createApp(
   app.use("/api/v1/demo-lab-packages", demoLabPackages);
   app.use("/api/v1/demo-vaccination", demoVaccination);
   app.use("/api/v1/demo-descriptive-health", demoDescriptiveHealth);
+  app.use("/api/v1/demo-newsletter", demoNewsletter);
+  app.use("/api/v1/demo-service-feedback", demoServiceFeedback);
   app.use("/api/v1/demo-family-schedule", demoFamilySchedule);
   app.use("/api/v1/demo-reminder-completion", demoReminderCompletion);
   app.use("/api/v1/demo-lab-assignment", demoLabAssignment);

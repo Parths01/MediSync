@@ -1,3 +1,4 @@
+import { validateStructuredArticle } from "./structured-article.js";
 import { articleContentHash } from "./editorial-extended.js";
 import { Router } from "express";
 import { z } from "zod";
@@ -57,12 +58,12 @@ const articleInput = z
       .max(160)
       .regex(/^demo\b/i, "Use a Demo platform-help title"),
     summary: text(300),
-    body: text(5000),
+    body: text(5000).transform(validateStructuredArticle),
     category,
   })
   .strict();
 const artProj = `a.id,a.title,a.summary,a.category,a.is_demo AS isDemo,${stamp("a", "published_at")} AS publishedAt`;
-const artAdminProj = `${artProj},a.body,a.status,${stamp("a", "created_at")} AS createdAt`;
+const artAdminProj = `${artProj},a.body,a.status,${stamp("a", "created_at")} AS createdAt,m.reviewed_hash AS reviewedContentHash,${stamp("m", "reviewed_at")} AS reviewedAt,m.review_method AS reviewMethod`;
 // Plain user-authored platform-help text, never an article generated or represented as medical guidance.
 articles.get("/", async (req, res) => {
   if (!config.ENABLE_DEMO_DATA) {
@@ -106,7 +107,7 @@ adminArticles.get("/", async (req, res) => {
       } & Record<string, unknown>
     >(
       tx,
-      `SELECT ${artAdminProj} FROM demo_help_articles a WHERE a.is_demo=TRUE ORDER BY a.id DESC LIMIT 100`,
+      `SELECT ${artAdminProj} FROM demo_help_articles a LEFT JOIN demo_article_review_metadata m ON m.article_id=a.id WHERE a.is_demo=TRUE ORDER BY a.id DESC LIMIT 100`,
     );
     await audit(tx, u, "read", "demo_editorial_queue", 0);
     return data.map((row) => ({
@@ -216,6 +217,12 @@ adminArticles.patch("/:id/status", async (req, res) => {
       "UPDATE demo_article_publication_schedules SET status='CANCELLED' WHERE article_id=? AND status='SCHEDULED'",
       [aid],
     );
+    if (next === "PUBLISHED")
+      await execute(
+        tx,
+        "INSERT INTO demo_article_review_metadata(article_id,reviewed_by,reviewed_hash,reviewed_at,review_method) VALUES(?,?,?,UTC_TIMESTAMP(),'MANUAL') ON DUPLICATE KEY UPDATE reviewed_by=VALUES(reviewed_by),reviewed_hash=VALUES(reviewed_hash),reviewed_at=VALUES(reviewed_at),review_method=VALUES(review_method)",
+        [aid, u.id, b.expectedContentHash!],
+      );
     await audit(tx, u, next.toLowerCase(), "demo_help_article", aid);
   });
   send(res, null, "Demo platform-help editorial status updated");

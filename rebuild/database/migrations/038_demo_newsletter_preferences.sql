@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS demo_newsletter_preferences (
+ user_id BIGINT UNSIGNED PRIMARY KEY,subscribed BOOLEAN NOT NULL DEFAULT FALSE,consented_at DATETIME NULL,unsubscribed_at DATETIME NULL,
+ FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,CHECK(subscribed=FALSE OR consented_at IS NOT NULL)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
