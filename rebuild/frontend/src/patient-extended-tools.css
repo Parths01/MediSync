@@ -97,11 +97,14 @@
 }
 .patient-extended .extended-filters {
   display: flex;
+  flex-direction: row;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 1rem;
   margin: 0;
   min-width: 0;
+  width: 100%;
+  max-width: 100%;
 }
 .patient-extended .extended-filters label {
   flex: 1 1 180px;
@@ -242,5 +245,21 @@
   .patient-extended .extended-heading,
   .patient-extended .extended-filters {
     align-items: stretch;
+  }
+}
+
+/* Override the shared .form column layout: wrapping a flex column can
+ * create horizontal columns with date fields and action buttons. */
+@media (max-width: 760px) {
+  .patient-extended .extended-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .patient-extended .extended-filters > button,
+  .patient-extended .extended-filters > .row-actions {
+    width: 100%;
+    max-width: 100%;
+    justify-self: stretch;
   }
 }
