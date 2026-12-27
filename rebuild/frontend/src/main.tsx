@@ -7850,6 +7850,17 @@ function CoordinationRequests({ type }: { type: "waitlist" | "queue" }) {
               : "Practice administrative queue transitions without changing the appointment record."}
           </p>
         </div>
+        <button
+          type="button"
+          className="button outline"
+          disabled={busy || list.loading}
+          onClick={() => {
+            void list.reload();
+            if (patient) void (waitlist ? doctors.reload() : appts.reload());
+          }}
+        >
+          Refresh training requests
+        </button>
       </div>
       <div className="notice">
         <strong>Educational simulation only.</strong>{" "}

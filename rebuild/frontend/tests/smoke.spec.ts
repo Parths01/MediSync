@@ -1669,7 +1669,11 @@ test("demo coordination requests, notification preferences and redacted audit", 
     await expect(
       doc.getByText("Training request status updated.", { exact: true }),
     ).toBeVisible({ timeout: 15_000 });
-    await nav(page, "Appointment queue");
+    // Patient is already viewing this route; another actor's changes require an
+    // explicit refresh (no real-time clinical subscription is claimed).
+    await page
+      .getByRole("button", { name: "Refresh training requests" })
+      .click();
     await expect(
       page
         .getByTestId("queue-record-" + queueId)
