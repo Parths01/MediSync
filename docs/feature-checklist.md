@@ -92,3 +92,11 @@ Targets A086/A089/A093/A095/A129: actual local synthetic supplier/stock receipt 
 ### P8 candidate verification scope
 
 Targets A028/A033/A085/A090: temporary synthetic failed-password lock and owner alerts/recovery, fictional vaccination marker overview, actual synthetic cart/wishlist/request lifecycle and package catalog/reviewer/calendar request with illustrative prices. No real medical or financial claim; acceptance only after exact integrated CI and main promotion.
+
+### P9 candidate verification scope
+
+A072/A074/A078/A081: actual descriptive data, source and units, compare prior equal interval, charts, user-defined goals and private measurement reminder; revocable fictional family schedules and actual booking linkage; elapsed adherence denominator, synthetic expiry and no-inference educational reminder import. No genuine dependent authority, medical recommendation or clinical data. Verify exact candidate before scoring grouped outcomes.
+
+### P10 candidate verification scope
+
+A012/A126/A131/A134: local fictional newsletter consent and unsubscribe, actual job flags/pause and bounded run receipts and read-only local backup/import oversight; structured original platform help with exact reviewed content/reference snapshot and safe text renderer; other eligible linked service exercise feedback with current-revision moderation/role-scoped replies/report. No live sending, patient testimonials, genuine care or production activation. Full acceptance only after strict evidence review.
