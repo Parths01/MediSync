@@ -34,13 +34,13 @@ test("synthetic owner contact preferences persist, redacted PDF downloads, and p
     .getByLabel("Fictional contact label", { exact: false })
     .fill(label);
   await contact
-    .getByLabel("Fictional relationship", { exact: true })
+    .getByRole("combobox", { name: "Fictional relationship", exact: true })
     .selectOption("friend");
   await contact
     .getByLabel("Fictional contact email", { exact: false })
     .fill(email);
   await contact
-    .getByLabel("Preferred demo contact method", { exact: true })
+    .getByRole("combobox", { name: "Preferred demo contact method", exact: true })
     .selectOption("email_placeholder");
   const saved = page.waitForResponse(
     (r) =>
@@ -60,13 +60,13 @@ test("synthetic owner contact preferences persist, redacted PDF downloads, and p
     contact.getByLabel("Fictional contact label", { exact: false }),
   ).toHaveValue(label);
   await expect(
-    contact.getByLabel("Fictional relationship", { exact: true }),
+    contact.getByRole("combobox", { name: "Fictional relationship", exact: true }),
   ).toHaveValue("friend");
   await expect(
     contact.getByLabel("Fictional contact email", { exact: false }),
   ).toHaveValue(email);
   await expect(
-    contact.getByLabel("Preferred demo contact method", { exact: true }),
+    contact.getByRole("combobox", { name: "Preferred demo contact method", exact: true }),
   ).toHaveValue("email_placeholder");
   const summary = page.getByRole("region", {
     name: "Synthetic account summary PDF",
@@ -94,7 +94,7 @@ test("synthetic owner contact preferences persist, redacted PDF downloads, and p
     contact.getByLabel("Fictional contact label", { exact: false }),
   ).toHaveValue("");
   await expect(
-    contact.getByLabel("Fictional relationship", { exact: true }),
+    contact.getByRole("combobox", { name: "Fictional relationship", exact: true }),
   ).toHaveValue("");
   await expect(
     contact.getByLabel("Fictional contact email", { exact: false }),

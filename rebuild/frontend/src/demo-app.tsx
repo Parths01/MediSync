@@ -1467,6 +1467,7 @@ function DashboardShell() {
           "Emergency training",
           "Availability",
           "Provider leave",
+          "Provider feedback responses",
         ].includes(x.name),
       ),
     },

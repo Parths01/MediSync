@@ -302,6 +302,7 @@ export function SupportWorkflowControls({
             <label>
               Support priority
               <select
+                aria-label="Support priority"
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as Priority)}
                 disabled={busy}
@@ -331,6 +332,7 @@ export function SupportWorkflowControls({
             <label>
               Escalation reason
               <select
+                aria-label="Escalation reason"
                 value={escalation}
                 onChange={(e) => setEscalation(e.target.value as Escalation)}
                 disabled={busy}
@@ -581,6 +583,7 @@ function AdminAssignment({
         <label>
           Assign to synthetic worker
           <select
+            aria-label="Assign to synthetic worker"
             value={selection}
             onChange={(e) => setSelection(e.target.value)}
             disabled={busy}
@@ -690,6 +693,7 @@ function AdminSupportQueue({
             <label>
               Filter ticket reference
               <input
+                aria-label="Filter ticket reference"
                 type="search"
                 inputMode="numeric"
                 value={ticketFilter}
