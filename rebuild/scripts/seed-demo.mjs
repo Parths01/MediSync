@@ -37,6 +37,19 @@ try {
       [email, hash, name, role],
     );
   }
+  // Dedicated unverified synthetic account makes local verification exercise
+  // possible without altering any real user or resetting an existing verified state.
+  await c.execute(
+    "INSERT INTO users(email,password_hash,display_name,role,is_demo,email_verified_at) VALUES(?,?,?,'patient',TRUE,NULL) ON DUPLICATE KEY UPDATE email=email",
+    ["verification_patient@demo.invalid", hash, "Demo verification patient"],
+  );
+  const [[verificationPatient]] = await c.execute(
+    "SELECT id FROM users WHERE email='verification_patient@demo.invalid' AND is_demo=TRUE",
+  );
+  await c.execute(
+    "INSERT IGNORE INTO patient_profiles(user_id,city) VALUES(?,?)",
+    [verificationPatient.id, "Pune (demo)"],
+  );
   const [[p]] = await c.execute(
     "SELECT id FROM users WHERE email=? AND is_demo=TRUE",
     ["patient@demo.invalid"],

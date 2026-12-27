@@ -1844,3 +1844,159 @@ test("integration status and local payment practice remain nonclinical and role 
     await ctx.close().catch(() => {});
   }
 });
+
+test("sandbox account actions are disabled by default and action fragment is removed", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on("request", (r) => {
+    if (
+      r.method() === "POST" &&
+      (r.url().includes("/auth/email-verification") ||
+        r.url().includes("/auth/password-recovery"))
+    )
+      requests.push(r.url());
+  });
+  await page.goto(baseURL + "/login");
+  await page
+    .getByRole("link", { name: "Recover demo account password" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Recover a demo password." }),
+  ).toBeVisible();
+  await expect(page.getByText(/Sandbox mail unavailable/)).toBeVisible({
+    timeout: 15_000,
+  });
+  await page.getByLabel("Demo email address").fill("nobody@demo.invalid");
+  await expect(
+    page.getByRole("button", { name: "Request sandbox recovery link" }),
+  ).toBeDisabled();
+  const syntheticInvalidToken = "x".repeat(43);
+  await page.goto(baseURL + "/reset-password#token=" + syntheticInvalidToken);
+  await expect(
+    page.getByRole("heading", { name: "Reset a demo password." }),
+  ).toBeVisible();
+  await expect(page.getByText(/Sandbox mail unavailable/)).toBeVisible();
+  expect(new URL(page.url()).hash).toBe("");
+  await expect(page.locator("body")).not.toContainText(syntheticInvalidToken);
+  await expect(page.locator("input[name=token]")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Reset demo password", exact: true }),
+  ).toBeDisabled();
+  await page.goto(baseURL + "/verify-email#token=" + syntheticInvalidToken);
+  await expect(
+    page.getByRole("heading", { name: "Verify a demo email." }),
+  ).toBeVisible();
+  await expect(page.getByText(/Sandbox mail unavailable/)).toBeVisible();
+  expect(new URL(page.url()).hash).toBe("");
+  await expect(page.locator("body")).not.toContainText(syntheticInvalidToken);
+  await expect(
+    page.getByRole("button", { name: "Confirm demo email" }),
+  ).toBeDisabled();
+  expect(requests).toEqual([]);
+});
+
+test("appointment export is local and redacted; synthetic doctor leave records and cancels", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  if (!password) throw Error("DEMO_PASSWORD required");
+  async function login(p: typeof page, email: string) {
+    await p.goto(baseURL + "/login");
+    await p.getByLabel("Email address").fill(email);
+    await p.getByLabel("Password", { exact: true }).fill(password!);
+    await p.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(
+      p.getByRole("navigation", { name: "Workspace navigation" }),
+    ).toBeVisible({ timeout: 15_000 });
+  }
+  await login(page, "patient@demo.invalid");
+  const nav = page.getByRole("navigation", { name: "Workspace navigation" });
+  await nav.getByRole("link", { name: "Find doctors", exact: true }).click();
+  const doctor = page
+    .locator(".doctor-card")
+    .filter({
+      has: page.getByRole("heading", { name: "Demo doctor", exact: true }),
+    });
+  await doctor
+    .getByRole("button", { name: "View available times", exact: true })
+    .click();
+  await expect(page.locator('input[name="slot"]').first()).toBeVisible({
+    timeout: 15_000,
+  });
+  await page.locator('input[name="slot"]').first().check();
+  const reason = "Demo export redaction " + Date.now();
+  await page.getByLabel("Reason for visit").fill(reason);
+  await page
+    .getByRole("button", { name: "Request appointment", exact: true })
+    .click();
+  await expect(
+    page.getByText(
+      "Appointment request saved. Check your appointments for its current status.",
+      { exact: true },
+    ),
+  ).toBeVisible({ timeout: 15_000 });
+  await nav.getByRole("link", { name: "Appointments", exact: true }).click();
+  const row = page.locator(".record-row").filter({ hasText: reason });
+  const exportResponse = page.waitForResponse(
+    (r) => r.url().endsWith("/calendar.ics") && r.request().method() === "GET",
+  );
+  const download = page.waitForEvent("download");
+  await row.getByRole("button", { name: "Download calendar file" }).click();
+  const response = await exportResponse;
+  expect(response.ok()).toBeTruthy();
+  expect((await download).suggestedFilename()).toBe("medisync-appointment.ics");
+  const content = await response.text();
+  expect(content).toMatch(/BEGIN:VCALENDAR/);
+  expect(content).toMatch(/BEGIN:VEVENT/);
+  expect(content).not.toContain(reason);
+  expect(content).not.toContain("patient@demo.invalid");
+  expect(content).not.toContain("Demo doctor");
+  await expect(
+    page.getByText(
+      "Calendar file downloaded locally. Import it yourself; no calendar was synced.",
+      { exact: true },
+    ),
+  ).toBeVisible();
+  const ctx = await browser.newContext();
+  try {
+    const doc = await ctx.newPage();
+    await login(doc, "doctor@demo.invalid");
+    await doc
+      .getByRole("navigation", { name: "Workspace navigation" })
+      .getByRole("link", { name: "Provider leave", exact: true })
+      .click();
+    await expect(
+      doc.getByRole("heading", { name: "Provider leave." }),
+    ).toBeVisible();
+    const format = (days: number) =>
+      new Date(Date.now() + 5.5 * 3600000 + days * 86400000)
+        .toISOString()
+        .slice(0, 10);
+    const start = format(83),
+      end = format(84);
+    await doc.getByLabel("Start date (IST)", { exact: true }).fill(start);
+    await doc.getByLabel("End date (IST)", { exact: true }).fill(end);
+    const created = doc.waitForResponse(
+      (r) =>
+        r.url().endsWith("/api/v1/availability/leave") &&
+        r.request().method() === "POST",
+    );
+    await doc.getByRole("button", { name: "Record demo leave" }).click();
+    expect((await created).status()).toBe(201);
+    const leave = doc
+      .locator(".record-row")
+      .filter({ hasText: start })
+      .filter({ hasText: end });
+    await expect(leave.getByText("Active", { exact: true })).toBeVisible({
+      timeout: 15_000,
+    });
+    await leave.getByRole("button", { name: "Cancel demo leave" }).click();
+    await expect(leave.getByText("Cancelled", { exact: true })).toBeVisible({
+      timeout: 15_000,
+    });
+  } finally {
+    await ctx.close().catch(() => {});
+  }
+});

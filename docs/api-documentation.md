@@ -138,3 +138,10 @@ See raw OpenAPI and route matrix for all status/error contracts. Demo-only GET/P
 ### Phase 8 optional integrations and payment training
 
 GET /api/v1/integrations/status for signed-in roles reports configuration/availability only, no credential or model key. POST /api/v1/integrations/ai/help-preview for demo super-admin requires explicit confirmProviderRequest: true and one topic appointments/privacy/navigation. Disabled by default, 503 if unavailable, 502 for provider or invalid approved ID result; 429 quota guard. Only reviewed local platform help shown; no generated clinical advice. GET/POST /api/v1/integrations/payments/demo for demo patient; POST requires confirmDemo: true only, random training reference/status, fixed INR100 educational amount, simulationOnly true. No actual money, gateway or delivery/appointment effect.
+
+
+### Phase 9 local account verification, calendar and leave
+
+Public GET /api/v1/auth/action-status reports isolated sandbox availability. Demo-only POST /auth/email-verification/request and public /auth/email-verification/confirm use hash-only, purpose-bound, expiring single-use captured link. Public /auth/password-recovery/request returns identical conditional message for eligible/unknown addresses, one-minute valid-link cooldown; /auth/password-recovery/confirm consumes token and revokes all sessions. No token emitted in HTTP response, only private local captured email fragment. Default disabled 503. Actual capture SMTP not verified against external mail; fixture transport only in isolated tests.
+
+GET /api/v1/appointments/:id/calendar.ics downloads private generic UTC calendar event for eligible own patient/doctor appointment, no names/reason. GET/POST /api/v1/availability/leave and PATCH /availability/leave/:id/cancel are demo doctor only, inclusive IST date range up to 30 days within next 90, overlapping leave or active booking rejects, no automatic appointment changes. Manual calendar import only.

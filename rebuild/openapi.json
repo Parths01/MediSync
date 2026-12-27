@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MediSync rebuild API (local/demo only)",
-    "version": "0.8.0",
+    "version": "0.9.0",
     "description": "Implemented Express routes only. This is educational and not production-ready clinical infrastructure. No real clinical records, diagnosis, prescription, payment, dispatch, insurance or lab fulfillment. Use a disposable demo account and database; never paste real health data. API JSON envelope: {success,message,data}; errors: {success:false,message,issues?}. Cookie authentication uses ms_access; rotating refresh cookie ms_refresh is scoped to /api/v1. All mutations require exact configured CLIENT_URL Origin and JSON except bodyless routes. Standard limits: 180/min API and 60/15 min auth; isolated test configuration differs."
   },
   "servers": [
@@ -910,7 +910,7 @@
           "Doctors"
         ],
         "summary": "GET /doctors/{id}/slots",
-        "description": "Public. Available future enabled slot; excludes active reservations",
+        "description": "Public. Available future enabled slot; excludes active reservations Active provider leave overlap excluded (IST dates converted to UTC).",
         "security": [],
         "responses": {
           "200": {
@@ -1088,7 +1088,7 @@
           "Appointments"
         ],
         "summary": "POST /appointments",
-        "description": "Patient, owner. Same demo/non-demo cohort; real paid/online and unverified email booking gated. Conflicts and overlaps checked.",
+        "description": "Patient, owner. Same demo/non-demo cohort; real paid/online and unverified email booking gated. Conflicts and overlaps checked. Active provider leave overlap rejected before booking (409).",
         "security": [
           {
             "SessionCookie": []
@@ -1409,7 +1409,7 @@
           "Appointments"
         ],
         "summary": "PATCH /appointments/{id}/reschedule",
-        "description": "Patient, owner. Future PENDING/CONFIRMED same provider; active synthetic queue ticket must be cancelled before rescheduling. Original unchanged on failure, new appointment status PENDING.",
+        "description": "Patient, owner. Future PENDING/CONFIRMED same provider; active synthetic queue ticket must be cancelled before rescheduling. Original unchanged on failure, new appointment status PENDING. Active leave overlap prevents selecting slot (409).",
         "security": [
           {
             "SessionCookie": []
@@ -1891,7 +1891,7 @@
           "Availability"
         ],
         "summary": "POST /availability",
-        "description": "Doctor, own verified or explicitly eligible demo provider. Nonoverlapping future slot",
+        "description": "Doctor, own verified or explicitly eligible demo provider. Nonoverlapping future slot Active demo provider leave overlap rejected (409).",
         "security": [
           {
             "SessionCookie": []
@@ -7612,6 +7612,60 @@
                             "additionalProperties": false
                           },
                           "maxItems": 1000
+                        },
+                        "accountActionMetadata": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "purpose": {
+                                "type": "string",
+                                "enum": [
+                                  "EMAIL_VERIFICATION",
+                                  "PASSWORD_RECOVERY"
+                                ]
+                              },
+                              "expiresAt": {
+                                "type": "string",
+                                "description": "Stored UTC timestamp returned by export."
+                              },
+                              "consumedAt": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "description": "Stored UTC timestamp returned by export."
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "revokedAt": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "description": "Stored UTC timestamp returned by export."
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "createdAt": {
+                                "type": "string",
+                                "description": "Stored UTC timestamp returned by export."
+                              }
+                            },
+                            "required": [
+                              "purpose",
+                              "expiresAt",
+                              "consumedAt",
+                              "revokedAt",
+                              "createdAt"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 1000
                         }
                       },
                       "required": [
@@ -7625,7 +7679,8 @@
                         "notifications",
                         "supportTickets",
                         "supportMessages",
-                        "organizationMemberships"
+                        "organizationMemberships",
+                        "accountActionMetadata"
                       ],
                       "additionalProperties": false
                     }
@@ -7690,7 +7745,7 @@
           "Users"
         ],
         "summary": "POST /users/me/deactivate",
-        "description": "Patient, owner. Resolve active requests first; disable, revoke sessions, consents and passport shares, cancel active synthetic waitlist/queue entries; records retained.",
+        "description": "Patient, owner. Resolve active requests first; disable, revoke sessions, consents, passport shares and unconsumed account-action tokens, cancel active synthetic waitlist/queue entries; records retained.",
         "security": [
           {
             "SessionCookie": []
@@ -14087,7 +14142,7 @@
           "Auth"
         ],
         "summary": "POST /api/v1/auth/password/change",
-        "description": "Authenticated account, self only. Current password required; new password differs; all sessions revoked, clears both cookies.",
+        "description": "Authenticated account, self only. Current password required; new password differs; all sessions and outstanding password-recovery tokens revoked, clears both cookies.",
         "security": [
           {
             "SessionCookie": []
@@ -16591,6 +16646,1097 @@
           }
         }
       }
+    },
+    "/api/v1/auth/action-status": {
+      "get": {
+        "operationId": "get_api_v1_auth_action_status",
+        "tags": [
+          "Auth"
+        ],
+        "summary": "GET /api/v1/auth/action-status",
+        "description": "Public. Reports local sandbox availability/mode only, not account or provider credentials.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SyntheticAccountActionStatus"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/email-verification/request": {
+      "post": {
+        "operationId": "post_api_v1_auth_email_verification_request",
+        "tags": [
+          "Auth"
+        ],
+        "summary": "POST /api/v1/auth/email-verification/request",
+        "description": "Authenticated synthetic own account. Active demo.invalid recipient only, local sandbox capture only, no real email. Revokes prior outstanding verification token, 20-minute single-use link. Already verified returns 409; capture absent/failure 503. Empty object or absent body.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "null"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Invalid account state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or expired/invalid synthetic link",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "JSON required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact configured CLIENT_URL"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/email-verification/confirm": {
+      "post": {
+        "operationId": "post_api_v1_auth_email_verification_confirm",
+        "tags": [
+          "Auth"
+        ],
+        "summary": "POST /api/v1/auth/email-verification/confirm",
+        "description": "Public one-time token holder. Consumes valid purpose-bound nonexpired token and sets synthetic verification timestamp. Invalid/used/revoked/expired or inactive account returns 400; disabled sandbox 503. Token provided in body only.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "null"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or expired/invalid synthetic link",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "JSON required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact configured CLIENT_URL"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{43}$",
+                    "description": "Private one-time token from the local synthetic capture mailbox; never include in examples or logs."
+                  }
+                },
+                "required": [
+                  "token"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/password-recovery/request": {
+      "post": {
+        "operationId": "post_api_v1_auth_password_recovery_request",
+        "tags": [
+          "Auth"
+        ],
+        "summary": "POST /api/v1/auth/password-recovery/request",
+        "description": "Public. Generic 202 irrespective of eligibility or delivery; only active synthetic demo.invalid accounts can receive local 20-minute link, never account existence. Same-account reissue suppressed while an eligible unconsumed token issued in the last minute remains valid. Disabled sandbox 503. No actual mail.",
+        "security": [],
+        "responses": {
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "null"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or expired/invalid synthetic link",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "JSON required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact configured CLIENT_URL"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "maxLength": 255
+                  }
+                },
+                "required": [
+                  "email"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/password-recovery/confirm": {
+      "post": {
+        "operationId": "post_api_v1_auth_password_recovery_confirm",
+        "tags": [
+          "Auth"
+        ],
+        "summary": "POST /api/v1/auth/password-recovery/confirm",
+        "description": "Public one-time token holder. Consumes valid purpose-bound one-time token, updates password, revokes all sessions and clears both cookies. Invalid/used/revoked/expired or inactive account 400; disabled sandbox 503. No real account reset.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "null"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or expired/invalid synthetic link",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "JSON required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact configured CLIENT_URL"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{43}$",
+                    "description": "Private one-time token from the local synthetic capture mailbox; never include in examples or logs."
+                  },
+                  "newPassword": {
+                    "type": "string",
+                    "format": "password",
+                    "minLength": 12,
+                    "maxLength": 72,
+                    "description": "At most 72 UTF-8 bytes"
+                  }
+                },
+                "required": [
+                  "token",
+                  "newPassword"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/appointments/{id}/calendar.ics": {
+      "get": {
+        "operationId": "get_api_v1_appointments_id_calendar_ics",
+        "tags": [
+          "Appointments"
+        ],
+        "summary": "GET /api/v1/appointments/{id}/calendar.ics",
+        "description": "Owning patient or owning eligible doctor. Active PENDING/CONFIRMED/CHECKED_IN/IN_PROGRESS and slot ends after UTC now, active matching cohort/eligible provider. Private local ICS text/calendar attachment: no names, reason, location or clinical content; 32-hex HMAC-derived opaque UID with local invalid domain and UTC times, tentative pending otherwise confirmed. Manual import only, no external calendar sync.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Private calendar attachment, no clinical/patient identifiers",
+            "content": {
+              "text/calendar": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "headers": {
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/availability/leave": {
+      "get": {
+        "operationId": "get_api_v1_availability_leave",
+        "tags": [
+          "Availability"
+        ],
+        "summary": "GET /api/v1/availability/leave",
+        "description": "Demo active own doctor. Own synthetic leave metadata only, bounded to 100.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/DemoProviderLeave"
+                      }
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "post_api_v1_availability_leave",
+        "tags": [
+          "Availability"
+        ],
+        "summary": "POST /api/v1/availability/leave",
+        "description": "Demo active own doctor. Inclusive IST start/end days, today through 90 days, length up to 30 days. Overlapping active leave or active appointment conflict rejected; no appointment changed. Blocks covered availability/booking/rescheduling.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate, overlapping, conflicting or invalid state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "JSON required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact configured CLIENT_URL"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "startDate": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "endDate": {
+                    "type": "string",
+                    "format": "date"
+                  }
+                },
+                "required": [
+                  "startDate",
+                  "endDate"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/availability/leave/{id}/cancel": {
+      "patch": {
+        "operationId": "patch_api_v1_availability_leave_id_cancel",
+        "tags": [
+          "Availability"
+        ],
+        "summary": "PATCH /api/v1/availability/leave/{id}/cancel",
+        "description": "Demo active own doctor. Only own ACTIVE synthetic leave; idempotence not implied (missing/cancelled 404). Eligible unreserved slots available again. Empty JSON object or no body.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "null"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "JSON required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                }
+              ]
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact configured CLIENT_URL"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -18460,7 +19606,8 @@
               "Chrome",
               "Safari",
               "Other browser",
-              "Unknown browser"
+              "Unknown browser",
+              "Recovery sandbox"
             ]
           },
           "createdAt": {
@@ -19029,6 +20176,84 @@
           "status",
           "createdAt",
           "simulationOnly"
+        ],
+        "additionalProperties": false
+      },
+      "SyntheticAccountActionStatus": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "isolated_test_transport",
+              "local_demo_smtp",
+              "disabled"
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "available",
+          "mode",
+          "message"
+        ],
+        "additionalProperties": false
+      },
+      "DemoProviderLeave": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "CANCELLED"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "startDate",
+          "endDate",
+          "status",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "DemoProviderLeaveRequest": {
+        "type": "object",
+        "properties": {
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "startDate",
+          "endDate"
         ],
         "additionalProperties": false
       }

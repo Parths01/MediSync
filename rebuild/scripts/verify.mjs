@@ -11,6 +11,8 @@ try {
     "demo_appointment_queue",
     "notification_preferences",
     "demo_payment_simulations",
+    "account_action_tokens",
+    "demo_provider_leaves",
     "users",
     "specialties",
     "doctors",

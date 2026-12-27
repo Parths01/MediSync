@@ -1,4 +1,5 @@
 import express from "express";
+import { accountActions, type SandboxMail } from "./account-actions.js";
 import { integrations } from "./integrations.js";
 import { readFile } from "node:fs/promises";
 import { favorites } from "./favorites.js";
@@ -51,10 +52,13 @@ import {
   hospitalBeds,
   hospitalIntake,
 } from "./private-workspace.js";
-export function createApp(testLimits?: {
-  general: number;
-  authentication: number;
-}) {
+export function createApp(
+  testLimits?: {
+    general: number;
+    authentication: number;
+  },
+  testMail?: SandboxMail,
+) {
   // CI runs many real browser/API workflows from one loopback IP. Only the disposable
   // test database + test mode + synthetic seed gets a bounded higher budget.
   const isolatedTest =
@@ -119,6 +123,7 @@ export function createApp(testLimits?: {
       message: { success: false, message: "Too many authentication requests" },
     }),
     auth,
+    accountActions(testMail),
   );
   for (const path of ["/api-docs", "/openapi.json"])
     app.get(path, async (_req, res) => {

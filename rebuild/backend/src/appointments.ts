@@ -1,10 +1,39 @@
 import { Router } from "express";
+import { createHmac } from "node:crypto";
 import { z } from "zod";
-import { pool, rows, execute, transaction } from "./database.js";
+import { pool, rows, execute, transaction, type Sql } from "./database.js";
 import { current, requireAuth } from "./auth.js";
 import { config } from "./config.js";
 import { fail, send } from "./errors.js";
-import { id, text, timestamp, status, canTransition } from "./validation.js";
+import {
+  id,
+  text,
+  timestamp,
+  status,
+  canTransition,
+  date,
+} from "./validation.js";
+// Convert inclusive leave dates in IST to half-open UTC instants; works even
+// for slots that cross local midnight.
+const leaveOverlap =
+  "sl.starts_at<DATE_SUB(DATE_ADD(l.end_date,INTERVAL 1 DAY),INTERVAL 330 MINUTE) AND sl.ends_at>DATE_SUB(l.start_date,INTERVAL 330 MINUTE)";
+async function assertSlotNotOnLeave(tx: Sql, slotId: number) {
+  if (
+    (
+      await rows(
+        tx,
+        `SELECT l.id FROM demo_provider_leaves l JOIN appointment_slots sl ON sl.doctor_id=l.doctor_id WHERE sl.id=? AND l.status='ACTIVE' AND ${leaveOverlap} FOR SHARE`,
+        [slotId],
+      )
+    ).length
+  )
+    fail(409, "Provider is unavailable on a demo leave date");
+}
+function istDate(offset = 0) {
+  return new Date(Date.now() + 5.5 * 3600000 + offset * 86400000)
+    .toISOString()
+    .slice(0, 10);
+}
 export const doctors = Router(),
   appointments = Router();
 doctors.get("/", async (req, res) => {
@@ -43,7 +72,7 @@ doctors.get("/:id/slots", async (req, res) => {
   const d = id.parse(req.params.id);
   const data = await rows(
     pool,
-    "SELECT sl.id,CONCAT(DATE_FORMAT(sl.starts_at,'%Y-%m-%dT%H:%i:%s'),'Z') AS startsAt,CONCAT(DATE_FORMAT(sl.ends_at,'%Y-%m-%dT%H:%i:%s'),'Z') AS endsAt FROM appointment_slots sl JOIN doctors d ON d.id=sl.doctor_id JOIN users u ON u.id=d.user_id LEFT JOIN appointments a ON a.active_slot=sl.id WHERE sl.doctor_id=? AND sl.enabled=TRUE AND sl.starts_at>UTC_TIMESTAMP() AND a.id IS NULL AND u.is_active AND ((d.verified AND NOT d.is_demo) OR (? AND d.is_demo)) ORDER BY sl.starts_at LIMIT 100",
+    `SELECT sl.id,CONCAT(DATE_FORMAT(sl.starts_at,'%Y-%m-%dT%H:%i:%s'),'Z') AS startsAt,CONCAT(DATE_FORMAT(sl.ends_at,'%Y-%m-%dT%H:%i:%s'),'Z') AS endsAt FROM appointment_slots sl JOIN doctors d ON d.id=sl.doctor_id JOIN users u ON u.id=d.user_id LEFT JOIN appointments a ON a.active_slot=sl.id WHERE sl.doctor_id=? AND sl.enabled=TRUE AND sl.starts_at>UTC_TIMESTAMP() AND a.id IS NULL AND u.is_active AND ((d.verified AND NOT d.is_demo) OR (? AND d.is_demo)) AND NOT EXISTS(SELECT 1 FROM demo_provider_leaves l WHERE l.doctor_id=d.id AND l.status='ACTIVE' AND ${leaveOverlap}) ORDER BY sl.starts_at LIMIT 100`,
     [d, config.ENABLE_DEMO_DATA],
   );
   send(res, data);
@@ -63,6 +92,49 @@ appointments.get("/", async (req, res) => {
     u.role === "patient" ? [u.id] : [u.id, u.isDemo && config.ENABLE_DEMO_DATA],
   );
   send(res, data);
+});
+appointments.get("/:id/calendar.ics", async (req, res) => {
+  const u = current(req, "patient", "doctor"),
+    appointmentId = id.parse(req.params.id);
+  const [a] = await rows<{
+    start: string;
+    end: string;
+    status: string;
+    isDemo: number;
+  }>(
+    pool,
+    `SELECT DATE_FORMAT(sl.starts_at,'%Y%m%dT%H%i%sZ') AS start,DATE_FORMAT(sl.ends_at,'%Y%m%dT%H%i%sZ') AS end,a.status,d.is_demo AS isDemo FROM appointments a JOIN appointment_slots sl ON sl.id=a.slot_id JOIN doctors d ON d.id=sl.doctor_id JOIN users owner ON owner.id=a.patient_id JOIN users provider ON provider.id=d.user_id WHERE a.id=? AND sl.ends_at>UTC_TIMESTAMP() AND a.status IN ('PENDING','CONFIRMED','CHECKED_IN','IN_PROGRESS') AND owner.is_active=TRUE AND provider.is_active=TRUE AND d.is_demo=? AND owner.is_demo=d.is_demo AND provider.is_demo=d.is_demo AND ((d.verified=TRUE AND d.is_demo=FALSE) OR (? AND d.is_demo=TRUE)) AND ${u.role === "patient" ? "a.patient_id=?" : "d.user_id=?"}`,
+    [appointmentId, u.isDemo, u.isDemo && config.ENABLE_DEMO_DATA, u.id],
+  );
+  if (!a) fail(404, "Eligible appointment not found");
+  const uid =
+    createHmac("sha256", config.JWT_ACCESS_SECRET)
+      .update("calendar:" + appointmentId)
+      .digest("hex")
+      .slice(0, 32) + "@medisync.local.invalid";
+  const stamp = new Date().toISOString().replace(/[-:]|\.\d{3}/g, "");
+  const ics = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//MediSync//Private appointment calendar//EN",
+    "CALSCALE:GREGORIAN",
+    "BEGIN:VEVENT",
+    "UID:" + uid,
+    "DTSTAMP:" + stamp,
+    "DTSTART:" + a.start,
+    "DTEND:" + a.end,
+    "SUMMARY:MediSync " + (a.isDemo ? "demo " : "") + "appointment",
+    "STATUS:" + (a.status === "PENDING" ? "TENTATIVE" : "CONFIRMED"),
+    "END:VEVENT",
+    "END:VCALENDAR",
+    "",
+  ].join("\r\n");
+  res.set({
+    "Content-Type": "text/calendar; charset=utf-8",
+    "Content-Disposition": "attachment; filename=medisync-appointment.ics",
+    "Cache-Control": "no-store",
+  });
+  res.send(ics);
 });
 appointments.post("/", async (req, res) => {
   const u = current(req, "patient");
@@ -103,6 +175,7 @@ appointments.post("/", async (req, res) => {
       Boolean(slot.isDemo) !== Boolean(u.isDemo)
     )
       fail(404, "Slot unavailable");
+    await assertSlotNotOnLeave(tx, b.slotId);
     if (!slot.isDemo && !u.emailVerified)
       fail(
         403,
@@ -231,6 +304,7 @@ appointments.patch("/:id/reschedule", async (req, res) => {
       (!slot.verified && !(config.ENABLE_DEMO_DATA && u.isDemo && slot.isDemo))
     )
       fail(404, "Same-provider future slot unavailable");
+    await assertSlotNotOnLeave(tx, b.slotId);
     if (
       !slot.isDemo &&
       (!u.emailVerified ||
@@ -349,6 +423,16 @@ availability.post("/", async (req, res) => {
       (!d.verified && !(u.isDemo && config.ENABLE_DEMO_DATA && d.isDemo))
     )
       fail(403, "Verified provider required");
+    if (
+      (
+        await rows(
+          tx,
+          "SELECT id FROM demo_provider_leaves WHERE doctor_id=? AND status='ACTIVE' AND ?<DATE_SUB(DATE_ADD(end_date,INTERVAL 1 DAY),INTERVAL 330 MINUTE) AND ?>DATE_SUB(start_date,INTERVAL 330 MINUTE) FOR SHARE",
+          [d.id, b.startsAt, b.endsAt],
+        )
+      ).length
+    )
+      fail(409, "Availability overlaps an active demo leave");
     const overlap = await rows(
       tx,
       "SELECT id FROM appointment_slots WHERE doctor_id=? AND starts_at<? AND ends_at>? AND enabled=TRUE",
@@ -362,4 +446,106 @@ availability.post("/", async (req, res) => {
     );
   });
   send(res, { id: r.insertId }, "Availability added", 201);
+});
+
+async function ownDemoDoctor(tx: Sql, u: import("./auth.js").User) {
+  if (!config.ENABLE_DEMO_DATA || !u.isDemo)
+    fail(403, "Synthetic provider leave only");
+  const [d] = await rows<{ id: number }>(
+    tx,
+    "SELECT d.id FROM doctors d JOIN users u ON u.id=d.user_id WHERE d.user_id=? AND d.is_demo=TRUE AND u.is_demo=TRUE AND u.is_active=TRUE AND u.role='doctor' FOR UPDATE",
+    [u.id],
+  );
+  if (!d) fail(403, "Active synthetic provider required");
+  return d.id;
+}
+availability.get("/leave", async (req, res) => {
+  const u = current(req, "doctor");
+  if (!u.isDemo || !config.ENABLE_DEMO_DATA)
+    fail(403, "Synthetic provider leave only");
+  send(
+    res,
+    await rows(
+      pool,
+      "SELECT l.id,DATE_FORMAT(l.start_date,'%Y-%m-%d') AS startDate,DATE_FORMAT(l.end_date,'%Y-%m-%d') AS endDate,l.status,CONCAT(DATE_FORMAT(l.created_at,'%Y-%m-%dT%H:%i:%s'),'Z') AS createdAt FROM demo_provider_leaves l JOIN doctors d ON d.id=l.doctor_id WHERE d.user_id=? AND d.is_demo=TRUE ORDER BY l.start_date DESC,l.id DESC LIMIT 100",
+      [u.id],
+    ),
+  );
+});
+availability.post("/leave", async (req, res) => {
+  const u = current(req, "doctor"),
+    b = z.object({ startDate: date, endDate: date }).strict().parse(req.body);
+  if (
+    b.startDate < istDate() ||
+    b.endDate > istDate(90) ||
+    b.endDate < b.startDate ||
+    Date.parse(b.endDate) - Date.parse(b.startDate) > 29 * 86400000
+  )
+    fail(400, "Choose an IST date range within 90 days, up to 30 days");
+  const leaveId = await transaction(async (tx) => {
+    const doctorId = await ownDemoDoctor(tx, u);
+    if (
+      (
+        await rows(
+          tx,
+          "SELECT id FROM demo_provider_leaves WHERE doctor_id=? AND status='ACTIVE' AND start_date<=? AND end_date>=? FOR UPDATE",
+          [doctorId, b.endDate, b.startDate],
+        )
+      ).length
+    )
+      fail(409, "Overlapping active demo leave");
+    if (
+      (
+        await rows(
+          tx,
+          "SELECT a.id FROM appointments a JOIN appointment_slots sl ON sl.id=a.slot_id WHERE sl.doctor_id=? AND a.active_slot IS NOT NULL AND sl.ends_at>UTC_TIMESTAMP() AND sl.starts_at<DATE_SUB(DATE_ADD(?, INTERVAL 1 DAY),INTERVAL 330 MINUTE) AND sl.ends_at>DATE_SUB(?,INTERVAL 330 MINUTE) FOR UPDATE",
+          [doctorId, b.endDate, b.startDate],
+        )
+      ).length
+    )
+      fail(409, "Active appointment conflicts; no booking was changed");
+    const r = await execute(
+      tx,
+      "INSERT INTO demo_provider_leaves(doctor_id,start_date,end_date) VALUES(?,?,?)",
+      [doctorId, b.startDate, b.endDate],
+    );
+    await execute(
+      tx,
+      "INSERT INTO audit_logs(actor_id,action,resource_type,resource_id) VALUES(?,'create','demo_provider_leave',?)",
+      [u.id, String(r.insertId)],
+    );
+    return r.insertId;
+  });
+  send(
+    res,
+    { id: leaveId },
+    "Demo leave blocks covered availability; no existing appointment changed",
+    201,
+  );
+});
+availability.patch("/leave/:id/cancel", async (req, res) => {
+  const u = current(req, "doctor"),
+    lid = id.parse(req.params.id);
+  z.object({})
+    .strict()
+    .parse(req.body || {});
+  await transaction(async (tx) => {
+    const doctorId = await ownDemoDoctor(tx, u);
+    const r = await execute(
+      tx,
+      "UPDATE demo_provider_leaves SET status='CANCELLED' WHERE id=? AND doctor_id=? AND status='ACTIVE'",
+      [lid, doctorId],
+    );
+    if (!r.affectedRows) fail(404, "Active own demo leave not found");
+    await execute(
+      tx,
+      "INSERT INTO audit_logs(actor_id,action,resource_type,resource_id) VALUES(?,'cancel','demo_provider_leave',?)",
+      [u.id, String(lid)],
+    );
+  });
+  send(
+    res,
+    null,
+    "Demo leave cancelled; eligible unreserved slots are available again",
+  );
 });

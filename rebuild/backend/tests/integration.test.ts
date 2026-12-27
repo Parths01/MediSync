@@ -2099,13 +2099,10 @@ test("Gemini preview is disabled in isolated tests and rejects free text or unau
   const admin = request.agent(app);
   assert.equal(
     (
-      await admin
-        .post("/api/v1/auth/login")
-        .set("Origin", origin)
-        .send({
-          email: "super_admin@demo.invalid",
-          password: process.env.DEMO_PASSWORD,
-        })
+      await admin.post("/api/v1/auth/login").set("Origin", origin).send({
+        email: "super_admin@demo.invalid",
+        password: process.env.DEMO_PASSWORD,
+      })
     ).status,
     200,
   );
@@ -2254,3 +2251,320 @@ test("random simulated payment is owner-only, explicit, persisted and never affe
     ).body.data.demoPaymentSimulations.some((x: any) => refs.has(x.reference)),
   );
 });
+
+test("demo-only account action transport, hashed purpose/expiry/single-use tokens and session revocation", async () => {
+  const outbox: Array<{ to: string; purpose: string; link: string }> = [];
+  const fixtureApp = createApp(undefined, async (msg) => {
+    outbox.push(msg);
+  });
+  const x = request.agent(fixtureApp),
+    y = request.agent(fixtureApp);
+  const mail = uid + "-account-action@demo.invalid",
+    ph = await bcrypt.hash(pw, 10);
+  const user = await execute(
+    pool,
+    "INSERT INTO users(email,password_hash,display_name,role,is_demo) VALUES(?,?,?,'patient',TRUE)",
+    [mail, ph, "Demo email action"],
+  );
+  assert.equal(
+    (await request(app).get("/api/v1/auth/action-status")).body.data.available,
+    false,
+  );
+  assert.equal(
+    (
+      await request(app)
+        .post("/api/v1/auth/password-recovery/request")
+        .set("Origin", origin)
+        .send({ email: mail })
+    ).status,
+    503,
+  );
+  assert.equal(
+    (await request(fixtureApp).get("/api/v1/auth/action-status")).body.data
+      .mode,
+    "isolated_test_transport",
+  );
+  const login = (agent: ReturnType<typeof request.agent>, password: string) =>
+    agent
+      .post("/api/v1/auth/login")
+      .set("Origin", origin)
+      .send({ email: mail, password });
+  assert.equal((await login(x, pw)).status, 200);
+  assert.equal((await login(y, pw)).status, 200);
+  const requestVerify = () =>
+    x
+      .post("/api/v1/auth/email-verification/request")
+      .set("Origin", origin)
+      .send({});
+  const raw = () =>
+    new URLSearchParams(new URL(outbox.at(-1)!.link).hash.slice(1)).get(
+      "token",
+    )!;
+  const first = await requestVerify();
+  assert.equal(first.status, 202);
+  const old = raw();
+  const second = await requestVerify();
+  assert.equal(second.status, 202);
+  const fresh = raw();
+  assert.ok(
+    old !== fresh && /^[A-Za-z0-9_-]{43}$/.test(fresh),
+    "Synthetic one-time token format/rotation invalid",
+  );
+  assert.ok(
+    !JSON.stringify(first.body).includes(old) &&
+      !JSON.stringify(second.body).includes(fresh),
+  );
+  const stored = await rows<{ token_hash: string; revoked_at: string | null }>(
+    pool,
+    "SELECT token_hash,revoked_at FROM account_action_tokens WHERE user_id=? ORDER BY id",
+    [user.insertId],
+  );
+  assert.equal(stored.length, 2);
+  assert.ok(stored[0].revoked_at);
+  assert.ok(
+    stored.every(
+      (x) =>
+        x.token_hash !== old &&
+        x.token_hash !== fresh &&
+        x.token_hash.length === 64,
+    ),
+  );
+  const verify = (token: string) =>
+    request(fixtureApp)
+      .post("/api/v1/auth/email-verification/confirm")
+      .set("Origin", origin)
+      .send({ token });
+  assert.equal((await verify(old)).status, 400);
+  assert.equal(
+    (
+      await request(fixtureApp)
+        .post("/api/v1/auth/password-recovery/confirm")
+        .set("Origin", origin)
+        .send({ token: fresh, newPassword: "different-fixture-password" })
+    ).status,
+    400,
+  );
+  assert.equal((await verify(fresh)).status, 200);
+  assert.equal((await verify(fresh)).status, 400);
+  assert.equal((await x.get("/api/v1/auth/me")).body.data.emailVerified, true);
+  assert.equal((await requestVerify()).status, 409);
+  const recover = (email: string) =>
+    request(fixtureApp)
+      .post("/api/v1/auth/password-recovery/request")
+      .set("Origin", origin)
+      .send({ email });
+  const absent = await recover("nonexistent-" + uid + "@demo.invalid"),
+    present = await recover(mail);
+  assert.equal(absent.status, 202);
+  assert.equal(present.status, 202);
+  assert.deepEqual(absent.body, present.body);
+  const expired = raw();
+  const beforeCooldown = outbox.length;
+  const cooled = await recover(mail);
+  assert.equal(cooled.status, 202);
+  assert.equal(outbox.length, beforeCooldown);
+  await execute(
+    pool,
+    "UPDATE account_action_tokens SET expires_at=DATE_SUB(UTC_TIMESTAMP(),INTERVAL 1 SECOND) WHERE user_id=? AND purpose='PASSWORD_RECOVERY'",
+    [user.insertId],
+  );
+  const reset = (token: string) =>
+    request(fixtureApp)
+      .post("/api/v1/auth/password-recovery/confirm")
+      .set("Origin", origin)
+      .send({ token, newPassword: "recovered-fixture-password" });
+  assert.equal((await reset(expired)).status, 400);
+  await recover(mail);
+  const usable = raw();
+  assert.equal((await verify(usable)).status, 400);
+  const done = await reset(usable);
+  assert.equal(done.status, 200);
+  assert.ok(!JSON.stringify(done.body).includes(usable));
+  assert.equal((await reset(usable)).status, 400);
+  assert.equal((await x.get("/api/v1/auth/me")).status, 401);
+  assert.equal((await y.get("/api/v1/auth/me")).status, 401);
+  assert.equal((await login(x, pw)).status, 401);
+  assert.equal((await login(x, "recovered-fixture-password")).status, 200);
+  const exported = (await x.get("/api/v1/users/me/export")).body.data;
+  assert.ok(exported.accountActionMetadata.length >= 4);
+  assert.ok(!JSON.stringify(exported).includes("token_hash"));
+  assert.ok(!JSON.stringify(exported).includes(usable));
+});
+
+test("private calendar export and provider leave exclusion, conflict, cancel and owner scope", async () => {
+  const [drow] = await rows<{ id: number }>(
+    pool,
+    "SELECT id FROM doctors WHERE user_id=?",
+    [d],
+  );
+  assert.ok(drow);
+  const other = request.agent(app),
+    otherDoc = request.agent(app);
+  assert.equal(
+    (
+      await other
+        .post("/api/v1/auth/login")
+        .set("Origin", origin)
+        .send({ email: uid + "-a@demo.invalid", password: pw })
+    ).status,
+    200,
+  );
+  assert.equal(
+    (
+      await otherDoc.post("/api/v1/auth/login").set("Origin", origin).send({
+        email: "doctor@demo.invalid",
+        password: process.env.DEMO_PASSWORD,
+      })
+    ).status,
+    200,
+  );
+  const date = new Date(Date.now() + 20 * 86400000 + 5.5 * 3600000)
+    .toISOString()
+    .slice(0, 10);
+  const start = new Date(Date.parse(date + "T12:00:00+05:30")).toISOString(),
+    end = new Date(Date.parse(start) + 30 * 60000).toISOString();
+  const slot = (
+    await execute(
+      pool,
+      "INSERT INTO appointment_slots(doctor_id,starts_at,ends_at) VALUES(?,?,?)",
+      [
+        drow.id,
+        start.slice(0, 19).replace("T", " "),
+        end.slice(0, 19).replace("T", " "),
+      ],
+    )
+  ).insertId;
+  const make = () =>
+    doc
+      .post("/api/v1/availability/leave")
+      .set("Origin", origin)
+      .send({ startDate: date, endDate: date });
+  const first = await make();
+  assert.equal(first.status, 201);
+  const leaveId = first.body.data.id;
+  assert.equal((await make()).status, 409);
+  assert.ok(
+    !(
+      await request(app).get("/api/v1/doctors/" + drow.id + "/slots")
+    ).body.data.some((x: any) => x.id === slot),
+  );
+  const book = () =>
+    b.post("/api/v1/appointments").set("Origin", origin).send({
+      slotId: slot,
+      consultationType: "in_person",
+      reason: "Synthetic private reason only",
+    });
+  assert.equal((await book()).status, 409);
+  assert.equal(
+    (
+      await doc
+        .post("/api/v1/availability")
+        .set("Origin", origin)
+        .send({ startsAt: start, endsAt: end })
+    ).status,
+    409,
+  );
+  assert.equal(
+    (
+      await otherDoc
+        .patch("/api/v1/availability/leave/" + leaveId + "/cancel")
+        .set("Origin", origin)
+        .send({})
+    ).status,
+    404,
+  );
+  assert.equal(
+    (
+      await doc
+        .patch("/api/v1/availability/leave/" + leaveId + "/cancel")
+        .set("Origin", origin)
+        .send({})
+    ).status,
+    200,
+  );
+  assert.ok(
+    (
+      await request(app).get("/api/v1/doctors/" + drow.id + "/slots")
+    ).body.data.some((x: any) => x.id === slot),
+  );
+  const booking = await book();
+  assert.equal(booking.status, 201);
+  const aid = booking.body.data.id;
+  assert.equal((await make()).status, 409);
+  const route = "/api/v1/appointments/" + aid + "/calendar.ics";
+  assert.equal((await other.get(route)).status, 404);
+  assert.equal((await otherDoc.get(route)).status, 404);
+  const cal = await b.get(route);
+  assert.equal(cal.status, 200);
+  assert.match(cal.headers["content-type"], /text\/calendar/);
+  assert.match(cal.headers["content-disposition"], /attachment/);
+  assert.match(cal.text, /BEGIN:VCALENDAR\r\n/);
+  assert.match(cal.text, /STATUS:TENTATIVE/);
+  assert.ok(!cal.text.includes("Synthetic private reason only"));
+  assert.ok(!cal.text.includes(mailOrNamePlaceholder()));
+  assert.equal((await doc.get(route)).status, 200);
+  assert.equal(
+    (
+      await b
+        .patch("/api/v1/appointments/" + aid + "/cancel")
+        .set("Origin", origin)
+        .send({})
+    ).status,
+    200,
+  );
+  assert.equal((await b.get(route)).status, 404);
+  // Provider lock serializes a booking racing a leave on the same date.
+  const raceDate = new Date(Date.now() + 21 * 86400000 + 5.5 * 3600000)
+    .toISOString()
+    .slice(0, 10);
+  const raceStart = new Date(Date.parse(raceDate + "T12:00:00+05:30")),
+    raceEnd = new Date(raceStart.getTime() + 30 * 60000);
+  const raceSlot = (
+    await execute(
+      pool,
+      "INSERT INTO appointment_slots(doctor_id,starts_at,ends_at) VALUES(?,?,?)",
+      [
+        drow.id,
+        raceStart.toISOString().slice(0, 19).replace("T", " "),
+        raceEnd.toISOString().slice(0, 19).replace("T", " "),
+      ],
+    )
+  ).insertId;
+  const [leaveRace, bookRace] = await Promise.all([
+    doc
+      .post("/api/v1/availability/leave")
+      .set("Origin", origin)
+      .send({ startDate: raceDate, endDate: raceDate }),
+    b.post("/api/v1/appointments").set("Origin", origin).send({
+      slotId: raceSlot,
+      consultationType: "in_person",
+      reason: "Demo race",
+    }),
+  ]);
+  assert.deepEqual([leaveRace.status, bookRace.status].sort(), [201, 409]);
+  if (leaveRace.status === 201)
+    assert.equal(
+      (
+        await doc
+          .patch(
+            "/api/v1/availability/leave/" + leaveRace.body.data.id + "/cancel",
+          )
+          .set("Origin", origin)
+          .send({})
+      ).status,
+      200,
+    );
+  else
+    assert.equal(
+      (
+        await b
+          .patch("/api/v1/appointments/" + bookRace.body.data.id + "/cancel")
+          .set("Origin", origin)
+          .send({})
+      ).status,
+      200,
+    );
+});
+function mailOrNamePlaceholder() {
+  return subject;
+}

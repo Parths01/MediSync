@@ -15,6 +15,11 @@ const schema = z.object({
   DB_CONNECTION_LIMIT: z.coerce.number().int().min(1).max(50).default(10),
   JWT_ACCESS_SECRET: z.string().min(32),
   JWT_REFRESH_SECRET: z.string().min(32),
+  ENABLE_DEMO_SMTP: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((x) => x === "true"),
+  DEMO_SMTP_PORT: z.coerce.number().int().min(1025).max(65535).default(1025),
   ENABLE_GEMINI_PLATFORM_HELP: z
     .enum(["true", "false"])
     .default("false")
@@ -49,6 +54,18 @@ export function configuration(input = process.env) {
   )
     throw new Error(
       "Gemini preview requires isolated development demo, server key and validated model",
+    );
+  if (
+    cfg.ENABLE_DEMO_SMTP &&
+    (cfg.NODE_ENV !== "development" ||
+      !cfg.ENABLE_DEMO_DATA ||
+      cfg.BIND_HOST !== "127.0.0.1" ||
+      !/^http:\/\/(?:localhost|127\.0\.0\.1)(?::[0-9]{1,5})?$/.test(
+        cfg.CLIENT_URL,
+      ))
+  )
+    throw new Error(
+      "Synthetic SMTP requires local development demo bound to loopback",
     );
   return cfg;
 }

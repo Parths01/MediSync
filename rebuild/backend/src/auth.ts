@@ -430,11 +430,17 @@ async function revokeAll(
       [req.sid, u.id],
     );
     if (!session) fail(401, "Authentication required");
-    if (nextHash)
+    if (nextHash) {
       await execute(tx, "UPDATE users SET password_hash=? WHERE id=?", [
         nextHash,
         u.id,
       ]);
+      await execute(
+        tx,
+        "UPDATE account_action_tokens SET revoked_at=UTC_TIMESTAMP() WHERE user_id=? AND purpose='PASSWORD_RECOVERY' AND consumed_at IS NULL AND revoked_at IS NULL",
+        [u.id],
+      );
+    }
     await execute(
       tx,
       "UPDATE sessions SET revoked_at=UTC_TIMESTAMP() WHERE user_id=? AND revoked_at IS NULL",

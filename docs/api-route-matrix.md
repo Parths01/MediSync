@@ -1,14 +1,14 @@
 # Implemented API route matrix and verification guide
 
-This is the source-derived contract for isolated development/demo use, not a clinical readiness claim. Routes below are mounted in the rebuilt Express app, not the legacy server. The machine-readable [OpenAPI 3.1 definition](../rebuild/openapi.json) declares request constraints, success envelopes and error shapes, role/ownership and synthetic-only boundaries. Generated-state transitions and SQL visibility predicates still apply. Runtime tests are authoritative. Structural validation checks 129 mounted method/path operations against source (no missing or extra paths), 784 local references, unique operation IDs, matching path parameters, and 1,068 JSON Schema Draft 2020-12 shapes. This does not replace full OpenAPI validator or runtime contract testing.
+This is the source-derived contract for isolated development/demo use, not a clinical readiness claim. Routes below are mounted in the rebuilt Express app, not the legacy server. The machine-readable [OpenAPI 3.1 definition](../rebuild/openapi.json) declares request constraints, success envelopes and error shapes, role/ownership and synthetic-only boundaries. Generated-state transitions and SQL visibility predicates still apply. Runtime tests are authoritative. Structural validation checks 138 mounted method/path operations against source (no missing or extra paths), 834 local references, unique operation IDs, matching path parameters, and 1,144 JSON Schema Draft 2020-12 shapes. This does not replace full OpenAPI validator or runtime contract testing.
 
 ## Consumption
 
 - Import `rebuild/openapi.json` in Postman (Import → File) or local Swagger Editor/UI with demo data; the spec is portable and creates no external service. Use a trusted local editor rather than uploading a medical dataset.
 - Set server URL to backend port from `rebuild/.env.example` / local configuration, not the legacy server. The standard local server defaults to port 5000. The backend serves the same raw OpenAPI document at `/api-docs` and `/openapi.json`. Importing creates a contract, not working credentials.
 - Use cookies from a legitimate demo login. `ms_access` is HttpOnly, rotating `ms_refresh` is needed for refresh. Swagger running on a different origin may be unable to set/send these cookies; prefer same-origin client or cookie-aware local Postman/curl. Mutations require exact configured `CLIENT_URL` Origin and JSON body where applicable. Do not disable protections to make a test pass. Do not use actual patient data, external payment credentials or real provider identity.
-- OPs are API-relative to `/api/v1` except health and documentation endpoints. Success: `{success:true,message,data}`; normal failure: `{success:false,message}`, validation may include issues. Download endpoint uses text/plain attachment, documentation endpoints return raw JSON; all errors remain JSON. ID strings or positive safe integers accepted as validated. Database boolean fields may arrive as 0/1; DECIMAL measurement values may be strings. Lists bounded (usually 100, 250, export 1,000); not a pagination guarantee.
-- Clinical records, official prescriptions, real dispensing, emergency dispatch, insurer claims, live payments and required external integrations are not implemented as operational services. Optional Gemini is limited to a fixed platform-help ID selection, development only with explicit confirmation; no clinical inference or unrestricted AI. Payment training is explicitly local and simulated.
+- OPs are API-relative to `/api/v1` except health and documentation endpoints. Success: `{success:true,message,data}`; normal failure: `{success:false,message}`, validation may include issues. Downloads may return text/plain (synthetic attachment) or text/calendar (local ICS); documentation endpoints return raw JSON; all errors remain JSON. ID strings or positive safe integers accepted as validated. Database boolean fields may arrive as 0/1; DECIMAL measurement values may be strings. Lists bounded (usually 100, 250, export 1,000); not a pagination guarantee.
+- Clinical records, official prescriptions, real dispensing, emergency dispatch, insurer claims, live payments and required external integrations are not implemented as operational services. SMS and OAuth are not implemented. Local synthetic account actions use private one-time links from a local mail capture only (not actual email delivery). Optional Gemini is limited to a fixed platform-help ID selection, development only with explicit confirmation; no clinical inference or unrestricted AI. Payment training is explicitly local and simulated.
 
 ## Access and payload matrix
 
@@ -23,14 +23,14 @@ This is the source-derived contract for isolated development/demo use, not a cli
 | POST `/api/v1/auth/logout` | Public | — | 200 | Revokes matching refresh session if present and clears cookies |
 | GET `/api/v1/specialties` | Public | — | 200 | Standard scope rules |
 | GET `/api/v1/doctors` | Public | — | 200 | Verified real or explicitly labeled demo directory; active provider only |
-| GET `/api/v1/doctors/{id}/slots` | Public | — | 200 | Available future enabled slot; excludes active reservations |
+| GET `/api/v1/doctors/{id}/slots` | Public | — | 200 | Available future enabled slot; excludes active reservations Active provider leave overlap excluded. |
 | GET `/api/v1/appointments` | Patient owner or own qualified doctor | — | 200 | Standard scope rules |
-| POST `/api/v1/appointments` | Patient, owner | slotId, consultationType, reason | 201 | Same demo/non-demo cohort; real paid/online and unverified email booking gated. Conflicts and overlaps checked. |
+| POST `/api/v1/appointments` | Patient, owner | slotId, consultationType, reason | 201 | Same demo/non-demo cohort; real paid/online and unverified email booking gated. Conflicts and overlaps checked. Active provider leave overlap rejected (409). |
 | PATCH `/api/v1/appointments/{id}/cancel` | Patient, owner | — | 200 | Patient, owner. PENDING or CONFIRMED only; cancellation also cancels active synthetic queue entry. |
-| PATCH `/api/v1/appointments/{id}/reschedule` | Patient, owner | slotId | 200 | Patient, owner. Future PENDING/CONFIRMED same provider; active synthetic queue ticket must be cancelled before rescheduling. Original unchanged on failure, new appointment status PENDING. |
+| PATCH `/api/v1/appointments/{id}/reschedule` | Patient, owner | slotId | 200 | Patient, owner. Future PENDING/CONFIRMED same provider; active synthetic queue ticket must be cancelled before rescheduling. Original unchanged on failure, new appointment status PENDING. Active leave overlap rejected (409). |
 | PATCH `/api/v1/appointments/{id}/status` | Doctor, own verified or explicitly eligible demo provider | status | 200 | Doctor, own verified or explicitly eligible demo provider. Server state machine; cannot reopen terminal states. CANCELLED/NO_SHOW/COMPLETED also closes active synthetic queue entry. |
 | GET `/api/v1/availability` | Doctor, own schedule | — | 200 | Standard scope rules |
-| POST `/api/v1/availability` | Doctor, own verified or explicitly eligible demo provider | startsAt, endsAt | 201 | Nonoverlapping future slot |
+| POST `/api/v1/availability` | Doctor, own verified or explicitly eligible demo provider | startsAt, endsAt | 201 | Nonoverlapping future slot Active provider leave overlap rejected (409). |
 | GET `/api/v1/patients/profile` | Patient, owner | — | 200 | Standard scope rules |
 | PATCH `/api/v1/patients/profile` | Patient, owner | phone, city, preferredLanguage | 200 | Standard scope rules |
 | GET `/api/v1/health-tracking` | Patient, owner | — | 200 | Standard scope rules |
@@ -80,7 +80,7 @@ This is the source-derived contract for isolated development/demo use, not a cli
 | POST `/api/v1/hospital-intake` | Demo patient, owner | hospitalId, bedId, requestedDate, notes | 201 | Date within 90 days IST, synthetic request only, no admission |
 | PATCH `/api/v1/hospital-intake/{id}/status` | Demo patient owner or organization-scoped hospital_admin/receptionist | status | 200 | Patient cancel REQUESTED; reviewer reserve/decline REQUESTED or release RESERVED. Unique active bed reservation, no clinical admission. |
 | GET `/api/v1/users/me/export` | Authenticated account | — | 200 | Bounded own-account snapshot only, no credential hashes, tokens or other patients' records; see limitedSections. |
-| POST `/api/v1/users/me/deactivate` | Patient, owner | password, confirm | 200 | Patient, owner. Resolve active requests first; disable, revoke sessions, consents and passport shares, cancel active synthetic waitlist/queue entries; records retained. |
+| POST `/api/v1/users/me/deactivate` | Patient, owner | password, confirm | 200 | Patient, owner. Resolve active requests first; disable, revoke sessions, consents, passport shares and unconsumed account-action tokens, cancel active synthetic waitlist/queue entries; records retained. |
 | GET `/api/v1/appointment-messages/{appointmentId}` | Demo owning patient or owning doctor | — | 200 | Latest 250 in chronological order; audited, synthetic |
 | POST `/api/v1/appointment-messages/{appointmentId}` | Demo owning patient or owning doctor | message | 201 | Chat open in PENDING, CONFIRMED, CHECKED_IN, IN_PROGRESS, COMPLETED only |
 | GET `/api/v1/consultation-notes/{appointmentId}` | Demo owning patient or owning doctor | — | 200 | Patient sees shared only, doctor authored records only |
@@ -122,7 +122,7 @@ This is the source-derived contract for isolated development/demo use, not a cli
 | GET `/api/v1/auth/login-history` | Authenticated account, self only | — | 200 | Latest 100 self security events, no raw UA/IP or password. |
 | PATCH `/api/v1/auth/sessions/{id}/revoke` | Authenticated account, self only | — | 200 | Own active other session only; current session uses logout; revocation audited. |
 | POST `/api/v1/auth/logout-all` | Authenticated account, self only | password | 200 | Password reauthentication; revokes all sessions, clears both cookies. |
-| POST `/api/v1/auth/password/change` | Authenticated account, self only | currentPassword, newPassword | 200 | Current password required; new password differs; all sessions revoked, clears both cookies. |
+| POST `/api/v1/auth/password/change` | Authenticated account, self only | currentPassword, newPassword | 200 | Authenticated account, self only. Current password required; new password differs; all sessions and outstanding password-recovery tokens revoked, clears both cookies. |
 | GET `/api/v1/favorites` | Patient owner | — | 200 | Only currently visible same-cohort doctors and hospitals, capped 200. |
 | POST `/api/v1/favorites` | Patient owner | entityType, entityId | 200 | Idempotent save of visible same-cohort provider; no booking. |
 | DELETE `/api/v1/favorites/{entityType}/{entityId}` | Patient owner | — | 200 | Idempotent owner removal. |
@@ -143,12 +143,21 @@ This is the source-derived contract for isolated development/demo use, not a cli
 | POST `/api/v1/integrations/ai/help-preview` | Demo super_admin only in explicitly enabled development environment | topic, confirmProviderRequest | 200 | Optional quota-consuming Gemini request of fixed nonclinical help topic, requires explicit confirmProviderRequest=true, three previews per minute per account. Sends only fixed allowlisted prompt (no free text/account/record/symptoms), accepts only exact selected help ID and renders reviewed local help copy. Disabled in CI/test or unavailable returns 503; provider failure/unapproved response 502. No diagnosis or medical advice. |
 | GET `/api/v1/integrations/payments/demo` | Demo patient owner | — | 200 | Latest 100 owner-only randomized local training records; fixed fictitious INR 10000 paise, no financial effect. |
 | POST `/api/v1/integrations/payments/demo` | Demo patient owner | confirmDemo | 201 | Requires explicit confirmDemo=true; generates synthetic random status and reference, fixed fictitious INR 10000 paise. No card collection, real gateway, settlement, actual charge, or appointment/order fulfillment. |
+| GET `/api/v1/auth/action-status` | Public | — | 200 | Reports local sandbox availability/mode only, not account or provider credentials. |
+| POST `/api/v1/auth/email-verification/request` | Authenticated synthetic own account |  | 202 | Active demo.invalid recipient only, local sandbox capture only, no real email. Revokes prior outstanding verification token, 20-minute single-use link. Already verified returns 409; capture absent/failure 503. Empty object or absent body. |
+| POST `/api/v1/auth/email-verification/confirm` | Public one-time token holder | token | 200 | Consumes valid purpose-bound nonexpired token and sets synthetic verification timestamp. Invalid/used/revoked/expired or inactive account returns 400; disabled sandbox 503. Token provided in body only. |
+| POST `/api/v1/auth/password-recovery/request` | Public | email | 202 | Public. Generic 202 irrespective of eligibility or delivery; only active synthetic demo.invalid accounts can receive local 20-minute link, never account existence. Same-account reissue suppressed while an eligible unconsumed token issued in the last minute remains valid. Disabled sandbox 503. No actual mail. |
+| POST `/api/v1/auth/password-recovery/confirm` | Public one-time token holder | token, newPassword | 200 | Consumes valid purpose-bound one-time token, updates password, revokes all sessions and clears both cookies. Invalid/used/revoked/expired or inactive account 400; disabled sandbox 503. No real account reset. |
+| GET `/api/v1/appointments/{id}/calendar.ics` | Owning patient or owning eligible doctor | — | 200 | Owning patient or owning eligible doctor. Active PENDING/CONFIRMED/CHECKED_IN/IN_PROGRESS and slot ends after UTC now, active matching cohort/eligible provider. Private local ICS text/calendar attachment: no names, reason, location or clinical content; 32-hex HMAC-derived opaque UID with local invalid domain and UTC times, tentative pending otherwise confirmed. Manual import only, no external calendar sync. |
+| GET `/api/v1/availability/leave` | Demo active own doctor | — | 200 | Own synthetic leave metadata only, bounded to 100. |
+| POST `/api/v1/availability/leave` | Demo active own doctor | startDate, endDate | 201 | Inclusive IST start/end days, today through 90 days, length up to 30 days. Overlapping active leave or active appointment conflict rejected; no appointment changed. Blocks covered availability/booking/rescheduling. |
+| PATCH `/api/v1/availability/leave/{id}/cancel` | Demo active own doctor |  | 200 | Only own ACTIVE synthetic leave; idempotence not implied (missing/cancelled 404). Eligible unreserved slots available again. Empty JSON object or no body. |
 
 ## Verification inventory (tests defined in source)
 
 These tests exercise workflows and boundaries, not necessarily every branch of every route. Source test names are listed without implying they ran in the current commit. See the exact GitHub Actions run and logs for execution evidence.
 
-### Backend integration suite (34 declared)
+### Backend integration suite (36 declared)
 
 - **I01:** auth: no self-escalation, origin gate, protected session
 - **I02:** concurrent booking and cancellation isolate patient records
@@ -184,6 +193,8 @@ These tests exercise workflows and boundaries, not necessarily every branch of e
 - **I32:** redacted demo audit aggregates only for demo super admin
 - **I33:** Gemini preview is disabled in isolated tests and rejects free text or unauthorized role
 - **I34:** random simulated payment is owner-only, explicit, persisted and never affects real services
+- **I35:** demo-only account action transport, hashed purpose/expiry/single-use tokens and session revocation
+- **I36:** private calendar export and provider leave exclusion, conflict, cancel and owner scope
 
 ### Backend unit suite (9 declared)
 
@@ -197,7 +208,7 @@ These tests exercise workflows and boundaries, not necessarily every branch of e
 - **U08:** Gemini adapter rejects unapproved provider text, blocked or unexpected output and HTTP failure
 - **U09:** Gemini adapter rejects unsafe model paths or absent key before any call
 
-### Browser suite (16 declared)
+### Browser suite (18 declared)
 
 - **B01:** public home and directory adapt to mobile without overflow
 - **B02:** seeded synthetic patient logs in, reads profile and saves personal note
@@ -215,6 +226,8 @@ These tests exercise workflows and boundaries, not necessarily every branch of e
 - **B14:** measure automated accessibility of public landing and synthetic dashboard
 - **B15:** demo coordination requests, notification preferences and redacted audit
 - **B16:** integration status and local payment practice remain nonclinical and role scoped
+- **B17:** sandbox account actions are disabled by default and action fragment is removed
+- **B18:** appointment export is local and redacted; synthetic doctor leave records and cancels
 
 ### Direct HTTP-call references in integration test source
 
@@ -225,20 +238,20 @@ This companion matrix is a conservative static trace of literal calls and common
 | GET `/health` | — |
 | GET `/health/ready` | — |
 | POST `/api/v1/auth/register` | I01, I10, I25, I26, I27, I34 |
-| POST `/api/v1/auth/login` | I01, I04, I07, I08, I09, I13, I14, I15, I17, I18, I20, I21, I22, I25, I29, I30, I31, I32, I33, I34 |
-| GET `/api/v1/auth/me` | I01, I09, I14, I24, I25, I27 |
+| POST `/api/v1/auth/login` | I01, I04, I07, I08, I09, I13, I14, I15, I17, I18, I20, I21, I22, I25, I29, I30, I31, I32, I33, I34, I35, I36 |
+| GET `/api/v1/auth/me` | I01, I09, I14, I24, I25, I27, I35 |
 | POST `/api/v1/auth/refresh` | I14, I24, I25 |
 | POST `/api/v1/auth/logout` | I24 |
 | GET `/api/v1/specialties` | I23 |
 | GET `/api/v1/doctors` | — |
-| GET `/api/v1/doctors/{id}/slots` | — |
+| GET `/api/v1/doctors/{id}/slots` | I36 |
 | GET `/api/v1/appointments` | I01, I02, I04 |
-| POST `/api/v1/appointments` | I02, I03, I30 |
-| PATCH `/api/v1/appointments/{id}/cancel` | I02, I30 |
+| POST `/api/v1/appointments` | I02, I03, I30, I36 |
+| PATCH `/api/v1/appointments/{id}/cancel` | I02, I30, I36 |
 | PATCH `/api/v1/appointments/{id}/reschedule` | I11, I30 |
 | PATCH `/api/v1/appointments/{id}/status` | I02, I16, I21, I30 |
 | GET `/api/v1/availability` | — |
-| POST `/api/v1/availability` | — |
+| POST `/api/v1/availability` | I36 |
 | GET `/api/v1/patients/profile` | — |
 | PATCH `/api/v1/patients/profile` | — |
 | GET `/api/v1/reminders` | — |
@@ -281,7 +294,7 @@ This companion matrix is a conservative static trace of literal calls and common
 | GET `/api/v1/hospital-intake` | — |
 | POST `/api/v1/hospital-intake` | I13 |
 | PATCH `/api/v1/hospital-intake/{id}/status` | I13 |
-| GET `/api/v1/users/me/export` | I14, I34 |
+| GET `/api/v1/users/me/export` | I14, I34, I35 |
 | POST `/api/v1/users/me/deactivate` | I14 |
 | GET `/api/v1/appointment-messages/{appointmentId}` | I16 |
 | POST `/api/v1/appointment-messages/{appointmentId}` | I16 |
@@ -351,6 +364,15 @@ This companion matrix is a conservative static trace of literal calls and common
 | POST `/api/v1/integrations/ai/help-preview` | I33 |
 | GET `/api/v1/integrations/payments/demo` | I34 |
 | POST `/api/v1/integrations/payments/demo` | I34 |
+| GET `/api/v1/auth/action-status` | I35 |
+| POST `/api/v1/auth/email-verification/request` | I35 |
+| POST `/api/v1/auth/email-verification/confirm` | I35 |
+| POST `/api/v1/auth/password-recovery/request` | I35 |
+| POST `/api/v1/auth/password-recovery/confirm` | I35 |
+| GET `/api/v1/appointments/{id}/calendar.ics` | — |
+| GET `/api/v1/availability/leave` | — |
+| POST `/api/v1/availability/leave` | I36 |
+| PATCH `/api/v1/availability/leave/{id}/cancel` | I36 |
 
 ### Remaining verification
 

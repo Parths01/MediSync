@@ -699,4 +699,37 @@ Constraints/indexes: `CHECK(amount_paise=10000)`; `CHECK(currency='INR')`; `FORE
 
 Local randomized training results are not transactions and have no relation to reservation, order, financial provider, card information, settlement or actual money.
 
-**Application tables declared: 49.** The migration runner also maintains the separate `schema_migrations` ledger (not patient data): `version VARCHAR(100) PRIMARY KEY`, `checksum CHAR(64) NOT NULL`, and `applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`. See the migration SQL for exact definition and rollback/backup instructions.
+## Migration `009_demo_auth_and_provider_leave.sql`
+
+### `account_action_tokens`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `user_id` | `BIGINT UNSIGNED NOT NULL` |
+| `purpose` | `ENUM('EMAIL_VERIFICATION','PASSWORD_RECOVERY') NOT NULL` |
+| `token_hash` | `CHAR(64) NOT NULL UNIQUE` |
+| `expires_at` | `DATETIME NOT NULL` |
+| `consumed_at` | `DATETIME NULL` |
+| `revoked_at` | `DATETIME NULL` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE`; `INDEX(user_id,purpose,expires_at)`.
+
+Synthetic verification/recovery tokens are HMAC-hashed with purpose-specific context; raw values never stored or returned by API. Delivery is local capture only.
+
+### `demo_provider_leaves`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `doctor_id` | `BIGINT UNSIGNED NOT NULL` |
+| `start_date` | `DATE NOT NULL` |
+| `end_date` | `DATE NOT NULL` |
+| `status` | `ENUM('ACTIVE','CANCELLED') NOT NULL DEFAULT 'ACTIVE'` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+| `updated_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `CHECK(end_date>=start_date)`; `FOREIGN KEY(doctor_id) REFERENCES doctors(id)`; `INDEX(doctor_id,status,start_date,end_date)`.
+
+**Application tables declared: 51.** The migration runner also maintains the separate `schema_migrations` ledger (not patient data): `version VARCHAR(100) PRIMARY KEY`, `checksum CHAR(64) NOT NULL`, and `applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`. See the migration SQL for exact definition and rollback/backup instructions.

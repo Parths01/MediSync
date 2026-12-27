@@ -784,6 +784,13 @@ function Login({ register = false }: { register?: boolean }) {
               <ArrowRight size={18} />
             </button>
           </form>
+          {!register && (
+            <p>
+              <Link className="inline-link" to="/recover-password">
+                Recover demo account password
+              </Link>
+            </p>
+          )}
           <p>
             {register ? "Already have an account?" : "New to MediSync?"}{" "}
             <Link
@@ -1249,6 +1256,15 @@ function DashboardShell() {
             to: "/dashboard/availability",
             icon: CalendarClock,
           },
+          ...(user.isDemo
+            ? [
+                {
+                  name: "Provider leave",
+                  to: "/dashboard/leave",
+                  icon: CalendarClock,
+                },
+              ]
+            : []),
           {
             name: "Consented health notes",
             to: "/dashboard/provider-records",
@@ -1308,6 +1324,7 @@ function DashboardShell() {
           "My demo reviews",
           "Emergency training",
           "Availability",
+          "Provider leave",
         ].includes(x.name),
       ),
     },
@@ -1484,6 +1501,12 @@ function DashboardShell() {
                 ) : (
                   <Unavailable />
                 )
+              }
+            />
+            <Route
+              path="leave"
+              element={
+                isDoctor && user.isDemo ? <DoctorLeave /> : <Unavailable />
               }
             />
             <Route
@@ -1844,8 +1867,8 @@ function Overview() {
       )}
       {patient && user?.emailVerified === false && (
         <div className="notice">
-          Email verification is not configured yet. Real clinical bookings
-          remain disabled until account verification is available.
+          Email is not verified. Real clinical bookings remain disabled. Only
+          sandbox verification is supported when configured.
         </div>
       )}
       <WorkspaceSummary />
@@ -1925,6 +1948,21 @@ function Appointments() {
       setBusy(null);
     }
   }
+  async function calendar(id: number | string) {
+    setBusy(String(id));
+    setError("");
+    setSuccess("");
+    try {
+      await downloadCalendar(id);
+      setSuccess(
+        "Calendar file downloaded locally. Import it yourself; no calendar was synced.",
+      );
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(null);
+    }
+  }
   return (
     <>
       <div className="page-heading">
@@ -1946,6 +1984,18 @@ function Appointments() {
         ) : (
           (l.data || []).map((x) => (
             <AppointmentRow key={x.id} x={x}>
+              {["PENDING", "CONFIRMED", "CHECKED_IN", "IN_PROGRESS"].includes(
+                x.status,
+              ) &&
+                new Date(x.startsAt).getTime() > Date.now() && (
+                  <button
+                    className="button outline"
+                    disabled={busy !== null}
+                    onClick={() => calendar(x.id)}
+                  >
+                    <Download size={16} /> Download calendar file
+                  </button>
+                )}
               {auth.user?.isDemo && (
                 <Link
                   className="button outline"
@@ -4764,6 +4814,7 @@ function AccountData() {
         </Link>
       </div>
       <Feedback error={error} success={success} />
+      <AccountVerification />
       <section className="panel narrow">
         <h2>Download account information</h2>
         <p>
@@ -8420,6 +8471,462 @@ function IntegrationStatus() {
     </>
   );
 }
+type AuthActionAvailability = {
+  available: boolean;
+  mode: "disabled" | "local_demo_smtp" | "isolated_test_transport";
+  message: string;
+};
+type ActionMode = "recovery" | "verify" | "reset";
+// Read the one-use action fragment before mounting the router. Browser history contains
+// no action secret after this point. Do not persist, display, or log this value.
+let pendingAction: { mode: "verify" | "reset"; token: string } | null = null;
+if (
+  location.pathname === "/verify-email" ||
+  location.pathname === "/reset-password"
+) {
+  const token = new URLSearchParams(location.hash.slice(1)).get("token");
+  if (location.hash)
+    history.replaceState(
+      history.state,
+      "",
+      location.pathname + location.search,
+    );
+  if (token && /^[A-Za-z0-9_-]{43}$/.test(token))
+    pendingAction = {
+      mode: location.pathname === "/verify-email" ? "verify" : "reset",
+      token,
+    };
+}
+function AuthAction({ mode }: { mode: ActionMode }) {
+  const status = useLoad<AuthActionAvailability>("/auth/action-status"),
+    auth = useContext(Auth);
+  const tokenRef = useRef<string | null>(null);
+  const [hasToken, setHasToken] = useState(false);
+  const [busy, setBusy] = useState(false),
+    [done, setDone] = useState(false),
+    [err, setErr] = useState("");
+  useEffect(() => {
+    if (pendingAction?.mode === mode) {
+      tokenRef.current = pendingAction.token;
+      pendingAction = null;
+      setHasToken(true);
+    }
+    return () => {
+      tokenRef.current = null;
+    };
+  }, [mode]);
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!status.data?.available || busy) return;
+    const f = e.currentTarget,
+      d = new FormData(f);
+    setBusy(true);
+    setErr("");
+    try {
+      if (mode === "recovery") {
+        await rawApi("/auth/password-recovery/request", "POST", {
+          email: String(d.get("email") || "").trim(),
+        });
+      } else {
+        const token = tokenRef.current;
+        if (!token)
+          throw Error("Open a fresh one-use link from the sandbox mail.");
+        if (mode === "reset") {
+          const newPassword = String(d.get("password") || "");
+          if (
+            new TextEncoder().encode(newPassword).length > 72 ||
+            new TextEncoder().encode(newPassword).length < 12 ||
+            newPassword !== String(d.get("confirmPassword"))
+          ) {
+            setErr("Passwords must match and contain 12–72 UTF-8 bytes.");
+            setBusy(false);
+            return;
+          }
+          await rawApi("/auth/password-recovery/confirm", "POST", {
+            token,
+            newPassword,
+          });
+        } else
+          await rawApi("/auth/email-verification/confirm", "POST", { token });
+        tokenRef.current = null;
+        setHasToken(false);
+        await auth.refresh();
+      }
+      f.reset();
+      setDone(true);
+    } catch (e) {
+      // Never reflect untrusted token validation details or account-specific existence.
+      setErr(
+        mode === "recovery"
+          ? "The sandbox service could not accept this request. Try again later."
+          : "This link could not be confirmed. Request a new sandbox email link.",
+      );
+      if (mode !== "recovery") {
+        tokenRef.current = null;
+        setHasToken(false);
+      }
+      f.reset();
+    } finally {
+      setBusy(false);
+    }
+  }
+  const title =
+    mode === "recovery"
+      ? "Recover a demo password."
+      : mode === "verify"
+        ? "Verify a demo email."
+        : "Reset a demo password.";
+  return (
+    <>
+      <Header />
+      <main className="container public-page" id="main-content" tabIndex={-1}>
+        <section className="panel narrow">
+          <span className="kicker">Account actions · Sandbox only</span>
+          <h1>{title}</h1>
+          <p>
+            This feature is limited to synthetic demo accounts and a local mail
+            sandbox. No messages are sent to real email addresses. Do not enter
+            real personal data.
+          </p>
+          <Feedback
+            error={err || status.error}
+            success={
+              done
+                ? mode === "recovery"
+                  ? "If the address is eligible, the request has been accepted by the sandbox."
+                  : mode === "verify"
+                    ? "Demo email verification confirmed."
+                    : "Demo password reset confirmed. Previous sessions have been revoked."
+                : undefined
+            }
+          />
+          {status.loading ? (
+            <Waiting />
+          ) : status.error ? (
+            <button className="button outline" onClick={status.reload}>
+              Retry service status
+            </button>
+          ) : (
+            status.data && (
+              <>
+                <div className="notice">
+                  {status.data.available
+                    ? "Sandbox mail enabled."
+                    : "Sandbox mail unavailable."}{" "}
+                  {status.data.message}
+                </div>
+                {!done && mode !== "recovery" && !hasToken && (
+                  <p>
+                    Open the one-use link from the sandbox email to continue. No
+                    token can be entered manually.
+                  </p>
+                )}
+                {!done && (mode === "recovery" || hasToken) && (
+                  <form className="form" onSubmit={submit}>
+                    {mode === "recovery" && (
+                      <label>
+                        Demo email address
+                        <input
+                          name="email"
+                          type="email"
+                          autoComplete="email"
+                          required
+                          placeholder="account@demo.invalid"
+                        />
+                      </label>
+                    )}
+                    {mode === "reset" && (
+                      <>
+                        <label>
+                          New password
+                          <input
+                            name="password"
+                            type="password"
+                            autoComplete="new-password"
+                            minLength={12}
+                            maxLength={72}
+                            required
+                          />
+                        </label>
+                        <label>
+                          Confirm new password
+                          <input
+                            name="confirmPassword"
+                            type="password"
+                            autoComplete="new-password"
+                            minLength={12}
+                            maxLength={72}
+                            required
+                          />
+                        </label>
+                      </>
+                    )}
+                    <button
+                      className="button primary"
+                      disabled={busy || !status.data.available}
+                    >
+                      {busy
+                        ? "Working…"
+                        : mode === "recovery"
+                          ? "Request sandbox recovery link"
+                          : mode === "verify"
+                            ? "Confirm demo email"
+                            : "Reset demo password"}
+                    </button>
+                  </form>
+                )}
+              </>
+            )
+          )}
+          <p>
+            <Link className="inline-link" to="/login">
+              Return to sign in
+            </Link>{" "}
+            {mode === "reset" && (
+              <Link className="inline-link" to="/recover-password">
+                Request another link
+              </Link>
+            )}
+          </p>
+        </section>
+      </main>
+      <Footer />
+    </>
+  );
+}
+function AccountVerification() {
+  const { user } = useContext(Auth),
+    status = useLoad<AuthActionAvailability>("/auth/action-status");
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    [success, setSuccess] = useState("");
+  async function request() {
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      await api("/auth/email-verification/request", "POST", {});
+      setSuccess(
+        "Sandbox verification request accepted. Check the local mail sandbox for a one-use link.",
+      );
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="panel narrow">
+      <h2>Email verification</h2>
+      <p>
+        {user?.emailVerified ? "Email verified." : "Email not verified."} This
+        workflow is only for synthetic demo accounts; no real email service is
+        enabled.
+      </p>
+      <Feedback error={error || status.error} success={success} />
+      {status.loading ? (
+        <Waiting />
+      ) : status.error ? (
+        <button className="button outline" onClick={status.reload}>
+          Retry service status
+        </button>
+      ) : (
+        status.data && (
+          <>
+            <p className="notice">
+              {status.data.available
+                ? "Sandbox mail enabled."
+                : "Sandbox mail unavailable."}{" "}
+              {status.data.message}
+            </p>
+            {user?.isDemo && !user.emailVerified && (
+              <button
+                className="button primary spaced-button"
+                disabled={busy || !status.data.available}
+                onClick={request}
+              >
+                {busy ? "Requesting…" : "Request demo verification link"}
+              </button>
+            )}
+          </>
+        )
+      )}
+    </section>
+  );
+}
+async function downloadCalendar(id: number | string) {
+  const get = () =>
+    fetch(
+      "/api/v1/appointments/" +
+        encodeURIComponent(String(id)) +
+        "/calendar.ics",
+      {
+        credentials: "include",
+        cache: "no-store",
+        headers: { Accept: "text/calendar" },
+      },
+    );
+  let response = await get();
+  if (response.status === 401) {
+    await refreshSession();
+    response = await get();
+  }
+  if (!response.ok)
+    throw Error("Calendar file unavailable for this appointment.");
+  if (
+    !response.headers
+      .get("content-type")
+      ?.toLowerCase()
+      .startsWith("text/calendar")
+  )
+    throw Error("Unexpected calendar file format.");
+  const blob = await response.blob();
+  if (blob.size > 32768) throw Error("Calendar file exceeds expected size.");
+  const url = URL.createObjectURL(blob),
+    a = document.createElement("a");
+  a.href = url;
+  a.download = "medisync-appointment.ics";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+type LeaveRow = {
+  id: string | number;
+  startDate: string;
+  endDate: string;
+  status: string;
+  createdAt: string;
+};
+function DoctorLeave() {
+  const l = useLoad<LeaveRow[]>("/availability/leave");
+  const [startDate, setStart] = useState(indiaDate()),
+    [endDate, setEnd] = useState(indiaDate());
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    [success, setSuccess] = useState("");
+  async function change(id?: string | number) {
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      if (id != null)
+        await api("/availability/leave/" + id + "/cancel", "PATCH", {});
+      else await api("/availability/leave", "POST", { startDate, endDate });
+      setSuccess(id != null ? "Demo leave cancelled." : "Demo leave recorded.");
+      await l.reload();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <span className="kicker">Provider schedule · Demo only</span>
+          <h1>Provider leave.</h1>
+          <p>
+            Practice blocking future appointment availability for dates up to 90
+            days ahead, no more than 30 consecutive days.
+          </p>
+        </div>
+        <Link className="button outline" to="/dashboard/availability">
+          Manage availability
+        </Link>
+      </div>
+      <div className="notice">
+        Leave cannot overlap active appointments or existing leave. It blocks
+        new availability, bookings and rescheduling on these dates. Existing
+        appointments are not automatically cancelled.
+      </div>
+      <Feedback error={error || l.error} success={success} />
+      <section className="panel">
+        <h2>Record leave (IST)</h2>
+        <form
+          className="coordination-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void change();
+          }}
+        >
+          <label>
+            Start date (IST)
+            <input
+              type="date"
+              required
+              min={indiaDate()}
+              max={indiaDate(90)}
+              value={startDate}
+              onChange={(e) => {
+                setStart(e.target.value);
+                if (endDate < e.target.value) setEnd(e.target.value);
+              }}
+            />
+          </label>
+          <label>
+            End date (IST)
+            <input
+              type="date"
+              required
+              min={startDate}
+              max={indiaDate(90)}
+              value={endDate}
+              onChange={(e) => setEnd(e.target.value)}
+            />
+          </label>
+          <button
+            className="button primary"
+            disabled={busy || l.loading || !!l.error}
+          >
+            Record demo leave
+          </button>
+        </form>
+      </section>
+      <section className="panel">
+        <h2>Leave history</h2>
+        {l.loading ? (
+          <Waiting />
+        ) : l.error ? (
+          <button className="button outline" onClick={l.reload}>
+            Retry leave history
+          </button>
+        ) : l.data?.length === 0 ? (
+          <Empty
+            title="No leave recorded"
+            body="Your synthetic provider leave records appear here."
+          />
+        ) : (
+          (l.data || []).map((x) => (
+            <div
+              className="record-row"
+              data-testid={"leave-record-" + x.id}
+              key={x.id}
+            >
+              <div className="row-main">
+                <strong>
+                  {x.startDate} — {x.endDate}
+                </strong>
+                <small>Recorded {localTime(x.createdAt)}</small>
+              </div>
+              <span className="badge">{statusLabel(x.status)}</span>
+              {x.status === "ACTIVE" && (
+                <button
+                  className="button outline"
+                  disabled={busy}
+                  onClick={() => change(x.id)}
+                >
+                  Cancel demo leave
+                </button>
+              )}
+            </div>
+          ))
+        )}
+      </section>
+    </>
+  );
+}
 function App() {
   return (
     <BrowserRouter>
@@ -8439,6 +8946,18 @@ function App() {
           <Route path="/emergency" element={<EmergencyInfo />} />
           <Route path="/passport/shared" element={<SharedPassport />} />
           <Route path="/login" element={<Login />} />
+          <Route
+            path="/recover-password"
+            element={<AuthAction key="recovery" mode="recovery" />}
+          />
+          <Route
+            path="/verify-email"
+            element={<AuthAction key="verify" mode="verify" />}
+          />
+          <Route
+            path="/reset-password"
+            element={<AuthAction key="reset" mode="reset" />}
+          />
           <Route path="/register" element={<Login register />} />
           <Route path="/dashboard/*" element={<DashboardShell />} />
           <Route

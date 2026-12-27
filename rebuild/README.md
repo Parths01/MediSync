@@ -39,3 +39,18 @@ The core demo requires no AI key and no provider calls. The local Compose profil
 Login as `super_admin@demo.invalid` and open Integration status. Choose one fixed platform-help topic and explicitly agree to the optional provider call (may consume quota or create charges depending on account). Only the fixed topic request is sent. Gemini's response is validated as the requested topic ID, and local curated help is displayed. There is no free-text clinical request, medical recommendation, record upload or provider output disclosure. Actual provider call remains **unverified** until the owner elects to configure and test it; fixture tests exercise request validation without network.
 
 Primary documentation: [Gemini generateContent API](https://ai.google.dev/api/generate-content) and [server-side API key guidance](https://ai.google.dev/gemini-api/docs/api-key). For **local payment practice**, sign in as the demo patient and open Integration status; explicitly create a fixed ₹100 randomized synthetic scenario. No real funds, card data, provider calls, payment settlement or service fulfillment.
+
+
+## Optional local synthetic email capture and private calendar export
+
+Normal development and CI run with account email sandbox off. To explicitly exercise email verification and password recovery without sending real email, install and run [Mailpit](https://mailpit.axllent.org/docs/install/) under the trusted local operator account, with loopback-only listeners, no forwarding/relay and synthetic recipients only (see [runtime options](https://mailpit.axllent.org/docs/configuration/runtime-options/)):
+
+```sh
+mailpit --smtp 127.0.0.1:1025 --listen 127.0.0.1:8025 --smtp-allowed-recipients '@demo\.invalid$' --disable-version-check --quiet
+```
+
+Do not expose either listener publicly. Protect the UI/API with local operator access (on a shared machine, configure UI authentication according to Mailpit documentation). Account email recovery tokens are privileged. Do not forward capture messages, publish links, or retain them longer than needed. In the separate Node-based development setup (not the isolated Compose network), enable `ENABLE_DEMO_SMTP=true`, `DEMO_SMTP_PORT=1025`, the existing `ENABLE_DEMO_DATA=true` and loopback `CLIENT_URL`/`BIND_HOST`. No real user emails are eligible; only synthetic @demo.invalid accounts.
+
+Use the dedicated unverified `verification_patient@demo.invalid` seed account with configured DEMO_PASSWORD to see verification controls, or request synthetic recovery at login. Open the one-time link in the private local capture mailbox at 127.0.0.1:8025; the browser clears token fragment immediately. Account recovery changes the demo account password and revokes all its sessions; seed does not overwrite password on restart. Actual SMTP delivery into capture has not been tested here; isolated CI uses injected in-memory transport for the complete lifecycle. No real email, SMS, OTP/MFA or OAuth integration implemented.
+
+Active future own appointments support private ICS download (generic event and UTC dates only, no reason/names); import it manually in your own calendar. Existing remote events are never automatically created, updated or deleted. Demo doctor can create/cancel date-range leave without altering active bookings.

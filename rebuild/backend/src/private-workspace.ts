@@ -401,6 +401,11 @@ selfAccount.get("/me/export", async (req, res) => {
   const result = await transaction(async (tx) => {
     const specs: [string, string, any[]][] = [
       [
+        "accountActionMetadata",
+        "SELECT purpose,expires_at AS expiresAt,consumed_at AS consumedAt,revoked_at AS revokedAt,created_at AS createdAt FROM account_action_tokens WHERE user_id=? ORDER BY id",
+        [u.id],
+      ],
+      [
         "loginHistory",
         "SELECT event,device_label AS deviceLabel,created_at AS createdAt FROM login_history WHERE user_id=? ORDER BY id",
         [u.id],
@@ -633,6 +638,11 @@ selfAccount.post("/me/deactivate", async (req, res) => {
     await execute(
       tx,
       "UPDATE demo_appointment_queue q JOIN appointments a ON a.id=q.appointment_id SET q.status='CANCELLED' WHERE a.patient_id=? AND q.status IN ('WAITING','CALLED')",
+      [u.id],
+    );
+    await execute(
+      tx,
+      "UPDATE account_action_tokens SET revoked_at=COALESCE(revoked_at,UTC_TIMESTAMP()) WHERE user_id=? AND consumed_at IS NULL",
       [u.id],
     );
     await execute(tx, "UPDATE users SET is_active=FALSE WHERE id=?", [u.id]);
