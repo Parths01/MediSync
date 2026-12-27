@@ -137,3 +137,30 @@ Use the explicitly approved `--cacert` bundle if the staging certificate is issu
 5. Stop if any gate fails. Preserve the previous reviewed release/image and repository main branch; never roll back schema with destructive commands automatically. Do not cut over the legacy PostgreSQL application or move data to the new MySQL database without a separate approved migration plan. Do not enable a public real signup flow or any clinical feature because a health probe succeeds.
 
 For any actual production use, assign an operator, security reviewer and privacy owner and obtain their recorded sign-off. Actual container execution and production infrastructure are unverified here; no production host has been selected or deployed.
+
+## Optional nonclinical scheduling profile (not activated by default)
+
+The production account profile remains the default. `restricted_scheduling` is an independently reviewed opt-in for verified, pre-provisioned accounts only. It provides administrative coordination of 30-minute time slots; it does not verify clinicians against a regulator, provide clinical consultations, collect symptoms, diagnose, issue prescriptions, guarantee care or collect payments. Do not enable it without documented provider consent and human credential review, privacy and retention policy, appropriate local legal/security review, approved operating contacts, trained support, and a trusted deployment environment. Patient booking metadata is sensitive even without clinical text.
+
+The same nonroot production image may be used, with these **additional/changed** variables instead of the account-only values (all other TLS, HTTPS, single-instance, secret and networking controls remain mandatory):
+
+```dotenv
+PRODUCTION_PROFILE=restricted_scheduling
+PRODUCTION_SCHEDULING_ACK=APPROVED_NONCLINICAL_SCHEDULING
+DB_USER=medisync_schedule_app
+```
+
+Use the dedicated scheduling principal with the exact account-only grants documented above (substitute the new principal) plus these four table grants, with a separately approved host and independent runtime password. No clinical tables, broader grants, roles, grant options, `DELETE`, DDL or schema wildcards are authorized for the runtime principal.
+
+```sql
+GRANT SELECT, INSERT, UPDATE (status,evidence_ref,reviewed_by,reviewed_at) ON medisync_production.scheduling_providers TO 'medisync_schedule_app'@'REVIEWED_HOST';
+GRANT SELECT, INSERT, UPDATE (enabled) ON medisync_production.scheduling_slots TO 'medisync_schedule_app'@'REVIEWED_HOST';
+GRANT SELECT, INSERT, UPDATE (slot_id,status) ON medisync_production.scheduling_bookings TO 'medisync_schedule_app'@'REVIEWED_HOST';
+GRANT SELECT, INSERT ON medisync_production.scheduling_audit TO 'medisync_schedule_app'@'REVIEWED_HOST';
+```
+
+Migration 011 introduces only separate coordination tables. A new empty schema can be provisioned by the operator-only empty-schema script. **Existing deployed 010 schemas must not be automatically upgraded or repurposed:** startup refuses a missing/unexpected ledger version, even in account-only mode. A DBA must authorize, rehearse and back up the 011 migration in an isolated clone, review migration SQL and checksum, apply the DDL and record checksum through a reviewed procedure, verify all data and rollback/restore, and rotate to the scope-appropriate runtime principal. No code here performs that upgrade against a live DB.
+
+Review rejects any unauthorized use of a professional identity. An authenticated pre-provisioned doctor can request a public name/city listing; only a pre-provisioned verified super-admin may publish it after an independent real-world operator review. The stored evidence reference is a bounded internal reference to the operator's approved review record, not the document or proof of verification. Store supporting credentials outside this app, securely under the operator's control. No personal clinical notes, identity document images, phone numbers, email addresses, patient names or clinical advice appear in public listing or booking coordination. Suspension blocks new reservations and hides public time slots immediately; existing bookings remain cancelable, marked unavailable, and require operator resolution. No automatic cancellation or external notification is performed.
+
+Only future aligned 30-minute slots up to 90 days ahead may be published; patient and doctor booking views are owner-scoped and bounded (latest 100, 90-day historical window). Public lists show at most 100 approved listings/available slots. The last 30 days of counts are the only scheduling audit data exposed to super-admin; actor and opaque resource references are internal restricted audit provenance. **These are retrieval limits, not storage deletion.** Before actual activation the operator must define and implement a lawful retention/deletion/export procedure for booking, provider, audit and backup metadata with independent privileged DBA access, rehearsed restores and approved legal/security governance. No automatic purge or full legal export claim; the account export remains latest account/session metadata only. The application principal has no deletion privileges. Keep the profile off if these operational gates are unmet.

@@ -1,7 +1,7 @@
 name: MediSync rebuild checks
 on:
   push:
-    branches: [rival/medisync-rebuild, rival/medisync-production-candidate, main]
+    branches: [rival/medisync-rebuild, rival/medisync-production-candidate, rival/medisync-scheduling-candidate, main]
     paths: ["rebuild/**", ".github/workflows/rebuild-ci.yml", "docs/**"]
   workflow_dispatch:
 permissions:
@@ -153,5 +153,41 @@ jobs:
         if: failure()
         run: docker logs --tail 40 "medisync-prod-web-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" || true
       - name: Remove only this run's disposable production-profile containers and files
+        if: always()
+        run: bash scripts/production-ci-cleanup.sh
+
+  restricted-scheduling:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: rebuild
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: rebuild/package-lock.json
+      - run: npm ci
+      - name: Build isolated opt-in scheduling profile
+        run: bash scripts/production-ci-start.sh restricted_scheduling
+      - name: Verify real restricted scheduling API and isolation
+        run: |
+          set -a
+          source "$RUNNER_TEMP/medisync-prod-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/test.env"
+          set +a
+          node --test backend/tests/scheduling.integration.mjs
+      - run: npx playwright install --with-deps chromium
+      - name: Restricted scheduling browser workflow
+        run: |
+          set -a
+          source "$RUNNER_TEMP/medisync-prod-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/test.env"
+          set +a
+          npx playwright test frontend/tests/scheduling-production.spec.ts --workers=1
+      - name: Read sanitized startup failure logs
+        if: failure()
+        run: docker logs --tail 40 "medisync-prod-web-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" || true
+      - name: Remove disposable scheduling containers and files
         if: always()
         run: bash scripts/production-ci-cleanup.sh

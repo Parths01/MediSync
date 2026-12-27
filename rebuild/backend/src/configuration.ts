@@ -6,8 +6,9 @@ const schema = z.object({
     .enum(["development", "test", "production"])
     .default("development"),
   PRODUCTION_PROFILE: z
-    .enum(["disabled", "restricted_account"])
+    .enum(["disabled", "restricted_account", "restricted_scheduling"])
     .default("disabled"),
+  PRODUCTION_SCHEDULING_ACK: z.string().optional(),
   PRODUCTION_PRIVATE_CONTAINER: z
     .enum(["true", "false"])
     .default("false")
@@ -88,7 +89,7 @@ export function configuration(input = process.env) {
   if (cfg.NODE_ENV === "production") {
     const origin = new URL(cfg.CLIENT_URL);
     if (
-      cfg.PRODUCTION_PROFILE !== "restricted_account" ||
+      cfg.PRODUCTION_PROFILE === "disabled" ||
       cfg.DB_NAME !== "medisync_production" ||
       cfg.ENABLE_DEMO_DATA ||
       cfg.ENABLE_DEMO_SMTP ||
@@ -124,7 +125,10 @@ export function configuration(input = process.env) {
     if (
       isIP(cfg.DB_HOST) ||
       !/^[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$/.test(cfg.DB_HOST) ||
-      cfg.DB_USER !== "medisync_account_app"
+      cfg.DB_USER !==
+        (cfg.PRODUCTION_PROFILE === "restricted_scheduling"
+          ? "medisync_schedule_app"
+          : "medisync_account_app")
     )
       throw new Error(
         "Production requires a certificate-matched DNS database hostname and dedicated account runtime principal",
@@ -140,6 +144,20 @@ export function configuration(input = process.env) {
         "Production requires distinct random 32-byte hex token secrets and strong database password",
       );
     if (
+      cfg.PRODUCTION_PROFILE === "restricted_scheduling" &&
+      cfg.PRODUCTION_SCHEDULING_ACK !== "APPROVED_NONCLINICAL_SCHEDULING"
+    )
+      throw new Error(
+        "Scheduling requires explicit operator approval and privacy/retention review",
+      );
+    if (
+      cfg.PRODUCTION_PROFILE !== "restricted_scheduling" &&
+      cfg.PRODUCTION_SCHEDULING_ACK
+    )
+      throw new Error(
+        "Scheduling approval is restricted to the scheduling profile",
+      );
+    if (
       !cfg.PRODUCTION_SINGLE_INSTANCE ||
       (cfg.BIND_HOST === "0.0.0.0" && !cfg.PRODUCTION_PRIVATE_CONTAINER)
     )
@@ -148,7 +166,8 @@ export function configuration(input = process.env) {
       );
   } else if (
     cfg.DB_NAME === "medisync_production" ||
-    cfg.PRODUCTION_PROFILE !== "disabled"
+    cfg.PRODUCTION_PROFILE !== "disabled" ||
+    cfg.PRODUCTION_SCHEDULING_ACK
   )
     throw new Error(
       "Production schema/profile cannot be used by development or tests",

@@ -293,6 +293,36 @@ test("least-privilege grant check accepts exact account tables and rejects globa
     "GRANT SELECT ON `medisync_production`.`demo_mfa_credentials` TO `medisync_account_app`@`%`",
     "GRANT SELECT, UPDATE (`revoked_at`) ON `medisync_production`.`account_action_tokens` TO `medisync_account_app`@`%`",
   ];
+  const scheduling = [
+    ...grants,
+    "GRANT SELECT, INSERT, UPDATE (status,evidence_ref,reviewed_by,reviewed_at) ON medisync_production.scheduling_providers TO user",
+    "GRANT SELECT, INSERT, UPDATE (enabled) ON medisync_production.scheduling_slots TO user",
+    "GRANT SELECT, INSERT, UPDATE (slot_id,status) ON medisync_production.scheduling_bookings TO user",
+    "GRANT SELECT, INSERT ON medisync_production.scheduling_audit TO user",
+  ];
+  assert.equal(validateRuntimeGrants(scheduling, true), true);
+  assert.equal(validateRuntimeGrants(scheduling), false);
+  assert.equal(validateRuntimeGrants(grants, true), false);
+  assert.equal(
+    validateRuntimeGrants(
+      [
+        ...scheduling,
+        "GRANT DELETE ON medisync_production.scheduling_bookings TO user",
+      ],
+      true,
+    ),
+    false,
+  );
+  assert.equal(
+    validateRuntimeGrants(
+      [
+        ...scheduling,
+        "GRANT SELECT ON medisync_production.medical_records TO user",
+      ],
+      true,
+    ),
+    false,
+  );
   assert.equal(validateRuntimeGrants(grants), true);
   assert.equal(validateRuntimeGrants(grants.slice(0, -1)), false);
   for (const extra of [
@@ -305,4 +335,42 @@ test("least-privilege grant check accepts exact account tables and rejects globa
   ]) {
     assert.equal(validateRuntimeGrants([...grants, extra]), false);
   }
+});
+
+test("optional scheduling profile preserves account-only defaults and exact scoped grants", () => {
+  const cfg = {
+    ...productionFixture,
+    PRODUCTION_PROFILE: "restricted_scheduling",
+    DB_USER: "medisync_schedule_app",
+    PRODUCTION_SCHEDULING_ACK: "APPROVED_NONCLINICAL_SCHEDULING",
+  };
+  assert.equal(configuration(cfg).PRODUCTION_PROFILE, "restricted_scheduling");
+  assert.throws(() =>
+    configuration({ ...cfg, PRODUCTION_SCHEDULING_ACK: undefined }),
+  );
+  assert.throws(() =>
+    configuration({ ...cfg, DB_USER: "medisync_account_app" }),
+  );
+  assert.throws(() =>
+    configuration({
+      ...productionFixture,
+      PRODUCTION_SCHEDULING_ACK: "APPROVED_NONCLINICAL_SCHEDULING",
+    }),
+  );
+  const route = "/api/v1/scheduling/providers";
+  assert.equal(productionApiAllowed("GET", route), false);
+  assert.equal(productionApiAllowed("GET", route, true), true);
+  assert.equal(productionApiAllowed("POST", route, true), false);
+  assert.equal(
+    productionApiAllowed("GET", "/api/v1/medical-records", true),
+    false,
+  );
+  assert.equal(
+    productionApiAllowed("GET", "/api/v1/scheduling/admin/providers", true),
+    true,
+  );
+  assert.equal(
+    productionApiAllowed("GET", "/api/v1/scheduling/providers/", true),
+    false,
+  );
 });

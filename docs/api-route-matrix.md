@@ -10,6 +10,10 @@ This is the source-derived contract for isolated development/demo use, not a cli
 - OPs are API-relative to `/api/v1` except health and documentation endpoints. Success: `{success:true,message,data}`; normal failure: `{success:false,message}`, validation may include issues. Downloads may return text/plain (synthetic attachment) or text/calendar (local ICS); documentation endpoints return raw JSON; all errors remain JSON. ID strings or positive safe integers accepted as validated. Database boolean fields may arrive as 0/1; DECIMAL measurement values may be strings. Lists bounded (usually 100, 250, export 1,000); not a pagination guarantee.
 - Clinical records, official prescriptions, real dispensing, emergency dispatch, insurer claims, live payments and required external integrations are not implemented as operational services. SMS and OAuth are not implemented. Local synthetic account actions use private one-time links from a local mail capture only (not actual email delivery). Optional Gemini is limited to a fixed platform-help ID selection, development only with explicit confirmation; no clinical inference or unrestricted AI. Payment training is explicitly local and simulated.
 
+## Restricted production profiles (separate offline contracts)
+
+This historical educational/demo contract for 143 source-matched operations is not the restricted production allowlist. The shared capability endpoint now reports schedulingEnabled by profile. The account-only profile allows [20 method/path operations across 13 paths](production-api.md) (including HEAD); the separately opted-in scheduling coordination profile [allows 41 operations across 24 paths](scheduling-api.md) (including account routes and HEAD). These restricted profiles are account/coordination-only, never clinical or publicly deployed by this documentation. Their offline contracts remain separate. Migration 011 adds four separate coordination tables guarded by profile-specific runtime grants; no access through the default account-only profile.
+
 ## Access and payload matrix
 
 | Method & path | Access scope | Request fields | Success | Boundary |

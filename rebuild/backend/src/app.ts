@@ -1,3 +1,4 @@
+import { productionScheduling } from "./production-scheduling.js";
 import express from "express";
 import { fileURLToPath } from "node:url";
 import { productionAccount } from "./production-account.js";
@@ -88,6 +89,8 @@ export function createApp(
     : 60;
   const app = express();
   const production = config.NODE_ENV === "production";
+  const scheduling =
+    production && config.PRODUCTION_PROFILE === "restricted_scheduling";
   if (production && testMail)
     throw new Error("Test transport unavailable in production");
   app.disable("x-powered-by");
@@ -113,7 +116,10 @@ export function createApp(
   });
   if (production)
     app.use((req, res, next) => {
-      if (isApiLike(req.path) && !productionApiAllowed(req.method, req.path)) {
+      if (
+        isApiLike(req.path) &&
+        !productionApiAllowed(req.method, req.path, scheduling)
+      ) {
         res.set("Cache-Control", "no-store");
         return next(
           new ApiError(
@@ -129,16 +135,19 @@ export function createApp(
   app.get("/api/v1/system/capabilities", (_req, res) =>
     send(res, {
       mode: production
-        ? "restricted_account"
+        ? config.PRODUCTION_PROFILE
         : config.ENABLE_DEMO_DATA
           ? "educational_demo"
           : "development",
       production,
       clinicalEnabled: false,
+      schedulingEnabled: scheduling,
       signupEnabled: !production,
       demoEnabled: config.ENABLE_DEMO_DATA,
       message: production
-        ? "Restricted production account portal only. No clinical, appointment, payment, AI, signup or external integrations enabled."
+        ? scheduling
+          ? "Restricted scheduling coordination only. No medical advice, care, clinical records, payment, AI, signup or external integration."
+          : "Restricted production account portal only. No clinical, appointment, payment, AI, signup or external integrations enabled."
         : "Development workspace; no real clinical service.",
     }),
   );
@@ -189,6 +198,7 @@ export function createApp(
   );
   if (production) {
     app.use("/api/v1/users/me", productionAccount);
+    if (scheduling) app.use("/api/v1/scheduling", productionScheduling);
     const dist = fileURLToPath(
       new URL("../../frontend/dist/", import.meta.url),
     );

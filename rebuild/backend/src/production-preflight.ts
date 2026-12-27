@@ -23,7 +23,11 @@ export async function verifyProductionDatabase() {
     );
     requireGate(
       info?.databaseName === "medisync_production" &&
-        info.runtimeAccount.startsWith("medisync_account_app@"),
+        info.runtimeAccount.startsWith(
+          (config.PRODUCTION_PROFILE === "restricted_scheduling"
+            ? "medisync_schedule_app"
+            : "medisync_account_app") + "@",
+        ),
       "Dedicated production database/runtime account required",
     );
     requireGate(
@@ -58,7 +62,10 @@ export async function verifyProductionDatabase() {
       "SHOW GRANTS FOR CURRENT_USER()",
     );
     requireGate(
-      validateRuntimeGrants(grants.map((r) => Object.values(r)[0] || "")),
+      validateRuntimeGrants(
+        grants.map((r) => Object.values(r)[0] || ""),
+        config.PRODUCTION_PROFILE === "restricted_scheduling",
+      ),
       "Production runtime grants must match the reviewed least-privilege account-only policy",
     );
     const names = (await readdir(migrations))

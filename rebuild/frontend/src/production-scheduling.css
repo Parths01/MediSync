@@ -1,0 +1,155 @@
+.scheduling-workspace {
+  display: grid;
+  gap: 22px;
+  min-width: 0;
+}
+.scheduling-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  border-bottom: 1px solid var(--soft);
+  padding-bottom: 16px;
+}
+.scheduling-directory {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+.scheduling-provider,
+.scheduling-review,
+.scheduling-booking,
+.scheduling-listing {
+  border: 1px solid var(--soft);
+  border-radius: 12px;
+  padding: 18px;
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+.scheduling-provider h3,
+.scheduling-booking h3,
+.scheduling-review h3 {
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+.scheduling-provider p,
+.scheduling-booking p,
+.scheduling-review p,
+.scheduling-listing p {
+  color: var(--muted);
+  line-height: 1.55;
+  font-size: 0.9rem;
+}
+.scheduling-provider p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.scheduling-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  background: var(--mint);
+  color: var(--primary-text);
+  border-radius: 10px;
+  margin-bottom: 10px;
+}
+.scheduling-times {
+  padding-top: 13px;
+  border-top: 1px solid var(--soft);
+  display: grid;
+  gap: 12px;
+}
+.scheduling-time-options {
+  border: 1px solid var(--soft);
+  border-radius: 9px;
+  padding: 10px 12px;
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+.scheduling-time-options legend {
+  font-size: 0.86rem;
+  font-weight: 650;
+  padding: 0 4px;
+}
+.scheduling-time {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.scheduling-time input {
+  flex-shrink: 0;
+  width: 18px !important;
+  height: 18px !important;
+}
+.scheduling-times-list {
+  padding-left: 18px;
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.7;
+}
+.scheduling-booking {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+}
+.scheduling-booking .restricted-mode {
+  width: max-content;
+  margin-top: 6px;
+}
+.scheduling-reschedule {
+  grid-column: 1/-1;
+  border-top: 1px solid var(--soft);
+  padding-top: 14px;
+}
+.scheduling-review {
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr);
+}
+.scheduling-review select {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--soft);
+  background: var(--bg);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 8px;
+}
+.scheduling-audit {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.91rem;
+}
+.scheduling-audit caption {
+  text-align: left;
+  margin-bottom: 8px;
+  color: var(--muted);
+}
+.scheduling-audit th,
+.scheduling-audit td {
+  padding: 10px;
+  border-bottom: 1px solid var(--soft);
+}
+.scheduling-top-nav {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+.scheduling-public {
+  margin-top: 28px;
+}
+@media (max-width: 720px) {
+  .scheduling-directory,
+  .scheduling-booking,
+  .scheduling-review {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

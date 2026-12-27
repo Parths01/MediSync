@@ -47,6 +47,33 @@ try {
       [email, await bcrypt.hash(password, 12), name, verified],
     );
   }
+  if (e.PROD_FIXTURE_PROFILE === "restricted_scheduling") {
+    const accounts = [
+      [e.SCHED_TEST_PATIENT_EMAIL, "patient"],
+      [e.SCHED_TEST_DOCTOR_EMAIL, "doctor"],
+      [e.SCHED_TEST_ADMIN_EMAIL, "super_admin"],
+      [e.SCHED_API_PATIENT_EMAIL, "patient"],
+      [e.SCHED_API_PATIENT_2_EMAIL, "patient"],
+      [e.SCHED_API_DOCTOR_EMAIL, "doctor"],
+      [e.SCHED_API_DOCTOR_2_EMAIL, "doctor"],
+      [e.SCHED_API_ADMIN_EMAIL, "super_admin"],
+    ];
+    if (
+      !e.SCHED_TEST_PASSWORD ||
+      accounts.some(([email]) => !email?.endsWith("@example.invalid"))
+    )
+      throw new Error("Invalid disposable scheduling fixture");
+    for (const [email, role] of accounts)
+      await db.execute(
+        "INSERT INTO users(email,password_hash,display_name,role,is_demo,email_verified_at) VALUES(?,?,?,?,FALSE,UTC_TIMESTAMP())",
+        [
+          email,
+          await bcrypt.hash(e.SCHED_TEST_PASSWORD, 12),
+          "CI scheduling fixture",
+          role,
+        ],
+      );
+  }
   console.log("Isolated CI account fixtures created, no clinical records.");
 } finally {
   await db.end();

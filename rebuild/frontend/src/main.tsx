@@ -9484,7 +9484,8 @@ function CapabilityBootstrap() {
       </main>
     );
   if (!capability) return <CapabilityUnavailable retry={retry} />;
-  return capability.mode === "restricted_account" ? (
+  return capability.mode === "restricted_account" ||
+    capability.mode === "restricted_scheduling" ? (
     <RestrictedAccountPortal capabilities={capability} />
   ) : (
     <App />

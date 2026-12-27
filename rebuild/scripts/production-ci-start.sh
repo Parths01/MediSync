@@ -2,6 +2,12 @@
 # Isolated GitHub Actions only. No external or live database/host.
 set -euo pipefail
 [[ "${GITHUB_ACTIONS:-}" == true && -n "${RUNNER_TEMP:-}" && "${GITHUB_RUN_ID:-}" =~ ^[0-9]+$ && "${GITHUB_RUN_ATTEMPT:-}" =~ ^[0-9]+$ ]] || { echo "CI only"; exit 1; }
+profile=${1:-restricted_account}
+case "$profile" in
+ restricted_account) principal=medisync_account_app; schedule_ack=;;
+ restricted_scheduling) principal=medisync_schedule_app; schedule_ack=APPROVED_NONCLINICAL_SCHEDULING;;
+ *) echo "Unknown isolated profile"; exit 1;;
+esac
 umask 077
 dir="$RUNNER_TEMP/medisync-prod-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
 [[ ! -e "$dir" ]] || { echo "Refusing existing fixture directory"; exit 1; }
@@ -48,6 +54,7 @@ for i in {1..60}; do
 done
 cat > "$dir/test.env" <<ENV
 PROD_SCHEMA_ACK=CREATE_EMPTY_MEDISYNC_PRODUCTION_SCHEMA
+PROD_FIXTURE_PROFILE=$profile
 PROD_MIGRATION_HOST=localhost
 PROD_MIGRATION_PORT=3307
 PROD_MIGRATION_USER=medisync_schema_migrator
@@ -61,6 +68,17 @@ PROD_TEST_SECOND_PASSWORD=$alternate
 PROD_TEST_EMAIL_2=second-account@example.invalid
 PROD_TEST_PASSWORD_2=$fixturepw2
 PROD_TEST_IGNORE_TLS=1
+SCHED_TEST_URL=https://localhost:5443
+SCHED_TEST_PATIENT_EMAIL=sched-patient@example.invalid
+SCHED_TEST_DOCTOR_EMAIL=sched-doctor@example.invalid
+SCHED_TEST_ADMIN_EMAIL=sched-admin@example.invalid
+SCHED_TEST_PASSWORD=$fixturepw
+SCHED_TEST_IGNORE_TLS=1
+SCHED_API_PATIENT_EMAIL=sched-api-patient@example.invalid
+SCHED_API_PATIENT_2_EMAIL=sched-api-patient-2@example.invalid
+SCHED_API_DOCTOR_EMAIL=sched-api-doctor@example.invalid
+SCHED_API_DOCTOR_2_EMAIL=sched-api-doctor-2@example.invalid
+SCHED_API_ADMIN_EMAIL=sched-api-admin@example.invalid
 NODE_EXTRA_CA_CERTS=$dir/ca.pem
 ENV
 set -a
@@ -72,14 +90,22 @@ SQL
 node scripts/provision-production-schema.mjs
 node scripts/production-ci-fixture.mjs
 docker exec -i -e MYSQL_PWD="$rootpw" "$db" mysql --protocol=socket --user=root <<SQL
-CREATE USER 'medisync_account_app'@'%' IDENTIFIED BY '$runtimepw' REQUIRE SSL;
-GRANT SELECT ON medisync_production.schema_migrations TO 'medisync_account_app'@'%';
-GRANT SELECT, UPDATE (password_hash) ON medisync_production.users TO 'medisync_account_app'@'%';
-GRANT SELECT, INSERT, UPDATE ON medisync_production.sessions TO 'medisync_account_app'@'%';
-GRANT SELECT, INSERT ON medisync_production.login_history TO 'medisync_account_app'@'%';
-GRANT SELECT ON medisync_production.demo_mfa_credentials TO 'medisync_account_app'@'%';
-GRANT SELECT, UPDATE (revoked_at) ON medisync_production.account_action_tokens TO 'medisync_account_app'@'%';
+CREATE USER '$principal'@'%' IDENTIFIED BY '$runtimepw' REQUIRE SSL;
+GRANT SELECT ON medisync_production.schema_migrations TO '$principal'@'%';
+GRANT SELECT, UPDATE (password_hash) ON medisync_production.users TO '$principal'@'%';
+GRANT SELECT, INSERT, UPDATE ON medisync_production.sessions TO '$principal'@'%';
+GRANT SELECT, INSERT ON medisync_production.login_history TO '$principal'@'%';
+GRANT SELECT ON medisync_production.demo_mfa_credentials TO '$principal'@'%';
+GRANT SELECT, UPDATE (revoked_at) ON medisync_production.account_action_tokens TO '$principal'@'%';
 SQL
+if [[ "$profile" == restricted_scheduling ]]; then
+ docker exec -i -e MYSQL_PWD="$rootpw" "$db" mysql --protocol=socket --user=root <<SQL
+GRANT SELECT, INSERT, UPDATE (status,evidence_ref,reviewed_by,reviewed_at) ON medisync_production.scheduling_providers TO '$principal'@'%';
+GRANT SELECT, INSERT, UPDATE (enabled) ON medisync_production.scheduling_slots TO '$principal'@'%';
+GRANT SELECT, INSERT, UPDATE (slot_id,status) ON medisync_production.scheduling_bookings TO '$principal'@'%';
+GRANT SELECT, INSERT ON medisync_production.scheduling_audit TO '$principal'@'%';
+SQL
+fi
 # Nonroot image reads private externally mounted files, not baked into layers.
 printf %s "$runtimepw" > "$dir/secrets/db-password"
 printf %s "$access" > "$dir/secrets/jwt-access"
@@ -92,9 +118,9 @@ sudo chmod 600 "$dir/secrets/db-password" "$dir/secrets/jwt-access" "$dir/secret
 docker build -f docker/production.Dockerfile -t "$image" .
 docker run -d --name "$web" --network host --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true \
  --mount type=bind,src="$dir/secrets",dst=/run/medisync-secrets,readonly \
- -e NODE_ENV=production -e PRODUCTION_PROFILE=restricted_account -e PRODUCTION_SINGLE_INSTANCE=true \
+ -e NODE_ENV=production -e PRODUCTION_PROFILE="$profile" -e PRODUCTION_SCHEDULING_ACK="$schedule_ack" -e PRODUCTION_SINGLE_INSTANCE=true \
  -e BIND_HOST=127.0.0.1 -e PORT=5443 -e CLIENT_URL=https://localhost:5443 \
- -e DB_NAME=medisync_production -e DB_HOST=localhost -e DB_PORT=3307 -e DB_USER=medisync_account_app \
+ -e DB_NAME=medisync_production -e DB_HOST=localhost -e DB_PORT=3307 -e DB_USER="$principal" \
  -e DB_PASSWORD_FILE=/run/medisync-secrets/db-password -e DB_TLS_CA_PATH=/run/medisync-secrets/ca.pem \
  -e JWT_ACCESS_SECRET_FILE=/run/medisync-secrets/jwt-access -e JWT_REFRESH_SECRET_FILE=/run/medisync-secrets/jwt-refresh \
  -e HTTPS_CERT_PATH=/run/medisync-secrets/https-cert.pem -e HTTPS_KEY_PATH=/run/medisync-secrets/https-key.pem \

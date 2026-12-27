@@ -16,7 +16,41 @@ const mutations = new Set([
   "/api/v1/auth/logout-all",
   "/api/v1/auth/password/change",
 ]);
-export function productionApiAllowed(method: string, path: string): boolean {
+const scheduleReads = new Set([
+  "/api/v1/scheduling/providers",
+  "/api/v1/scheduling/me/provider",
+  "/api/v1/scheduling/me/slots",
+  "/api/v1/scheduling/me/bookings",
+  "/api/v1/scheduling/admin/providers",
+  "/api/v1/scheduling/admin/audit-summary",
+]);
+const scheduleWrites = new Set([
+  "/api/v1/scheduling/me/provider",
+  "/api/v1/scheduling/me/slots",
+  "/api/v1/scheduling/me/bookings",
+]);
+const uuid = "[0-9a-fA-F-]{36}";
+export function productionApiAllowed(
+  method: string,
+  path: string,
+  scheduling = false,
+): boolean {
+  if (scheduling) {
+    if (
+      (method === "GET" || method === "HEAD") &&
+      (scheduleReads.has(path) ||
+        new RegExp(`^/api/v1/scheduling/providers/${uuid}/slots$`).test(path))
+    )
+      return true;
+    if (method === "POST" && scheduleWrites.has(path)) return true;
+    if (
+      method === "PATCH" &&
+      new RegExp(
+        `^/api/v1/scheduling/(admin/providers/${uuid}|me/slots/${uuid}|me/bookings/${uuid}/(cancel|reschedule))$`,
+      ).test(path)
+    )
+      return true;
+  }
   if ((method === "GET" || method === "HEAD") && readOnly.has(path))
     return true;
   if (method === "POST" && mutations.has(path)) return true;
@@ -46,7 +80,24 @@ const requiredGrants: Record<string, readonly string[]> = {
   demo_mfa_credentials: ["SELECT"],
   account_action_tokens: ["SELECT", "UPDATE(REVOKED_AT)"],
 };
-export function validateRuntimeGrants(statements: string[]): boolean {
+const schedulingGrants: Record<string, readonly string[]> = {
+  scheduling_providers: [
+    "SELECT",
+    "INSERT",
+    "UPDATE(EVIDENCE_REF,REVIEWED_AT,REVIEWED_BY,STATUS)",
+  ],
+  scheduling_slots: ["SELECT", "INSERT", "UPDATE(ENABLED)"],
+  scheduling_bookings: ["SELECT", "INSERT", "UPDATE(SLOT_ID,STATUS)"],
+  scheduling_audit: ["SELECT", "INSERT"],
+};
+export function validateRuntimeGrants(
+  statements: string[],
+  scheduling = false,
+): boolean {
+  const required = scheduling
+    ? { ...requiredGrants, ...schedulingGrants }
+    : requiredGrants;
+
   const seen = new Map<string, Set<string>>();
   for (const statement of statements) {
     const normalized = statement
@@ -61,11 +112,17 @@ export function validateRuntimeGrants(statements: string[]): boolean {
     );
     if (!match) return false;
     const table = match[2]!.toLowerCase(),
-      allowed = requiredGrants[table];
+      allowed = required[table];
     if (!allowed) return false;
     const privileges = match[1]!
       .split(/,(?![^()]*\))/)
-      .map((x) => x.replace(/\s/g, ""));
+      .map((x) => x.replace(/\s/g, ""))
+      .map((x) =>
+        x.replace(
+          /\(([^)]+)\)/,
+          (_, cols: string) => "(" + cols.split(",").sort().join(",") + ")",
+        ),
+      );
     const collection = seen.get(table) || new Set<string>();
     for (const p of privileges) {
       if (!allowed.includes(p)) return false;
@@ -73,7 +130,7 @@ export function validateRuntimeGrants(statements: string[]): boolean {
     }
     seen.set(table, collection);
   }
-  return Object.entries(requiredGrants).every(([table, privileges]) =>
+  return Object.entries(required).every(([table, privileges]) =>
     privileges.every((p) => seen.get(table)?.has(p)),
   );
 }

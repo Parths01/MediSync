@@ -766,4 +766,64 @@ Constraints/indexes: `FOREIGN KEY(user_id) REFERENCES demo_mfa_credentials(user_
 
 Backup codes are displayed once and stored only as user-scoped keyed digests; successful use marks `used_at`. Disable removes the credential and backup rows. No secret, key, URI, digest or backup code is included in owner export.
 
-**Application tables declared: 53.** The migration runner also maintains the separate `schema_migrations` ledger (not patient data): `version VARCHAR(100) PRIMARY KEY`, `checksum CHAR(64) NOT NULL`, and `applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`. See the migration SQL for exact definition and rollback/backup instructions.
+## Migration `011_restricted_scheduling.sql`
+
+These four separate coordination tables are for the explicitly opted-in restricted scheduling profile. Not active clinical data storage; do not mix with educational demo workflows or use the restricted account-only runtime principal to access them. Booking relation is sensitive and requires operator privacy/retention review.
+
+### `scheduling_providers`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `CHAR(36) PRIMARY KEY` |
+| `user_id` | `BIGINT UNSIGNED NOT NULL UNIQUE` |
+| `public_name` | `VARCHAR(100) NOT NULL` |
+| `city` | `VARCHAR(80) NOT NULL` |
+| `status` | `ENUM('PENDING','APPROVED','REJECTED','SUSPENDED') NOT NULL DEFAULT 'PENDING'` |
+| `evidence_ref` | `VARCHAR(80)` |
+| `reviewed_by` | `BIGINT UNSIGNED` |
+| `reviewed_at` | `DATETIME` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `FOREIGN KEY(user_id) REFERENCES users(id)`; `FOREIGN KEY(reviewed_by) REFERENCES users(id)`; `INDEX(status,city)`.
+
+### `scheduling_slots`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `CHAR(36) PRIMARY KEY` |
+| `provider_id` | `CHAR(36) NOT NULL` |
+| `starts_at` | `DATETIME NOT NULL` |
+| `ends_at` | `DATETIME NOT NULL` |
+| `enabled` | `BOOLEAN NOT NULL DEFAULT TRUE` |
+
+Constraints/indexes: `FOREIGN KEY(provider_id) REFERENCES scheduling_providers(id)`; `UNIQUE(provider_id,starts_at)`; `CHECK(ends_at=DATE_ADD(starts_at, INTERVAL 30 MINUTE))`; `INDEX(provider_id,enabled,starts_at)`.
+
+### `scheduling_bookings`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `CHAR(36) PRIMARY KEY` |
+| `slot_id` | `CHAR(36) NOT NULL` |
+| `patient_id` | `BIGINT UNSIGNED NOT NULL` |
+| `status` | `ENUM('BOOKED','CANCELLED') NOT NULL DEFAULT 'BOOKED'` |
+| `active_slot` | `CHAR(36) GENERATED ALWAYS AS (CASE WHEN status='BOOKED' THEN slot_id ELSE NULL END) STORED` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+| `updated_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `UNIQUE(active_slot)`; `FOREIGN KEY(slot_id) REFERENCES scheduling_slots(id)`; `FOREIGN KEY(patient_id) REFERENCES users(id)`; `INDEX(patient_id,status,created_at)`.
+
+### `scheduling_audit`
+
+| Column | SQL type / definition |
+|---|---|
+| `id` | `BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY` |
+| `action` | `ENUM('LISTING_REQUESTED','LISTING_APPROVED','LISTING_REJECTED','LISTING_SUSPENDED','SLOT_CREATED','SLOT_ENABLED','SLOT_DISABLED','BOOKING_CREATED','BOOKING_CANCELLED','BOOKING_RESCHEDULED') NOT NULL` |
+| `actor_id` | `BIGINT UNSIGNED NOT NULL` |
+| `resource_id` | `CHAR(36) NOT NULL` |
+| `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `FOREIGN KEY(actor_id) REFERENCES users(id)`; `INDEX(created_at,action)`.
+
+The operator-facing evidence reference is an opaque internal reference, not an identity/clinical document; no external credential verification is implied. Internal audit records actor IDs and opaque resource IDs for accountability, but only 30-day counts by action are exposed; query bounds do not automatically purge records.
+
+**Application tables declared: 57.** The migration runner also maintains the separate `schema_migrations` ledger (not patient data): `version VARCHAR(100) PRIMARY KEY`, `checksum CHAR(64) NOT NULL`, and `applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`. See the migration SQL for exact definition and rollback/backup instructions.
