@@ -59,6 +59,10 @@ import {
   Settings,
   MessageCircle,
   Paperclip,
+  BookOpen,
+  Star,
+  AlertTriangle,
+  PhoneCall,
 } from "lucide-react";
 import "./style.css";
 
@@ -376,6 +380,8 @@ function Header() {
           <NavLink to="/pharmacy">Pharmacy</NavLink>
           <NavLink to="/laboratory">Laboratories</NavLink>
           <a href="/#care">Care services</a>
+          <NavLink to="/help">Help</NavLink>
+          <NavLink to="/emergency">Emergency info</NavLink>
         </nav>
         <div className="header-actions">
           <ThemeToggle />
@@ -410,6 +416,9 @@ function Footer() {
         <Link to="/doctors">Find doctors</Link>
         <Link to="/register">Create an account</Link>
         <Link to="/login">Sign in</Link>
+        <Link to="/help">Platform help</Link>
+        <Link to="/reviews">Demo reviews</Link>
+        <Link to="/emergency">Emergency information</Link>
       </div>
       <div>
         <strong>Important</strong>
@@ -876,6 +885,16 @@ function Doctors({ inside = false }: { inside?: boolean }) {
                 <p>{d.bio}</p>
                 <div className="doctor-footer">
                   <strong>{formatINR(d.feePaise)}</strong>
+                  {d.isDemo && (
+                    <Link
+                      className="inline-link"
+                      to={
+                        "/reviews?doctorId=" + encodeURIComponent(String(d.id))
+                      }
+                    >
+                      Read demo feedback <ChevronRight size={16} />
+                    </Link>
+                  )}
                   <button
                     className="button primary"
                     onClick={() => {
@@ -1052,6 +1071,18 @@ const navItems = [
   { name: "Family profiles", to: "/dashboard/family", icon: Users },
   { name: "Health passport", to: "/dashboard/passport", icon: Share2 },
   { name: "Hospital intake", to: "/dashboard/intake", icon: BedDouble },
+  { name: "My demo reviews", to: "/dashboard/reviews", icon: Star },
+  {
+    name: "Emergency training",
+    to: "/dashboard/emergency-training",
+    icon: AlertTriangle,
+  },
+  {
+    name: "Help article editor",
+    to: "/dashboard/admin-articles",
+    icon: BookOpen,
+  },
+  { name: "Review moderation", to: "/dashboard/admin-reviews", icon: Star },
   { name: "Account and data", to: "/dashboard/account", icon: Settings },
   { name: "Notifications", to: "/dashboard/notifications", icon: Bell },
   { name: "Profile", to: "/dashboard/profile", icon: UserRound },
@@ -1081,8 +1112,16 @@ function DashboardShell() {
   const hospitalStaff = ["hospital_admin", "receptionist"].includes(role);
   const supportWorker = role === "support_executive" && user.isDemo;
   const superAdmin = role === "super_admin";
+  const ambulanceOperator = role === "ambulance_operator" && user.isDemo;
   const nav = patient
-    ? navItems.filter((i) => i.name !== "Support demo queue")
+    ? navItems.filter(
+        (i) =>
+          ![
+            "Support demo queue",
+            "Help article editor",
+            "Review moderation",
+          ].includes(i.name),
+      )
     : isDoctor
       ? [
           ...navItems.filter((i) =>
@@ -1116,7 +1155,15 @@ function DashboardShell() {
             ...(pharmacist ? ["Pharmacy requests"] : []),
             ...(labTech ? ["Lab requests"] : []),
             ...(insuranceManager ? ["Insurance requests"] : []),
-            ...(superAdmin ? ["Organization application"] : []),
+            ...(superAdmin
+              ? [
+                  "Organization application",
+                  ...(user.isDemo
+                    ? ["Help article editor", "Review moderation"]
+                    : []),
+                ]
+              : []),
+            ...(ambulanceOperator ? ["Emergency training"] : []),
           ].includes(i.name),
         );
   return (
@@ -1328,6 +1375,32 @@ function DashboardShell() {
               path="intake"
               element={
                 patient || hospitalStaff ? <HospitalIntake /> : <Unavailable />
+              }
+            />
+            <Route
+              path="reviews"
+              element={patient ? <MyReviews /> : <Unavailable />}
+            />
+            <Route
+              path="emergency-training"
+              element={
+                patient || ambulanceOperator ? (
+                  <EmergencyTraining />
+                ) : (
+                  <Unavailable />
+                )
+              }
+            />
+            <Route
+              path="admin-articles"
+              element={
+                superAdmin && user.isDemo ? <AdminArticles /> : <Unavailable />
+              }
+            />
+            <Route
+              path="admin-reviews"
+              element={
+                superAdmin && user.isDemo ? <AdminReviews /> : <Unavailable />
               }
             />
             <Route path="account" element={<AccountData />} />
@@ -1629,6 +1702,11 @@ function Appointments() {
                   to={"/dashboard/appointments/" + x.id + "/workspace"}
                 >
                   Demo consultation workspace
+                </Link>
+              )}
+              {patient && auth.user?.isDemo && x.status === "COMPLETED" && (
+                <Link className="button outline" to="/dashboard/reviews">
+                  Leave demo feedback
                 </Link>
               )}
               {patient &&
@@ -5437,6 +5515,1036 @@ function RecordAttachments() {
     </>
   );
 }
+type HelpArticle = {
+  id: number | string;
+  title: string;
+  summary: string;
+  body?: string;
+  category: string;
+  status?: string;
+  publishedAt?: string;
+  createdAt?: string;
+  isDemo: boolean;
+};
+const helpCategories = ["platform_help", "privacy", "account", "demo_workflow"];
+const articlePath = (id: number | string) => "/help/" + id;
+function PublicArticles() {
+  const [category, setCategory] = useState(""),
+    list = useLoad<HelpArticle[]>(
+      "/articles" +
+        (category ? "?category=" + encodeURIComponent(category) : ""),
+    );
+  return (
+    <>
+      <Header />
+      <main className="container public-page">
+        <div className="page-heading">
+          <div>
+            <span className="kicker">MediSync platform resources</span>
+            <h1>Help center.</h1>
+            <p>
+              Published platform guidance, privacy and account instructions.
+              Demonstration content only, not medical advice.
+            </p>
+          </div>
+        </div>
+        <section className="panel">
+          <div className="section-heading">
+            <h2>Published help articles</h2>
+            <label className="filter-select">
+              Category{" "}
+              <select
+                aria-label="Article category"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+              >
+                <option value="">All categories</option>
+                {helpCategories.map((x) => (
+                  <option value={x} key={x}>
+                    {statusLabel(x)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <Feedback error={list.error} />
+          {list.loading ? (
+            <Waiting />
+          ) : (
+            <div className="article-grid">
+              {(list.data || []).map((row) => (
+                <article className="article-card" key={row.id}>
+                  <span className="badge">{statusLabel(row.category)}</span>
+                  <h3>{row.title}</h3>
+                  <p>{row.summary}</p>
+                  <small>
+                    {row.publishedAt
+                      ? "Published " + localTime(row.publishedAt)
+                      : ""}
+                    {row.isDemo ? " · Demo" : ""}
+                  </small>
+                  <Link className="inline-link" to={articlePath(row.id)}>
+                    Read article <ChevronRight size={18} />
+                  </Link>
+                </article>
+              ))}
+            </div>
+          )}
+          {!list.loading && !list.error && list.data?.length === 0 && (
+            <Empty
+              title="No help articles published yet"
+              body="Published platform guides will appear here. We do not invent medical articles."
+            />
+          )}
+        </section>
+        <section className="panel service-status">
+          <h2>Need account support?</h2>
+          <p>
+            Use your private account support workspace for platform questions.
+            For real emergencies use emergency services.
+          </p>
+          <div className="row-actions">
+            <Link to="/dashboard/support" className="button primary">
+              Open support
+            </Link>
+            <Link to="/emergency" className="button outline">
+              Emergency information
+            </Link>
+          </div>
+        </section>
+      </main>
+      <Footer />
+    </>
+  );
+}
+function PublicArticle() {
+  const { articleId } = useParams(),
+    list = useLoad<HelpArticle>(
+      validRef(articleId) ? "/articles/" + articleId : null,
+    );
+  return (
+    <>
+      <Header />
+      <main className="container public-page">
+        {list.loading ? (
+          <Waiting />
+        ) : list.data ? (
+          <article className="panel article-detail">
+            <span className="badge warning">Platform guidance · Demo</span>
+            <h1>{list.data.title}</h1>
+            <p>{list.data.summary}</p>
+            <small>
+              {statusLabel(list.data.category)} ·{" "}
+              {localTime(list.data.publishedAt)}
+            </small>
+            <div className="article-body">{list.data.body}</div>
+            <Link className="button outline" to="/help">
+              Back to help center
+            </Link>
+          </article>
+        ) : (
+          <Empty
+            title="Article unavailable"
+            body={list.error || "Choose a currently published platform guide."}
+          >
+            <Link className="button outline" to="/help">
+              Back to help center
+            </Link>
+          </Empty>
+        )}
+      </main>
+      <Footer />
+    </>
+  );
+}
+function AdminArticles() {
+  const list = useLoad<HelpArticle[]>("/admin/articles");
+  const [editing, setEditing] = useState<HelpArticle | null>(null),
+    [title, setTitle] = useState(""),
+    [summary, setSummary] = useState(""),
+    [body, setBody] = useState(""),
+    [category, setCategory] = useState("platform_help"),
+    [error, setError] = useState(""),
+    [success, setSuccess] = useState(""),
+    [busy, setBusy] = useState(false);
+  const clear = () => {
+    setEditing(null);
+    setTitle("");
+    setSummary("");
+    setBody("");
+    setCategory("platform_help");
+  };
+  async function action(
+    path: string,
+    method: string,
+    data: unknown,
+    msg: string,
+  ) {
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      await api(path, method, data);
+      setSuccess(msg);
+      await list.reload();
+      return true;
+    } catch (e) {
+      setError(message(e));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    const ok = await action(
+      editing ? "/admin/articles/" + editing.id : "/admin/articles",
+      editing ? "PATCH" : "POST",
+      { title, summary, body, category },
+      "Platform-help draft saved.",
+    );
+    if (ok) clear();
+  };
+  const status = async (row: HelpArticle, next: string) => {
+    const ok = await action(
+      "/admin/articles/" + row.id + "/status",
+      "PATCH",
+      { status: next },
+      next === "PUBLISHED"
+        ? "Demo help article published."
+        : "Help article archived.",
+    );
+    if (ok && String(editing?.id) === String(row.id)) clear();
+  };
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <span className="kicker">Demo super administrator</span>
+          <h1>Help article editor.</h1>
+          <p>
+            Write original platform-help text only. Do not publish clinical
+            instructions, medical recommendations, treatment information, or
+            health claims. Publishing makes the synthetic article publicly
+            visible.
+          </p>
+        </div>
+        <Link className="button outline" to="/help">
+          View public help
+        </Link>
+      </div>
+      <Feedback error={error || list.error} success={success} />
+      <div className="module-grid">
+        <section className="panel">
+          <h2>{editing ? "Edit draft" : "Create draft"}</h2>
+          <form className="form" onSubmit={submit}>
+            <label>
+              Article title
+              <input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Demo how to use MediSync"
+                pattern="[Dd][Ee][Mm][Oo]( .*)?"
+                minLength={5}
+                maxLength={160}
+                required
+              />
+            </label>
+            <label>
+              Summary
+              <textarea
+                value={summary}
+                onChange={(e) => setSummary(e.target.value)}
+                maxLength={300}
+                required
+              />
+            </label>
+            <label>
+              Plain text article
+              <textarea
+                value={body}
+                onChange={(e) => setBody(e.target.value)}
+                maxLength={5000}
+                required
+                placeholder="Original account or platform help only. No medical content."
+              />
+            </label>
+            <label>
+              Category
+              <select
+                aria-label="Article category"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+              >
+                {helpCategories.map((x) => (
+                  <option value={x} key={x}>
+                    {statusLabel(x)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button className="button primary" disabled={busy}>
+              Save article draft
+            </button>
+            {editing && (
+              <button className="button outline" type="button" onClick={clear}>
+                Stop editing
+              </button>
+            )}
+          </form>
+        </section>
+        <section className="panel">
+          <h2>Articles and publication status</h2>
+          {list.loading ? (
+            <Waiting />
+          ) : (
+            (list.data || []).map((row) => (
+              <div className="record-row" key={row.id}>
+                <span className="glyph">
+                  <BookOpen />
+                </span>
+                <div className="row-main">
+                  <strong>{row.title}</strong>
+                  <small>{statusLabel(row.category)}</small>
+                  <p>{row.summary}</p>
+                  <div className="row-actions">
+                    {row.status === "DRAFT" && (
+                      <>
+                        <button
+                          className="button outline"
+                          disabled={busy}
+                          onClick={() => {
+                            setEditing(row);
+                            setTitle(row.title);
+                            setSummary(row.summary);
+                            setBody(row.body || "");
+                            setCategory(row.category);
+                          }}
+                        >
+                          Edit draft
+                        </button>
+                        <button
+                          className="button primary"
+                          disabled={busy}
+                          onClick={() => status(row, "PUBLISHED")}
+                        >
+                          Publish demo article
+                        </button>
+                      </>
+                    )}
+                    {["DRAFT", "PUBLISHED"].includes(String(row.status)) && (
+                      <button
+                        disabled={busy}
+                        className="button outline"
+                        onClick={() => status(row, "ARCHIVED")}
+                      >
+                        Archive
+                      </button>
+                    )}
+                    {row.status === "PUBLISHED" && (
+                      <Link className="inline-link" to={articlePath(row.id)}>
+                        Open public article
+                      </Link>
+                    )}
+                  </div>
+                </div>
+                <span className="badge">{statusLabel(row.status)}</span>
+              </div>
+            ))
+          )}
+          {!list.loading && !list.error && list.data?.length === 0 && (
+            <Empty
+              title="No articles yet"
+              body="Create an original platform-help draft before publishing."
+            />
+          )}
+        </section>
+      </div>
+    </>
+  );
+}
+type ReviewRow = {
+  id: number | string;
+  doctorId?: number | string;
+  appointmentId?: number | string;
+  doctorName?: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
+  isDemo?: boolean;
+  status?: string;
+};
+type ReviewSummary = { count: number; average: number | null };
+function Rating({ rating }: { rating: number }) {
+  const n = Math.max(0, Math.min(5, Math.round(Number(rating))));
+  return (
+    <span className="rating" aria-label={n + " out of 5 stars"}>
+      {Array.from({ length: 5 }, (_, i) => (
+        <Star size={17} key={i} fill={i < n ? "currentColor" : "none"} />
+      ))}
+      <span>{n}/5</span>
+    </span>
+  );
+}
+function PublicReviews() {
+  const loc = useLocation(),
+    nav = useNavigate(),
+    selected = new URLSearchParams(loc.search).get("doctorId") || "";
+  const doctors = useLoad<Doctor[]>("/doctors"),
+    list = useLoad<ReviewRow[]>(
+      "/reviews" +
+        (selected ? "?doctorId=" + encodeURIComponent(selected) : ""),
+    ),
+    summary = useLoad<ReviewSummary>(
+      "/reviews/summary" +
+        (selected ? "?doctorId=" + encodeURIComponent(selected) : ""),
+    );
+  return (
+    <>
+      <Header />
+      <main className="container public-page">
+        <div className="page-heading">
+          <div>
+            <span className="kicker">
+              Moderated appointment-linked feedback
+            </span>
+            <h1>Demo reviews.</h1>
+            <p>
+              Only deliberately submitted, moderated synthetic appointment
+              feedback is displayed. Review author account identifiers and names
+              are omitted; free text still requires moderation and anonymity is
+              not guaranteed. These are not real patient outcomes, clinical
+              ratings or recommendations.
+            </p>
+          </div>
+          <Link className="button outline" to="/dashboard/reviews">
+            My demo feedback
+          </Link>
+        </div>
+        <section className="panel">
+          <div className="section-heading">
+            <h2>Published demonstration feedback</h2>
+            <label className="filter-select">
+              Provider
+              <select
+                aria-label="Review provider"
+                value={selected}
+                onChange={(e) =>
+                  nav(
+                    e.target.value
+                      ? "/reviews?doctorId=" +
+                          encodeURIComponent(e.target.value)
+                      : "/reviews",
+                  )
+                }
+              >
+                <option value="">All demo providers</option>
+                {(doctors.data || [])
+                  .filter((x) => Boolean(x.isDemo))
+                  .map((x) => (
+                    <option value={x.id} key={x.id}>
+                      {x.displayName}
+                    </option>
+                  ))}
+              </select>
+            </label>
+          </div>
+          <Feedback error={doctors.error || list.error || summary.error} />
+          {summary.data && (
+            <div className="review-summary">
+              <strong>
+                {summary.data.count} published demo review
+                {summary.data.count === 1 ? "" : "s"}
+              </strong>
+              {summary.data.count > 0 && summary.data.average != null && (
+                <span>Average {Number(summary.data.average).toFixed(1)}/5</span>
+              )}
+            </div>
+          )}
+          {list.loading ? (
+            <Waiting />
+          ) : (
+            (list.data || []).map((row) => (
+              <div className="record-row" key={row.id}>
+                <span className="glyph">
+                  <Star />
+                </span>
+                <div className="row-main">
+                  <Rating rating={row.rating} />
+                  <p>{row.comment}</p>
+                  <small>
+                    {doctors.data?.find(
+                      (x) => String(x.id) === String(row.doctorId),
+                    )?.displayName || "Demo provider"}{" "}
+                    · {localTime(row.createdAt)} · Moderated demo feedback
+                  </small>
+                </div>
+                <span className="badge warning">Synthetic</span>
+              </div>
+            ))
+          )}
+          {!list.loading && !list.error && list.data?.length === 0 && (
+            <Empty
+              title="No published demo reviews"
+              body="No ratings or testimonials are fabricated. Moderated synthetic feedback will appear here."
+            />
+          )}
+        </section>
+      </main>
+      <Footer />
+    </>
+  );
+}
+function MyReviews() {
+  const { user } = useContext(Auth),
+    mine = useLoad<ReviewRow[]>(user?.isDemo ? "/reviews/mine" : null),
+    appointments = useLoad<Appt[]>(user?.isDemo ? "/appointments" : null),
+    [appointment, setAppointment] = useState(""),
+    [rating, setRating] = useState("5"),
+    [comment, setComment] = useState(""),
+    [error, setError] = useState(""),
+    [success, setSuccess] = useState(""),
+    [busy, setBusy] = useState(false);
+  const eligible = (appointments.data || []).filter(
+    (x) =>
+      x.status === "COMPLETED" &&
+      !(mine.data || []).some((r) => String(r.appointmentId) === String(x.id)),
+  );
+  async function action(
+    path: string,
+    method: string,
+    data?: unknown,
+    msg = "",
+  ) {
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      await api(path, method, data);
+      setSuccess(msg);
+      await mine.reload();
+      return true;
+    } catch (e) {
+      setError(message(e));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!user?.isDemo || !eligible.some((x) => String(x.id) === appointment))
+      return;
+    const ok = await action(
+      "/reviews",
+      "POST",
+      { appointmentId: appointment, rating: Number(rating), comment },
+      "Demo feedback submitted for moderation. It is not yet publicly visible.",
+    );
+    if (ok) {
+      setAppointment("");
+      setComment("");
+      setRating("5");
+    }
+  };
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <span className="kicker">Optional synthetic feedback</span>
+          <h1>My demo reviews.</h1>
+          <p>
+            Share feedback only on your own completed demo appointment.
+            Moderators may publish the anonymous synthetic review; never include
+            personal details, real health outcomes or actual patient experience.
+          </p>
+        </div>
+        <Link className="button outline" to="/reviews">
+          Public demo feedback
+        </Link>
+      </div>
+      <Feedback
+        error={error || mine.error || appointments.error}
+        success={success}
+      />
+      {!user?.isDemo && (
+        <p className="notice">
+          Review creation is disabled for real accounts. This feature is a
+          synthetic workflow demonstration only.
+        </p>
+      )}
+      <div className="module-grid">
+        <section className="panel">
+          <h2>Leave a demo review</h2>
+          <form className="form" onSubmit={submit}>
+            <label>
+              Completed demo appointment
+              <select
+                aria-label="Completed demo appointment"
+                value={appointment}
+                onChange={(e) => setAppointment(e.target.value)}
+                required
+                disabled={appointments.loading || mine.loading}
+              >
+                <option value="">Choose appointment</option>
+                {eligible.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.doctorName} · {localTime(x.startsAt)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {!appointments.loading && !mine.loading && !eligible.length && (
+              <p>No eligible completed demo appointments without feedback.</p>
+            )}
+            <label>
+              Rating
+              <select
+                aria-label="Rating"
+                value={rating}
+                onChange={(e) => setRating(e.target.value)}
+              >
+                {[5, 4, 3, 2, 1].map((n) => (
+                  <option value={n} key={n}>
+                    {n} out of 5
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Synthetic comment
+              <textarea
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                required
+                maxLength={500}
+                placeholder="Demo platform experience only; no real data."
+              />
+            </label>
+            <button
+              className="button primary"
+              disabled={busy || !appointment || !user?.isDemo}
+            >
+              Submit for moderation
+            </button>
+          </form>
+        </section>
+        <section className="panel">
+          <h2>Your submitted feedback</h2>
+          {mine.loading ? (
+            <Waiting />
+          ) : (
+            (mine.data || []).map((row) => (
+              <div className="record-row" key={row.id}>
+                <span className="glyph">
+                  <Star />
+                </span>
+                <div className="row-main">
+                  <Rating rating={row.rating} />
+                  <p>{row.comment}</p>
+                  <small>
+                    {row.doctorName || "Demo provider"} ·{" "}
+                    {localTime(row.createdAt)}
+                  </small>
+                  {["PENDING", "PUBLISHED"].includes(String(row.status)) && (
+                    <button
+                      className="button outline"
+                      disabled={busy}
+                      onClick={() =>
+                        action(
+                          "/reviews/" + row.id + "/withdraw",
+                          "PATCH",
+                          undefined,
+                          "Demo review withdrawn and hidden from public publication.",
+                        )
+                      }
+                    >
+                      Withdraw review
+                    </button>
+                  )}
+                </div>
+                <span className="badge">{statusLabel(row.status)}</span>
+              </div>
+            ))
+          )}
+          {!mine.loading && !mine.error && mine.data?.length === 0 && (
+            <Empty
+              title="No reviews submitted"
+              body="Your own demo feedback will appear when you submit it."
+            />
+          )}
+        </section>
+      </div>
+    </>
+  );
+}
+function AdminReviews() {
+  const list = useLoad<ReviewRow[]>("/admin/reviews"),
+    [error, setError] = useState(""),
+    [success, setSuccess] = useState(""),
+    [busy, setBusy] = useState(false);
+  const moderate = async (row: ReviewRow, status: string) => {
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      await api("/admin/reviews/" + row.id + "/status", "PATCH", { status });
+      setSuccess(
+        status === "PUBLISHED"
+          ? "Synthetic feedback published."
+          : "Synthetic feedback rejected.",
+      );
+      await list.reload();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <span className="kicker">Demo super administrator</span>
+          <h1>Review moderation.</h1>
+          <p>
+            Moderate only deliberately submitted appointment-linked synthetic
+            feedback. Reject any private identifiers, symptoms, diagnoses,
+            third-party names, clinical claims, or actual patient information.
+            Reviewer account identifiers are omitted, but free-text anonymity is
+            not guaranteed.
+          </p>
+        </div>
+        <Link to="/reviews" className="button outline">
+          Public demo feedback
+        </Link>
+      </div>
+      <section className="panel">
+        <h2>Submitted feedback</h2>
+        <Feedback error={error || list.error} success={success} />
+        {list.loading ? (
+          <Waiting />
+        ) : (
+          (list.data || []).map((row) => (
+            <div className="record-row" key={row.id}>
+              <span className="glyph">
+                <Star />
+              </span>
+              <div className="row-main">
+                <Rating rating={row.rating} />
+                <p>{row.comment}</p>
+                <small>
+                  {localTime(row.createdAt)} · Synthetic feedback #{row.id}
+                </small>
+                {row.status === "PENDING" && (
+                  <div className="row-actions">
+                    <button
+                      className="button primary"
+                      disabled={busy}
+                      onClick={() => moderate(row, "PUBLISHED")}
+                    >
+                      Publish demo review
+                    </button>
+                    <button
+                      className="button outline"
+                      disabled={busy}
+                      onClick={() => moderate(row, "REJECTED")}
+                    >
+                      Reject
+                    </button>
+                  </div>
+                )}
+              </div>
+              <span className="badge">{statusLabel(row.status)}</span>
+            </div>
+          ))
+        )}
+        {!list.loading && !list.error && list.data?.length === 0 && (
+          <Empty
+            title="No demo feedback awaiting review"
+            body="No ratings or testimonials are generated automatically."
+          />
+        )}
+      </section>
+    </>
+  );
+}
+const officialEmergencySource =
+  "https://www.mha.gov.in/emergency-response-support-system-erss/";
+type EmergencyDetails = {
+  country: string;
+  number: string;
+  officialSource: string;
+  warning: string;
+};
+function EmergencyInfo() {
+  const info = useLoad<EmergencyDetails>("/emergency/info");
+  return (
+    <>
+      <Header />
+      <main className="container public-page">
+        <div className="emergency-banner">
+          <div>
+            <span className="pill warning">
+              <AlertTriangle size={18} /> Real emergency services
+            </span>
+            <h1>Call 112 in an emergency in India.</h1>
+            <p>
+              If someone is facing an immediate emergency, use the official
+              Emergency Response Support System. MediSync cannot send an
+              ambulance, alert responders, determine urgency, or provide urgent
+              medical guidance.
+            </p>
+            <a className="button danger large" href="tel:112">
+              <PhoneCall size={20} /> Call 112 (India)
+            </a>
+          </div>
+          <div className="emergency-number" aria-hidden="true">
+            112
+          </div>
+        </div>
+        <section className="panel service-status">
+          <h2>Official information</h2>
+          <p>
+            {info.data?.warning ||
+              "For a real emergency in India, call 112. MediSync is not an emergency dispatch service."}
+          </p>
+          <a
+            className="inline-link"
+            href={officialEmergencySource}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Government of India Ministry of Home Affairs – official ERSS
+            information <ChevronRight size={17} />
+          </a>
+        </section>
+        <section className="panel service-status">
+          <h2>Separate training demonstration</h2>
+          <p>
+            The educational workflow records only fixed, synthetic exercise
+            scenarios. It does not contact any real emergency service and must
+            never be used in an emergency.
+          </p>
+          <Link to="/dashboard/emergency-training" className="button outline">
+            Open demo training workspace
+          </Link>
+        </section>
+      </main>
+      <Footer />
+    </>
+  );
+}
+type Exercise = {
+  id: number | string;
+  organizationId?: number | string;
+  organizationName?: string;
+  scenario: string;
+  status: string;
+  createdAt: string;
+  isDemo?: boolean;
+};
+const exerciseLabels: Record<string, string> = {
+  practice_navigation: "Practice navigation",
+  practice_contact: "Practice contact information",
+  practice_checklist: "Practice checklist",
+};
+function EmergencyTraining() {
+  const { user } = useContext(Auth),
+    patient = user?.role === "patient",
+    centers = useLoad<Row[]>(
+      user?.isDemo ? "/emergency/training-centers" : null,
+    ),
+    list = useLoad<Exercise[]>(user?.isDemo ? "/emergency/exercises" : null),
+    [organizationId, setOrganizationId] = useState(""),
+    [scenario, setScenario] = useState("practice_navigation"),
+    [confirmed, setConfirmed] = useState(false),
+    [error, setError] = useState(""),
+    [success, setSuccess] = useState(""),
+    [busy, setBusy] = useState(false);
+  const options = (centers.data || []).filter((row) => Boolean(row.isDemo));
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (
+      !user?.isDemo ||
+      !confirmed ||
+      !options.some((x) => rowId(x) === organizationId)
+    )
+      return;
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      await api("/emergency/exercises", "POST", {
+        organizationId,
+        scenario,
+        trainingOnly: true,
+      });
+      setSuccess(
+        "Synthetic exercise recorded. No emergency service was contacted.",
+      );
+      setConfirmed(false);
+      setOrganizationId("");
+      await list.reload();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const change = async (row: Exercise, status: string) => {
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      await api("/emergency/exercises/" + row.id + "/status", "PATCH", {
+        status,
+      });
+      setSuccess("Training record updated. No external service contacted.");
+      await list.reload();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <span className="kicker">Educational training only</span>
+          <h1>Emergency practice exercises.</h1>
+          <p>
+            No dispatch, tracking, geolocation, routing, phone call or real
+            emergency contact is performed by this workflow. Only fixed practice
+            scenarios are stored.
+          </p>
+        </div>
+        <Link to="/emergency" className="button danger">
+          Actual emergency information
+        </Link>
+      </div>
+      <div className="notice">
+        <strong>
+          Real emergency in India? Call <a href="tel:112">112</a>.
+        </strong>{" "}
+        This is not an emergency response tool.
+      </div>
+      <Feedback
+        error={error || list.error || centers.error}
+        success={success}
+      />
+      {!user?.isDemo && (
+        <p className="notice">
+          Training exercises are demo-only and unavailable for real accounts.
+        </p>
+      )}
+      <div className={patient ? "module-grid" : "request-history"}>
+        {patient && (
+          <section className="panel">
+            <h2>Record a synthetic exercise</h2>
+            <form className="form" onSubmit={submit}>
+              <label>
+                Demo training organization
+                <select
+                  aria-label="Demo training organization"
+                  value={organizationId}
+                  onChange={(e) => setOrganizationId(e.target.value)}
+                  required
+                >
+                  <option value="">Choose demo organization</option>
+                  {options.map((x) => (
+                    <option key={rowId(x)} value={rowId(x)}>
+                      {rowName(x)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Fixed practice scenario
+                <select
+                  aria-label="Fixed practice scenario"
+                  value={scenario}
+                  onChange={(e) => setScenario(e.target.value)}
+                >
+                  {Object.entries(exerciseLabels).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="check-row">
+                <input
+                  type="checkbox"
+                  checked={confirmed}
+                  onChange={(e) => setConfirmed(e.target.checked)}
+                />
+                I understand this is synthetic training and does not contact
+                emergency services.
+              </label>
+              <button
+                className="button primary"
+                disabled={
+                  !user?.isDemo || busy || !organizationId || !confirmed
+                }
+              >
+                Record training exercise
+              </button>
+            </form>
+          </section>
+        )}
+        <section className="panel">
+          <h2>
+            {patient
+              ? "Your training records"
+              : "Assigned synthetic training records"}
+          </h2>
+          {list.loading ? (
+            <Waiting />
+          ) : (
+            (list.data || []).map((row) => (
+              <div className="record-row" key={row.id}>
+                <span className="glyph">
+                  <AlertTriangle />
+                </span>
+                <div className="row-main">
+                  <strong>
+                    {exerciseLabels[row.scenario] || statusLabel(row.scenario)}
+                  </strong>
+                  <small>
+                    {row.organizationName || "Demo training organization"} ·{" "}
+                    {localTime(row.createdAt)}
+                  </small>
+                  {row.status === "RECORDED" && user?.isDemo && (
+                    <button
+                      disabled={busy}
+                      className="button outline"
+                      onClick={() =>
+                        change(row, patient ? "CANCELLED" : "REVIEWED")
+                      }
+                    >
+                      {patient
+                        ? "Cancel training record"
+                        : "Mark training reviewed"}
+                    </button>
+                  )}
+                </div>
+                <span className="badge">{statusLabel(row.status)}</span>
+              </div>
+            ))
+          )}
+          {!list.loading && !list.error && list.data?.length === 0 && (
+            <Empty
+              title="No training records"
+              body="Synthetic exercise records will appear here; no real dispatch activity is recorded."
+            />
+          )}
+        </section>
+      </div>
+    </>
+  );
+}
 function App() {
   return (
     <BrowserRouter>
@@ -5450,6 +6558,10 @@ function App() {
             path="/laboratory"
             element={<PublicCatalog kind="laboratory" />}
           />
+          <Route path="/help" element={<PublicArticles />} />
+          <Route path="/help/:articleId" element={<PublicArticle />} />
+          <Route path="/reviews" element={<PublicReviews />} />
+          <Route path="/emergency" element={<EmergencyInfo />} />
           <Route path="/passport/shared" element={<SharedPassport />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Login register />} />

@@ -524,6 +524,16 @@ selfAccount.get("/me/export", async (req, res) => {
           [u.id],
         ],
         [
+          "demoReviews",
+          "SELECT id,appointment_id AS appointmentId,doctor_id AS doctorId,rating,comment,status FROM demo_appointment_reviews WHERE patient_id=? ORDER BY id",
+          [u.id],
+        ],
+        [
+          "demoEmergencyExercises",
+          "SELECT id,organization_id AS organizationId,scenario,status FROM demo_emergency_exercises WHERE patient_id=? ORDER BY id",
+          [u.id],
+        ],
+        [
           "demoHospitalIntakes",
           "SELECT id,hospital_id AS hospitalId,bed_id AS bedId,requested_date AS requestedDate,notes,status FROM hospital_intake_requests WHERE patient_id=? ORDER BY id",
           [u.id],

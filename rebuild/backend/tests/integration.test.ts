@@ -1186,6 +1186,221 @@ test("record attachments are bounded synthetic text, integrity verified and owne
     /attachment; filename="Demo-test.txt"/,
   );
 });
+test("demo platform-help CMS draft moderation and public visibility", async () => {
+  const bdy = {
+    title: "Demo account help " + uid,
+    summary: "Synthetic platform guidance",
+    body: "Use the demo workspace to practice opening account settings. Do not enter real medical information.",
+    category: "account",
+  };
+  let r = await a
+    .post("/api/v1/admin/articles")
+    .set("Origin", origin)
+    .send(bdy);
+  assert.equal(r.status, 403);
+  const admin = request.agent(app);
+  assert.equal(
+    (
+      await admin.post("/api/v1/auth/login").set("Origin", origin).send({
+        email: "super_admin@demo.invalid",
+        password: process.env.DEMO_PASSWORD,
+      })
+    ).status,
+    200,
+  );
+  r = await admin
+    .post("/api/v1/admin/articles")
+    .set("Origin", origin)
+    .send(bdy);
+  assert.equal(r.status, 201);
+  const articleId = r.body.data.id;
+  assert.equal(
+    (await request(app).get("/api/v1/articles/" + articleId)).status,
+    404,
+  );
+  r = await admin
+    .patch("/api/v1/admin/articles/" + articleId)
+    .set("Origin", origin)
+    .send({ ...bdy, summary: "Updated synthetic platform help" });
+  assert.equal(r.status, 200);
+  r = await admin
+    .patch("/api/v1/admin/articles/" + articleId + "/status")
+    .set("Origin", origin)
+    .send({ status: "PUBLISHED" });
+  assert.equal(r.status, 200);
+  r = await request(app).get("/api/v1/articles/" + articleId);
+  assert.equal(r.status, 200);
+  assert.equal(r.body.data.summary, "Updated synthetic platform help");
+  assert.equal(Boolean(r.body.data.isDemo), true);
+  r = await request(app).get("/api/v1/articles?category=account");
+  assert.ok(r.body.data.some((x: any) => x.id === articleId));
+  r = await admin
+    .patch("/api/v1/admin/articles/" + articleId + "/status")
+    .set("Origin", origin)
+    .send({ status: "ARCHIVED" });
+  assert.equal(r.status, 200);
+  assert.equal(
+    (await request(app).get("/api/v1/articles/" + articleId)).status,
+    404,
+  );
+});
+test("demo reviews require completed owned appointment, moderation and real aggregate", async () => {
+  const [appt] = await rows<{ id: number; patientId: number }>(
+    pool,
+    "SELECT a.id,a.patient_id AS patientId FROM appointments a JOIN appointment_slots sl ON sl.id=a.slot_id WHERE sl.doctor_id=? AND a.status='IN_PROGRESS' ORDER BY a.id DESC LIMIT 1",
+    [doctorId],
+  );
+  assert.ok(appt);
+  const owner = Number(appt.patientId) === p ? a : b,
+    other = owner === a ? b : a;
+  const payload = {
+    appointmentId: appt.id,
+    rating: 5,
+    comment: "Demo workflow feedback, not a genuine patient experience.",
+  };
+  let r = await owner
+    .post("/api/v1/reviews")
+    .set("Origin", origin)
+    .send(payload);
+  assert.equal(r.status, 409);
+  r = await doc
+    .patch("/api/v1/appointments/" + appt.id + "/status")
+    .set("Origin", origin)
+    .send({ status: "COMPLETED" });
+  assert.equal(r.status, 200);
+  r = await other.post("/api/v1/reviews").set("Origin", origin).send(payload);
+  assert.equal(r.status, 404);
+  r = await owner.post("/api/v1/reviews").set("Origin", origin).send(payload);
+  assert.equal(r.status, 201);
+  const reviewId = r.body.data.id;
+  r = await owner.post("/api/v1/reviews").set("Origin", origin).send(payload);
+  assert.equal(r.status, 409);
+  r = await request(app).get("/api/v1/reviews?doctorId=" + doctorId);
+  assert.ok(!r.body.data.some((x: any) => x.id === reviewId));
+  const admin = request.agent(app);
+  assert.equal(
+    (
+      await admin.post("/api/v1/auth/login").set("Origin", origin).send({
+        email: "super_admin@demo.invalid",
+        password: process.env.DEMO_PASSWORD,
+      })
+    ).status,
+    200,
+  );
+  assert.equal(
+    (
+      await owner
+        .patch("/api/v1/admin/reviews/" + reviewId + "/status")
+        .set("Origin", origin)
+        .send({ status: "PUBLISHED" })
+    ).status,
+    403,
+  );
+  r = await admin
+    .patch("/api/v1/admin/reviews/" + reviewId + "/status")
+    .set("Origin", origin)
+    .send({ status: "PUBLISHED" });
+  assert.equal(r.status, 200);
+  r = await request(app).get("/api/v1/reviews?doctorId=" + doctorId);
+  const review = r.body.data.find((x: any) => x.id === reviewId);
+  assert.ok(review);
+  assert.ok(
+    !("patientId" in review) &&
+      !("patientName" in review) &&
+      !("appointmentId" in review),
+  );
+  r = await request(app).get("/api/v1/reviews/summary?doctorId=" + doctorId);
+  assert.deepEqual(r.body.data, { count: 1, average: 5 });
+  r = await owner
+    .patch("/api/v1/reviews/" + reviewId + "/withdraw")
+    .set("Origin", origin)
+    .send({});
+  assert.equal(r.status, 200);
+  r = await request(app).get("/api/v1/reviews/summary?doctorId=" + doctorId);
+  assert.deepEqual(r.body.data, { count: 0, average: null });
+});
+test("emergency training accepts fixed scenarios only and scoped educational review", async () => {
+  const guide = await request(app).get("/api/v1/emergency/info");
+  assert.equal(guide.body.data.number, "112");
+  assert.match(guide.body.data.warning, /not an emergency dispatch service/i);
+  const centers = (await request(app).get("/api/v1/emergency/training-centers"))
+    .body.data;
+  const center = centers.find((x: any) => x.name === "Demo Transit Agency");
+  assert.ok(center);
+  const bdy = {
+    organizationId: center.id,
+    scenario: "practice_navigation",
+    trainingOnly: true,
+  };
+  let r = await a
+    .post("/api/v1/emergency/exercises")
+    .set("Origin", origin)
+    .send({ ...bdy, location: "real address rejected" });
+  assert.equal(r.status, 400);
+  r = await a
+    .post("/api/v1/emergency/exercises")
+    .set("Origin", origin)
+    .send({ ...bdy, trainingOnly: false });
+  assert.equal(r.status, 400);
+  r = await a
+    .post("/api/v1/emergency/exercises")
+    .set("Origin", origin)
+    .send(bdy);
+  assert.equal(r.status, 201);
+  assert.match(r.body.message, /NO alert, response or dispatch/i);
+  const exerciseId = r.body.data.id;
+  r = await b.get("/api/v1/emergency/exercises");
+  assert.ok(!r.body.data.some((x: any) => x.id === exerciseId));
+  assert.equal(
+    (
+      await b
+        .patch("/api/v1/emergency/exercises/" + exerciseId + "/status")
+        .set("Origin", origin)
+        .send({ status: "CANCELLED" })
+    ).status,
+    404,
+  );
+  assert.equal(
+    (
+      await a
+        .patch("/api/v1/emergency/exercises/" + exerciseId + "/status")
+        .set("Origin", origin)
+        .send({ status: "REVIEWED" })
+    ).status,
+    403,
+  );
+  const trainer = request.agent(app);
+  assert.equal(
+    (
+      await trainer.post("/api/v1/auth/login").set("Origin", origin).send({
+        email: "ambulance_operator@demo.invalid",
+        password: process.env.DEMO_PASSWORD,
+      })
+    ).status,
+    200,
+  );
+  r = await trainer.get("/api/v1/emergency/exercises");
+  assert.ok(r.body.data.some((x: any) => x.id === exerciseId));
+  assert.ok(!("location" in r.body.data[0]));
+  r = await trainer
+    .patch("/api/v1/emergency/exercises/" + exerciseId + "/status")
+    .set("Origin", origin)
+    .send({ status: "REVIEWED" });
+  assert.equal(r.status, 200);
+  assert.match(r.body.message, /NO alert, response or dispatch/i);
+});
+test("isolated test still enforces bounded request throttling", async () => {
+  const limited = createApp({ general: 2, authentication: 2 });
+  for (let i = 0; i < 2; i++) {
+    assert.equal(
+      (await request(limited).get("/api/v1/specialties")).status,
+      200,
+    );
+  }
+  const third = await request(limited).get("/api/v1/specialties");
+  assert.equal(third.status, 429);
+  assert.match(third.body.message, /Too many requests/);
+});
 test("refresh rotates, logout invalidates current session", async () => {
   let r = await a.post("/api/v1/auth/refresh").set("Origin", origin).send({});
   assert.equal(r.status, 200);

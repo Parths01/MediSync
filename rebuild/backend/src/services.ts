@@ -581,6 +581,34 @@ workspace.get("/", async (req, res) => {
         "SELECT COUNT(*) AS value FROM hospital_intake_requests r WHERE r.is_demo=TRUE AND EXISTS(SELECT 1 FROM organization_members m JOIN organizations o ON o.id=m.organization_id WHERE m.user_id=? AND m.organization_id=r.hospital_id AND o.type='hospital' AND o.is_demo=TRUE)",
         [u.id],
       );
+    if (u.role === "patient") {
+      await add(
+        "My demo reviews",
+        "SELECT COUNT(*) AS value FROM demo_appointment_reviews WHERE patient_id=?",
+        [u.id],
+      );
+      await add(
+        "My training exercises",
+        "SELECT COUNT(*) AS value FROM demo_emergency_exercises WHERE patient_id=?",
+        [u.id],
+      );
+    }
+    if (u.role === "super_admin") {
+      await add(
+        "Pending demo reviews",
+        "SELECT COUNT(*) AS value FROM demo_appointment_reviews WHERE status='PENDING' AND is_demo=TRUE",
+      );
+      await add(
+        "Published demo help articles",
+        "SELECT COUNT(*) AS value FROM demo_help_articles WHERE status='PUBLISHED' AND is_demo=TRUE",
+      );
+    }
+    if (u.role === "ambulance_operator")
+      await add(
+        "Scoped training exercises",
+        "SELECT COUNT(*) AS value FROM demo_emergency_exercises e WHERE e.is_demo=TRUE AND EXISTS(SELECT 1 FROM organization_members m JOIN organizations o ON o.id=m.organization_id WHERE m.user_id=? AND m.organization_id=e.organization_id AND o.type='ambulance' AND o.is_demo=TRUE)",
+        [u.id],
+      );
     if (u.role === "super_admin")
       await add(
         "Pending demo onboarding applications",

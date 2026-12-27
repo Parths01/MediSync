@@ -26,6 +26,13 @@ import {
 import { config } from "./config.js";
 import { ApiError, fail, send, errorHandler } from "./errors.js";
 import {
+  articles,
+  adminArticles,
+  reviews,
+  adminReviews,
+  emergency,
+} from "./editorial.js";
+import {
   appointmentMessages,
   consultationNotes,
   prescriptionDrafts,
@@ -40,7 +47,33 @@ import {
   hospitalBeds,
   hospitalIntake,
 } from "./private-workspace.js";
-export function createApp() {
+export function createApp(testLimits?: {
+  general: number;
+  authentication: number;
+}) {
+  // CI runs many real browser/API workflows from one loopback IP. Only the disposable
+  // test database + test mode + synthetic seed gets a bounded higher budget.
+  const isolatedTest =
+    config.NODE_ENV === "test" &&
+    config.DB_NAME === "medisync_rebuild_test" &&
+    config.ENABLE_DEMO_DATA;
+  if (
+    testLimits &&
+    (!isolatedTest ||
+      !Number.isInteger(testLimits.general) ||
+      !Number.isInteger(testLimits.authentication) ||
+      testLimits.general < 1 ||
+      testLimits.general > 1000 ||
+      testLimits.authentication < 1 ||
+      testLimits.authentication > 250)
+  )
+    throw new Error(
+      "Rate limit override restricted to isolated synthetic tests",
+    );
+  const generalLimit = isolatedTest ? (testLimits?.general ?? 1000) : 180;
+  const authenticationLimit = isolatedTest
+    ? (testLimits?.authentication ?? 250)
+    : 60;
   const app = express();
   app.disable("x-powered-by");
   app.use(helmet({ crossOriginResourcePolicy: { policy: "same-origin" } }));
@@ -66,7 +99,7 @@ export function createApp() {
     "/api/v1",
     rateLimit({
       windowMs: 60_000,
-      limit: 180,
+      limit: generalLimit,
       standardHeaders: "draft-8",
       legacyHeaders: false,
       message: { success: false, message: "Too many requests" },
@@ -76,7 +109,7 @@ export function createApp() {
     "/api/v1/auth",
     rateLimit({
       windowMs: 15 * 60_000,
-      limit: 60,
+      limit: authenticationLimit,
       standardHeaders: "draft-8",
       legacyHeaders: false,
       message: { success: false, message: "Too many authentication requests" },
@@ -101,6 +134,11 @@ export function createApp() {
   app.use("/api/v1/insurance", insurance);
   app.use("/api/v1/organizations/applications", organizationApplications);
   app.use("/api/v1/workspace", workspace);
+  app.use("/api/v1/articles", articles);
+  app.use("/api/v1/admin/articles", adminArticles);
+  app.use("/api/v1/reviews", reviews);
+  app.use("/api/v1/admin/reviews", adminReviews);
+  app.use("/api/v1/emergency", emergency);
   app.use("/api/v1/family", family);
   app.use("/api/v1/health-passport", passport);
   app.use("/api/v1/users", selfAccount);

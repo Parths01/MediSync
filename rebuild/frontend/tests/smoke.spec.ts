@@ -830,3 +830,317 @@ test("synthetic lab request reviewed by scoped technician and shared report", as
     await context.close();
   }
 });
+
+test("demo administrator drafts, edits, publishes and archives original platform help", async ({
+  page,
+  browser,
+}) => {
+  if (!password) throw new Error("DEMO_PASSWORD required for synthetic smoke.");
+  await page.goto(baseURL + "/login");
+  await page.getByLabel("Email address").fill("super_admin@demo.invalid");
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "Workspace navigation" })
+    .getByRole("link", { name: "Help article editor", exact: true })
+    .click();
+  const title = "Demo platform navigation " + Date.now(),
+    summary = "Synthetic help guide for platform navigation.",
+    body =
+      "Open your workspace by signing in. Choose an available dashboard feature. This is only platform help.";
+  await page.getByLabel("Article title").fill(title);
+  await page.getByLabel("Summary", { exact: true }).fill(summary);
+  await page.getByLabel("Plain text article").fill(body);
+  await page
+    .getByRole("combobox", { name: "Article category", exact: true })
+    .selectOption("platform_help");
+  await page
+    .getByRole("button", { name: "Save article draft", exact: true })
+    .click();
+  const row = page.locator(".record-row").filter({ hasText: title });
+  await expect(row.getByText("Draft", { exact: true })).toBeVisible();
+  await row.getByRole("button", { name: "Edit draft", exact: true }).click();
+  const updated = body + " Use the sidebar to open the next supported section.";
+  await page.getByLabel("Plain text article").fill(updated);
+  await page
+    .getByRole("button", { name: "Save article draft", exact: true })
+    .click();
+  await row
+    .getByRole("button", { name: "Publish demo article", exact: true })
+    .click();
+  await expect(row.getByText("Published", { exact: true })).toBeVisible();
+  const context = await browser.newContext();
+  try {
+    const publicPage = await context.newPage();
+    await publicPage.goto(baseURL + "/help");
+    const card = publicPage.locator(".article-card").filter({ hasText: title });
+    await expect(card).toBeVisible();
+    await card.getByRole("link", { name: "Read article", exact: true }).click();
+    await expect(
+      publicPage.getByRole("heading", { name: title, exact: true }),
+    ).toBeVisible();
+    await expect(publicPage.getByText(updated, { exact: true })).toBeVisible();
+    await row.getByRole("button", { name: "Archive", exact: true }).click();
+    await expect(row.getByText("Archived", { exact: true })).toBeVisible();
+    await publicPage.goto(baseURL + "/help");
+    await expect(
+      publicPage.locator(".article-card").filter({ hasText: title }),
+    ).toHaveCount(0);
+  } finally {
+    await context.close().catch(() => {});
+  }
+});
+
+test("synthetic completed appointment feedback is moderated, public, then withdrawn", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  if (!password) throw new Error("DEMO_PASSWORD required for synthetic smoke.");
+  page.setDefaultTimeout(15_000);
+  const stamp = Date.now(),
+    reason = "Synthetic review workflow " + stamp,
+    comment =
+      "Demo platform coordination feedback " +
+      stamp +
+      "; no real patient or clinical experience.";
+  await test.step("Patient requests an appointment to review only after completion", async () => {
+    await page.goto(baseURL + "/login");
+    await page.getByLabel("Email address").fill("patient@demo.invalid");
+    await page.getByLabel("Password", { exact: true }).fill(password);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    const nav = page.getByRole("navigation", { name: "Workspace navigation" });
+    await nav.getByRole("link", { name: "Find doctors", exact: true }).click();
+    const doctor = page
+      .locator(".doctor-card")
+      .filter({
+        has: page.getByRole("heading", { name: "Demo doctor", exact: true }),
+      });
+    await doctor
+      .getByRole("button", { name: "View available times", exact: true })
+      .click();
+    await page.locator('input[name="slot"]').first().check();
+    await page.getByLabel("Reason for visit").fill(reason);
+    await page
+      .getByRole("button", { name: "Request appointment", exact: true })
+      .click();
+    await expect(
+      page.getByText(
+        "Appointment request saved. Check your appointments for its current status.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await nav.getByRole("link", { name: "Appointments", exact: true }).click();
+    await expect(
+      page.locator(".record-row").filter({ hasText: reason }),
+    ).toBeVisible();
+  });
+  const href = await page
+    .locator(".record-row")
+    .filter({ hasText: reason })
+    .getByRole("link", { name: "Demo consultation workspace", exact: true })
+    .getAttribute("href");
+  const appointmentId = href?.split("/").at(-2);
+  expect(appointmentId).toMatch(/^\d+$/);
+  const doctorContext = await browser.newContext();
+  try {
+    const doctor = await doctorContext.newPage();
+    doctor.setDefaultTimeout(15_000);
+    await test.step("Demo doctor completes appointment", async () => {
+      await doctor.goto(baseURL + "/login");
+      await doctor.getByLabel("Email address").fill("doctor@demo.invalid");
+      await doctor.getByLabel("Password", { exact: true }).fill(password);
+      await doctor
+        .getByRole("button", { name: "Sign in", exact: true })
+        .click();
+      await doctor
+        .getByRole("navigation", { name: "Workspace navigation" })
+        .getByRole("link", { name: "Appointments", exact: true })
+        .click();
+      const row = doctor.locator(".record-row").filter({ hasText: reason });
+      await row.getByRole("button", { name: "Confirm", exact: true }).click();
+      await expect(row.getByText("Confirmed", { exact: true })).toBeVisible();
+      await row.getByRole("button", { name: "Check in", exact: true }).click();
+      await expect(row.getByText("Checked in", { exact: true })).toBeVisible();
+      await row
+        .getByRole("button", { name: "Start consultation", exact: true })
+        .click();
+      await expect(row.getByText("In progress", { exact: true })).toBeVisible();
+      await row
+        .getByRole("button", { name: "Mark completed", exact: true })
+        .click();
+      await expect(row.getByText("Completed", { exact: true })).toBeVisible();
+    });
+  } finally {
+    await doctorContext.close().catch(() => {});
+  }
+  await test.step("Patient submits synthetic feedback for moderation", async () => {
+    await page
+      .getByRole("navigation", { name: "Workspace navigation" })
+      .getByRole("link", { name: "My demo reviews", exact: true })
+      .click();
+    await page
+      .getByRole("combobox", {
+        name: "Completed demo appointment",
+        exact: true,
+      })
+      .selectOption(String(appointmentId));
+    await page
+      .getByRole("combobox", { name: "Rating", exact: true })
+      .selectOption("4");
+    await page.getByLabel("Synthetic comment").fill(comment);
+    await page
+      .getByRole("button", { name: "Submit for moderation", exact: true })
+      .click();
+    await expect(
+      page
+        .locator(".record-row")
+        .filter({ hasText: comment })
+        .getByText("Pending", { exact: true }),
+    ).toBeVisible();
+  });
+  const adminContext = await browser.newContext();
+  const publicContext = await browser.newContext();
+  try {
+    const admin = await adminContext.newPage(),
+      publicPage = await publicContext.newPage();
+    admin.setDefaultTimeout(15_000);
+    publicPage.setDefaultTimeout(15_000);
+    await test.step("Pending feedback is absent publicly until deliberate moderation", async () => {
+      await publicPage.goto(baseURL + "/reviews");
+      await expect(
+        publicPage.getByRole("heading", { name: "Demo reviews.", exact: true }),
+      ).toBeVisible();
+      await expect(publicPage.getByText(comment, { exact: true })).toHaveCount(
+        0,
+      );
+      await admin.goto(baseURL + "/login");
+      await admin.getByLabel("Email address").fill("super_admin@demo.invalid");
+      await admin.getByLabel("Password", { exact: true }).fill(password);
+      await admin.getByRole("button", { name: "Sign in", exact: true }).click();
+      await admin
+        .getByRole("navigation", { name: "Workspace navigation" })
+        .getByRole("link", { name: "Review moderation", exact: true })
+        .click();
+      const row = admin.locator(".record-row").filter({ hasText: comment });
+      await row
+        .getByRole("button", { name: "Publish demo review", exact: true })
+        .click();
+      await expect(row.getByText("Published", { exact: true })).toBeVisible();
+      await publicPage.reload();
+      await expect(
+        publicPage.getByText(comment, { exact: true }),
+      ).toBeVisible();
+      await expect(publicPage.locator(".review-summary")).toContainText(
+        "published demo review",
+      );
+    });
+    await test.step("Owner withdraws published demo feedback, removing public listing", async () => {
+      await page.reload();
+      const review = page.locator(".record-row").filter({ hasText: comment });
+      await review
+        .getByRole("button", { name: "Withdraw review", exact: true })
+        .click();
+      await expect(
+        review.getByText("Withdrawn", { exact: true }),
+      ).toBeVisible();
+      await publicPage.reload();
+      await expect(publicPage.getByText(comment, { exact: true })).toHaveCount(
+        0,
+      );
+    });
+  } finally {
+    await adminContext.close().catch(() => {});
+    await publicContext.close().catch(() => {});
+  }
+});
+
+test("emergency information is real 112 link only, training exercise is synthetic scoped review", async ({
+  page,
+  browser,
+}) => {
+  if (!password) throw new Error("DEMO_PASSWORD required for synthetic smoke.");
+  await page.goto(baseURL + "/emergency");
+  await expect(
+    page.getByRole("heading", {
+      name: "Call 112 in an emergency in India.",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Call 112 (India)", exact: true }),
+  ).toHaveAttribute("href", "tel:112");
+  await expect(
+    page.getByRole("link", { name: /official ERSS information/i }),
+  ).toHaveAttribute(
+    "href",
+    "https://www.mha.gov.in/emergency-response-support-system-erss/",
+  );
+  // Never click the emergency phone link; only inspect the actual href.
+  await page.goto(baseURL + "/login");
+  await page.getByLabel("Email address").fill("patient@demo.invalid");
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "Workspace navigation" })
+    .getByRole("link", { name: "Emergency training", exact: true })
+    .click();
+  const organization = page.getByRole("combobox", {
+    name: "Demo training organization",
+    exact: true,
+  });
+  await expect(organization.locator("option").nth(1)).toBeAttached();
+  await organization.selectOption({ index: 1 });
+  await page
+    .getByRole("combobox", { name: "Fixed practice scenario", exact: true })
+    .selectOption("practice_checklist");
+  const button = page.getByRole("button", {
+    name: "Record training exercise",
+    exact: true,
+  });
+  await expect(button).toBeDisabled();
+  await page
+    .getByRole("checkbox", { name: /I understand this is synthetic training/i })
+    .check();
+  await button.click();
+  await expect(
+    page.getByText(
+      "Synthetic exercise recorded. No emergency service was contacted.",
+      { exact: true },
+    ),
+  ).toBeVisible();
+  const context = await browser.newContext();
+  try {
+    const operator = await context.newPage();
+    await operator.goto(baseURL + "/login");
+    await operator
+      .getByLabel("Email address")
+      .fill("ambulance_operator@demo.invalid");
+    await operator.getByLabel("Password", { exact: true }).fill(password);
+    await operator
+      .getByRole("button", { name: "Sign in", exact: true })
+      .click();
+    await operator
+      .getByRole("navigation", { name: "Workspace navigation" })
+      .getByRole("link", { name: "Emergency training", exact: true })
+      .click();
+    const row = operator
+      .locator(".record-row")
+      .filter({ hasText: "Practice checklist" })
+      .first();
+    await row
+      .getByRole("button", { name: "Mark training reviewed", exact: true })
+      .click();
+    await expect(row.getByText("Reviewed", { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(
+      page
+        .locator(".record-row")
+        .filter({ hasText: "Practice checklist" })
+        .first()
+        .getByText("Reviewed", { exact: true }),
+    ).toBeVisible();
+  } finally {
+    await context.close().catch(() => {});
+  }
+});

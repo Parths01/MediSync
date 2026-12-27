@@ -34,6 +34,9 @@ try {
     "support_demo_scope",
     "support_messages",
     "record_demo_attachments",
+    "demo_help_articles",
+    "demo_appointment_reviews",
+    "demo_emergency_exercises",
   ]) {
     const [rows] = await c.query("SELECT COUNT(*) AS count FROM " + table);
     console.log(table, rows[0].count);

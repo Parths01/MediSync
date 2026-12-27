@@ -45,3 +45,9 @@ See versioned SQL in rebuild/database/migrations for complete columns, types, co
 - lab_demo_reports references a reviewed synthetic laboratory request and authorized technician.
 - support_demo_scope records explicit demo ticket owner opt-in; support_messages belongs to a ticket, with owner or support role. Revocation deletes scope but retains historical messages.
 - record_demo_attachments references an owned patient note, persists bounded UTF-8 text with SHA-256 and safe filename. No real upload/clinical data.
+
+## Phase 5 editorial and training relations
+
+- demo_help_articles references demo super-admin author and explicit draft/publish/archive state.
+- demo_appointment_reviews references exactly one completed appointment, owning patient and demo provider; one review per appointment; anonymized publication requires moderation, withdrawal removes public visibility.
+- demo_emergency_exercises references demo patient and education-only ambulance organization; fixed scenario choices, scoped reviewer and training log state only, no real location or dispatch.
