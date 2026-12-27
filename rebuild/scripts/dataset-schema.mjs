@@ -648,7 +648,7 @@ function scanStrictJson(text) {
   };
   value(0);
 }
-export function parseDatasetJson(text) {
+export function parseDatasetJson(text, validator = validateDataset) {
   const r = report();
   if (typeof text !== "string") {
     add(r, "$", "JSON_TEXT_REQUIRED");
@@ -677,7 +677,7 @@ export function parseDatasetJson(text) {
     );
     return done(r);
   }
-  return validateDataset(data);
+  return validator(data);
 }
 export function publicReport(result) {
   const { ok, counts, totalRows, issueCount, issues, truncated } = result;

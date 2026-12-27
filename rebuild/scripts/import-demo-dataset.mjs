@@ -1,3 +1,8 @@
+import {
+  validateExpanded,
+  verifyExpandedReceipt,
+  applyExpandedExtras,
+} from "./expanded-dataset.mjs";
 // Offline validation is the default. Database writes require explicit local demo-only acknowledgement.
 import { open } from "node:fs/promises";
 import { constants } from "node:fs";
@@ -49,7 +54,16 @@ export async function readDatasetFile(path) {
     await f.close();
   }
 }
-export async function importDemoDataset(input) {
+export async function importDemoDataset(input, expandedManifest = null) {
+  const expanded =
+    expandedManifest === null ? null : validateExpanded(expandedManifest);
+  if (
+    expanded &&
+    (!expanded.ok ||
+      JSON.stringify(canonical(input)) !==
+        JSON.stringify(canonical(expanded.manifest.base)))
+  )
+    throw Error("Expanded fixture did not pass exact deterministic validation");
   // Repeat validation at the write boundary; callers cannot bypass using a precomputed result.
   const validated = validateDataset(input);
   if (!validated.ok) throw Error("Dataset did not pass offline validation");
@@ -135,6 +149,17 @@ export async function importDemoDataset(input) {
       if (receipt) {
         if (receipt.checksum !== checksum)
           throw Error("Dataset ID already used for different content");
+        if (expanded) {
+          const result = await verifyExpandedReceipt(c, expanded);
+          await c.rollback();
+          return result;
+        }
+        const [[expandedReceipt]] = await c.execute(
+          "SELECT dataset_id FROM demo_expanded_dataset_runs WHERE dataset_id=?",
+          [data.datasetId],
+        );
+        if (expandedReceipt)
+          throw Error("Expanded fixture requires full manifest replay");
         await c.rollback();
         return {
           status: "already_imported",
@@ -338,8 +363,13 @@ export async function importDemoDataset(input) {
       }
       if (map.size !== validated.totalRows)
         throw Error("Dataset row accounting mismatch");
+      const expandedResult = expanded
+        ? await applyExpandedExtras(c, expanded, { get, insert, hash })
+        : null;
       await c.commit();
-      return { status: "imported", totalRows: map.size, checksum };
+      return (
+        expandedResult ?? { status: "imported", totalRows: map.size, checksum }
+      );
     } catch (err) {
       await c.rollback();
       throw err;
