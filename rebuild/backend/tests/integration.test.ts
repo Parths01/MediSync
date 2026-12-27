@@ -1919,6 +1919,17 @@ test("demo appointment queue scoped transitions, duplicate guard and appointment
   assert.equal((await reschedule()).status, 409);
   assert.equal((await patch(b, "CANCELLED")).status, 200);
   assert.equal((await reschedule()).status, 200);
+  // The new slot resets the appointment to PENDING; a provider must confirm again.
+  assert.equal((await join(b)).status, 409);
+  assert.equal(
+    (
+      await seededDoctor
+        .patch("/api/v1/appointments/" + appointmentId + "/status")
+        .set("Origin", origin)
+        .send({ status: "CONFIRMED" })
+    ).status,
+    200,
+  );
   const rejoined = await join(b);
   assert.equal(rejoined.status, 201);
   assert.notEqual(rejoined.body.data.id, qid);
