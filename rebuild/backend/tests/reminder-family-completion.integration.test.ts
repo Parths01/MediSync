@@ -301,9 +301,13 @@ test("actual due-only adherence, owner expiry metadata, immutable shared draft r
   const fixedId = fixedDraft.body.data.id;
   assert.equal(
     (
-      await patch(doctor, "/api/v1/prescription-drafts/" + fixedId + "/share", {
-        expectedRevision: 1,
-      })
+      await patch(
+        doctor,
+        "/api/v1/prescription-drafts/" + appt + "/" + fixedId + "/share",
+        {
+          expectedRevision: 1,
+        },
+      )
     ).status,
     200,
   );
