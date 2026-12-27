@@ -103,7 +103,56 @@ jobs:
           done
           curl -fsS http://localhost:5000/health/ready
           curl -fsS http://localhost:5173 >/dev/null
-          npx playwright test frontend/tests/smoke.spec.ts frontend/tests/quality.spec.ts frontend/tests/patient-extended.spec.ts frontend/tests/search-delivery.spec.ts frontend/tests/support-workflow.spec.ts frontend/tests/editorial-extended.spec.ts frontend/tests/calendar-checkin.spec.ts frontend/tests/operational-extended.spec.ts frontend/tests/pwa-seo.spec.ts frontend/tests/localization.spec.ts frontend/tests/realtime.spec.ts frontend/tests/profile-extended.spec.ts frontend/tests/directory-queue.spec.ts frontend/tests/readiness-billing.spec.ts frontend/tests/admin-report.spec.ts frontend/tests/record-draft.spec.ts frontend/tests/insurance-policy.spec.ts frontend/tests/hospital-administration.spec.ts frontend/tests/supply-assignment.spec.ts frontend/tests/security-vaccination.spec.ts frontend/tests/cart-package.spec.ts frontend/tests/family-reminder-completion.spec.ts frontend/tests/descriptive-health.spec.ts frontend/tests/service-feedback.spec.ts frontend/tests/structured-newsletter.spec.ts frontend/tests/admin-operations-control.spec.ts frontend/tests/provider-extended.spec.ts frontend/tests/training-invoice-branch.spec.ts --grep-invert "restricted production SEO" --workers=1
+          # Keep the actual 250-operation synthetic test auth throttle intact.
+          # Long acceptance batches share the disposable DB, not an in-memory per-IP budget.
+          browser_specs=(
+            frontend/tests/admin-operations-control.spec.ts
+            frontend/tests/admin-report.spec.ts
+            frontend/tests/calendar-checkin.spec.ts
+            frontend/tests/cart-package.spec.ts
+            frontend/tests/descriptive-health.spec.ts
+            frontend/tests/directory-queue.spec.ts
+            frontend/tests/editorial-extended.spec.ts
+            frontend/tests/family-reminder-completion.spec.ts
+            frontend/tests/hospital-administration.spec.ts
+            frontend/tests/insurance-policy.spec.ts
+            frontend/tests/localization.spec.ts
+            frontend/tests/operational-extended.spec.ts
+            frontend/tests/patient-extended.spec.ts
+            frontend/tests/profile-extended.spec.ts
+            frontend/tests/provider-extended.spec.ts
+            frontend/tests/pwa-seo.spec.ts
+            frontend/tests/quality.spec.ts
+            frontend/tests/readiness-billing.spec.ts
+            frontend/tests/realtime.spec.ts
+            frontend/tests/record-draft.spec.ts
+            frontend/tests/search-delivery.spec.ts
+            frontend/tests/security-vaccination.spec.ts
+            frontend/tests/service-feedback.spec.ts
+            frontend/tests/smoke.spec.ts
+            frontend/tests/structured-newsletter.spec.ts
+            frontend/tests/supply-assignment.spec.ts
+            frontend/tests/support-workflow.spec.ts
+            frontend/tests/training-invoice-branch.spec.ts
+          )
+          browser_failed=0
+          for ((offset=0; offset<${#browser_specs[@]}; offset+=8)); do
+            if ((offset>0)); then
+              kill "$api_pid"
+              wait "$api_pid" || true
+              node --env-file=.env backend/dist/server.js >> /tmp/medisync-api.log 2>&1 &
+              api_pid=$!
+              for i in {1..40}; do
+                if curl -fsS http://localhost:5000/health/ready >/dev/null; then break; fi
+                sleep 1
+              done
+              curl -fsS http://localhost:5000/health/ready >/dev/null
+            fi
+            if ! npx playwright test "${browser_specs[@]:offset:8}" --grep-invert "restricted production SEO" --workers=1; then
+              browser_failed=1
+            fi
+          done
+          if ((browser_failed)); then exit 1; fi
           (cd frontend && npx vite preview --host 127.0.0.1 --strictPort --port 4173) > /tmp/medisync-preview.log 2>&1 &
           preview_pid=$!
           for i in {1..40}; do
