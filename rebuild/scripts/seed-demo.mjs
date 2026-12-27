@@ -61,6 +61,19 @@ try {
     "INSERT IGNORE INTO patient_profiles(user_id,city) VALUES(?,?)",
     [mfaPatient.id, "Pune (demo)"],
   );
+  // Dedicated fictional governance browser fixture; deliberately has no
+  // organizations, active exercises or other linked workflows.
+  await c.execute(
+    "INSERT INTO users(email,password_hash,display_name,role,is_demo,email_verified_at) VALUES(?,?,?,'patient',TRUE,UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE email=email",
+    ["governance_patient@demo.invalid", hash, "Demo governance patient"],
+  );
+  const [[governancePatient]] = await c.execute(
+    "SELECT id FROM users WHERE email='governance_patient@demo.invalid' AND is_demo=TRUE",
+  );
+  await c.execute(
+    "INSERT IGNORE INTO patient_profiles(user_id,city) VALUES(?,?)",
+    [governancePatient.id, "Pune (demo)"],
+  );
   const [[p]] = await c.execute(
     "SELECT id FROM users WHERE email=? AND is_demo=TRUE",
     ["patient@demo.invalid"],
