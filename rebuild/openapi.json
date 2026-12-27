@@ -1104,7 +1104,7 @@
           "Appointments"
         ],
         "summary": "POST /appointments",
-        "description": "Patient, owner. Same demo/non-demo cohort; real paid/online and unverified email booking gated. Conflicts and overlaps checked. Active provider leave overlap rejected before booking (409). Closed synthetic hospital workflow service setting blocks new action; no changes to prior records.",
+        "description": "Patient, owner. Same demo/non-demo cohort; real paid/online and unverified email booking gated. Conflicts and overlaps checked. Active provider leave overlap rejected before booking (409). Closed synthetic hospital workflow service setting blocks new action; no changes to prior records. Approved synthetic provider consultation types are enforced by booking (unsupported selection 409); illustrative presentation fee never changes canonical fee or payment gate.",
         "security": [
           {
             "SessionCookie": []
@@ -9664,6 +9664,332 @@
                               "comment",
                               "status",
                               "revision"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 1000
+                        },
+                        "ownFictionalProviderPresentation": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "revision": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 1000
+                              },
+                              "reviewStatus": {
+                                "type": "string",
+                                "enum": [
+                                  "PENDING",
+                                  "APPROVED",
+                                  "REJECTED"
+                                ]
+                              },
+                              "consultationFeePaise": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100000
+                              },
+                              "consultationTypes": {
+                                "oneOf": [
+                                  {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "enum": [
+                                        "in_person",
+                                        "online"
+                                      ]
+                                    },
+                                    "maxItems": 4
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
+                              },
+                              "languages": {
+                                "oneOf": [
+                                  {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "enum": [
+                                        "en",
+                                        "hi",
+                                        "mr",
+                                        "gu"
+                                      ]
+                                    },
+                                    "maxItems": 4
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
+                              },
+                              "accessibility": {
+                                "oneOf": [
+                                  {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "enum": [
+                                        "step_free",
+                                        "speech_text",
+                                        "hearing_support"
+                                      ]
+                                    },
+                                    "maxItems": 4
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
+                              },
+                              "qualifications": {
+                                "oneOf": [
+                                  {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "enum": [
+                                        "foundation_training",
+                                        "advanced_training",
+                                        "workflow_training"
+                                      ]
+                                    },
+                                    "maxItems": 4
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
+                              },
+                              "affiliationId": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "reviewedAt": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "proposedSpecialtyId": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "proposedCity": {
+                                "type": "string"
+                              },
+                              "proposedBio": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "revision",
+                              "reviewStatus",
+                              "consultationFeePaise",
+                              "consultationTypes",
+                              "languages",
+                              "accessibility",
+                              "qualifications",
+                              "affiliationId",
+                              "reviewedAt",
+                              "proposedSpecialtyId",
+                              "proposedCity",
+                              "proposedBio"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 1000
+                        },
+                        "ownFictionalCoordinationPlans": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "FOLLOW_UP",
+                                  "REFERRAL"
+                                ]
+                              },
+                              "sourceAppointmentId": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              },
+                              "targetDoctorId": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              },
+                              "slotId": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              },
+                              "consultationType": {
+                                "type": "string",
+                                "enum": [
+                                  "in_person",
+                                  "online"
+                                ]
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "PROPOSED",
+                                  "BOOKED",
+                                  "CANCELLED"
+                                ]
+                              },
+                              "bookedAppointmentId": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "kind",
+                              "sourceAppointmentId",
+                              "targetDoctorId",
+                              "slotId",
+                              "consultationType",
+                              "status",
+                              "bookedAppointmentId"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 1000
+                        },
+                        "ownFictionalInvoiceExercises": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "reference": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "PENDING",
+                                  "SUCCEEDED",
+                                  "DECLINED",
+                                  "REFUNDED"
+                                ]
+                              },
+                              "lineLabel": {
+                                "const": "DEMO_TRAINING_LINE"
+                              },
+                              "quantity": {
+                                "const": 1
+                              },
+                              "unitPaise": {
+                                "const": 10000
+                              },
+                              "totalPaise": {
+                                "const": 10000
+                              },
+                              "currency": {
+                                "const": "INR"
+                              },
+                              "paymentSimulationId": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 1
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "createdAt": {
+                                "type": "string"
+                              },
+                              "updatedAt": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "reference",
+                              "status",
+                              "lineLabel",
+                              "quantity",
+                              "unitPaise",
+                              "totalPaise",
+                              "currency",
+                              "paymentSimulationId",
+                              "createdAt",
+                              "updatedAt"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 1000
+                        },
+                        "ownFictionalInvoiceEvents": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "invoiceId": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "PENDING",
+                                  "SUCCEEDED",
+                                  "DECLINED",
+                                  "REFUNDED"
+                                ]
+                              },
+                              "createdAt": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "invoiceId",
+                              "status",
+                              "createdAt"
                             ],
                             "additionalProperties": false
                           },
@@ -29248,7 +29574,7 @@
           "Synthetic Aggregate Reports"
         ],
         "summary": "GET /api/v1/admin/reports",
-        "description": "Synthetic demo only; unavailable in either restricted production profile. Strict from/to inclusive IST creation-date cohort, max31 days, bounds 1000-01-01 to 9998-12-30. Current statuses, not historical snapshot or actual clinical/revenue data. 25 synthetic aggregate domains, including shared support, fixed status buckets including zeros, no identifiers, names, free text or medical values. Doctor account creation date used for doctor cohort; active synthetic related records where required. Audited. Current consent-scoped shared active-owner support tickets in selected creation cohort; worker excludes own ticket and other-worker assignments, admin all shared tickets. Counts by priority/status/assignment/escalation, actual resolution transition timestamp only; unknown legacy timestamp counted separately and duration null when none. No identifiers, content or medical triage. VERIFIED/UNVERIFIED buckets are local synthetic schema flags only, not actual verified credentials; payments are simulation counts, not revenue.",
+        "description": "Synthetic demo only; unavailable in either restricted production profile. Strict from/to inclusive IST creation-date cohort, max31 days, bounds 1000-01-01 to 9998-12-30. Current statuses, not historical snapshot or actual clinical/revenue data. 25 synthetic aggregate domains, including shared support, fixed status buckets including zeros, no identifiers, names, free text or medical values. Doctor account creation date used for doctor cohort; active synthetic related records where required. Audited. Current consent-scoped shared active-owner support tickets in selected creation cohort; worker excludes own ticket and other-worker assignments, admin all shared tickets. Counts by priority/status/assignment/escalation, actual resolution transition timestamp only; unknown legacy timestamp counted separately and duration null when none. No identifiers, content or medical triage. VERIFIED/UNVERIFIED buckets are local synthetic schema flags only, not actual verified credentials; payments are simulation counts, not revenue. Daily zero-filled synthetic creation counts; overlapping fictional invoice and simulator cohorts must not be summed, never actual revenue; current DB query reachability/migration counts/local job controls observed, not uptime or production health. All output formats include same aggregate data.",
         "security": [
           {
             "SessionCookie": []
@@ -29362,7 +29688,7 @@
           "Synthetic Aggregate Reports"
         ],
         "summary": "GET /api/v1/admin/reports/download",
-        "description": "Synthetic demo only; unavailable in either restricted production profile. Strict from/to inclusive IST creation-date cohort, max31 days, bounds 1000-01-01 to 9998-12-30. Current statuses, not historical snapshot or actual clinical/revenue data. 25 synthetic aggregate domains, including shared support, fixed status buckets including zeros, no identifiers, names, free text or medical values. Doctor account creation date used for doctor cohort; active synthetic related records where required. Audited. Private CSV, PDF or XLSX according to exact format; same bounded aggregate counts, no row identities or free text; filename medisync-synthetic-aggregate.<format>. Audited. VERIFIED/UNVERIFIED buckets are local synthetic schema flags only, not actual verified credentials; payments are simulation counts, not revenue.",
+        "description": "Synthetic demo only; unavailable in either restricted production profile. Strict from/to inclusive IST creation-date cohort, max31 days, bounds 1000-01-01 to 9998-12-30. Current statuses, not historical snapshot or actual clinical/revenue data. 25 synthetic aggregate domains, including shared support, fixed status buckets including zeros, no identifiers, names, free text or medical values. Doctor account creation date used for doctor cohort; active synthetic related records where required. Audited. Private CSV, PDF or XLSX according to exact format; same bounded aggregate counts, no row identities or free text; filename medisync-synthetic-aggregate.<format>. Audited. VERIFIED/UNVERIFIED buckets are local synthetic schema flags only, not actual verified credentials; payments are simulation counts, not revenue. Daily zero-filled synthetic creation counts; overlapping fictional invoice and simulator cohorts must not be summed, never actual revenue; current DB query reachability/migration counts/local job controls observed, not uptime or production health. All output formats include same aggregate data.",
         "security": [
           {
             "SessionCookie": []
@@ -30349,7 +30675,7 @@
           "Synthetic Directory and Queue"
         ],
         "summary": "GET /api/v1/demo-directory-match",
-        "description": "Synthetic demo only; unavailable in either restricted production profile. Exact selected specialty/city and optional date today through next 90 IST days. Active synthetic demo provider profiles, including unverified demo profiles; no professional credentials verified. Future enabled unreserved listed slots must not overlap any active leave interval, sorted availability then ID; maximum 50, date filters out unavailable. Explanatory reasons are directory filters only, not clinical recommendations or guarantees. Closed synthetic hospital appointments setting excludes listed future demo slots.",
+        "description": "Synthetic demo only; unavailable in either restricted production profile. Exact selected specialty/city and optional date today through next 90 IST days. Active synthetic demo provider profiles, including unverified demo profiles; no professional credentials verified. Future enabled unreserved listed slots must not overlap any active leave interval, sorted availability then ID; maximum 50, date filters out unavailable. Explanatory reasons are directory filters only, not clinical recommendations or guarantees. Closed synthetic hospital appointments setting excludes listed future demo slots. Exact advanced training metadata filters: consultationType/fee/language/accessibility/qualification marker/reviewedProfile/current moderated fictional rating. Approved current affiliation only; pending markers private; actual free-booking gate unchanged. No credential verification, medical recommendation or genuine testimonial.",
         "security": [],
         "responses": {
           "200": {
@@ -30450,6 +30776,86 @@
             "schema": {
               "type": "string",
               "format": "date"
+            }
+          },
+          {
+            "name": "consultationType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "in_person",
+                "online"
+              ]
+            }
+          },
+          {
+            "name": "maxFeePaise",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,6}$",
+              "description": "0..100000 paise"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "hi",
+                "mr",
+                "gu"
+              ]
+            }
+          },
+          {
+            "name": "accessibility",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "step_free",
+                "speech_text",
+                "hearing_support"
+              ]
+            }
+          },
+          {
+            "name": "qualification",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "foundation_training",
+                "advanced_training",
+                "workflow_training"
+              ]
+            }
+          },
+          {
+            "name": "reviewedProfile",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "const": "true"
+            }
+          },
+          {
+            "name": "minRating",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-5](?:\\.\\d)?$",
+              "description": "1..5 inclusive"
             }
           }
         ]
@@ -36445,7 +36851,7 @@
           "Synthetic Hospital Admin"
         ],
         "summary": "PATCH /api/v1/demo-hospital-admin/{hospitalId}/branches/{id}/archive",
-        "description": "Synthetic demo only; unavailable in either restricted production profile. Explicit confirmation, archive active scoped synthetic record only, refuses if active departments, rooms or staff assignments remain. No hard deletion.",
+        "description": "Synthetic demo only; unavailable in either restricted production profile. Explicit confirmation, archive active scoped synthetic record only, refuses if active departments, rooms or staff assignments remain. No hard deletion. Any linked explicit ward/equipment/shift allocation also prevents archive (409).",
         "security": [
           {
             "SessionCookie": []
@@ -46497,6 +46903,2848 @@
           }
         ]
       }
+    },
+    "/api/v1/demo-provider-tools/profile": {
+      "get": {
+        "operationId": "get_api_v1_demo_provider_tools_profile",
+        "tags": [
+          "Synthetic Provider Tools"
+        ],
+        "summary": "GET /api/v1/demo-provider-tools/profile",
+        "description": "Synthetic demo only; unavailable in either restricted production profile. Own canonical or proposed profile, default NOT_SUBMITTED revision0, proposed fields private until approval, membership-scoped affiliations and specialty catalog max100.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DemoProviderTrainingProfile"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or not owned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "patch_api_v1_demo_provider_tools_profile",
+        "tags": [
+          "Synthetic Provider Tools"
+        ],
+        "summary": "PATCH /api/v1/demo-provider-tools/profile",
+        "description": "Synthetic demo only; unavailable in either restricted production profile. Exact optimistic own revision <=1000, fixed training metadata and explicit eligible own affiliation; writes PENDING proposal only. Illustrative fee distinct from actual canonical charge; cannot self-verify or change credentials.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DemoProviderTrainingProfile"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or not owned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Invalid transition, revision conflict or bounded limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "expectedRevision": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000
+                  },
+                  "specialtyId": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "city": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 100
+                  },
+                  "bio": {
+                    "type": "string",
+                    "minLength": 5,
+                    "maxLength": 500,
+                    "pattern": "^[Dd][Ee][Mm][Oo]\\s"
+                  },
+                  "consultationFeePaise": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                  },
+                  "consultationTypes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "in_person",
+                        "online"
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 2,
+                    "uniqueItems": true
+                  },
+                  "languages": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "en",
+                        "hi",
+                        "mr",
+                        "gu"
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 4,
+                    "uniqueItems": true
+                  },
+                  "accessibility": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "step_free",
+                        "speech_text",
+                        "hearing_support"
+                      ]
+                    },
+                    "minItems": 0,
+                    "maxItems": 3,
+                    "uniqueItems": true
+                  },
+                  "qualifications": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "foundation_training",
+                        "advanced_training",
+                        "workflow_training"
+                      ]
+                    },
+                    "minItems": 0,
+                    "maxItems": 3,
+                    "uniqueItems": true
+                  },
+                  "affiliationId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "confirmedTraining": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "expectedRevision",
+                  "specialtyId",
+                  "city",
+                  "bio",
+                  "consultationFeePaise",
+                  "consultationTypes",
+                  "languages",
+                  "accessibility",
+                  "qualifications",
+                  "affiliationId",
+                  "confirmedTraining"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/demo-provider-tools/review": {
+      "get": {
+        "operationId": "get_api_v1_demo_provider_tools_review",
+        "tags": [
+          "Synthetic Provider Tools"
+        ],
+        "summary": "GET /api/v1/demo-provider-tools/review",
+        "description": "Synthetic demo only; unavailable in either restricted production profile. Newest 100 active fictional provider proposals, exact revision and current membership affiliation display; no real professional verification.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/DemoProviderReviewItem"
+                      },
+                      "maxItems": 100
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or not owned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/demo-provider-tools/review/{doctorId}": {
+      "patch": {
+        "operationId": "patch_api_v1_demo_provider_tools_review_doctorId",
+        "tags": [
+          "Synthetic Provider Tools"
+        ],
+        "summary": "PATCH /api/v1/demo-provider-tools/review/{doctorId}",
+        "description": "Synthetic demo only; unavailable in either restricted production profile. Exact pending revision approved/rejected independently; approval rechecks affiliation and copies proposed specialty/city/bio into synthetic directory only, never actual fee or verified status.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "doctorId": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "revision": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 1000
+                        },
+                        "reviewStatus": {
+                          "type": "string",
+                          "enum": [
+                            "APPROVED",
+                            "REJECTED"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "doctorId",
+                        "revision",
+                        "reviewStatus"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or not owned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Invalid transition, revision conflict or bounded limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "expectedRevision": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "APPROVED",
+                      "REJECTED"
+                    ]
+                  },
+                  "confirmedTraining": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "expectedRevision",
+                  "status",
+                  "confirmedTraining"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "doctorId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/demo-provider-tools/calendar": {
+      "get": {
+        "operationId": "get_api_v1_demo_provider_tools_calendar",
+        "tags": [
+          "Synthetic Provider Tools"
+        ],
+        "summary": "GET /api/v1/demo-provider-tools/calendar",
+        "description": "Synthetic demo only; unavailable in either restricted production profile. IST day/week/month (anchored +/-366 days), max1000 own slots, daily zero-filled aggregates and leave dates, lifecycle/queue/follow-up/referral counts and moderated eligible fictional rating. No patient details; completed fee attribution null.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DemoProviderCalendar"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or not owned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "view",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "day",
+                "week",
+                "month"
+              ]
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/demo-provider-tools/plans": {
+      "get": {
+        "operationId": "get_api_v1_demo_provider_tools_plans",
+        "tags": [
+          "Synthetic Provider Tools"
+        ],
+        "summary": "GET /api/v1/demo-provider-tools/plans",
+        "description": "Synthetic demo only; unavailable in either restricted production profile. Own source completed appointments and plans, max100 each; patient eligible list empty. No clinical referrals or patient identity.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "eligible": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "appointmentId": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              },
+                              "doctorId": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              },
+                              "startsAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            },
+                            "required": [
+                              "appointmentId",
+                              "doctorId",
+                              "startsAt"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 100
+                        },
+                        "plans": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/DemoProviderCoordinationPlan"
+                          },
+                          "maxItems": 100
+                        }
+                      },
+                      "required": [
+                        "eligible",
+                        "plans"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or not owned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "post_api_v1_demo_provider_tools_plans",
+        "tags": [
+          "Synthetic Provider Tools"
+        ],
+        "summary": "POST /api/v1/demo-provider-tools/plans",
+        "description": "Synthetic demo only; unavailable in either restricted production profile. Own completed fictional source; same provider FOLLOW_UP or different REFERRAL; future free enabled target slot and leave/closure conflict gates, one active proposed kind per source; proposal does not reserve or book.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "status": {
+                          "const": "PROPOSED"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "status"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or not owned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Invalid transition, revision conflict or bounded limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "sourceAppointmentId": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "FOLLOW_UP",
+                      "REFERRAL"
+                    ]
+                  },
+                  "targetDoctorId": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "slotId": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "consultationType": {
+                    "type": "string",
+                    "enum": [
+                      "in_person",
+                      "online"
+                    ]
+                  },
+                  "confirmedTraining": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "sourceAppointmentId",
+                  "kind",
+                  "targetDoctorId",
+                  "slotId",
+                  "consultationType",
+                  "confirmedTraining"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/demo-provider-tools/plans/{id}/book": {
+      "post": {
+        "operationId": "post_api_v1_demo_provider_tools_plans_id_book",
+        "tags": [
+          "Synthetic Provider Tools"
+        ],
+        "summary": "POST /api/v1/demo-provider-tools/plans/{id}/book",
+        "description": "Synthetic demo only; unavailable in either restricted production profile. Explicit owner-confirmed current proposed plan, source provider active and source completed; recheck target slot/free/leave/closure/overlap; atomic ordinary owner appointment, no clinical care.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "status": {
+                          "const": "BOOKED"
+                        },
+                        "bookedAppointmentId": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "status",
+                        "bookedAppointmentId"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or not owned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Invalid transition, revision conflict or bounded limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "confirmedTraining": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "confirmedTraining"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/demo-provider-tools/plans/{id}/cancel": {
+      "patch": {
+        "operationId": "patch_api_v1_demo_provider_tools_plans_id_cancel",
+        "tags": [
+          "Synthetic Provider Tools"
+        ],
+        "summary": "PATCH /api/v1/demo-provider-tools/plans/{id}/cancel",
+        "description": "Synthetic demo only; unavailable in either restricted production profile. Own PROPOSED only; terminal cancel, booked appointment cancellation stays ordinary workflow.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "status": {
+                          "const": "CANCELLED"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "status"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or not owned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Invalid transition, revision conflict or bounded limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/demo-training-invoices": {
+      "get": {
+        "operationId": "get_api_v1_demo_training_invoices",
+        "tags": [
+          "Synthetic Training Invoice"
+        ],
+        "summary": "GET /api/v1/demo-training-invoices",
+        "description": "Synthetic demo only; unavailable in either restricted production profile. Own bounded 100 fictional invoices, actual status history/linked local random simulator, fixed INR minor-unit line; no legal/tax invoice or actual charge.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "currency": {
+                          "const": "INR"
+                        },
+                        "simulationOnly": {
+                          "const": true
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/DemoTrainingInvoice"
+                          },
+                          "maxItems": 100
+                        },
+                        "summary": {
+                          "type": "object",
+                          "properties": {
+                            "pendingCount": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "succeededCount": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "declinedCount": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "refundedCount": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "pendingPaise": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "succeededPaise": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "declinedPaise": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "refundedPaise": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "pendingCount",
+                            "succeededCount",
+                            "declinedCount",
+                            "refundedCount",
+                            "pendingPaise",
+                            "succeededPaise",
+                            "declinedPaise",
+                            "refundedPaise"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "currency",
+                        "simulationOnly",
+                        "items",
+                        "summary"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or not owned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "post_api_v1_demo_training_invoices",
+        "tags": [
+          "Synthetic Training Invoice"
+        ],
+        "summary": "POST /api/v1/demo-training-invoices",
+        "description": "Synthetic demo only; unavailable in either restricted production profile. Explicit user confirmation creates one pending fictional invoice exercise, cap100.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DemoTrainingInvoice"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or not owned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Invalid transition, revision conflict or bounded limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "confirmedTraining": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "confirmedTraining"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/demo-training-invoices/{id}/attempt": {
+      "post": {
+        "operationId": "post_api_v1_demo_training_invoices_id_attempt",
+        "tags": [
+          "Synthetic Training Invoice"
+        ],
+        "summary": "POST /api/v1/demo-training-invoices/{id}/attempt",
+        "description": "Synthetic demo only; unavailable in either restricted production profile. PENDING only; exactly one actual random local payment simulation and immutable linked receipt, succeeds or declines, no actual charge.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DemoTrainingInvoice"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or not owned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Invalid transition, revision conflict or bounded limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "confirmedTraining": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "confirmedTraining"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/demo-training-invoices/{id}/refund": {
+      "post": {
+        "operationId": "post_api_v1_demo_training_invoices_id_refund",
+        "tags": [
+          "Synthetic Training Invoice"
+        ],
+        "summary": "POST /api/v1/demo-training-invoices/{id}/refund",
+        "description": "Synthetic demo only; unavailable in either restricted production profile. SUCCEEDED only; records separate REFUNDED state while original simulation remains successful and immutable. No actual refund or transfer.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DemoTrainingInvoice"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or not owned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Invalid transition, revision conflict or bounded limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "confirmedTraining": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "confirmedTraining"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/demo-training-invoices/{id}/document.pdf": {
+      "get": {
+        "operationId": "get_api_v1_demo_training_invoices_id_document_pdf",
+        "tags": [
+          "Synthetic Training Invoice"
+        ],
+        "summary": "GET /api/v1/demo-training-invoices/{id}/document.pdf",
+        "description": "Synthetic demo only; unavailable in either restricted production profile. Own fixed fictional invoice document attachment, no legal/tax invoice or amount due.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Private no-store attachment",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or not owned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/demo-training-invoices/report.csv": {
+      "get": {
+        "operationId": "get_api_v1_demo_training_invoices_report_csv",
+        "tags": [
+          "Synthetic Training Invoice"
+        ],
+        "summary": "GET /api/v1/demo-training-invoices/report.csv",
+        "description": "Synthetic demo only; unavailable in either restricted production profile. Own fictional invoice report CSV, no financial settlement.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Private no-store attachment",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "headers": {
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or not owned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/demo-hospital-branch-reports/{hospitalId}": {
+      "get": {
+        "operationId": "get_api_v1_demo_hospital_branch_reports_hospitalId",
+        "tags": [
+          "Synthetic Hospital Branch Reports"
+        ],
+        "summary": "GET /api/v1/demo-hospital-branch-reports/{hospitalId}",
+        "description": "Synthetic demo only; unavailable in either restricted production profile. Current explicit allocations and IST range max31 days, optional own branch, max30 branches or 413, 200 each resource and truncation flag. Counts scoped operational training metadata; appointments are unassigned, no inferred branch, identities or real occupancy/revenue.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DemoHospitalBranchReport"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or not owned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Bounded report exceeds branch cap",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "hospitalId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                }
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "branchId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/demo-hospital-branch-reports/{hospitalId}/download": {
+      "get": {
+        "operationId": "get_api_v1_demo_hospital_branch_reports_hospitalId_download",
+        "tags": [
+          "Synthetic Hospital Branch Reports"
+        ],
+        "summary": "GET /api/v1/demo-hospital-branch-reports/{hospitalId}/download",
+        "description": "Synthetic demo only; unavailable in either restricted production profile. Same filters/counts as report, redacted CSV/PDF/XLSX attachment.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Private no-store attachment",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or not owned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Bounded report exceeds branch cap",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "hospitalId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                }
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "branchId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "csv",
+                "pdf",
+                "xlsx"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/demo-hospital-branch-reports/{hospitalId}/allocations/{kind}/{id}": {
+      "patch": {
+        "operationId": "patch_api_v1_demo_hospital_branch_reports_hospitalId_allocations_kind_id",
+        "tags": [
+          "Synthetic Hospital Branch Reports"
+        ],
+        "summary": "PATCH /api/v1/demo-hospital-branch-reports/{hospitalId}/allocations/{kind}/{id}",
+        "description": "Synthetic demo only; unavailable in either restricted production profile. Explicit same-hospital synthetic ward/equipment/shift allocation to active own branch, null unlink; archive blocked while allocation exists.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "ward",
+                            "equipment",
+                            "shift"
+                          ]
+                        },
+                        "id": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "branchId": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "id",
+                        "branchId"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or not owned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Invalid transition, revision conflict or bounded limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "branchId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "confirmedTraining": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "branchId",
+                  "confirmedTraining"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "hospitalId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                }
+              ]
+            }
+          },
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ward",
+                "equipment",
+                "shift"
+              ]
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                }
+              ]
+            }
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -50507,13 +53755,17 @@
       "DemoProviderCalendar": {
         "type": "object",
         "properties": {
-          "from": {
-            "type": "string",
-            "format": "date"
-          },
           "to": {
             "type": "string",
             "format": "date"
+          },
+          "view": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week",
+              "month"
+            ]
           },
           "slots": {
             "type": "array",
@@ -50524,10 +53776,6 @@
                   "type": "integer",
                   "minimum": 1,
                   "maximum": 9007199254740991
-                },
-                "date": {
-                  "type": "string",
-                  "format": "date"
                 },
                 "startsAt": {
                   "type": "string",
@@ -50548,7 +53796,10 @@
                         "PENDING",
                         "CONFIRMED",
                         "CHECKED_IN",
-                        "IN_PROGRESS"
+                        "IN_PROGRESS",
+                        "COMPLETED",
+                        "CANCELLED",
+                        "NO_SHOW"
                       ]
                     },
                     {
@@ -50573,7 +53824,6 @@
               },
               "required": [
                 "id",
-                "date",
                 "startsAt",
                 "endsAt",
                 "enabled",
@@ -50582,7 +53832,7 @@
               ],
               "additionalProperties": false
             },
-            "maxItems": 2000
+            "maxItems": 1000
           },
           "leaveDates": {
             "type": "array",
@@ -50591,13 +53841,140 @@
               "format": "date"
             },
             "maxItems": 31
+          },
+          "stats": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "completed": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "cancelled": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "pending": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "active": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "upcoming": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "queue": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "followUps": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "referrals": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "reviewCount": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "averageRating": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 5
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "illustrativeCompletedFeePaise": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "total",
+              "completed",
+              "cancelled",
+              "pending",
+              "active",
+              "upcoming",
+              "queue",
+              "followUps",
+              "referrals",
+              "reviewCount",
+              "averageRating",
+              "illustrativeCompletedFeePaise"
+            ],
+            "additionalProperties": false
+          },
+          "daily": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "appointments": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "completed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "cancelled": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "date",
+                "appointments",
+                "completed",
+                "cancelled"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 31
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
           }
         },
         "required": [
           "from",
           "to",
+          "view",
           "slots",
-          "leaveDates"
+          "leaveDates",
+          "stats",
+          "daily"
         ],
         "additionalProperties": false
       },
@@ -52533,6 +55910,218 @@
           },
           "support": {
             "$ref": "#/components/schemas/DemoSupportAnalytics"
+          },
+          "growth": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "accountsCreated": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "organizationsCreated": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "appointmentsCreated": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "invoiceExercisesCreated": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "date",
+                "accountsCreated",
+                "organizationsCreated",
+                "appointmentsCreated",
+                "invoiceExercisesCreated"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 31
+          },
+          "paymentTraining": {
+            "type": "object",
+            "properties": {
+              "invoiceStates": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "PENDING",
+                        "SUCCEEDED",
+                        "DECLINED",
+                        "REFUNDED"
+                      ]
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "illustrativePaise": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "count",
+                    "illustrativePaise"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 4
+              },
+              "paymentScenarios": {
+                "type": "object",
+                "properties": {
+                  "successCount": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "declinedCount": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "simulatedSuccessPaise": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "simulatedDeclinedPaise": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "linkedToInvoiceCount": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "successCount",
+                  "declinedCount",
+                  "simulatedSuccessPaise",
+                  "simulatedDeclinedPaise",
+                  "linkedToInvoiceCount"
+                ],
+                "additionalProperties": false
+              },
+              "notice": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoiceStates",
+              "paymentScenarios",
+              "notice"
+            ],
+            "additionalProperties": false
+          },
+          "systemHealth": {
+            "type": "object",
+            "properties": {
+              "database": {
+                "const": "REACHABLE"
+              },
+              "checkedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "localMode": {
+                "const": "DEMO_ONLY"
+              },
+              "migrationCount": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "maintenancePaused": {
+                "type": "boolean"
+              },
+              "reminderChecksEnabled": {
+                "type": "boolean"
+              },
+              "articlePublicationEnabled": {
+                "type": "boolean"
+              },
+              "latestRun": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "job": {
+                        "type": "string",
+                        "enum": [
+                          "reminder_delivery",
+                          "article_publication"
+                        ]
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "RUNNING",
+                          "SUCCEEDED",
+                          "FAILED",
+                          "BLOCKED"
+                        ]
+                      },
+                      "finishedAt": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "job",
+                      "status",
+                      "finishedAt"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "database",
+              "checkedAt",
+              "localMode",
+              "migrationCount",
+              "maintenancePaused",
+              "reminderChecksEnabled",
+              "articlePublicationEnabled",
+              "latestRun"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -52541,7 +56130,10 @@
           "timezone",
           "basis",
           "domains",
-          "support"
+          "support",
+          "growth",
+          "paymentTraining",
+          "systemHealth"
         ],
         "additionalProperties": false
       },
@@ -52721,12 +56313,106 @@
                     "type": "null"
                   }
                 ]
+              },
+              "consultationType": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "in_person",
+                      "online"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "maxFeePaise": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "language": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "hi",
+                      "mr",
+                      "gu"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "accessibility": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "step_free",
+                      "speech_text",
+                      "hearing_support"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "qualification": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "foundation_training",
+                      "advanced_training",
+                      "workflow_training"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "reviewedProfile": {
+                "type": "boolean"
+              },
+              "minRating": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 5
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [
               "specialty",
               "city",
-              "date"
+              "date",
+              "consultationType",
+              "maxFeePaise",
+              "language",
+              "accessibility",
+              "qualification",
+              "reviewedProfile",
+              "minRating"
             ],
             "additionalProperties": false
           },
@@ -52765,7 +56451,86 @@
                   "items": {
                     "type": "string"
                   },
+                  "maxItems": 10
+                },
+                "consultationFeePaise": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100000
+                },
+                "consultationTypes": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "in_person",
+                      "online"
+                    ]
+                  },
+                  "maxItems": 2
+                },
+                "languages": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "hi",
+                      "mr",
+                      "gu"
+                    ]
+                  },
+                  "maxItems": 4
+                },
+                "accessibility": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "step_free",
+                      "speech_text",
+                      "hearing_support"
+                    ]
+                  },
                   "maxItems": 3
+                },
+                "qualifications": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "foundation_training",
+                      "advanced_training",
+                      "workflow_training"
+                    ]
+                  },
+                  "maxItems": 3
+                },
+                "profileReviewStatus": {
+                  "type": "string",
+                  "enum": [
+                    "NOT_SUBMITTED",
+                    "PENDING",
+                    "APPROVED",
+                    "REJECTED"
+                  ]
+                },
+                "reviewCount": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "averageRating": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 1,
+                      "maximum": 5
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
@@ -52774,7 +56539,15 @@
                 "specialty",
                 "city",
                 "nextSlotStartsAt",
-                "reasons"
+                "reasons",
+                "consultationFeePaise",
+                "consultationTypes",
+                "languages",
+                "accessibility",
+                "qualifications",
+                "profileReviewStatus",
+                "reviewCount",
+                "averageRating"
               ],
               "additionalProperties": false
             },
@@ -55664,6 +59437,1200 @@
           "verifiedAt",
           "tableCount",
           "rowCount",
+          "notice"
+        ],
+        "additionalProperties": false
+      },
+      "DemoProviderTrainingProfile": {
+        "type": "object",
+        "properties": {
+          "doctorId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "specialtyId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "city": {
+            "type": "string"
+          },
+          "bio": {
+            "type": "string"
+          },
+          "consultationFeePaise": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "profile": {
+            "type": "object",
+            "properties": {
+              "revision": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000
+              },
+              "reviewStatus": {
+                "type": "string",
+                "enum": [
+                  "NOT_SUBMITTED",
+                  "PENDING",
+                  "APPROVED",
+                  "REJECTED"
+                ]
+              },
+              "consultationFeePaise": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000
+              },
+              "consultationTypes": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "in_person",
+                    "online"
+                  ]
+                },
+                "maxItems": 2
+              },
+              "languages": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "en",
+                    "hi",
+                    "mr",
+                    "gu"
+                  ]
+                },
+                "maxItems": 4
+              },
+              "accessibility": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "step_free",
+                    "speech_text",
+                    "hearing_support"
+                  ]
+                },
+                "maxItems": 3
+              },
+              "qualifications": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "foundation_training",
+                    "advanced_training",
+                    "workflow_training"
+                  ]
+                },
+                "maxItems": 3
+              },
+              "affiliationId": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "proposedSpecialtyId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "proposedCity": {
+                "type": "string"
+              },
+              "proposedBio": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "revision",
+              "reviewStatus",
+              "consultationFeePaise",
+              "consultationTypes",
+              "languages",
+              "accessibility",
+              "qualifications",
+              "affiliationId"
+            ],
+            "additionalProperties": false
+          },
+          "specialties": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 100
+          },
+          "affiliations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "doctorId",
+          "specialtyId",
+          "city",
+          "bio",
+          "consultationFeePaise",
+          "profile",
+          "specialties",
+          "affiliations"
+        ],
+        "additionalProperties": false
+      },
+      "DemoProviderReviewItem": {
+        "type": "object",
+        "properties": {
+          "doctorId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "bio": {
+            "type": "string"
+          },
+          "specialty": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "reviewStatus": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "REJECTED"
+            ]
+          },
+          "consultationFeePaise": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "consultationTypes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "in_person",
+                "online"
+              ]
+            },
+            "maxItems": 2
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "en",
+                "hi",
+                "mr",
+                "gu"
+              ]
+            },
+            "maxItems": 4
+          },
+          "accessibility": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "step_free",
+                "speech_text",
+                "hearing_support"
+              ]
+            },
+            "maxItems": 3
+          },
+          "qualifications": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "foundation_training",
+                "advanced_training",
+                "workflow_training"
+              ]
+            },
+            "maxItems": 3
+          },
+          "affiliationId": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "affiliationName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "doctorId",
+          "displayName",
+          "city",
+          "bio",
+          "specialty",
+          "revision",
+          "reviewStatus",
+          "consultationFeePaise",
+          "consultationTypes",
+          "languages",
+          "accessibility",
+          "qualifications",
+          "affiliationId",
+          "affiliationName"
+        ],
+        "additionalProperties": false
+      },
+      "DemoProviderCoordinationPlan": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "FOLLOW_UP",
+              "REFERRAL"
+            ]
+          },
+          "sourceAppointmentId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "targetDoctorId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "targetDoctorName": {
+            "type": "string"
+          },
+          "slotId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "consultationType": {
+            "type": "string",
+            "enum": [
+              "in_person",
+              "online"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PROPOSED",
+              "BOOKED",
+              "CANCELLED"
+            ]
+          },
+          "bookedAppointmentId": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "sourceAppointmentId",
+          "targetDoctorId",
+          "targetDoctorName",
+          "slotId",
+          "startsAt",
+          "consultationType",
+          "status",
+          "bookedAppointmentId"
+        ],
+        "additionalProperties": false
+      },
+      "DemoTrainingInvoice": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "reference": {
+            "type": "string",
+            "pattern": "^DEMO-INVOICE-[A-F0-9]{24}$"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "SUCCEEDED",
+              "DECLINED",
+              "REFUNDED"
+            ]
+          },
+          "line": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "const": "DEMO_TRAINING_LINE"
+              },
+              "quantity": {
+                "const": 1
+              },
+              "unitPaise": {
+                "const": 10000
+              },
+              "totalPaise": {
+                "const": 10000
+              }
+            },
+            "required": [
+              "label",
+              "quantity",
+              "unitPaise",
+              "totalPaise"
+            ],
+            "additionalProperties": false
+          },
+          "payment": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "reference": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "SIMULATED_SUCCESS",
+                      "SIMULATED_DECLINED"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "reference",
+                  "status"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "PENDING",
+                    "SUCCEEDED",
+                    "DECLINED",
+                    "REFUNDED"
+                  ]
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "status",
+                "createdAt"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 4
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "status",
+          "line",
+          "payment",
+          "createdAt",
+          "updatedAt",
+          "history"
+        ],
+        "additionalProperties": false
+      },
+      "DemoHospitalBranchReport": {
+        "type": "object",
+        "properties": {
+          "hospitalId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "timezone": {
+            "const": "Asia/Kolkata"
+          },
+          "basis": {
+            "const": "currentExplicitAllocation"
+          },
+          "branches": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "branchId": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "label": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "ACTIVE",
+                    "ARCHIVED"
+                  ]
+                },
+                "counts": {
+                  "type": "object",
+                  "properties": {
+                    "activeDepartments": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "activeStaff": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "activeRooms": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "wards": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "beds": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "availableBeds": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "reservedBeds": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "roomSessions": {
+                      "type": "object",
+                      "properties": {
+                        "planned": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "completed": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "cancelled": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "planned",
+                        "completed",
+                        "cancelled"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "equipment": {
+                      "type": "object",
+                      "properties": {
+                        "available": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "maintenance": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "retired": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "available",
+                        "maintenance",
+                        "retired"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "maintenance": {
+                      "type": "object",
+                      "properties": {
+                        "planned": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "completed": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "cancelled": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "planned",
+                        "completed",
+                        "cancelled"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "shifts": {
+                      "type": "object",
+                      "properties": {
+                        "active": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "cancelled": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "active",
+                        "cancelled"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "intakeRequests": {
+                      "type": "object",
+                      "properties": {
+                        "requested": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "reserved": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "declined": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "cancelled": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "released": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "requested",
+                        "reserved",
+                        "declined",
+                        "cancelled",
+                        "released"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "appointments": {
+                      "type": "object",
+                      "properties": {
+                        "pending": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "confirmed": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "checkedIn": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "inProgress": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "completed": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "cancelled": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "noShow": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "pending",
+                        "confirmed",
+                        "checkedIn",
+                        "inProgress",
+                        "completed",
+                        "cancelled",
+                        "noShow"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "activeDepartments",
+                    "activeStaff",
+                    "activeRooms",
+                    "wards",
+                    "beds",
+                    "availableBeds",
+                    "reservedBeds",
+                    "roomSessions",
+                    "equipment",
+                    "maintenance",
+                    "shifts",
+                    "intakeRequests",
+                    "appointments"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "branchId",
+                "label",
+                "status",
+                "counts"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 30
+          },
+          "unassigned": {
+            "type": "object",
+            "properties": {
+              "activeDepartments": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "activeStaff": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "activeRooms": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "wards": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "beds": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "availableBeds": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "reservedBeds": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "roomSessions": {
+                "type": "object",
+                "properties": {
+                  "planned": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "completed": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "cancelled": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "planned",
+                  "completed",
+                  "cancelled"
+                ],
+                "additionalProperties": false
+              },
+              "equipment": {
+                "type": "object",
+                "properties": {
+                  "available": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "maintenance": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "retired": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "available",
+                  "maintenance",
+                  "retired"
+                ],
+                "additionalProperties": false
+              },
+              "maintenance": {
+                "type": "object",
+                "properties": {
+                  "planned": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "completed": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "cancelled": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "planned",
+                  "completed",
+                  "cancelled"
+                ],
+                "additionalProperties": false
+              },
+              "shifts": {
+                "type": "object",
+                "properties": {
+                  "active": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "cancelled": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "active",
+                  "cancelled"
+                ],
+                "additionalProperties": false
+              },
+              "intakeRequests": {
+                "type": "object",
+                "properties": {
+                  "requested": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "reserved": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "declined": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "cancelled": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "released": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "requested",
+                  "reserved",
+                  "declined",
+                  "cancelled",
+                  "released"
+                ],
+                "additionalProperties": false
+              },
+              "appointments": {
+                "type": "object",
+                "properties": {
+                  "pending": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "confirmed": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "checkedIn": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "inProgress": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "completed": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "cancelled": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "noShow": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "pending",
+                  "confirmed",
+                  "checkedIn",
+                  "inProgress",
+                  "completed",
+                  "cancelled",
+                  "noShow"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "activeDepartments",
+              "activeStaff",
+              "activeRooms",
+              "wards",
+              "beds",
+              "availableBeds",
+              "reservedBeds",
+              "roomSessions",
+              "equipment",
+              "maintenance",
+              "shifts",
+              "intakeRequests",
+              "appointments"
+            ],
+            "additionalProperties": false
+          },
+          "resources": {
+            "type": "object",
+            "properties": {
+              "wards": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "branchId": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label",
+                    "branchId"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 200
+              },
+              "equipment": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "branchId": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label",
+                    "branchId"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 200
+              },
+              "shifts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "shiftDate": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "branchId": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "shiftDate",
+                    "branchId"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 200
+              }
+            },
+            "required": [
+              "wards",
+              "equipment",
+              "shifts"
+            ],
+            "additionalProperties": false
+          },
+          "resourcesTruncated": {
+            "type": "boolean"
+          },
+          "notice": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "hospitalId",
+          "from",
+          "to",
+          "timezone",
+          "basis",
+          "branches",
+          "unassigned",
+          "resources",
+          "resourcesTruncated",
           "notice"
         ],
         "additionalProperties": false
