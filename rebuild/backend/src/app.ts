@@ -1,3 +1,5 @@
+import { demoNavigationHelp } from "./demo-navigation-help.js";
+import { demoBookingReview } from "./demo-booking-review.js";
 import { demoHospitalJourney } from "./demo-hospital-journey.js";
 import { demoEventDelivery, demoEventStatus } from "./demo-event-delivery.js";
 import { demoPatientPreferences } from "./demo-patient-preferences.js";
@@ -444,6 +446,8 @@ export function createApp(
   app.use("/api/v1/demo-patient-preferences", demoPatientPreferences);
   app.use("/api/v1/demo-event-delivery", demoEventDelivery);
   app.use("/api/v1/demo-hospital-journey", demoHospitalJourney);
+  app.use("/api/v1/demo-booking-review", demoBookingReview);
+  app.use("/api/v1/demo-navigation-help", demoNavigationHelp);
   app.use("/api/v1/admin/demo-event-status", demoEventStatus);
   app.use("/api/v1/demo-readiness", demoReadiness);
   app.use("/api/v1/demo-record-tools", demoRecordTools);

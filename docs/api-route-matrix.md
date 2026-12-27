@@ -1,6 +1,6 @@
 # Implemented API route matrix and verification guide
 
-This is the source-derived contract for isolated development/demo use, not a clinical readiness claim. Routes below are mounted in the rebuilt Express app, not the legacy server. The machine-readable [OpenAPI 3.1 definition](../rebuild/openapi.json) declares request constraints, success envelopes and error shapes, role/ownership and synthetic-only boundaries. Generated-state transitions and SQL visibility predicates still apply. Runtime tests are authoritative. Structural validation checks 360 documented method/path operations (including shared capabilities, P1–P15 extensions and two non-API SEO routes), local references, unique operation IDs, matching path parameters and JSON Schema Draft 2020-12 shapes. This does not replace full OpenAPI validator or runtime contract testing.
+This is the source-derived contract for isolated development/demo use, not a clinical readiness claim. Routes below are mounted in the rebuilt Express app, not the legacy server. The machine-readable [OpenAPI 3.1 definition](../rebuild/openapi.json) declares request constraints, success envelopes and error shapes, role/ownership and synthetic-only boundaries. Generated-state transitions and SQL visibility predicates still apply. Runtime tests are authoritative. Structural validation checks 368 documented method/path operations (including shared capabilities, P1–P16 extensions and two non-API SEO routes), local references, unique operation IDs, matching path parameters and JSON Schema Draft 2020-12 shapes. This does not replace full OpenAPI validator or runtime contract testing.
 
 ## Consumption
 
@@ -18,7 +18,7 @@ P3 synthetic check-in is a short-lived one-time HMAC proof-of-possession only, n
 
 Non-API `GET /robots.txt` and `GET /sitemap.xml` are public mode-gated routes, no-store. Educational demo lists eight public canonical paths using configured CLIENT_URL (not Host), excluding account/dashboard/medical/private; restricted production and non-demo get robots Disallow all and sitemap 404. These are not restricted API operation additions; separate account and scheduling allowlists unchanged.
 
-Optional isolated WS-only Socket.IO metadata signaling is separate from the 360 HTTP operations. See [demo realtime event contract](demo-realtime-api.md). Exact Origin/access-cookie and live session+thread authorization required on watch/read/typing, every poll and recipient; no message body or presence identity over socket, actual message send/read remains scoped REST. Default off, no production/WebRTC/TURN/external notifications; one thread per connection, bounded request sizes/rates. Read receipt stores only latest own message ID, no raw authentication material. Local interface preferences en/hi/mr (not translation of arbitrary content), owner-only fictional contacts and redacted summary PDF do not provide real emergency communications or official health passport.
+Optional isolated WS-only Socket.IO metadata signaling is separate from the 368 HTTP operations. See [demo realtime event contract](demo-realtime-api.md). Exact Origin/access-cookie and live session+thread authorization required on watch/read/typing, every poll and recipient; no message body or presence identity over socket, actual message send/read remains scoped REST. Default off, no production/WebRTC/TURN/external notifications; one thread per connection, bounded request sizes/rates. Read receipt stores only latest own message ID, no raw authentication material. Local interface preferences en/hi/mr (not translation of arbitrary content), owner-only fictional contacts and redacted summary PDF do not provide real emergency communications or official health passport.
 
 P5 aggregate reports are bounded to an inclusive 31-day IST created-date cohort and current statuses, not historical financial or clinical data. 25 synthetic domains and support analytics, fixed zero-inclusive buckets, role/consent/assignment guards, actual new resolution timestamps only; missing legacy timestamps counted, durations null if no eligible timestamps. CSV/PDF/XLSX no-store and redacted. Fictional readiness card is local non-bearer ID/checklist, never official health ID or dispatch; training simulated payment ledger/report is not a receipt, tax invoice or real charge. Directory match deterministic exact filters on active synthetic profiles (including unverified), excludes any overlapping leave, not AI recommendation. Local VERIFIED/UNVERIFIED flags in aggregate buckets are not credential verification. Queue estimate uses real synthetic preceding same-provider/day entry count times ten illustrative minutes, not measured service time or promise. Separate Socket.IO presence signal reports only current authorized opposite-side watch boolean, no identities.
 
@@ -42,9 +42,11 @@ P14 optional [isolated synthetic Redis/BullMQ worker](demo-queue.md) (only two e
 
 P15 owner fictional accessibility/address/timezone preferences persist, selected Gujarati UI labels and synchronized language selection; ten fixed city/state matching PIN-prefix training choices, no real authoritative/geocoded address. Display timezone only (IST scheduling retained). Eight actual opted-in domain transitions enqueue deduplicated local event metadata in same transaction; manual owner due check max20, quiet/maintenance/active lock, atomic generic in-app delivery/receipt, exponential backoff three attempts total, no external transport or automatic worker. Redacted admin aggregate automatic:false. Synthetic walk-in/OPD/admission/discharge metadata lifecycle requires exact revision/current scope and explicit owner confirmation before staff admission; no real bed/clinic/diagnosis/medical issue. Five own export sections inherit 1000 cap/limitedSections; no event hash, actor identities or actual medical data. Existing landing capture test now includes synthetic mobile role screenshots; source only until CI.
 
+P16 fixed synthetic navigation help accepts one of six administrative topics, not free text; typed aliases resolve locally without transmitting raw input. Own versioned history bounded 100 and explicit delete; optional related reviewed public sources require current exact approved hash/title/category, stale or archived references excluded. References are independent, not clinical validation or actual generative AI. Booking preview is non-reserving and expires at earliest ten minutes, slot start or delegated scope expiry; confirm locks and revalidates exact snapshot, ordinary actor-owned appointment PENDING and one booked review only. Own receipts disclose no expired/revoked delegated family snapshot; fixed downloadable text contains no patient or clinical content. Existing patient list adds actor-only hasReviewReceipt, doctor list omits it. Two own export sections retain cap/limitedSections, no review UUID, free text or source hashes. Separate [local load rehearsal](demo-load-rehearsal.md) two offline tests plus CI-local actual HTTP 180 GET requests, no published performance SLA or production load.
+
 ## Restricted production profiles (separate offline contracts)
 
-This educational/demo contract for 360 documented operations is not the restricted production allowlist. The shared capability endpoint now reports schedulingEnabled by profile. The account-only profile allows [20 method/path operations across 13 paths](production-api.md) (including HEAD); the separately opted-in scheduling coordination profile [allows 41 operations across 24 paths](scheduling-api.md) (including account routes and HEAD). These restricted profiles are account/coordination-only, never clinical or publicly deployed by this documentation. Their offline contracts remain separate. Migration 011 adds four separate coordination tables guarded by profile-specific runtime grants; no access through the default account-only profile. Separate profile source checks include 3 restricted-account API, 4 restricted-account Chromium (including new SEO nonindexing scenario), 1 restricted-scheduling API and 1 restricted-scheduling Chromium scenario, in addition to 16 current unit, 15 offline dataset validation, 92 demo API integration (37 base, 5 P1, 3 P2, 5 P3, 4 P4 including two real Socket.IO scenarios, 4 P5, 3 P6, 3 P7, 4 P8, 4 P9, 4 P10, 4 P11, 3 P12, 5 P13, 4 P15), 3 isolated dataset importer scenarios (16-row independent fixture, 14-row legacy projection and 1,189-row expanded fixture), 1 separate actual Redis/MySQL queue scenario, 2 sample import/API integration, 84 demo/quality Chromium scenarios (19 base, 7 P1, 3 P2, 6 P3, 4 P4, 6 P5, 3 P6, 3 P7, 4 P8, 4 P9, 4 P10, 5 P11, 4 P12, 8 P13, 4 P15), and 1 separate sample Chromium scenario; source declarations are not runtime pass claims. Migrations 012/013 add three tables for demo import receipts/mapping and reviewed production account provenance respectively. Both production profiles require mandatory initial password rotation; the local operator provisioning and synthetic dataset CLI tools do not add any HTTP routes. See the separate profile contracts.
+This educational/demo contract for 368 documented operations is not the restricted production allowlist. The shared capability endpoint now reports schedulingEnabled by profile. The account-only profile allows [20 method/path operations across 13 paths](production-api.md) (including HEAD); the separately opted-in scheduling coordination profile [allows 41 operations across 24 paths](scheduling-api.md) (including account routes and HEAD). These restricted profiles are account/coordination-only, never clinical or publicly deployed by this documentation. Their offline contracts remain separate. Migration 011 adds four separate coordination tables guarded by profile-specific runtime grants; no access through the default account-only profile. Separate profile source checks include 3 restricted-account API, 4 restricted-account Chromium (including new SEO nonindexing scenario), 1 restricted-scheduling API and 1 restricted-scheduling Chromium scenario, in addition to 16 current unit, 15 offline dataset validation, 94 demo API integration (37 base, 5 P1, 3 P2, 5 P3, 4 P4 including two real Socket.IO scenarios, 4 P5, 3 P6, 3 P7, 4 P8, 4 P9, 4 P10, 4 P11, 3 P12, 5 P13, 4 P15, 2 P16), 3 isolated dataset importer scenarios (16-row independent fixture, 14-row legacy projection and 1,189-row expanded fixture), 1 separate actual Redis/MySQL queue scenario, 2 sample import/API integration, 87 demo/quality Chromium scenarios (19 base, 7 P1, 3 P2, 6 P3, 4 P4, 6 P5, 3 P6, 3 P7, 4 P8, 4 P9, 4 P10, 5 P11, 4 P12, 8 P13, 4 P15, 3 P16), and 1 separate sample Chromium scenario; source declarations are not runtime pass claims. Migrations 012/013 add three tables for demo import receipts/mapping and reviewed production account provenance respectively. Both production profiles require mandatory initial password rotation; the local operator provisioning and synthetic dataset CLI tools do not add any HTTP routes. See the separate profile contracts.
 
 ## Access and payload matrix
 
@@ -423,7 +425,7 @@ This educational/demo contract for 360 documented operations is not the restrict
 
 These tests exercise workflows and boundaries, not necessarily every branch of every route. Source test names are listed without implying they ran in the current commit. See the exact GitHub Actions run and logs for execution evidence.
 
-### Backend integration suite (92 declared; 37 base, 5 P1, 3 P2, 5 P3, 4 P4, 4 P5, 3 P6, 3 P7, 4 P8, 4 P9, 4 P10, 4 P11, 3 P12, 5 P13 and 4 P15)
+### Backend integration suite (94 declared; 37 base, 5 P1, 3 P2, 5 P3, 4 P4, 4 P5, 3 P6, 3 P7, 4 P8, 4 P9, 4 P10, 4 P11, 3 P12, 5 P13, 4 P15 and 2 P16)
 
 - **I01:** auth: no self-escalation, origin gate, protected session
 - **I02:** concurrent booking and cancellation isolate patient records
@@ -521,6 +523,8 @@ These tests exercise workflows and boundaries, not necessarily every branch of e
 - **I89–I90:** exact owner/scoped staff walk-in workflow, explicit admission confirmation, terminal OPD/discharge, cancel, stale revision race, gate and member revocation.
 - **I91:** owner-only Gujarati, accessibility/display timezone and bounded fictional address.
 - **I92:** actual domain event, own opt-in, bounded idempotent local delivery/retry/failure, quiet and pause.
+- **I93:** actual fixed-topic help, exact current reviewed source and owner history/deletion.
+- **I94:** actual exact reviewed booking, expiry/selection race, own receipt/attachment/calendar.
 
 ### Backend unit suite (16 declared; initial 11 below, plus 5 restricted-configuration/grant cases)
 
@@ -538,7 +542,7 @@ These tests exercise workflows and boundaries, not necessarily every branch of e
 
 - **U12–U16:** restricted production configuration, private file secrets, exact API allowlist, least-privilege grants, scheduling profile isolation.
 
-### Browser suite (84 declared; base 19 plus 7 P1, 3 P2, 6 P3, 4 P4, 6 P5, 3 P6, 3 P7, 4 P8, 4 P9, 4 P10, 5 P11, 4 P12, 8 P13 and 4 P15)
+### Browser suite (87 declared; base 19 plus 7 P1, 3 P2, 6 P3, 4 P4, 6 P5, 3 P6, 3 P7, 4 P8, 4 P9, 4 P10, 5 P11, 4 P12, 8 P13, 4 P15 and 3 P16)
 
 - **B01:** public home and directory adapt to mobile without overflow
 - **B02:** seeded synthetic patient logs in, reads profile and saves personal note
@@ -595,6 +599,7 @@ Separate offline legacy-projection rehearsal: 6 tests for strict fictional mappi
 - **B69–B72:** advanced public search, explicit private recents; default-off private realtime inbox watches actual unread updates/refetch and opt-out; all 23 landing sections, actual synthetic counts, city selection, accessible pulse and brand assets; actual patient/appointment/doctor/admin desktop/mobile captures.
 - **B73–B80:** five actual role dashboards; synthetic admin suspension/review history; exact allowlisted instruction copy; compiled landing defers dashboard feature chunks.
 - **B81–B84:** Gujarati selected interface; owner accessibility/address/timezone preference; synthetic admission/OPD role scope; owner opted-in manual event check with repeat-safe delivery.
+- **B85–B87:** fixed private help/history source revocation and deletion; self exact booking snapshot, single confirmation, receipt and calendar; delegated booking revocation and redacted family.
 
 ### Direct HTTP-call references in integration test source
 
@@ -962,7 +967,7 @@ This companion matrix is a conservative static trace of literal calls and common
 
 ### Separate P14 source scenarios
 
-- **Q01:** actual isolated Redis+MySQL fixed two-job UTC minute deduplication, reminder and publication effects, cross-process advisory lock, retained failed job after three actual failed receipts, authenticated admin redacted status. This is separate from the core 92 demo API scenarios.
+- **Q01:** actual isolated Redis+MySQL fixed two-job UTC minute deduplication, reminder and publication effects, cross-process advisory lock, retained failed job after three actual failed receipts, authenticated admin redacted status. This is separate from the core 94 demo API scenarios.
 - **D14–D15:** two expanded fixture offline cases, exact deterministic counts/provenance, malicious/partial changes and private atomic no-overwrite; total offline dataset source cases15.
 - **D-Import03:** actual isolated TLS MySQL expanded 1,189-row mapped fixture import, receipt/source/relationships, exact repeat, changed-content/base-only refusal and drift check; separate from core browser/HTTP scenarios.
 
@@ -976,6 +981,15 @@ This companion matrix is a conservative static trace of literal calls and common
 | POST `/api/v1/demo-hospital-journey` | I89, I90 |
 | PATCH `/api/v1/demo-hospital-journey/{id}` | I89, I90 |
 | GET `/api/v1/demo-hospital-journey/{id}/history` | I89, I90 |
+
+| GET `/api/v1/demo-navigation-help` | I93 |
+| POST `/api/v1/demo-navigation-help` | I93 |
+| DELETE `/api/v1/demo-navigation-help` | I93 |
+| DELETE `/api/v1/demo-navigation-help/{id}` | I93 |
+| POST `/api/v1/demo-booking-review/preview` | I94 |
+| POST `/api/v1/demo-booking-review/{reviewId}/confirm` | I94 |
+| GET `/api/v1/demo-booking-review/appointments/{id}` | I94 |
+| GET `/api/v1/demo-booking-review/appointments/{id}/attachment.txt` | I94 |
 
 ### Remaining verification
 

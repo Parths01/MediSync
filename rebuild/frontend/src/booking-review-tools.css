@@ -1,0 +1,54 @@
+.br-panel {
+  display: grid;
+  gap: 0.75rem;
+  border: 1px solid var(--border, #dce8e9);
+  padding: 0.9rem;
+  border-radius: 0.8rem;
+  min-width: 0;
+}
+.br-snapshot {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+  gap: 0.65rem;
+  margin: 0;
+}
+.br-snapshot > div {
+  padding: 0.55rem;
+  border: 1px solid var(--border, #dce8e9);
+  border-radius: 0.45rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.br-snapshot dt {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.br-snapshot dd {
+  margin: 0;
+  font-weight: 600;
+}
+.br-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+.br-check input {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: none;
+  margin: 0.2rem 0 0;
+}
+.br-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+.br-panel .button,
+.br-receipt .button {
+  white-space: normal;
+  max-width: 100%;
+}
+.br-receipt {
+  min-width: 0;
+  max-width: 100%;
+}

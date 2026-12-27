@@ -1,3 +1,5 @@
+import { BookingReviewReceipt } from "./booking-review-tools";
+import { DemoBookingReview } from "./booking-review-tools";
 import { AdvancedSearchTools } from "./advanced-search-tools";
 import { NotificationRealtimeTools } from "./notification-realtime-tools";
 import {
@@ -116,6 +118,9 @@ import { takeActionToken } from "./action-fragment";
 import { lazyPanel } from "./lazy-panel";
 
 // Dashboard-only features are fetched on demand; public-shared modules remain eager.
+const NavigationHelpTools = lazyPanel(() =>
+  import("./navigation-help-tools").then((x) => x.NavigationHelpTools),
+);
 const HospitalJourneyTools = lazyPanel(() =>
   import("./hospital-journey-tools").then((x) => x.HospitalJourneyTools),
 );
@@ -328,6 +333,7 @@ type Appt = {
   status: string;
   consultationType: string;
   reason: string;
+  hasReviewReceipt?: boolean | number;
 };
 type Row = Record<string, unknown>;
 type Profile = { phone: string; city: string; preferredLanguage: string };
@@ -1185,8 +1191,12 @@ function Doctors({
   const list = useLoad<Doctor[]>("/doctors" + criteria),
     slots = useLoad<Slot[]>(doctor ? "/doctors/" + doctor.id + "/slots" : null);
   const favorites = useFavorites(auth.user?.role === "patient");
+  const reviewedDemo = Boolean(
+    auth.user?.isDemo && auth.user.role === "patient" && doctor?.isDemo,
+  );
   const search = (e: FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     const p = new URLSearchParams();
     if (q.trim()) p.set("q", q.trim());
     if (city.trim()) p.set("city", city.trim());
@@ -1196,6 +1206,7 @@ function Doctors({
   };
   const book = async (e: FormEvent) => {
     e.preventDefault();
+    if (reviewedDemo) return;
     setError("");
     setSuccess("");
     if (!auth.user) {
@@ -1342,6 +1353,7 @@ function Doctors({
                   )}
                   <button
                     className="button primary"
+                    disabled={busy}
                     onClick={() => {
                       setDoctor(d);
                       setSlot("");
@@ -1376,6 +1388,7 @@ function Doctors({
             <button
               className="icon-button"
               aria-label="Close booking panel"
+              disabled={busy}
               onClick={() => setDoctor(null)}
             >
               <X />
@@ -1392,7 +1405,7 @@ function Doctors({
             <Waiting />
           ) : (
             <form className="form" onSubmit={book}>
-              <fieldset className="slot-set">
+              <fieldset className="slot-set" disabled={busy}>
                 <legend>Available times</legend>
                 {(slots.data || []).map((s) => (
                   <label
@@ -1418,6 +1431,7 @@ function Doctors({
                 Consultation type
                 <select
                   value={consultation}
+                  disabled={busy}
                   onChange={(e) => setConsultation(e.target.value)}
                 >
                   <option value="in_person">In person</option>
@@ -1426,16 +1440,18 @@ function Doctors({
                   </option>
                 </select>
               </label>
-              <label>
-                Reason for visit
-                <textarea
-                  value={reason}
-                  onChange={(e) => setReason(e.target.value)}
-                  required
-                  maxLength={1000}
-                  placeholder="Briefly tell the care provider why you want to visit."
-                />
-              </label>
+              {!reviewedDemo && (
+                <label>
+                  Reason for visit
+                  <textarea
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                    required
+                    maxLength={1000}
+                    placeholder="Briefly tell the care provider why you want to visit."
+                  />
+                </label>
+              )}
               {Boolean(auth.user) &&
                 Boolean(doctor.isDemo) !== Boolean(auth.user?.isDemo) && (
                   <p className="notice">
@@ -1457,25 +1473,62 @@ function Doctors({
                     this integration is not configured.
                   </p>
                 )}
-              <button
-                className="button primary"
-                type="submit"
-                disabled={
-                  !slot ||
-                  busy ||
-                  Number(doctor.feePaise) > 0 ||
-                  (Boolean(auth.user) &&
-                    (Boolean(doctor.isDemo) !== Boolean(auth.user?.isDemo) ||
-                      (!doctor.isDemo && auth.user?.emailVerified === false) ||
-                      (!doctor.isDemo && consultation === "online")))
-                }
-              >
-                {busy
-                  ? "Saving…"
-                  : auth.user
-                    ? "Request appointment"
-                    : "Sign in to book"}
-              </button>
+              {reviewedDemo ? (
+                <DemoBookingReview
+                  key={
+                    String(auth.user?.id) +
+                    ":" +
+                    doctor.id +
+                    ":" +
+                    slot +
+                    ":" +
+                    consultation
+                  }
+                  api={api}
+                  selection={{
+                    slotId: Number(slot),
+                    doctorId: Number(doctor.id),
+                    consultationType: consultation as "in_person" | "online",
+                    scope: "self",
+                  }}
+                  disabled={
+                    !slot ||
+                    !slots.data?.some((x) => String(x.id) === slot) ||
+                    Number(doctor.feePaise) > 0
+                  }
+                  onBusyChange={setBusy}
+                  onBooked={() => {
+                    setSuccess(
+                      "Appointment request saved. Check your appointments for its current status.",
+                    );
+                    setError("");
+                    setSlot("");
+                    setReason("");
+                    void slots.reload();
+                  }}
+                />
+              ) : (
+                <button
+                  className="button primary"
+                  type="submit"
+                  disabled={
+                    !slot ||
+                    busy ||
+                    Number(doctor.feePaise) > 0 ||
+                    (Boolean(auth.user) &&
+                      (Boolean(doctor.isDemo) !== Boolean(auth.user?.isDemo) ||
+                        (!doctor.isDemo &&
+                          auth.user?.emailVerified === false) ||
+                        (!doctor.isDemo && consultation === "online")))
+                  }
+                >
+                  {busy
+                    ? "Saving…"
+                    : auth.user
+                      ? "Request appointment"
+                      : "Sign in to book"}
+                </button>
+              )}
             </form>
           )}
           {success && (
@@ -2324,7 +2377,7 @@ function Overview() {
 function AppointmentRow({ x, children }: { x: Appt; children?: ReactNode }) {
   const { language } = useLocale();
   return (
-    <div className="record-row">
+    <div className="record-row" data-testid={"appointment-record-" + x.id}>
       <span className="glyph blue">
         <CalendarDays size={20} />
       </span>
@@ -2443,6 +2496,17 @@ function Appointments() {
                   Demo consultation workspace
                 </Link>
               )}
+              {patient &&
+                auth.user?.isDemo &&
+                (x.hasReviewReceipt === true || x.hasReviewReceipt === 1) && (
+                  <BookingReviewReceipt
+                    api={api}
+                    appointmentId={x.id}
+                    download={(path) =>
+                      downloadText(path, "medisync-fictional-booking-note.txt")
+                    }
+                  />
+                )}
               {patient && auth.user?.isDemo && x.status === "COMPLETED" && (
                 <Link className="button outline" to="/dashboard/reviews">
                   Leave demo feedback
@@ -9508,6 +9572,9 @@ function IntegrationStatus() {
             )}
           </>
         )
+      )}
+      {user?.isDemo && (
+        <NavigationHelpTools key={"help:" + user.id} api={api} />
       )}
       {patient && (
         <>

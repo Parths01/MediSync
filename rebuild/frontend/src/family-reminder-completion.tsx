@@ -1,3 +1,4 @@
+import { DemoBookingReview } from "./booking-review-tools";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import "./family-reminder-completion.css";
 type Api = <T>(path: string, method?: string, data?: unknown) => Promise<T>;
@@ -99,10 +100,12 @@ function FamilyMemberTools({
   api,
   busy,
   run,
+  onBooked,
 }: {
   member: Member;
   api: Api;
   busy: boolean;
+  onBooked: () => void | Promise<void>;
   run: (
     path: string,
     method: string,
@@ -111,6 +114,7 @@ function FamilyMemberTools({
   ) => Promise<void>;
 }) {
   const root = familyPath + "/members/" + member.familyId;
+  const [reviewBusy, setReviewBusy] = useState(false);
   const [mode, setMode] = useState<"grant" | "book" | "marker" | null>(null);
   const [confirmed, setConfirmed] = useState(false),
     [email, setEmail] = useState(""),
@@ -222,7 +226,7 @@ function FamilyMemberTools({
             {member.access === "OWNER" && (
               <button
                 className="button outline"
-                disabled={busy}
+                disabled={busy || reviewBusy}
                 onClick={() => choose("grant")}
               >
                 Grant fictional schedule access
@@ -230,14 +234,14 @@ function FamilyMemberTools({
             )}
             <button
               className="button outline"
-              disabled={busy}
+              disabled={busy || reviewBusy}
               onClick={() => choose("book")}
             >
               Request fictional family slot
             </button>
             <button
               className="button outline"
-              disabled={busy}
+              disabled={busy || reviewBusy}
               onClick={() => choose("marker")}
             >
               Add fictional schedule marker
@@ -317,18 +321,7 @@ function FamilyMemberTools({
             <form
               className="fr-form"
               aria-label="Request fictional family slot"
-              onSubmit={(e) =>
-                void submit(
-                  e,
-                  "/bookings",
-                  {
-                    slotId: Number(slot),
-                    consultationType: type,
-                    confirmedTraining: true,
-                  },
-                  "Fictional family slot requested.",
-                )
-              }
+              onSubmit={(e) => e.preventDefault()}
             >
               <p>
                 Creates an actual reservation in the synthetic scheduler under
@@ -342,7 +335,7 @@ function FamilyMemberTools({
                   value={doctor}
                   onChange={(e) => setDoctor(e.target.value)}
                   required
-                  disabled={lookup || busy}
+                  disabled={lookup || busy || reviewBusy}
                 >
                   <option value="">Choose fictional provider</option>
                   {doctors.map((d) => (
@@ -359,7 +352,7 @@ function FamilyMemberTools({
                   required
                   value={slot}
                   onChange={(e) => setSlot(e.target.value)}
-                  disabled={lookup || !doctor || busy}
+                  disabled={lookup || !doctor || busy || reviewBusy}
                 >
                   <option value="">Choose slot</option>
                   {slots.map((s) => (
@@ -379,26 +372,49 @@ function FamilyMemberTools({
                 <select
                   aria-label="Training consultation mode"
                   value={type}
+                  disabled={busy || reviewBusy}
                   onChange={(e) => setType(e.target.value)}
                 >
                   <option value="in_person">In person (demo)</option>
                   <option value="online">Online (demo)</option>
                 </select>
               </label>
-              <label className="fr-check">
-                <input
-                  type="checkbox"
-                  checked={confirmed}
-                  onChange={(e) => setConfirmed(e.target.checked)}
-                />
-                I confirm this reservation is a fictional scheduling exercise.
-              </label>
-              <button
-                className="button primary"
-                disabled={busy || lookup || !slot || !confirmed}
-              >
-                Confirm fictional slot request
-              </button>
+              <DemoBookingReview
+                key={
+                  member.familyId +
+                  ":" +
+                  member.access +
+                  ":" +
+                  member.grantExpiresAt +
+                  ":" +
+                  doctor +
+                  ":" +
+                  slot +
+                  ":" +
+                  type
+                }
+                api={api}
+                selection={{
+                  slotId: Number(slot),
+                  doctorId: Number(doctor),
+                  consultationType: type as "in_person" | "online",
+                  scope: "family",
+                  familyId: member.familyId,
+                }}
+                disabled={
+                  busy ||
+                  lookup ||
+                  !active ||
+                  !slot ||
+                  !slots.some((s) => String(s.id) === slot)
+                }
+                onBusyChange={setReviewBusy}
+                onBooked={async () => {
+                  setConfirmed(false);
+                  setMode(null);
+                  await onBooked();
+                }}
+              />
             </form>
           )}
           {mode === "marker" && (
@@ -505,7 +521,7 @@ function FamilyMemberTools({
                       </button>
                       <button
                         className="button outline"
-                        disabled={busy}
+                        disabled={busy || reviewBusy}
                         onClick={() =>
                           void run(
                             root + "/markers/" + m.id + "/status",
@@ -551,7 +567,7 @@ function FamilyMemberTools({
                         <div className="fr-actions">
                           <button
                             className="button primary"
-                            disabled={busy}
+                            disabled={busy || reviewBusy}
                             onClick={() => {
                               void run(
                                 root + "/delegates/" + g.id + "/revoke",
@@ -574,7 +590,7 @@ function FamilyMemberTools({
                       ) : (
                         <button
                           className="button outline"
-                          disabled={busy}
+                          disabled={busy || reviewBusy}
                           onClick={() => setRevoke(g.id)}
                         >
                           Revoke schedule access
@@ -655,6 +671,11 @@ export function FamilyScheduleTools({
               api={api}
               busy={busy}
               run={run}
+              onBooked={async () => {
+                setError("");
+                setSuccess("Fictional family slot requested.");
+                await q.reload();
+              }}
             />
           ))}
         </div>

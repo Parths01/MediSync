@@ -1,7 +1,7 @@
 name: MediSync rebuild checks
 on:
   push:
-    branches: [rival/medisync-rebuild, rival/medisync-production-candidate, rival/medisync-scheduling-candidate, rival/medisync-operations-candidate, rival/medisync-sample-candidate, rival/medisync-completion-p1, rival/medisync-completion-p2, rival/medisync-completion-p3, rival/medisync-completion-p4, rival/medisync-completion-p5, rival/medisync-completion-p6, rival/medisync-completion-p7, rival/medisync-completion-p8, rival/medisync-completion-p9, rival/medisync-completion-p10, rival/medisync-completion-p11, rival/medisync-completion-p12, rival/medisync-completion-p13, rival/medisync-completion-p14, rival/medisync-completion-p15, main]
+    branches: [rival/medisync-rebuild, rival/medisync-production-candidate, rival/medisync-scheduling-candidate, rival/medisync-operations-candidate, rival/medisync-sample-candidate, rival/medisync-completion-p1, rival/medisync-completion-p2, rival/medisync-completion-p3, rival/medisync-completion-p4, rival/medisync-completion-p5, rival/medisync-completion-p6, rival/medisync-completion-p7, rival/medisync-completion-p8, rival/medisync-completion-p9, rival/medisync-completion-p10, rival/medisync-completion-p11, rival/medisync-completion-p12, rival/medisync-completion-p13, rival/medisync-completion-p14, rival/medisync-completion-p15, rival/medisync-completion-p16, main]
     paths: ["rebuild/**", ".github/workflows/rebuild-ci.yml", "docs/**"]
   workflow_dispatch:
 permissions:
@@ -48,7 +48,7 @@ jobs:
           npm run scan:secrets
       - name: Offline encrypted backup and exact Postman contract tests
         run: |
-          node --test backend/tests/demo-backup.test.mjs backend/tests/postman-collection.test.mjs
+          node --test backend/tests/demo-backup.test.mjs backend/tests/postman-collection.test.mjs backend/tests/demo-load-rehearsal.test.mjs
           node scripts/generate-postman.mjs --check
       - name: Isolated MySQL migration and repeatability
         shell: bash
@@ -119,6 +119,17 @@ jobs:
           done
           curl -fsS http://localhost:5000/health/ready
           curl -fsS http://localhost:5173 >/dev/null
+          DEMO_LOAD_ACK=ISOLATED_SYNTHETIC_LOAD_REHEARSAL DEMO_LOAD_BASE_URL=http://127.0.0.1:5000 DEMO_LOAD_EMAIL=patient@demo.invalid DEMO_LOAD_PASSWORD="$DEMO_PASSWORD" node --env-file=.env scripts/demo-load-rehearsal.mjs
+          # Fresh disposable API for independent browser acceptance; never reset real service limits.
+          kill "$api_pid"
+          wait "$api_pid" || true
+          node --env-file=.env backend/dist/server.js >> /tmp/medisync-api.log 2>&1 &
+          api_pid=$!
+          for i in {1..40}; do
+            if curl -fsS http://localhost:5000/health/ready >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://localhost:5000/health/ready >/dev/null
           # Keep the actual 250-operation synthetic test auth throttle intact.
           # Long acceptance batches share the disposable DB, not an in-memory per-IP budget.
           browser_specs=(
@@ -126,6 +137,7 @@ jobs:
             frontend/tests/admin-operations-control.spec.ts
             frontend/tests/admin-report.spec.ts
             frontend/tests/advanced-realtime-inbox.spec.ts
+            frontend/tests/booking-review.spec.ts
             frontend/tests/calendar-checkin.spec.ts
             frontend/tests/cart-package.spec.ts
             frontend/tests/demo-event-delivery.spec.ts
@@ -139,6 +151,7 @@ jobs:
             frontend/tests/insurance-policy.spec.ts
             frontend/tests/landing-brand.spec.ts
             frontend/tests/localization.spec.ts
+            frontend/tests/navigation-help.spec.ts
             frontend/tests/operational-extended.spec.ts
             frontend/tests/patient-extended.spec.ts
             frontend/tests/patient-preferences.spec.ts
@@ -216,6 +229,7 @@ jobs:
             rebuild/ci-previews/lighthouse-summary.json
             rebuild/ci-previews/p12-brand-mockups/**
             rebuild/ci-previews/dashboard-chunks.json
+            rebuild/ci-previews/demo-load-rehearsal.json
           retention-days: 3
           if-no-files-found: warn
       - name: Dependency audit
