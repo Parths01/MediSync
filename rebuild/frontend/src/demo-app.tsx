@@ -118,6 +118,19 @@ import { takeActionToken } from "./action-fragment";
 import { lazyPanel } from "./lazy-panel";
 
 // Dashboard-only features are fetched on demand; public-shared modules remain eager.
+const PatientComprehensiveOverview = lazyPanel(() =>
+  import("./patient-comprehensive-overview").then(
+    (x) => x.PatientComprehensiveOverview,
+  ),
+);
+const ProviderFeeExerciseTools = lazyPanel(() =>
+  import("./provider-fee-exercise-tools").then(
+    (x) => x.ProviderFeeExerciseTools,
+  ),
+);
+const OwnerListExplorer = lazyPanel(() =>
+  import("./owner-list-explorer").then((x) => x.OwnerListExplorer),
+);
 const SyntheticMediaRehearsal = lazyPanel(() =>
   import("./synthetic-media-rehearsal").then((x) => x.SyntheticMediaRehearsal),
 );
@@ -2361,6 +2374,15 @@ function Overview() {
           api={api}
         />
       )}
+      {patient && user?.isDemo && (
+        <PatientComprehensiveOverview
+          key={"comprehensive-patient:" + user.id}
+          api={api}
+        />
+      )}
+      {patient && user?.isDemo && (
+        <OwnerListExplorer key={"owner-list:" + user.id} api={api} />
+      )}
       <section className="panel service-status">
         <h2>{t("Service availability")}</h2>
         <p>
@@ -3748,6 +3770,9 @@ function Availability() {
       )}
       {user?.isDemo && user.role === "doctor" && (
         <ProviderCalendarExtendedTools api={api} />
+      )}
+      {user?.isDemo && user.role === "doctor" && (
+        <ProviderFeeExerciseTools api={api} />
       )}
     </>
   );

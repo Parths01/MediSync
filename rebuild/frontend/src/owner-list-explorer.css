@@ -1,0 +1,49 @@
+.ole-panel {
+  min-width: 0;
+  max-width: 100%;
+  margin-top: 1rem;
+}
+.ole-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  align-items: end;
+  margin: 0.75rem 0;
+}
+.ole-form label {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+.ole-form input,
+.ole-form select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.ole-results {
+  display: grid;
+  gap: 0.5rem;
+}
+.ole-results article {
+  padding: 0.8rem;
+  border: 1px solid var(--line, #dde3e5);
+  border-radius: 10px;
+  display: grid;
+  gap: 0.2rem;
+  overflow-wrap: anywhere;
+}
+.ole-results article span {
+  font-size: 0.9rem;
+}
+.ole-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.7rem;
+}
+@media (max-width: 760px) {
+  .ole-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

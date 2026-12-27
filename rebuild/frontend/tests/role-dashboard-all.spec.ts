@@ -1,0 +1,145 @@
+import { test, expect, type Page } from "@playwright/test";
+const base = process.env.MEDISYNC_TEST_URL || "http://localhost:5173",
+  password = process.env.DEMO_PASSWORD;
+const cases = [
+  ["patient", "Patient workspace overview", "/dashboard/health"],
+  ["doctor", "Provider workspace overview", "/dashboard/availability"],
+  ["hospital_admin", "Hospital administration overview", "/dashboard/intake"],
+  ["receptionist", "Reception and scheduling overview", "/dashboard/intake"],
+  ["pharmacist", "Pharmacy training overview", "/dashboard/orders"],
+  ["lab_technician", "Laboratory training overview", "/dashboard/lab-bookings"],
+  [
+    "ambulance_operator",
+    "Emergency training overview",
+    "/dashboard/emergency-training",
+  ],
+  ["insurance_manager", "Insurance request overview", "/dashboard/insurance"],
+  [
+    "support_executive",
+    "Support workflow overview",
+    "/dashboard/support-queue",
+  ],
+  [
+    "super_admin",
+    "Synthetic platform administration overview",
+    "/dashboard/audit",
+  ],
+] as const;
+test.setTimeout(180000);
+test.use({ trace: "off", screenshot: "off", video: "off" });
+async function login(page: Page, role: string) {
+  if (!password)
+    throw Error("DEMO_PASSWORD required; synthetic fixtures only.");
+  page.setDefaultTimeout(12000);
+  await page.goto(base + "/login");
+  await page
+    .getByLabel("Email address", { exact: true })
+    .fill(role + "@demo.invalid");
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  const ready = page.waitForResponse(
+    (r) =>
+      new URL(r.url()).pathname === "/api/v1/auth/login" &&
+      r.request().method() === "POST",
+  );
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  const response = await ready;
+  expect(
+    response.ok(),
+    "Synthetic " + role + " login HTTP " + response.status(),
+  ).toBeTruthy();
+  await expect(
+    page.getByRole("navigation", { name: "Workspace navigation" }),
+  ).toBeVisible();
+}
+test("all ten synthetic roles have scoped dashboard, profile, security, notifications and mobile containment", async ({
+  browser,
+}) => {
+  for (const [role, title, specific] of cases) {
+    await test.step(role, async () => {
+      const context = await browser.newContext({
+        viewport: { width: 1440, height: 900 },
+      });
+      try {
+        const page = await context.newPage();
+        await login(page, role);
+        await page.goto(base + "/dashboard");
+        const panel = page.getByRole("region", { name: title, exact: true });
+        await expect(panel).toBeVisible();
+        const raw = await page.request.get(
+          base + "/api/v1/demo-role-dashboard",
+        );
+        expect(raw.ok()).toBeTruthy();
+        const data = (await raw.json()).data;
+        expect(data.role).toBe(role);
+        expect(data.metrics.length).toBeGreaterThan(0);
+        for (const m of data.metrics) {
+          await expect(
+            panel
+              .getByRole("article", {
+                name: "Role metric " + m.key,
+                exact: true,
+              })
+              .locator("dd"),
+          ).toHaveText(m.value === null ? "Unavailable" : String(m.value));
+          if (role !== "super_admin")
+            expect(m.scope).not.toBe("synthetic_admin");
+        }
+        expect(
+          data.activity.every(
+            (a: object) =>
+              Object.keys(a).sort().join(",") ===
+              "action,createdAt,resourceType",
+          ),
+        ).toBe(true);
+        const sidebar = page.getByRole("navigation", {
+          name: "Workspace navigation",
+        });
+        await expect(
+          sidebar.locator('a[href="' + specific + '"]'),
+        ).toBeVisible();
+        if (role !== "super_admin")
+          await expect(
+            sidebar.locator('a[href="/dashboard/audit"]'),
+          ).toHaveCount(0);
+        if (role !== "patient") {
+          await expect(
+            sidebar.locator('a[href="/dashboard/health"]'),
+          ).toHaveCount(0);
+          expect(
+            (
+              await page.request.get(base + "/api/v1/demo-patient-overview")
+            ).status(),
+          ).toBe(403);
+        }
+        for (const [path, heading] of [
+          ["profile", "Profile."],
+          ["security", "Security and sessions."],
+          ["notifications", "Notifications."],
+        ] as const) {
+          await expect(
+            sidebar.locator('a[href="/dashboard/' + path + '"]'),
+          ).toBeVisible();
+          await page.goto(base + "/dashboard/" + path);
+          await expect(
+            page.getByRole("heading", { name: path === "profile" && role === "patient" ? "Your profile." : heading, exact: true }),
+          ).toBeVisible();
+        }
+        await page.goto(base + "/dashboard");
+        await expect(panel).toBeVisible();
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.evaluate(
+          () =>
+            new Promise<void>((r) =>
+              requestAnimationFrame(() => requestAnimationFrame(() => r())),
+            ),
+        );
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth),
+          role + " mobile width",
+        ).toBeLessThanOrEqual(390);
+      } finally {
+        await context.close().catch(() => {});
+      }
+    });
+  }
+});

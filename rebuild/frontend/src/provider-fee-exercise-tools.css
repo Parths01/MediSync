@@ -1,0 +1,74 @@
+.pfe-panel {
+  display: grid;
+  gap: 0.65rem;
+  min-width: 0;
+  max-width: 100%;
+}
+.pfe-filter {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  gap: 0.6rem;
+  align-items: end;
+}
+.pfe-filter > label {
+  min-width: 0;
+}
+.pfe-filter input {
+  min-width: 0;
+  max-width: 100%;
+}
+.pfe-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+  gap: 0.65rem;
+  margin: 0;
+}
+.pfe-list {
+  display: grid;
+  gap: 0.65rem;
+  min-width: 0;
+}
+.pfe-metrics > div,
+.pfe-row,
+.pfe-review {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 0.75rem;
+  border: 1px solid var(--border, #d6e5e5);
+  border-radius: 0.6rem;
+}
+.pfe-metrics dd,
+.pfe-review dd {
+  margin: 0;
+  font-weight: 700;
+}
+.pfe-row h3,
+.pfe-review h4 {
+  margin: 0.2rem 0;
+}
+.pfe-review {
+  margin-top: 0.65rem;
+  display: grid;
+  gap: 0.5rem;
+}
+.pfe-check {
+  display: flex;
+  gap: 0.65rem;
+  align-items: flex-start;
+}
+.pfe-check input {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0.15rem 0 0;
+}
+.pfe-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+.pfe-panel .button {
+  white-space: normal;
+  max-width: 100%;
+}

@@ -1,0 +1,163 @@
+.pco-panel {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.pco-panel h2,
+.pco-panel h3,
+.pco-panel p,
+.pco-panel dl {
+  margin: 0;
+}
+.pco-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.pco-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 0.9rem;
+  min-width: 0;
+}
+.pco-card {
+  display: grid;
+  align-content: start;
+  gap: 0.7rem;
+  padding: 1rem;
+  border: 1px solid rgba(8, 118, 113, 0.26);
+  border-radius: 16px;
+  min-width: 0;
+  max-width: 100%;
+}
+.pco-card h3,
+.pco-activity h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.pco-card h3 svg {
+  flex: none;
+}
+.pco-number {
+  font-size: clamp(1.5rem, 4vw, 2.25rem);
+}
+.pco-card progress {
+  width: 100%;
+  max-width: 100%;
+  accent-color: #0f766e;
+}
+.pco-wide {
+  grid-column: span 2;
+}
+.pco-facts {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr));
+  min-width: 0;
+}
+.pco-facts div,
+.pco-values li {
+  border: 1px solid rgba(100, 116, 139, 0.25);
+  border-radius: 9px;
+  padding: 0.6rem;
+  min-width: 0;
+}
+.pco-facts dt {
+  font-size: 0.88rem;
+}
+.pco-facts dd {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.pco-values,
+.pco-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.pco-values {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+}
+.pco-values li,
+.pco-list li {
+  display: grid;
+  gap: 0.3rem;
+}
+.pco-card small,
+.pco-activity small {
+  display: block;
+}
+.pco-list li {
+  padding: 0.35rem 0;
+  border-bottom: 1px solid rgba(100, 116, 139, 0.2);
+}
+.pco-card a,
+.pco-panel button {
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+}
+.pco-card a {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  color: inherit;
+  text-decoration: underline;
+}
+.pco-links {
+  display: flex;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+.pco-table {
+  max-width: 100%;
+  overflow: auto;
+}
+.pco-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.pco-table caption {
+  text-align: left;
+  font-weight: 600;
+  margin-bottom: 0.4rem;
+}
+.pco-table td,
+.pco-table th {
+  border-bottom: 1px solid rgba(100, 116, 139, 0.25);
+  text-align: left;
+  padding: 0.4rem;
+  overflow-wrap: anywhere;
+}
+.pco-activity {
+  border-top: 1px solid rgba(100, 116, 139, 0.25);
+  padding-top: 1rem;
+}
+.pco-panel :focus-visible {
+  outline: 2px solid #08766f;
+  outline-offset: 3px;
+}
+@media (max-width: 900px) {
+  .pco-wide {
+    grid-column: auto;
+  }
+}
+@media (max-width: 520px) {
+  .pco-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pco-card {
+    padding: 0.75rem;
+  }
+}

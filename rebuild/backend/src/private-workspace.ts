@@ -424,6 +424,11 @@ selfAccount.get("/me/export", async (req, res) => {
   const result = await transaction(async (tx) => {
     const specs: [string, string, any[]][] = [
       [
+        "ownFictionalProviderFeeExercises",
+        "SELECT e.appointment_id AS appointmentId,e.profile_revision AS profileRevision,e.fee_paise AS feePaise,e.recorded_at AS recordedAt FROM demo_provider_fee_exercises e JOIN appointments a ON a.id=e.appointment_id JOIN doctors d ON d.id=e.doctor_id WHERE d.user_id=? ORDER BY e.recorded_at,e.appointment_id",
+        [u.id],
+      ],
+      [
         "ownNavigationHelpHistory",
         "SELECT id,topic,response_version AS version,created_at AS createdAt FROM demo_navigation_queries WHERE user_id=? ORDER BY id",
         [u.id],

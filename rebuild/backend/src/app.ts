@@ -1,3 +1,6 @@
+import { demoProviderFeeExercises } from "./demo-provider-fee-exercises.js";
+import { demoOwnerLists } from "./demo-owner-lists.js";
+import { demoPatientOverview } from "./demo-patient-overview.js";
 import { demoWebrtc } from "./demo-webrtc.js";
 import { demoNavigationHelp } from "./demo-navigation-help.js";
 import { demoBookingReview } from "./demo-booking-review.js";
@@ -450,6 +453,9 @@ export function createApp(
   app.use("/api/v1/demo-booking-review", demoBookingReview);
   app.use("/api/v1/demo-navigation-help", demoNavigationHelp);
   app.use("/api/v1/demo-webrtc", demoWebrtc);
+  app.use("/api/v1/demo-patient-overview", demoPatientOverview);
+  app.use("/api/v1/demo-owner-lists", demoOwnerLists);
+  app.use("/api/v1/demo-provider-fee-exercises", demoProviderFeeExercises);
   app.use("/api/v1/admin/demo-event-status", demoEventStatus);
   app.use("/api/v1/demo-readiness", demoReadiness);
   app.use("/api/v1/demo-record-tools", demoRecordTools);
