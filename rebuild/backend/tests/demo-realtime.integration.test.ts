@@ -36,7 +36,8 @@ let base: string,
   patientId: number,
   doctorUserId: number,
   doctorId: number,
-  workerId: number;
+  workerId: number,
+  otherId: number;
 const cookieMap = new Map<typeof patient, string>();
 const delay = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 async function waitUntil(f: () => boolean, message: string) {
@@ -110,6 +111,7 @@ before(async () => {
     );
     if (n === 1) patientId = r.insertId;
     if (n === 2) doctorUserId = r.insertId;
+    if (n === 3) otherId = r.insertId;
     if (n === 4) workerId = r.insertId;
     const login = await actor
       .post("/api/v1/auth/login")
@@ -348,4 +350,147 @@ test("support consent/assignment scoped metadata disconnects former worker", asy
   );
   assert.ok(p.connected);
   p.disconnect();
+});
+
+test("explicit own notification opt-in, metadata only, actual REST read, independent opt-out and logout", async () => {
+  const endpoint = "/api/v1/demo-realtime/notification-preference";
+  const initial = await patient.get(endpoint);
+  assert.equal(initial.status, 200);
+  assert.deepEqual(initial.body.data, { enabled: false, available: true });
+  const p = await makeSocket(patient),
+    o = await makeSocket(other);
+  assert.deepEqual(await emit(p, "notifications:watch", {}), {
+    ok: false,
+    code: "DENIED",
+  });
+  assert.deepEqual(await emit(p, "notifications:watch", { userId: otherId }), {
+    ok: false,
+    code: "INVALID",
+  });
+  assert.ok(!seen(p, "notifications:update", () => true));
+  const enabled = await patient
+    .patch(endpoint)
+    .set("Origin", origin)
+    .send({ enabled: true });
+  assert.equal(enabled.status, 200);
+  assert.deepEqual(enabled.body.data, { enabled: true, available: true });
+  // Actual inbox state may contain notifications from the preceding thread test.
+  assert.equal(
+    (
+      await patient
+        .patch("/api/v1/notifications/read-all")
+        .set("Origin", origin)
+        .send({})
+    ).status,
+    200,
+  );
+  assert.deepEqual(await emit(p, "notifications:watch", {}), { ok: true });
+  await waitUntil(
+    () => seen(p, "notifications:update", (x) => x.unreadCount === 0),
+    "Own initial inbox metadata missing",
+  );
+  assert.deepEqual(await emit(o, "notifications:watch", {}), {
+    ok: false,
+    code: "DENIED",
+  });
+  const privateTitle = "Demo private notification " + tag;
+  const mid = (
+    await execute(
+      pool,
+      "INSERT INTO notification_events(user_id,title,body) VALUES(?,?,?)",
+      [patientId, privateTitle, "Demo private notification body"],
+    )
+  ).insertId;
+  await waitUntil(
+    () =>
+      seen(
+        p,
+        "notifications:update",
+        (x) => x.latestNotificationId === mid && x.unreadCount === 1,
+      ),
+    "Own new notification metadata missing",
+  );
+  const payload = captures
+    .get(p)!
+    .find(
+      (x) =>
+        x.name === "notifications:update" &&
+        x.payload.latestNotificationId === mid,
+    )!.payload;
+  assert.deepEqual(Object.keys(payload).sort(), [
+    "latestNotificationId",
+    "unreadCount",
+  ]);
+  assert.ok(!JSON.stringify(captures.get(p)).includes(privateTitle));
+  const count = captures.get(p)!.length;
+  const foreign = (
+    await execute(
+      pool,
+      "INSERT INTO notification_events(user_id,title,body) VALUES(?,?,?)",
+      [otherId, "Demo foreign notification", "Demo foreign body"],
+    )
+  ).insertId;
+  await delay(1400);
+  assert.equal(captures.get(p)!.length, count);
+  assert.ok(
+    !seen(p, "notifications:update", (x) => x.latestNotificationId === foreign),
+  );
+  assert.ok(!seen(o, "notifications:update", () => true));
+  assert.equal(
+    (
+      await patient
+        .patch("/api/v1/notifications/" + mid + "/read")
+        .set("Origin", origin)
+        .send({})
+    ).status,
+    200,
+  );
+  await waitUntil(
+    () =>
+      seen(
+        p,
+        "notifications:update",
+        (x) => x.latestNotificationId === mid && x.unreadCount === 0,
+      ),
+    "Own REST read change not observed",
+  );
+  assert.equal(
+    (
+      await patient
+        .patch(endpoint)
+        .set("Origin", origin)
+        .send({ enabled: false })
+    ).status,
+    200,
+  );
+  await waitUntil(
+    () => !p.connected,
+    "Opt-out did not disconnect watched owner",
+  );
+  assert.equal(
+    (await other.patch(endpoint).set("Origin", origin).send({ enabled: true }))
+      .status,
+    200,
+  );
+  assert.deepEqual(await emit(o, "notifications:watch", {}), { ok: true });
+  await waitUntil(
+    () =>
+      seen(
+        o,
+        "notifications:update",
+        (x) => x.latestNotificationId === foreign,
+      ),
+    "Other owner opt-in missing",
+  );
+  assert.deepEqual(await emit(o, "notifications:unwatch", {}), { ok: true });
+  assert.deepEqual(await emit(o, "notifications:watch", {}), { ok: true });
+  assert.equal(
+    (await other.post("/api/v1/auth/logout").set("Origin", origin).send({}))
+      .status,
+    200,
+  );
+  await waitUntil(
+    () => !o.connected,
+    "Revoked notification session remained connected",
+  );
 });

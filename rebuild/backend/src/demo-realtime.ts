@@ -7,7 +7,7 @@ import { config } from "./config.js";
 import { current, requireAuth } from "./auth.js";
 import { mfaAvailable } from "./mfa-core.js";
 import { transaction, rows, execute, type Sql } from "./database.js";
-import { send } from "./errors.js";
+import { fail, send } from "./errors.js";
 
 export const demoRealtimeStatus = Router();
 demoRealtimeStatus.use(requireAuth);
@@ -35,6 +35,68 @@ demoRealtimeStatus.get("/", (req, res) => {
   const u = current(req);
   send(res, { enabled: ready() && u.isDemo });
 });
+const notificationPreferenceShape = z.object({ enabled: z.boolean() }).strict();
+const emptyShape = z.object({}).strict();
+async function notificationOptIn(tx: Sql, uid: number) {
+  const [p] = await rows<{ enabled: number }>(
+    tx,
+    "SELECT enabled FROM demo_realtime_notification_preferences WHERE user_id=? FOR SHARE",
+    [uid],
+  );
+  return Boolean(p?.enabled);
+}
+function notificationOwner(req: Parameters<typeof current>[0]) {
+  const u = current(req);
+  if (!u.isDemo || !config.ENABLE_DEMO_DATA || config.NODE_ENV === "production")
+    fail(403, "Synthetic demo workspace required");
+  return u;
+}
+export const demoRealtimeNotificationPreference = Router();
+demoRealtimeNotificationPreference.use(requireAuth);
+demoRealtimeNotificationPreference.get("/", async (req, res) => {
+  const u = notificationOwner(req);
+  const enabled = await transaction((tx) => notificationOptIn(tx, u.id));
+  send(res, { enabled, available: ready() });
+});
+demoRealtimeNotificationPreference.patch("/", async (req, res) => {
+  const u = notificationOwner(req),
+    b = notificationPreferenceShape.parse(req.body);
+  if (b.enabled && !ready()) fail(403, "Local demo realtime unavailable");
+  await transaction(async (tx) => {
+    if (
+      !(
+        await rows(
+          tx,
+          "SELECT id FROM users WHERE id=? AND is_demo=TRUE AND is_active=TRUE FOR UPDATE",
+          [u.id],
+        )
+      ).length
+    )
+      fail(403, "Synthetic demo owner unavailable");
+    await execute(
+      tx,
+      "INSERT INTO demo_realtime_notification_preferences(user_id,enabled) VALUES(?,?) ON DUPLICATE KEY UPDATE enabled=VALUES(enabled)",
+      [u.id, b.enabled],
+    );
+  });
+  send(res, { enabled: b.enabled, available: ready() });
+});
+async function notificationSnapshot(tx: Sql, actor: Actor) {
+  if (!ready() || !(await notificationOptIn(tx, actor.id)))
+    throw new DeniedScope();
+  const [r] = await rows<{
+    unreadCount: number;
+    latestNotificationId: number | null;
+  }>(
+    tx,
+    "SELECT COUNT(CASE WHEN read_at IS NULL THEN 1 END) AS unreadCount, MAX(id) AS latestNotificationId FROM notification_events WHERE user_id=?",
+    [actor.id],
+  );
+  return {
+    unreadCount: Number(r?.unreadCount ?? 0),
+    latestNotificationId: safeId(r?.latestNotificationId ?? null),
+  };
+}
 const PATH = "/api/v1/demo-realtime/socket.io";
 const MAX_SOCKETS = 32,
   MAX_PER_ACCOUNT = 3;
@@ -69,6 +131,7 @@ type Peer = {
   cookie: string;
   actorId: number;
   watch: Watch | null;
+  notificationWatch: boolean;
   last: string;
   lastPresence: boolean | null;
   busy: boolean;
@@ -306,6 +369,7 @@ export function attachDemoRealtime(
   function disconnect(p: Peer) {
     peers.delete(p.socket.id);
     p.watch = null;
+    p.notificationWatch = false;
     p.cookie = "";
     p.socket.disconnect(true);
   }
@@ -315,6 +379,19 @@ export function attachDemoRealtime(
     try {
       await transaction(async (tx) => {
         const actor = await verify(tx, p.cookie);
+        if (p.notificationWatch) {
+          const meta = await notificationSnapshot(tx, actor),
+            signature = JSON.stringify(meta);
+          if (
+            p.socket.connected &&
+            p.notificationWatch &&
+            (force || signature !== p.last)
+          ) {
+            p.socket.emit("notifications:update", meta);
+            p.last = signature;
+          }
+          return;
+        }
         const w = p.watch;
         if (!w) return;
         const s = await scope(tx, actor, w);
@@ -433,6 +510,7 @@ export function attachDemoRealtime(
       cookie,
       actorId,
       watch: null,
+      notificationWatch: false,
       last: "",
       lastPresence: null,
       busy: false,
@@ -445,12 +523,19 @@ export function attachDemoRealtime(
       peers.delete(socket.id);
       p.cookie = "";
       p.watch = null;
+      p.notificationWatch = false;
     });
     // Unknown events and extra positional args carry no data and receive no
     // application authorization; disconnect to bound nonconforming clients.
     socket.use((packet, next) => {
       if (
-        !["watch", "typing", "read"].includes(packet[0]) ||
+        ![
+          "watch",
+          "typing",
+          "read",
+          "notifications:watch",
+          "notifications:unwatch",
+        ].includes(packet[0]) ||
         packet.length !== 3 ||
         typeof packet[2] !== "function"
       ) {
@@ -465,6 +550,7 @@ export function attachDemoRealtime(
           const actor = await verify(tx, p.cookie);
           const requested = watchShape.parse(input);
           p.watch = null;
+          p.notificationWatch = false;
           p.last = "";
           p.lastPresence = null;
           const s = await scope(tx, actor, requested),
@@ -473,6 +559,33 @@ export function attachDemoRealtime(
           p.watch = requested;
           p.last = JSON.stringify(meta);
           socket.emit("thread:update", meta);
+        });
+      }),
+    );
+    socket.on("notifications:watch", (input, callback) =>
+      dispatch(p, callback, async () => {
+        await transaction(async (tx) => {
+          const actor = await verify(tx, p.cookie);
+          emptyShape.parse(input);
+          p.watch = null;
+          p.notificationWatch = false;
+          p.last = "";
+          p.lastPresence = null;
+          const meta = await notificationSnapshot(tx, actor);
+          if (!socket.connected) throw new InvalidSession();
+          p.notificationWatch = true;
+          p.last = JSON.stringify(meta);
+          socket.emit("notifications:update", meta);
+        });
+      }),
+    );
+    socket.on("notifications:unwatch", (input, callback) =>
+      dispatch(p, callback, async () => {
+        await transaction(async (tx) => {
+          await verify(tx, p.cookie);
+          emptyShape.parse(input);
+          p.notificationWatch = false;
+          p.last = "";
         });
       }),
     );

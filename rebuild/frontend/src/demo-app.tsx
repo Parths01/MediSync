@@ -1,3 +1,10 @@
+import { AdvancedSearchTools } from "./advanced-search-tools";
+import { NotificationRealtimeTools } from "./notification-realtime-tools";
+import {
+  LandingOverviewProvider,
+  LandingDirectorySearch,
+  LandingExpandedTools,
+} from "./landing-expanded-tools";
 import {
   TrainingInvoiceTools,
   OrganizationBranchReportTools,
@@ -559,7 +566,7 @@ function Header() {
 function Footer() {
   const { t } = useLocale();
   return (
-    <footer className="footer">
+    <footer className="footer" data-landing-section="footer">
       <div>
         <Logo />
         <p>{t("Better-organized healthcare, one step at a time.")}</p>
@@ -572,12 +579,21 @@ function Footer() {
         <Link to="/help">{t("Platform help")}</Link>
         <Link to="/reviews">{t("Demo reviews")}</Link>
         <Link to="/emergency">{t("Emergency information")}</Link>
+        <Link to="/hospitals">{t("Hospitals")}</Link>
+        <Link to="/pharmacy">{t("Pharmacy")}</Link>
+        <Link to="/laboratory">{t("Laboratories")}</Link>
       </div>
       <div>
         <strong>{t("Important")}</strong>
         <span>{t("Not an emergency or diagnostic service.")}</span>
         <span>{t("Use only supported, verified care services.")}</span>
         <span>{t("Never enter another person's private data.")}</span>
+        <Link to="/dashboard/account">{t("Account and data")}</Link>
+        <Link to="/dashboard/security">{t("Security and sessions")}</Link>
+        <span>
+          Educational demonstration only. No genuine clinical care, purchase or
+          emergency dispatch.
+        </span>
       </div>
       <p className="copyright">© {new Date().getFullYear()} MediSync</p>
     </footer>
@@ -627,108 +643,138 @@ const features = [
     cta: "Browse laboratory catalog",
   },
 ];
-function Home() {
-  const { t } = useLocale();
+function Home({ publicDemo }: { publicDemo: boolean }) {
+  const { t, language } = useLocale();
+  const { user } = useContext(Auth);
   const navigate = useNavigate();
   const [q, setQ] = useState("");
   return (
     <>
       <Header />
-      <main id="main-content" tabIndex={-1}>
-        <section className="hero container">
-          <div className="hero-copy">
-            <div className="pill">
-              <span className="dot" /> {t("Your personal healthcare workspace")}
-            </div>
-            <h1>
-              {t("Your health.")}
-              <br />
-              {t("Connected.")}
-              <br />
-              <span>{t("Simplified.")}</span>
-            </h1>
-            <p>
-              {t(
-                "Manage appointments, personal health notes and everyday wellbeing in one intelligent, organized platform.",
-              )}
-            </p>
-            <form
-              className="hero-search"
-              onSubmit={(e) => {
-                e.preventDefault();
-                navigate("/doctors?q=" + encodeURIComponent(q));
-              }}
-            >
-              <Search size={21} />
-              <input
-                aria-label={t("Search doctors and specialties")}
-                placeholder={t("Search doctors, specialties or cities")}
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-              />
-              <button className="button primary" type="submit">
-                {t("Search")} <ArrowRight size={18} />
-              </button>
-            </form>
-            <div className="hero-actions">
-              <Link to="/register" className="button primary large">
-                {t("Get started")} <ArrowRight size={18} />
-              </Link>
-              <Link to="/doctors" className="button outline large">
-                {t("Explore MediSync")}
-              </Link>
-            </div>
-            <p className="small-note">
-              <ShieldCheck size={17} />{" "}
-              {t("Your information stays within authorized account workflows.")}
-            </p>
-          </div>
-          <LogoHero />
-        </section>
-        <section className="service-section container" id="care">
-          <div className="section-heading">
-            <div>
-              <span className="kicker">{t("In one place")}</span>
-              <h2>{t("Make your healthcare simpler.")}</h2>
-              <p>{t("Practical tools for the moments that matter.")}</p>
-            </div>
-            <Link to="/dashboard" className="text-link">
-              {t("Your workspace")} <ChevronRight size={17} />
-            </Link>
-          </div>
-          <div className="feature-grid">
-            {features.map(({ icon: Icon, title, body, to, cta }) => (
-              <article className="feature" key={t(title)}>
-                <span className="glyph">
-                  <Icon />
-                </span>
-                <h3>{t(title)}</h3>
-                <p>{t(body)}</p>
-                <Link className="inline-link" to={to}>
-                  {t(cta)}
-                  <ChevronRight size={17} />
+      <LandingOverviewProvider api={api} enabled={publicDemo}>
+        <main id="main-content" tabIndex={-1}>
+          <section
+            className="hero container landing-hero"
+            data-landing-section="hero"
+          >
+            <div className="hero-copy">
+              <div className="pill">
+                <span className="dot" />{" "}
+                {t("Your personal healthcare workspace")}
+              </div>
+              <h1>
+                {language === "en" ? "Your Health." : t("Your health.")}
+                <br />
+                {t("Connected.")}
+                <br />
+                <span>{t("Simplified.")}</span>
+              </h1>
+              <p>
+                {t(
+                  "Manage appointments, personal health notes and everyday wellbeing in one intelligent, organized platform.",
+                )}
+              </p>
+              <form
+                className="hero-search"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  navigate("/doctors?q=" + encodeURIComponent(q));
+                }}
+              >
+                <Search size={21} />
+                <input
+                  aria-label={t("Search doctors and specialties")}
+                  placeholder={t("Search doctors, specialties or cities")}
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                />
+                <button className="button primary" type="submit">
+                  {t("Search")} <ArrowRight size={18} />
+                </button>
+              </form>
+              <div className="hero-actions">
+                <Link to="/doctors" className="button primary large">
+                  {language === "en"
+                    ? "Book an Appointment"
+                    : t("Book appointment")}{" "}
+                  <ArrowRight size={18} />
                 </Link>
-              </article>
-            ))}
-          </div>
-        </section>
-        <section className="care-band container">
-          <div>
-            <div className="pill light">
-              <ShieldCheck size={17} /> {t("Designed around your privacy")}
+                <a href="#care" className="button outline large">
+                  {t("Explore MediSync")}
+                </a>
+                <a href="#landing-ai" className="button outline large">
+                  Ask MediSync AI
+                </a>
+              </div>
+              <p className="small-note">
+                <ShieldCheck size={17} />{" "}
+                {t(
+                  "Your information stays within authorized account workflows.",
+                )}
+              </p>
             </div>
-            <h2>{t("Care belongs in your hands.")}</h2>
-            <p>
-              {t(
-                "Start with your account, explore your care options and keep your health information organized. Clinical and external services are enabled only where verified.",
-              )}
-            </p>
-          </div>
-          <Link className="button pale large" to="/register">
-            {t("Create an account")} <ArrowRight />
-          </Link>
-        </section>
-      </main>
+            <LogoHero />
+          </section>
+          {publicDemo && <LandingDirectorySearch />}
+          <section
+            className="service-section container"
+            id="care"
+            data-landing-section="services"
+          >
+            <div className="section-heading">
+              <div>
+                <span className="kicker">{t("In one place")}</span>
+                <h2>{t("Make your healthcare simpler.")}</h2>
+                <p>{t("Practical tools for the moments that matter.")}</p>
+              </div>
+              <Link to="/dashboard" className="text-link">
+                {t("Your workspace")} <ChevronRight size={17} />
+              </Link>
+            </div>
+            <div className="feature-grid">
+              {features.map(({ icon: Icon, title, body, to, cta }) => (
+                <article className="feature" key={t(title)}>
+                  <span className="glyph">
+                    <Icon />
+                  </span>
+                  <h3>{t(title)}</h3>
+                  <p>{t(body)}</p>
+                  <Link className="inline-link" to={to}>
+                    {t(cta)}
+                    <ChevronRight size={17} />
+                  </Link>
+                </article>
+              ))}
+            </div>
+          </section>
+          {publicDemo && (
+            <LandingExpandedTools
+              api={api}
+              signedInDemo={Boolean(user?.isDemo)}
+              signedIn={Boolean(user)}
+            />
+          )}
+          <section
+            className="care-band container"
+            data-landing-section="registration"
+          >
+            <div>
+              <div className="pill light">
+                <ShieldCheck size={17} /> {t("Designed around your privacy")}
+              </div>
+              <h2>{t("Care belongs in your hands.")}</h2>
+              <p>
+                {t(
+                  "Start with your account, explore your care options and keep your health information organized. Clinical and external services are enabled only where verified.",
+                )}
+              </p>
+            </div>
+            <Link className="button pale large" to="/register">
+              {t("Create an account")} <ArrowRight />
+            </Link>
+          </section>
+        </main>
+      </LandingOverviewProvider>
       <Footer />
     </>
   );
@@ -977,7 +1023,13 @@ function Login({ register = false }: { register?: boolean }) {
     </>
   );
 }
-function Doctors({ inside = false }: { inside?: boolean }) {
+function Doctors({
+  inside = false,
+  advancedEnabled = false,
+}: {
+  inside?: boolean;
+  advancedEnabled?: boolean;
+}) {
   const { t, language } = useLocale();
   const navigate = useNavigate(),
     location = useLocation(),
@@ -1055,6 +1107,16 @@ function Doctors({ inside = false }: { inside?: boolean }) {
           </p>
         </div>
       </div>
+      {(advancedEnabled || auth.user?.isDemo) && (
+        <AdvancedSearchTools
+          key={auth.user ? "account:" + auth.user.id : "public"}
+          api={api}
+          privateEnabled={Boolean(
+            auth.user?.isDemo && auth.user.role === "patient",
+          )}
+          saveEnabled={Boolean(auth.user?.isDemo)}
+        />
+      )}
       <form className="filter-bar" onSubmit={search}>
         <label>
           <Search size={18} />{" "}
@@ -2085,6 +2147,14 @@ function Overview() {
           Email is not verified. Real clinical bookings remain disabled. Only
           sandbox verification is supported when configured.
         </div>
+      )}
+      {user?.isDemo && (
+        <AdvancedSearchTools
+          key={"account:" + user.id}
+          api={api}
+          privateEnabled={patient}
+          saveEnabled={true}
+        />
       )}
       <WorkspaceSummary />
       <section className="panel service-status">
@@ -3317,6 +3387,14 @@ function Notifications() {
           onChanged={() => {
             void l.reload();
           }}
+        />
+      )}
+      {user?.isDemo && (
+        <NotificationRealtimeTools
+          key={"account:" + user.id}
+          api={api}
+          enabled={true}
+          onChanged={l.reload}
         />
       )}
     </>
@@ -10125,8 +10203,11 @@ export default function DemoApp({ publicDemo }: { publicDemo: boolean }) {
       <RouteMetadata publicDemo={publicDemo} />
       <AuthProvider>
         <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/doctors" element={<Doctors />} />
+          <Route path="/" element={<Home publicDemo={publicDemo} />} />
+          <Route
+            path="/doctors"
+            element={<Doctors advancedEnabled={publicDemo} />}
+          />
           <Route path="/hospitals" element={<Hospitals />} />
           <Route path="/pharmacy" element={<PublicCatalog kind="pharmacy" />} />
           <Route

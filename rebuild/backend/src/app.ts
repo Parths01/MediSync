@@ -1,3 +1,7 @@
+import {
+  demoAdvancedSearch,
+  demoPublicOverview,
+} from "./demo-advanced-search.js";
 import { demoTrainingInvoices } from "./demo-training-invoices.js";
 import { demoHospitalBranchReports } from "./demo-hospital-branch-reports.js";
 import { demoProviderTools } from "./demo-provider-tools.js";
@@ -25,7 +29,10 @@ import {
   demoDirectoryMatch,
   demoQueueEstimates,
 } from "./demo-matching-queue.js";
-import { demoRealtimeStatus } from "./demo-realtime.js";
+import {
+  demoRealtimeStatus,
+  demoRealtimeNotificationPreference,
+} from "./demo-realtime.js";
 import { uiPreferences, profileTools } from "./profile-tools.js";
 import { providerCalendar, demoCheckin } from "./calendar-checkin.js";
 import { operationalTools } from "./operational-tools.js";
@@ -422,6 +429,10 @@ export function createApp(
   app.use("/api/v1/notifications", notificationDelivery, notifications);
   app.use("/api/v1/search", search);
   app.use("/api/v1/demo-realtime/status", demoRealtimeStatus);
+  app.use(
+    "/api/v1/demo-realtime/notification-preference",
+    demoRealtimeNotificationPreference,
+  );
   app.use("/api/v1/ui-preferences", uiPreferences);
   app.use("/api/v1/profile-tools", profileTools);
   app.use("/api/v1/demo-readiness", demoReadiness);
@@ -442,6 +453,8 @@ export function createApp(
   app.use("/api/v1/demo-vaccination", demoVaccination);
   app.use("/api/v1/demo-descriptive-health", demoDescriptiveHealth);
   app.use("/api/v1/demo-provider-tools", demoProviderTools);
+  app.use("/api/v1/demo-advanced-search", demoAdvancedSearch);
+  app.use("/api/v1/demo-public-overview", demoPublicOverview);
   app.use("/api/v1/demo-training-invoices", demoTrainingInvoices);
   app.use("/api/v1/demo-hospital-branch-reports", demoHospitalBranchReports);
   app.use("/api/v1/demo-newsletter", demoNewsletter);

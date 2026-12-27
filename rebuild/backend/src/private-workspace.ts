@@ -856,6 +856,19 @@ selfAccount.get("/me/export", async (req, res) => {
           [u.id],
         ],
       );
+    if (u.isDemo)
+      specs.push(
+        [
+          "ownFictionalPublicSearchRecents",
+          "SELECT category,item_id AS itemId,saved_at AS savedAt FROM demo_public_search_recents WHERE user_id=? ORDER BY saved_at,category,item_id",
+          [u.id],
+        ],
+        [
+          "ownRealtimeNotificationPreference",
+          "SELECT enabled FROM demo_realtime_notification_preferences WHERE user_id=?",
+          [u.id],
+        ],
+      );
     const limited: string[] = [];
     for (const [key, query, args] of specs) {
       const result = await rows(tx, query + " LIMIT 1001", args);
@@ -937,6 +950,18 @@ selfAccount.post("/me/deactivate", async (req, res) => {
       "UPDATE demo_hospital_staff_assignments SET status='RELEASED' WHERE staff_id=? AND status='ACTIVE'",
       [u.id],
     );
+    if (u.isDemo) {
+      await execute(
+        tx,
+        "DELETE FROM demo_public_search_recents WHERE user_id=?",
+        [u.id],
+      );
+      await execute(
+        tx,
+        "UPDATE demo_realtime_notification_preferences SET enabled=FALSE WHERE user_id=?",
+        [u.id],
+      );
+    }
     if (u.isDemo)
       await execute(
         tx,

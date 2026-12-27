@@ -1,7 +1,7 @@
 name: MediSync rebuild checks
 on:
   push:
-    branches: [rival/medisync-rebuild, rival/medisync-production-candidate, rival/medisync-scheduling-candidate, rival/medisync-operations-candidate, rival/medisync-sample-candidate, rival/medisync-completion-p1, rival/medisync-completion-p2, rival/medisync-completion-p3, rival/medisync-completion-p4, rival/medisync-completion-p5, rival/medisync-completion-p6, rival/medisync-completion-p7, rival/medisync-completion-p8, rival/medisync-completion-p9, rival/medisync-completion-p10, rival/medisync-completion-p11, main]
+    branches: [rival/medisync-rebuild, rival/medisync-production-candidate, rival/medisync-scheduling-candidate, rival/medisync-operations-candidate, rival/medisync-sample-candidate, rival/medisync-completion-p1, rival/medisync-completion-p2, rival/medisync-completion-p3, rival/medisync-completion-p4, rival/medisync-completion-p5, rival/medisync-completion-p6, rival/medisync-completion-p7, rival/medisync-completion-p8, rival/medisync-completion-p9, rival/medisync-completion-p10, rival/medisync-completion-p11, rival/medisync-completion-p12, main]
     paths: ["rebuild/**", ".github/workflows/rebuild-ci.yml", "docs/**"]
   workflow_dispatch:
 permissions:
@@ -108,6 +108,7 @@ jobs:
           browser_specs=(
             frontend/tests/admin-operations-control.spec.ts
             frontend/tests/admin-report.spec.ts
+            frontend/tests/advanced-realtime-inbox.spec.ts
             frontend/tests/calendar-checkin.spec.ts
             frontend/tests/cart-package.spec.ts
             frontend/tests/descriptive-health.spec.ts
@@ -116,6 +117,7 @@ jobs:
             frontend/tests/family-reminder-completion.spec.ts
             frontend/tests/hospital-administration.spec.ts
             frontend/tests/insurance-policy.spec.ts
+            frontend/tests/landing-brand.spec.ts
             frontend/tests/localization.spec.ts
             frontend/tests/operational-extended.spec.ts
             frontend/tests/patient-extended.spec.ts
@@ -180,6 +182,7 @@ jobs:
             rebuild/ci-previews/lighthouse-desktop.json
             rebuild/ci-previews/lighthouse-mobile.json
             rebuild/ci-previews/lighthouse-summary.json
+            rebuild/ci-previews/p12-brand-mockups/**
           retention-days: 3
           if-no-files-found: warn
       - name: Dependency audit
