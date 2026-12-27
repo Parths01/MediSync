@@ -1,0 +1,8 @@
+CREATE TABLE IF NOT EXISTS demo_vaccination_plans (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,patient_id BIGINT UNSIGNED NOT NULL,
+ label ENUM('demo_primary','demo_followup','demo_optional') NOT NULL,planned_date DATE NOT NULL,
+ status ENUM('PLANNED','RECORDED','CANCELLED') NOT NULL DEFAULT 'PLANNED',recorded_date DATE NULL,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ CHECK((status='RECORDED' AND recorded_date IS NOT NULL) OR (status<>'RECORDED' AND recorded_date IS NULL)),
+ FOREIGN KEY(patient_id) REFERENCES users(id) ON DELETE CASCADE,INDEX(patient_id,status,planned_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

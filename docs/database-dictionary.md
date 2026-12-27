@@ -1472,4 +1472,102 @@ Constraints: `UNIQUE(branch_id,label)`; branch FK demo_hospital_branches(id). Ar
 
 Constraints/index: room FK demo_hospital_training_rooms(id); `CHECK(ends_at>starts_at)`; `INDEX(room_id,session_date,status)`. Transaction prevents overlapping planned same-room/date intervals. Completion only after planned IST end, cancel while planned. No actual operation theatre or medical room use.
 
-**Application tables declared: 103.** The migration runner also maintains the separate `schema_migrations` ledger (not patient data): `version VARCHAR(100) PRIMARY KEY`, `checksum CHAR(64) NOT NULL`, and `applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`. See the migration SQL for exact definition and rollback/backup instructions.
+## Migration `030_demo_pharmacy_shopping.sql`
+
+Exact source table declarations (synthetic only):
+
+```sql
+-- Fictional nonprescription wishlist/cart and local request checkout receipts.
+CREATE TABLE IF NOT EXISTS demo_pharmacy_wishlist (
+ patient_id BIGINT UNSIGNED NOT NULL,pharmacy_id BIGINT UNSIGNED NOT NULL,medicine_id BIGINT UNSIGNED NOT NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ PRIMARY KEY(patient_id,pharmacy_id,medicine_id),FOREIGN KEY(patient_id) REFERENCES users(id),
+ FOREIGN KEY(pharmacy_id,medicine_id) REFERENCES pharmacy_catalog(pharmacy_id,medicine_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS demo_pharmacy_cart (
+ patient_id BIGINT UNSIGNED NOT NULL,pharmacy_id BIGINT UNSIGNED NOT NULL,medicine_id BIGINT UNSIGNED NOT NULL,
+ quantity SMALLINT UNSIGNED NOT NULL CHECK(quantity BETWEEN 1 AND 10),
+ updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ PRIMARY KEY(patient_id,pharmacy_id,medicine_id),FOREIGN KEY(patient_id) REFERENCES users(id),
+ FOREIGN KEY(pharmacy_id,medicine_id) REFERENCES pharmacy_catalog(pharmacy_id,medicine_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS demo_pharmacy_checkouts (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,patient_id BIGINT UNSIGNED NOT NULL,
+ checkout_key CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ illustrative_total_paise INT UNSIGNED NOT NULL CHECK(illustrative_total_paise BETWEEN 2500 AND 500000),
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ UNIQUE(patient_id,checkout_key),FOREIGN KEY(patient_id) REFERENCES users(id),INDEX(patient_id,id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS demo_pharmacy_checkout_items (
+ checkout_id BIGINT UNSIGNED NOT NULL,request_id BIGINT UNSIGNED NOT NULL UNIQUE,
+ illustrative_unit_paise INT UNSIGNED NOT NULL CHECK(illustrative_unit_paise=2500),
+ PRIMARY KEY(checkout_id,request_id),FOREIGN KEY(checkout_id) REFERENCES demo_pharmacy_checkouts(id),
+ FOREIGN KEY(request_id) REFERENCES pharmacy_requests(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+```
+
+## Migration `031_demo_lab_packages.sql`
+
+Exact source table declarations (synthetic only):
+
+```sql
+-- Fictional catalog packages and administrative date requests. Not clinical bookings.
+CREATE TABLE IF NOT EXISTS demo_lab_packages (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,lab_id BIGINT UNSIGNED NOT NULL,
+ label ENUM('DEMO-PACKAGE-A','DEMO-PACKAGE-B','DEMO-PACKAGE-C') NOT NULL,
+ illustrative_price_paise INT UNSIGNED NOT NULL CHECK(illustrative_price_paise BETWEEN 10000 AND 30000),
+ enabled BOOLEAN NOT NULL DEFAULT TRUE,created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ UNIQUE(lab_id,label),UNIQUE(id,lab_id),FOREIGN KEY(lab_id) REFERENCES organizations(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS demo_lab_package_items (
+ package_id BIGINT UNSIGNED NOT NULL,lab_id BIGINT UNSIGNED NOT NULL,test_id BIGINT UNSIGNED NOT NULL,
+ PRIMARY KEY(package_id,test_id),FOREIGN KEY(package_id,lab_id) REFERENCES demo_lab_packages(id,lab_id),
+ FOREIGN KEY(lab_id,test_id) REFERENCES lab_catalog(lab_id,test_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS demo_lab_package_bookings (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,patient_id BIGINT UNSIGNED NOT NULL,package_id BIGINT UNSIGNED NOT NULL,lab_id BIGINT UNSIGNED NOT NULL,
+ requested_date DATE NOT NULL,status ENUM('REQUESTED','REVIEWED','DECLINED','CANCELLED') NOT NULL DEFAULT 'REQUESTED',
+ illustrative_price_paise INT UNSIGNED NOT NULL CHECK(illustrative_price_paise BETWEEN 10000 AND 30000),
+ active_date DATE GENERATED ALWAYS AS (CASE WHEN status IN ('REQUESTED','REVIEWED') THEN requested_date ELSE NULL END) STORED,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ UNIQUE(patient_id,package_id,active_date),FOREIGN KEY(patient_id) REFERENCES users(id),
+ FOREIGN KEY(package_id,lab_id) REFERENCES demo_lab_packages(id,lab_id),INDEX(lab_id,status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+```
+
+## Migration `032_demo_security_policy.sql`
+
+Exact source table declarations (synthetic only):
+
+```sql
+CREATE TABLE IF NOT EXISTS demo_security_login_state (
+ user_id BIGINT UNSIGNED PRIMARY KEY,failed_count TINYINT UNSIGNED NOT NULL DEFAULT 0,
+ window_started_at DATETIME NULL,locked_until DATETIME NULL,last_browser_category VARCHAR(40) NULL,
+ FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,CHECK(failed_count<=5)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS demo_security_alerts (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,user_id BIGINT UNSIGNED NOT NULL,
+ kind ENUM('REPEATED_FAILED_SIGNIN','NEW_BROWSER_CATEGORY','PASSWORD_RECOVERY') NOT NULL,device_label VARCHAR(40) NULL,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,read_at TIMESTAMP NULL,FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,INDEX(user_id,created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+```
+
+## Migration `033_demo_vaccination_planning.sql`
+
+Exact source table declarations (synthetic only):
+
+```sql
+CREATE TABLE IF NOT EXISTS demo_vaccination_plans (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,patient_id BIGINT UNSIGNED NOT NULL,
+ label ENUM('demo_primary','demo_followup','demo_optional') NOT NULL,planned_date DATE NOT NULL,
+ status ENUM('PLANNED','RECORDED','CANCELLED') NOT NULL DEFAULT 'PLANNED',recorded_date DATE NULL,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ CHECK((status='RECORDED' AND recorded_date IS NOT NULL) OR (status<>'RECORDED' AND recorded_date IS NULL)),
+ FOREIGN KEY(patient_id) REFERENCES users(id) ON DELETE CASCADE,INDEX(patient_id,status,planned_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+```
+
+Security state and private alert rows are excluded from encrypted sample backup; no raw credential material. Own export includes alert metadata but no lock state; checkout keys are owner-bound idempotency metadata, excluded from owner export. Vaccination dates are fictional markers, cart/checkout amounts and lab package prices illustrative only; no real procurement, medical proof, testing, payment or dispensing.
+
+**Application tables declared: 113.** The migration runner also maintains the separate `schema_migrations` ledger (not patient data): `version VARCHAR(100) PRIMARY KEY`, `checksum CHAR(64) NOT NULL`, and `applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`. See the migration SQL for exact definition and rollback/backup instructions.

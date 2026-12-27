@@ -443,6 +443,36 @@ selfAccount.get("/me/export", async (req, res) => {
         [u.id],
       ],
       [
+        "ownSyntheticSecurityAlerts",
+        "SELECT kind,device_label AS deviceLabel,created_at AS createdAt,read_at AS readAt FROM demo_security_alerts WHERE user_id=? ORDER BY id",
+        [u.id],
+      ],
+      [
+        "ownFictionalVaccinationPlans",
+        "SELECT id,label,planned_date AS plannedDate,status,recorded_date AS recordedDate FROM demo_vaccination_plans WHERE patient_id=? ORDER BY id",
+        [u.id],
+      ],
+      [
+        "ownSyntheticPharmacyWishlist",
+        "SELECT pharmacy_id AS pharmacyId,medicine_id AS medicineId,created_at AS createdAt FROM demo_pharmacy_wishlist WHERE patient_id=? ORDER BY pharmacy_id,medicine_id",
+        [u.id],
+      ],
+      [
+        "ownSyntheticPharmacyCart",
+        "SELECT pharmacy_id AS pharmacyId,medicine_id AS medicineId,quantity FROM demo_pharmacy_cart WHERE patient_id=? ORDER BY pharmacy_id,medicine_id",
+        [u.id],
+      ],
+      [
+        "ownSyntheticPharmacyCheckoutItems",
+        "SELECT c.id AS checkoutId,c.illustrative_total_paise AS illustrativeTotalPaise,i.request_id AS requestId,i.illustrative_unit_paise AS illustrativeUnitPaise,c.created_at AS createdAt FROM demo_pharmacy_checkouts c JOIN demo_pharmacy_checkout_items i ON i.checkout_id=c.id WHERE c.patient_id=? ORDER BY c.id,i.request_id",
+        [u.id],
+      ],
+      [
+        "ownSyntheticLabPackageBookings",
+        "SELECT id,package_id AS packageId,lab_id AS labId,requested_date AS requestedDate,status,illustrative_price_paise AS illustrativePricePaise FROM demo_lab_package_bookings WHERE patient_id=? ORDER BY id",
+        [u.id],
+      ],
+      [
         "ownSyntheticHospitalStaffPlacement",
         "SELECT hospital_id AS hospitalId,branch_id AS branchId,department_id AS departmentId,status,updated_at AS updatedAt FROM demo_hospital_staff_assignments WHERE staff_id=? ORDER BY hospital_id",
         [u.id],
@@ -742,8 +772,8 @@ selfAccount.post("/me/deactivate", async (req, res) => {
       fail(401, "Password did not match");
     const [blocked] = await rows<{ n: number }>(
       tx,
-      "SELECT ((SELECT COUNT(*) FROM appointments a JOIN appointment_slots s ON s.id=a.slot_id WHERE a.patient_id=? AND a.active_slot IS NOT NULL AND s.ends_at>UTC_TIMESTAMP())+(SELECT COUNT(*) FROM pharmacy_requests WHERE patient_id=? AND status='REQUESTED')+(SELECT COUNT(*) FROM lab_requests WHERE patient_id=? AND status='REQUESTED')+(SELECT COUNT(*) FROM insurance_requests WHERE patient_id=? AND status='REQUESTED')+(SELECT COUNT(*) FROM organization_applications WHERE applicant_id=? AND status='REQUESTED')+(SELECT COUNT(*) FROM hospital_intake_requests WHERE patient_id=? AND status IN ('REQUESTED','RESERVED'))+(SELECT COUNT(*) FROM demo_insurance_claims c JOIN demo_insurance_policies p ON p.id=c.policy_id WHERE p.patient_id=? AND c.status IN ('REQUESTED','NEEDS_INFORMATION'))) AS n",
-      [u.id, u.id, u.id, u.id, u.id, u.id, u.id],
+      "SELECT ((SELECT COUNT(*) FROM appointments a JOIN appointment_slots s ON s.id=a.slot_id WHERE a.patient_id=? AND a.active_slot IS NOT NULL AND s.ends_at>UTC_TIMESTAMP())+(SELECT COUNT(*) FROM pharmacy_requests WHERE patient_id=? AND status='REQUESTED')+(SELECT COUNT(*) FROM lab_requests WHERE patient_id=? AND status='REQUESTED')+(SELECT COUNT(*) FROM insurance_requests WHERE patient_id=? AND status='REQUESTED')+(SELECT COUNT(*) FROM organization_applications WHERE applicant_id=? AND status='REQUESTED')+(SELECT COUNT(*) FROM hospital_intake_requests WHERE patient_id=? AND status IN ('REQUESTED','RESERVED'))+(SELECT COUNT(*) FROM demo_insurance_claims c JOIN demo_insurance_policies p ON p.id=c.policy_id WHERE p.patient_id=? AND c.status IN ('REQUESTED','NEEDS_INFORMATION'))+(SELECT COUNT(*) FROM demo_lab_package_bookings WHERE patient_id=? AND status='REQUESTED')) AS n",
+      [u.id, u.id, u.id, u.id, u.id, u.id, u.id, u.id],
     );
     if (Number(blocked?.n || 0) > 0)
       fail(409, "Resolve active appointments or requests before deactivation");

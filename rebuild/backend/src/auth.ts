@@ -1,4 +1,11 @@
 import {
+  demoSecurityEnabled,
+  recordDemoFailure,
+  assertDemoLoginUnlocked,
+  demoLoginSucceeded,
+  clearDemoLoginLock,
+} from "./demo-security-core.js";
+import {
   Router,
   type Request,
   type Response,
@@ -245,6 +252,7 @@ async function issueSession(
       (config.NODE_ENV === "production" && (u.isDemo || !u.emailVerified))
     )
       fail(401, "Invalid email or password");
+    await assertDemoLoginUnlocked(tx, uid, Boolean(u.isDemo));
     const rotate = await productionProvisioning(tx, uid, true);
     await requireSecondFactor(tx, uid, Boolean(u.isDemo), mfaCode);
     await execute(
@@ -252,6 +260,7 @@ async function issueSession(
       "INSERT INTO sessions(id,user_id,refresh_hash,expiry,device_label,last_seen_at) VALUES(?,?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 7 DAY),?,UTC_TIMESTAMP())",
       [sid, uid, hash(refresh), device],
     );
+    await demoLoginSucceeded(tx, uid, Boolean(u.isDemo), device);
     await history(tx, uid, "LOGIN_SUCCESS", device);
     return rotate;
   });
@@ -341,8 +350,11 @@ auth.post("/login", accountLoginThrottle, async (req, res) => {
     (config.NODE_ENV === "production" && !u.emailVerified) ||
     !valid
   ) {
-    if (u?.isActive && (config.ENABLE_DEMO_DATA || !u.isDemo))
+    if (u?.isActive && (config.ENABLE_DEMO_DATA || !u.isDemo)) {
+      if (!valid && demoSecurityEnabled(Boolean(u.isDemo)))
+        await recordDemoFailure(u.id, u.passwordHash);
       await history(pool, u.id, "LOGIN_FAILED", deviceLabel(req));
+    }
     fail(401, "Invalid email or password");
   }
   const mustRotatePassword = await issueSession(
@@ -546,6 +558,7 @@ async function revokeAll(
         nextHash,
         u.id,
       ]);
+      await clearDemoLoginLock(tx, u.id, u.isDemo);
       if (rotate)
         await execute(
           tx,

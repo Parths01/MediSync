@@ -49,6 +49,8 @@ const OMIT = new Set([
   "passport_shares",
   "passport_access_events",
   "login_history",
+  "demo_security_login_state",
+  "demo_security_alerts",
 ]);
 const prodTable = (n) => /^(?:production_|scheduling_)/.test(n);
 const OMIT_TABLE = (n) => OMIT.has(n) || prodTable(n);

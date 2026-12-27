@@ -121,6 +121,14 @@ test("manifest checksum, unsafe included security table and production omission 
     () => validateManifest(makeManifest(checkin)),
     /MANIFEST_TABLE_INVALID/,
   );
+  for (const name of ["demo_security_login_state", "demo_security_alerts"]) {
+    const security = manifest();
+    security.tables.push({ name, columns: ["user_id"], count: 1, rows: [[1]] });
+    assert.throws(
+      () => validateManifest(makeManifest(security)),
+      /MANIFEST_TABLE_INVALID/,
+    );
+  }
   const production = manifest();
   production.omitted.scheduling_slots = 1;
   assert.throws(
@@ -198,13 +206,37 @@ test("private key/archive, no overwrite and bounded malformed key", async () => 
 // SHOW GRANTS emits escaped underscores for exact schema grants; do not
 // accidentally accept unescaped database wildcard scope or broader grants.
 test("database grant verification accepts only exact escaped schema scope", () => {
-  const source = {db:"medisync_rebuild"}, target = {db:"medisync_rebuild_test"};
+  const source = { db: "medisync_rebuild" },
+    target = { db: "medisync_rebuild_test" };
   const usage = "GRANT USAGE ON *.* TO `medisync_sample`@`%`";
   const scoped = String.raw`GRANT ALL PRIVILEGES ON medisync\_rebuild.* TO account`;
-  assert.equal(grantsAllowed([usage,scoped],source,"source"),true);
-  assert.equal(grantsAllowed([usage,String.raw`GRANT INSERT, SELECT ON medisync\_rebuild\_test.* TO account`],target,"target"),true);
-  assert.equal(grantsAllowed([usage,scoped.replace("\\_","_")],source,"source"),false);
-  assert.equal(grantsAllowed([usage,scoped+" WITH GRANT OPTION"],source,"source"),false);
-  assert.equal(grantsAllowed([usage,scoped,"GRANT SELECT ON *.* TO account"],source,"source"),false);
-  assert.equal(grantsAllowed([usage,scoped],target,"target"),false);
+  assert.equal(grantsAllowed([usage, scoped], source, "source"), true);
+  assert.equal(
+    grantsAllowed(
+      [
+        usage,
+        String.raw`GRANT INSERT, SELECT ON medisync\_rebuild\_test.* TO account`,
+      ],
+      target,
+      "target",
+    ),
+    true,
+  );
+  assert.equal(
+    grantsAllowed([usage, scoped.replace("\\_", "_")], source, "source"),
+    false,
+  );
+  assert.equal(
+    grantsAllowed([usage, scoped + " WITH GRANT OPTION"], source, "source"),
+    false,
+  );
+  assert.equal(
+    grantsAllowed(
+      [usage, scoped, "GRANT SELECT ON *.* TO account"],
+      source,
+      "source",
+    ),
+    false,
+  );
+  assert.equal(grantsAllowed([usage, scoped], target, "target"), false);
 });
