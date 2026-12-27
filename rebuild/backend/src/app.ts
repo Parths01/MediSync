@@ -1,3 +1,5 @@
+import { providerCalendar, demoCheckin } from "./calendar-checkin.js";
+import { operationalTools } from "./operational-tools.js";
 import { supportWorkflow, adminOperations } from "./support-workflow.js";
 import {
   articleLibrary,
@@ -142,6 +144,91 @@ export function createApp(
         return next(new ApiError(404, "Route unavailable"));
       next();
     });
+  // The public sitemap never exposes account/private routes or claims provider credentials.
+  // Use the explicitly configured origin, never untrusted request Host/forwarded headers.
+  const publicPaths = [
+    "/",
+    "/doctors",
+    "/hospitals",
+    "/pharmacy",
+    "/laboratory",
+    "/help",
+    "/reviews",
+    "/emergency",
+  ];
+  const publicOrigin = (() => {
+    try {
+      const url = new URL(config.CLIENT_URL);
+      return !production &&
+        config.ENABLE_DEMO_DATA &&
+        ["http:", "https:"].includes(url.protocol) &&
+        !url.username &&
+        !url.password
+        ? url.origin
+        : null;
+    } catch {
+      return null;
+    }
+  })();
+  app.get("/sitemap.xml", (_req, res) => {
+    res.set("Cache-Control", "no-store");
+    if (!publicOrigin) {
+      res.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+      res.status(404).type("text/plain").send("Public sitemap unavailable");
+      return;
+    }
+    const escape = (v: string) =>
+      v.replace(
+        /[&<>"']/g,
+        (ch) =>
+          ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&apos;",
+          })[ch]!,
+      );
+    res
+      .type("application/xml")
+      .send(
+        '<?xml version="1.0" encoding="UTF-8"?>' +
+          '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
+          publicPaths
+            .map(
+              (path) =>
+                "<url><loc>" + escape(publicOrigin + path) + "</loc></url>",
+            )
+            .join("") +
+          "</urlset>",
+      );
+  });
+  app.get("/robots.txt", (_req, res) => {
+    res.set("Cache-Control", "no-store");
+    const disallowed = [
+      "/api/",
+      "/dashboard",
+      "/login",
+      "/register",
+      "/recover-password",
+      "/reset-password",
+      "/verify-email",
+      "/passport",
+      "/offline.html",
+      "/health",
+    ];
+    res
+      .type("text/plain")
+      .send(
+        publicOrigin
+          ? "User-agent: *\n" +
+              disallowed.map((path) => "Disallow: " + path).join("\n") +
+              "\nSitemap: " +
+              publicOrigin +
+              "/sitemap.xml\n"
+          : "User-agent: *\nDisallow: /\n",
+      );
+  });
   app.get("/api/v1/system/capabilities", (_req, res) =>
     send(res, {
       mode: production
@@ -305,6 +392,9 @@ export function createApp(
   app.use("/api/v1/medical-records", records);
   app.use("/api/v1/notifications", notificationDelivery, notifications);
   app.use("/api/v1/search", search);
+  app.use("/api/v1/provider-calendar", providerCalendar);
+  app.use("/api/v1/demo-checkin", demoCheckin);
+  app.use("/api/v1/operational-tools", operationalTools);
   app.use("/api/v1/support-workflow", supportWorkflow);
   app.use("/api/v1/admin/operations", adminOperations);
   app.use("/api/v1/support", supportExtended);

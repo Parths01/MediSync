@@ -1,5 +1,5 @@
 // Educational public offline shell only. No application routes, API responses or user data are stored.
-const CACHE = "medisync-public-offline-v1";
+const CACHE = "medisync-public-offline-v2";
 const PREFIX = "medisync-public-offline-";
 const ASSETS = new Set([
   "/offline.html",
@@ -39,11 +39,48 @@ self.addEventListener("install", (event) => {
             throw Error("Static offline resource unavailable");
           await cache.put(request, response);
         }
-        await self.skipWaiting();
+        // First install activates naturally; updates wait while the previous worker has clients.
       } catch (error) {
         await caches.delete(CACHE);
         throw error;
       }
+    })(),
+  );
+});
+function isPublicWindowUrl(raw) {
+  try {
+    const url = new URL(raw);
+    return (
+      url.origin === self.location.origin &&
+      PUBLIC_ROUTES.has(url.pathname) &&
+      !url.search &&
+      !url.hash
+    );
+  } catch {
+    return false;
+  }
+}
+// Only an explicit message from a same-origin public window may activate a waiting update.
+self.addEventListener("message", (event) => {
+  const source = event.source,
+    data = event.data;
+  if (
+    !data ||
+    typeof data !== "object" ||
+    data.type !== "SKIP_WAITING" ||
+    Object.keys(data).length !== 1 ||
+    !source ||
+    typeof source.id !== "string" ||
+    typeof source.url !== "string" ||
+    source.type !== "window"
+  )
+    return;
+  if (!isPublicWindowUrl(source.url)) return;
+  event.waitUntil(
+    (async () => {
+      const client = await self.clients.get(source.id);
+      if (client && client.type === "window" && isPublicWindowUrl(client.url))
+        await self.skipWaiting();
     })(),
   );
 });
@@ -69,8 +106,9 @@ self.addEventListener("fetch", (event) => {
   if (ASSETS.has(url.pathname) && request.mode !== "navigate") {
     event.respondWith(
       (async () => {
-        const cache = await caches.open(CACHE);
-        return (await cache.match(url.href)) || fetch(request);
+        return (
+          (await caches.match(url.href, { cacheName: CACHE })) || fetch(request)
+        );
       })(),
     );
   } else if (request.mode === "navigate" && PUBLIC_ROUTES.has(url.pathname)) {
@@ -79,10 +117,10 @@ self.addEventListener("fetch", (event) => {
         try {
           return await fetch(request);
         } catch {
-          const cache = await caches.open(CACHE);
           return (
-            (await cache.match(
+            (await caches.match(
               new URL("/offline.html", self.location.origin).href,
+              { cacheName: CACHE },
             )) || Response.error()
           );
         }

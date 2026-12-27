@@ -1,0 +1,39 @@
+.pwa-update-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  max-width: 1240px;
+  margin: 12px auto;
+  padding: 14px 20px;
+  border: 1px solid var(--soft);
+  border-left: 4px solid var(--primary-text);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--text);
+  width: calc(100% - 32px);
+}
+.pwa-update-notice > div {
+  min-width: 0;
+}
+.pwa-update-notice p {
+  line-height: 1.5;
+  font-size: 0.89rem;
+  color: var(--muted);
+}
+.pwa-update-notice p strong {
+  color: var(--text);
+}
+.pwa-update-notice .button {
+  flex-shrink: 0;
+}
+@media (max-width: 560px) {
+  .pwa-update-notice {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 12px;
+  }
+  .pwa-update-notice .button {
+    white-space: normal;
+  }
+}

@@ -1,0 +1,51 @@
+.operational-panel {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.operational-panel h3 {
+  margin-top: 1.4rem;
+}
+.operational-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.8rem;
+  align-items: end;
+  margin: 1rem 0;
+}
+.operational-form label,
+.operational-form input,
+.operational-form select {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+}
+.operational-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 0.8rem;
+}
+.operational-list article,
+.operational-detail {
+  min-width: 0;
+  border: 1px solid var(--border, #cbd5e1);
+  border-radius: 12px;
+  padding: 1rem;
+  overflow-wrap: anywhere;
+}
+.operational-list h3,
+.operational-list h4 {
+  margin: 0 0 0.4rem;
+}
+.operational-detail {
+  margin-top: 1rem;
+}
+.operational-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.operational-panel button {
+  white-space: normal;
+  max-width: 100%;
+}

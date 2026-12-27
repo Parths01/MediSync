@@ -10,6 +10,7 @@ import { createRoot } from "react-dom/client";
 import "./style.css";
 import { loadCapabilities, type Capabilities } from "./capabilities";
 import { configurePublicPwa } from "./pwa-registration";
+import { PwaUpdateNotice } from "./pwa-update";
 import { applyMetadata } from "./metadata";
 import { discardActionToken } from "./action-fragment";
 const DemoApp = lazy(() => import("./demo-app"));
@@ -78,20 +79,29 @@ function CapabilityBootstrap() {
       </main>
     );
   return (
-    <Suspense fallback={<Loading />}>
-      {capability.mode === "restricted_account" ||
-      capability.mode === "restricted_scheduling" ? (
-        <RestrictedAccountPortal capabilities={capability} />
-      ) : (
-        <DemoApp
-          publicDemo={
-            capability.mode === "educational_demo" &&
-            !capability.production &&
-            capability.demoEnabled
-          }
-        />
-      )}
-    </Suspense>
+    <>
+      <PwaUpdateNotice
+        enabled={
+          capability.mode === "educational_demo" &&
+          !capability.production &&
+          capability.demoEnabled
+        }
+      />
+      <Suspense fallback={<Loading />}>
+        {capability.mode === "restricted_account" ||
+        capability.mode === "restricted_scheduling" ? (
+          <RestrictedAccountPortal capabilities={capability} />
+        ) : (
+          <DemoApp
+            publicDemo={
+              capability.mode === "educational_demo" &&
+              !capability.production &&
+              capability.demoEnabled
+            }
+          />
+        )}
+      </Suspense>
+    </>
   );
 }
 createRoot(document.getElementById("root")!).render(<CapabilityBootstrap />);
