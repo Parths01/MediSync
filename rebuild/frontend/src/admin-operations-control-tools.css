@@ -1,0 +1,96 @@
+.oc-panel {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+}
+.oc-panel p,
+.oc-panel h2,
+.oc-panel h3,
+.oc-panel h4,
+.oc-panel dl {
+  margin: 0;
+}
+.oc-heading,
+.oc-actions {
+  display: flex;
+  align-items: start;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+.oc-heading {
+  justify-content: space-between;
+}
+.oc-section {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  border-top: 1px solid rgba(100, 116, 139, 0.2);
+  padding-top: 1rem;
+}
+.oc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+  gap: 0.75rem;
+  min-width: 0;
+}
+.oc-card,
+.oc-grid > div {
+  display: grid;
+  gap: 0.45rem;
+  border: 1px solid rgba(8, 118, 113, 0.25);
+  border-radius: 12px;
+  padding: 0.85rem;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.oc-grid dd {
+  margin: 0;
+  font-weight: 700;
+  font-size: 1.15rem;
+}
+.oc-grid dt {
+  font-size: 0.86rem;
+}
+.oc-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.65rem;
+  min-width: 0;
+}
+.oc-form .oc-check {
+  display: flex;
+  gap: 0.55rem;
+  align-items: start;
+  min-height: 44px;
+}
+.oc-check input {
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  accent-color: #08766f;
+}
+.oc-panel .button {
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+}
+.oc-error,
+.oc-success {
+  padding: 0.75rem;
+  border-radius: 8px;
+  font-weight: 600;
+}
+.oc-error {
+  background: #fff1f2;
+  color: #991b1b;
+}
+.oc-success {
+  background: #ecfdf5;
+  color: #065f46;
+}
+.oc-panel :focus-visible {
+  outline: 2px solid #08766f;
+  outline-offset: 3px;
+}

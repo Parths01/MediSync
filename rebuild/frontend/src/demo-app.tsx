@@ -1,3 +1,4 @@
+import { AdminOperationsControlTools } from "./admin-operations-control-tools";
 import {
   StructuredArticleEditor,
   StructuredArticleBody,
@@ -3955,7 +3956,11 @@ function CareRequests({ kind }: { kind: CatalogKind }) {
             <Waiting />
           ) : (
             (list.data || []).map((x) => (
-              <div key={rowId(x)} className="record-row" data-testid={"care-request-"+rowId(x)}>
+              <div
+                key={rowId(x)}
+                className="record-row"
+                data-testid={"care-request-" + rowId(x)}
+              >
                 <span className="glyph">
                   {pharmacy ? <Pill /> : <FlaskConical />}
                 </span>
@@ -8856,6 +8861,7 @@ function AuditSummary() {
       {user?.isDemo && user.role === "super_admin" && (
         <>
           <AdminOperationsTools api={api} />
+          <AdminOperationsControlTools api={api} />
           <AdminReportTools api={api} download={downloadTrainingReport} />
         </>
       )}

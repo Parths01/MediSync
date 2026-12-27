@@ -15,6 +15,8 @@ try {
     "demo_vaccination_plans",
     "demo_reminder_expiry",
     "demo_reminder_imports",
+    "demo_local_job_controls",
+    "demo_local_job_runs",
     "demo_article_review_metadata",
     "demo_newsletter_preferences",
     "demo_service_feedback",
