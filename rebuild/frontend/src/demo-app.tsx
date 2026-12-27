@@ -2784,7 +2784,7 @@ async function downloadProfileSummary(path: string) {
   const url = URL.createObjectURL(blob),
     anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = "medisync-demo-profile-summary.pdf";
+  anchor.download = "medisync-demo-account-summary.pdf";
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
