@@ -1,3 +1,8 @@
+import { PharmacyCartTools, LabPackageTools } from "./cart-package-tools";
+import {
+  DemoSecurityAlerts,
+  DemoVaccinationTools,
+} from "./security-vaccination-tools";
 import {
   PharmacySupplyTools,
   LabAssignmentTools,
@@ -2886,7 +2891,10 @@ function ProfilePage() {
         )}
       </section>
       {auth.user?.isDemo && auth.user.role === "patient" && (
-        <PatientProfileTools api={api} download={downloadProfileSummary} />
+        <>
+          <PatientProfileTools api={api} download={downloadProfileSummary} />
+          <DemoVaccinationTools api={api} />
+        </>
       )}
     </>
   );
@@ -3995,6 +4003,18 @@ function CareRequests({ kind }: { kind: CatalogKind }) {
           )}
         </section>
       </div>
+      {user?.isDemo && user.role === "patient" && pharmacy && (
+        <PharmacyCartTools api={api} onChanged={list.reload} />
+      )}
+      {user?.isDemo &&
+        (user.role === "patient" || user.role === "lab_technician") &&
+        !pharmacy && (
+          <LabPackageTools
+            api={api}
+            patient={user.role === "patient"}
+            download={downloadPackageCalendar}
+          />
+        )}
       {user?.isDemo && user.role === "pharmacist" && pharmacy && (
         <>
           <PharmacyInventoryTools api={api} />
@@ -7982,6 +8002,7 @@ function SecurityPage() {
           </button>
         )}
       </section>
+      {auth.user?.isDemo && <DemoSecurityAlerts api={api} />}
     </>
   );
 }
@@ -9372,6 +9393,36 @@ function AccountVerification() {
       )}
     </section>
   );
+}
+async function downloadPackageCalendar(path: string) {
+  if (!/^\/demo-lab-packages\/bookings\/\d+\/calendar\.ics$/.test(path))
+    throw Error("Invalid local package calendar path.");
+  const get = () =>
+    fetch("/api/v1" + path, {
+      credentials: "include",
+      cache: "no-store",
+      headers: { Accept: "text/calendar" },
+    });
+  let r = await get();
+  if (r.status === 401) {
+    await refreshSession();
+    r = await get();
+  }
+  if (
+    !r.ok ||
+    !r.headers.get("content-type")?.toLowerCase().startsWith("text/calendar")
+  )
+    throw Error("Private fictional calendar unavailable.");
+  const blob = await r.blob();
+  if (blob.size > 32768) throw Error("Calendar exceeds expected size.");
+  const url = URL.createObjectURL(blob),
+    anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = "medisync-demo-lab-package.ics";
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 async function downloadCalendar(id: number | string) {
   const get = () =>

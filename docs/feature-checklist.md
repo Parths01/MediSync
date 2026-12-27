@@ -88,3 +88,7 @@ Targets A055/A059/A110: owner versioned personal fictional notes and latest-only
 ### P7 candidate verification scope
 
 Targets A086/A089/A093/A095/A129: actual local synthetic supplier/stock receipt analytics, explicit lab technician assignment/custody, branch/department/staff placement and scoped operational hours/service settings gates, maintenance, training room schedule and redacted occupancy/workforce aggregate reporting. Actual regulated care, equipment certification, licensing/real purchasing and external data remain blocked. No acceptance credit until exact CI and main promotion.
+
+### P8 candidate verification scope
+
+Targets A028/A033/A085/A090: temporary synthetic failed-password lock and owner alerts/recovery, fictional vaccination marker overview, actual synthetic cart/wishlist/request lifecycle and package catalog/reviewer/calendar request with illustrative prices. No real medical or financial claim; acceptance only after exact integrated CI and main promotion.

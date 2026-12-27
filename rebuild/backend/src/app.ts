@@ -1,3 +1,6 @@
+import { demoPharmacyShopping } from "./demo-pharmacy-shopping.js";
+import { demoLabPackages } from "./demo-lab-packages.js";
+import { demoSecurity, demoVaccination } from "./demo-security-vaccination.js";
 import { demoHospitalAdmin } from "./demo-hospital-admin.js";
 import { demoLabAssignment } from "./demo-lab-assignment.js";
 import { demoPharmacySupply } from "./demo-pharmacy-supply.js";
@@ -424,6 +427,10 @@ export function createApp(
   app.use("/api/v1/demo-checkin", demoCheckin);
   app.use("/api/v1/operational-tools", operationalTools);
   app.use("/api/v1/demo-hospital-admin", demoHospitalAdmin);
+  app.use("/api/v1/demo-security", demoSecurity);
+  app.use("/api/v1/demo-pharmacy-shopping", demoPharmacyShopping);
+  app.use("/api/v1/demo-lab-packages", demoLabPackages);
+  app.use("/api/v1/demo-vaccination", demoVaccination);
   app.use("/api/v1/demo-lab-assignment", demoLabAssignment);
   app.use("/api/v1/demo-pharmacy-supply", demoPharmacySupply);
   app.use("/api/v1/support-workflow", supportWorkflowAnalytics);

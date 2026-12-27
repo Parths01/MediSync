@@ -1,0 +1,23 @@
+-- Fictional catalog packages and administrative date requests. Not clinical bookings.
+CREATE TABLE IF NOT EXISTS demo_lab_packages (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,lab_id BIGINT UNSIGNED NOT NULL,
+ label ENUM('DEMO-PACKAGE-A','DEMO-PACKAGE-B','DEMO-PACKAGE-C') NOT NULL,
+ illustrative_price_paise INT UNSIGNED NOT NULL CHECK(illustrative_price_paise BETWEEN 10000 AND 30000),
+ enabled BOOLEAN NOT NULL DEFAULT TRUE,created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ UNIQUE(lab_id,label),UNIQUE(id,lab_id),FOREIGN KEY(lab_id) REFERENCES organizations(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS demo_lab_package_items (
+ package_id BIGINT UNSIGNED NOT NULL,lab_id BIGINT UNSIGNED NOT NULL,test_id BIGINT UNSIGNED NOT NULL,
+ PRIMARY KEY(package_id,test_id),FOREIGN KEY(package_id,lab_id) REFERENCES demo_lab_packages(id,lab_id),
+ FOREIGN KEY(lab_id,test_id) REFERENCES lab_catalog(lab_id,test_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS demo_lab_package_bookings (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,patient_id BIGINT UNSIGNED NOT NULL,package_id BIGINT UNSIGNED NOT NULL,lab_id BIGINT UNSIGNED NOT NULL,
+ requested_date DATE NOT NULL,status ENUM('REQUESTED','REVIEWED','DECLINED','CANCELLED') NOT NULL DEFAULT 'REQUESTED',
+ illustrative_price_paise INT UNSIGNED NOT NULL CHECK(illustrative_price_paise BETWEEN 10000 AND 30000),
+ active_date DATE GENERATED ALWAYS AS (CASE WHEN status IN ('REQUESTED','REVIEWED') THEN requested_date ELSE NULL END) STORED,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ UNIQUE(patient_id,package_id,active_date),FOREIGN KEY(patient_id) REFERENCES users(id),
+ FOREIGN KEY(package_id,lab_id) REFERENCES demo_lab_packages(id,lab_id),INDEX(lab_id,status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

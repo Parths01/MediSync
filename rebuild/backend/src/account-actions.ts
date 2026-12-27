@@ -1,3 +1,4 @@
+import { clearDemoLoginLock } from "./demo-security-core.js";
 import { Router } from "express";
 import { createHmac, randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
@@ -184,6 +185,7 @@ export function accountActions(fixture?: SandboxMail) {
           nextHash,
           guess.userId,
         ]);
+        await clearDemoLoginLock(tx, guess.userId, true, true);
         await execute(
           tx,
           "UPDATE sessions SET revoked_at=COALESCE(revoked_at,UTC_TIMESTAMP()) WHERE user_id=?",

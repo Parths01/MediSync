@@ -2381,8 +2381,32 @@ test("demo-only account action transport, hashed purpose/expiry/single-use token
   await recover(mail);
   const usable = raw();
   assert.equal((await verify(usable)).status, 400);
+  await execute(
+    pool,
+    "INSERT INTO demo_security_login_state(user_id,failed_count,window_started_at,locked_until) VALUES(?,5,UTC_TIMESTAMP(),DATE_ADD(UTC_TIMESTAMP(),INTERVAL 5 MINUTE)) ON DUPLICATE KEY UPDATE failed_count=5,window_started_at=UTC_TIMESTAMP(),locked_until=DATE_ADD(UTC_TIMESTAMP(),INTERVAL 5 MINUTE)",
+    [user.insertId],
+  );
   const done = await reset(usable);
   assert.equal(done.status, 200);
+  const [securityState] = await rows<{
+    count: number;
+    lockedUntil: string | null;
+  }>(
+    pool,
+    "SELECT failed_count AS count,locked_until AS lockedUntil FROM demo_security_login_state WHERE user_id=?",
+    [user.insertId],
+  );
+  assert.equal(securityState?.count, 0);
+  assert.equal(securityState?.lockedUntil, null);
+  assert.ok(
+    (
+      await rows(
+        pool,
+        "SELECT id FROM demo_security_alerts WHERE user_id=? AND kind='PASSWORD_RECOVERY'",
+        [user.insertId],
+      )
+    ).length,
+  );
   assert.ok(!JSON.stringify(done.body).includes(usable));
   assert.equal((await reset(usable)).status, 400);
   assert.equal((await x.get("/api/v1/auth/me")).status, 401);
