@@ -1512,4 +1512,10 @@ test("measure automated accessibility of public landing and synthetic dashboard"
       2,
     ),
   );
+  const highImpact = report.flatMap((entry) =>
+    entry.violations
+      .filter((rule) => rule.impact === "serious" || rule.impact === "critical")
+      .map((rule) => ({ page: entry.page, id: rule.id, nodes: rule.nodes })),
+  );
+  expect(highImpact, "Measured serious or critical accessibility violations").toEqual([]);
 });

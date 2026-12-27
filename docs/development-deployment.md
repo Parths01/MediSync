@@ -45,7 +45,7 @@ This preserves named demo volumes. Do not use `down -v` unless you explicitly in
 
 Use a fresh GitHub-hosted runner, unique Compose project name (e.g. `medisync-demo-ci-${GITHUB_RUN_ID}`), generated demo env file, config validation, image build and `python3 docker/smoke-demo.py`. The smoke exercises readiness, SPA shell, actual public API, machine-readable API docs, login of synthetic demo account and authenticated session/logout through the same-origin loopback proxy. The API and MySQL must have no published ports. CI should clean up its **own disposable** project in an always-run step with `down -v`; never use broad prune commands or remove unrelated volumes. Record the Docker Compose build/runtime result separately from existing MySQL integration and Chromium CI.
 
-Container definitions have not been run locally when Docker is unavailable; CI container smoke is the verification gate. The existing test runner still uses its distinct `medisync_rebuild_test` schema, never this project's data.
+Container definitions were not executable in the cloud editing sandbox (Docker unavailable), but exact GitHub Actions [run 52149130179](https://github.com/Parths01/MediSync/actions/runs/52149130179) passed the real build, runtime, TLS authentication and same-origin synthetic login/logout smoke. The existing test runner still uses its distinct `medisync_rebuild_test` schema, never this project's data.
 
 ## Synthetic backups, restart and monitoring
 

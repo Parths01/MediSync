@@ -10,6 +10,7 @@
   --soft: #e2e8f0;
   --primary: #0f766e;
   --primary-bright: #0d9488;
+  --primary-text: #0f766e;
   --mint: #ccfbf1;
   --blue: #0284c7;
   --accent: #38bdf8;
@@ -26,6 +27,7 @@
   --mint: #143a39;
   --primary: #0f766e;
   --primary-bright: #5eead4;
+  --primary-text: #5eead4;
   --shadow: 0 14px 40px rgba(0, 0, 0, 0.24);
   background: var(--bg);
   color: var(--text);
@@ -176,7 +178,7 @@ small {
   align-items: center;
   gap: 6px;
   font-weight: 650;
-  color: var(--primary-bright);
+  color: var(--primary-text);
 }
 .text-link:hover,
 .inline-link:hover {
@@ -198,7 +200,7 @@ small {
   height: 43px;
 }
 .logo > span > span {
-  color: var(--primary-bright);
+  color: var(--primary-text);
 }
 .logo small {
   display: block;
@@ -234,7 +236,7 @@ small {
 }
 .public-nav a.active,
 .public-nav a:hover {
-  color: var(--primary-bright);
+  color: var(--primary-text);
 }
 .header-actions {
   display: flex;
@@ -252,7 +254,7 @@ small {
   border: 1px solid #0d948833;
   border-radius: 999px;
   padding: 7px 11px;
-  color: var(--primary-bright);
+  color: var(--primary-text);
   background: color-mix(in srgb, var(--mint), transparent 55%);
   font-size: 0.78rem;
 }
@@ -286,7 +288,7 @@ small {
   margin: 22px 0;
 }
 .hero-copy h1 span {
-  color: var(--primary-bright);
+  color: var(--primary-text);
 }
 .hero-copy > p {
   font-size: 1.14rem;
@@ -306,7 +308,7 @@ small {
 }
 .hero-search > svg {
   flex-shrink: 0;
-  color: var(--primary-bright);
+  color: var(--primary-text);
 }
 .hero-search input {
   min-width: 0;
@@ -333,7 +335,7 @@ small {
 .small-note svg,
 .fine-print svg {
   flex-shrink: 0;
-  color: var(--primary-bright);
+  color: var(--primary-text);
 }
 .hero-art {
   position: relative;
@@ -468,7 +470,7 @@ small {
 .kicker {
   font-size: 0.81rem;
   font-weight: 700;
-  color: var(--primary-bright);
+  color: var(--primary-text);
   display: block;
   margin-bottom: 9px;
 }
@@ -545,7 +547,7 @@ small {
   color: var(--text);
 }
 .footer a:hover {
-  color: var(--primary-bright);
+  color: var(--primary-text);
 }
 .copyright {
   grid-column: 1/-1;
@@ -587,7 +589,7 @@ small {
   border-right: 1px solid var(--soft);
 }
 .filter-bar label svg {
-  color: var(--primary-bright);
+  color: var(--primary-text);
   flex-shrink: 0;
 }
 .filter-bar input {
@@ -618,7 +620,7 @@ small {
   border-radius: 18px;
   display: grid;
   place-items: center;
-  color: var(--primary-bright);
+  color: var(--primary-text);
   flex-shrink: 0;
 }
 .doctor-info {
@@ -968,7 +970,7 @@ small {
   margin-bottom: 12px;
 }
 .privacy-note svg {
-  color: var(--primary-bright);
+  color: var(--primary-text);
   flex-shrink: 0;
 }
 .privacy-note p {
@@ -1021,7 +1023,7 @@ small {
   height: 40px;
   border-radius: 50%;
   background: var(--mint);
-  color: var(--primary-bright);
+  color: var(--primary-text);
   font-weight: 750;
   flex-shrink: 0;
 }
@@ -1127,7 +1129,7 @@ small {
   color: var(--muted);
 }
 .action-row:hover {
-  color: var(--primary-bright);
+  color: var(--primary-text);
 }
 .stat-card {
   display: flex;
@@ -1145,7 +1147,7 @@ small {
   font-variant-numeric: tabular-nums;
 }
 .stat-card a {
-  color: var(--primary-bright);
+  color: var(--primary-text);
   font-size: 0.86rem;
   font-weight: 650;
 }
