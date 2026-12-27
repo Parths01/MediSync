@@ -2,7 +2,7 @@
   "info": {
     "name": "MediSync — offline contract collection",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Read-only offline generation from exact checked-in API contracts. No live host, authentication data, clinical data or request execution. All base/origin variables intentionally blank. Configure only approved targets, use manually, and do not run state-changing operations in bulk. Cookie authentication uses the private local cookie jar; do not share/export cookies.\n\nopenapi.json: SHA-256 41cab9c0e48a149747f7377cd1a7a7e62f6e4667b943618836bf6817e8ec8abf\nopenapi.production.json: SHA-256 7014cf386638dcabc46a4522aa8b45efa92df3fa6b8aab2c3960b39899fabb3e\nopenapi.scheduling.json: SHA-256 bd106e7efb1372e1b45abe5478f321ff401b34a6a6dd93f94d084926ffdaf936"
+    "description": "Read-only offline generation from exact checked-in API contracts. No live host, authentication data, clinical data or request execution. All base/origin variables intentionally blank. Configure only approved targets, use manually, and do not run state-changing operations in bulk. Cookie authentication uses the private local cookie jar; do not share/export cookies.\n\nopenapi.json: SHA-256 5734ae76097a3ee687112f862b8de36c7206e30f404e01d46c8aa356af8e2453\nopenapi.production.json: SHA-256 7014cf386638dcabc46a4522aa8b45efa92df3fa6b8aab2c3960b39899fabb3e\nopenapi.scheduling.json: SHA-256 bd106e7efb1372e1b45abe5478f321ff401b34a6a6dd93f94d084926ffdaf936"
   },
   "variable": [
     {
@@ -5328,7 +5328,7 @@
                   ],
                   "variable": []
                 },
-                "description": "Source: openapi.json — GET /api/v1/admin/audit/summary\n\nGET /api/v1/admin/audit/summary\n\nDemo super_admin. Aggregate-only synthetic actor audit counts grouped by resource/action (top 100), IST days and login event; no raw audit records, actor IDs, health data, or real account events.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: query periodDays (optional) — string; allowed: 7, 30, 90"
+                "description": "Source: openapi.json — GET /api/v1/admin/audit/summary\n\nGET /api/v1/admin/audit/summary\n\nDemo super_admin. Aggregate-only synthetic actor audit counts grouped by resource/action (top 500), IST days and login event; no raw audit records, actor IDs, health data, or real account events.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: query periodDays (optional) — string; allowed: 7, 30, 90"
               },
               "response": []
             }

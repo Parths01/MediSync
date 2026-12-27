@@ -17518,7 +17518,7 @@
           "Admin"
         ],
         "summary": "GET /api/v1/admin/audit/summary",
-        "description": "Demo super_admin. Aggregate-only synthetic actor audit counts grouped by resource/action (top 100), IST days and login event; no raw audit records, actor IDs, health data, or real account events.",
+        "description": "Demo super_admin. Aggregate-only synthetic actor audit counts grouped by resource/action (top 500), IST days and login event; no raw audit records, actor IDs, health data, or real account events.",
         "security": [
           {
             "SessionCookie": []
