@@ -10,7 +10,8 @@ async function login(page:Page,email:string){
 test("advanced public city filters return actual eligible results and save only explicit public suggestions privately",async({page,browser})=>{
  const visitor=await browser.newContext();try{const publicPage=await visitor.newPage();await publicPage.goto(base+"/doctors");await publicPage.getByRole("button",{name:"Advanced search",exact:true}).click();const publicDialog=publicPage.getByRole("dialog",{name:"Advanced search",exact:true});await expect(publicDialog).toBeVisible();await expect(publicDialog.getByRole("button",{name:"Own private titles"})).toHaveCount(0);await publicDialog.getByLabel("Advanced search category").selectOption("doctor");await publicDialog.getByRole("button",{name:"Run advanced search"}).click();await expect(publicDialog.locator("article").first()).toBeVisible();await expect(publicDialog.getByRole("button",{name:"Save public suggestion"})).toHaveCount(0)}finally{await visitor.close().catch(()=>{})}
  await login(page,"patient@demo.invalid");
- await page.getByRole("button",{name:"Advanced search",exact:true}).click();const dialog=page.getByRole("dialog",{name:"Advanced search",exact:true});
+ await page.goto(base+"/dashboard");
+ const overviewSearch=page.locator("main.app-content").getByRole("button",{name:"Advanced search",exact:true});await expect(overviewSearch).toHaveCount(1);await overviewSearch.click();const dialog=page.getByRole("dialog",{name:"Advanced search",exact:true});
  const form=dialog.getByRole("form",{name:"Advanced search filters"});
  await form.getByLabel("Advanced search category").selectOption("doctor");
  await form.getByLabel("Result sort").selectOption("distance");
@@ -23,7 +24,7 @@ test("advanced public city filters return actual eligible results and save only 
  const recentPath="/api/v1/demo-advanced-search/recents",recents=await page.request.get(base+recentPath);expect(recents.ok()).toBeTruthy();
  // Clear only this synthetic fixture's prior suggestion state; no raw query stored.
  const clear=await page.request.delete(base+recentPath,{headers,data:{}});expect(clear.ok()).toBeTruthy();
- await dialog.getByRole("button",{name:"Close advanced search"}).click();await page.getByRole("button",{name:"Advanced search",exact:true}).click();
+ await dialog.getByRole("button",{name:"Close advanced search"}).click();await overviewSearch.click();
  await form.getByLabel("Advanced search category").selectOption("doctor");await form.getByLabel("Destination city").selectOption("Pune");await form.getByLabel("Search text").fill(entry.title.slice(0,100));
  await form.getByRole("button",{name:"Run advanced search"}).click();await expect(row).toBeVisible();
  const saved=page.waitForResponse(r=>new URL(r.url()).pathname===recentPath&&r.request().method()==="POST");
