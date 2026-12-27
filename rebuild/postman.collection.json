@@ -2,7 +2,7 @@
   "info": {
     "name": "MediSync — offline contract collection",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Read-only offline generation from exact checked-in API contracts. No live host, authentication data, clinical data or request execution. All base/origin variables intentionally blank. Configure only approved targets, use manually, and do not run state-changing operations in bulk. Cookie authentication uses the private local cookie jar; do not share/export cookies.\n\nopenapi.json: SHA-256 89384ee60e0e2544d14df18157cfb2ea46d08992cb2605f54c25082d5dc14705\nopenapi.production.json: SHA-256 7014cf386638dcabc46a4522aa8b45efa92df3fa6b8aab2c3960b39899fabb3e\nopenapi.scheduling.json: SHA-256 bd106e7efb1372e1b45abe5478f321ff401b34a6a6dd93f94d084926ffdaf936"
+    "description": "Read-only offline generation from exact checked-in API contracts. No live host, authentication data, clinical data or request execution. All base/origin variables intentionally blank. Configure only approved targets, use manually, and do not run state-changing operations in bulk. Cookie authentication uses the private local cookie jar; do not share/export cookies.\n\nopenapi.json: SHA-256 341f63c4017502ba226e544cb2a85d8af67a8e232fb9e928206eb12d15bd76f0\nopenapi.production.json: SHA-256 7014cf386638dcabc46a4522aa8b45efa92df3fa6b8aab2c3960b39899fabb3e\nopenapi.scheduling.json: SHA-256 bd106e7efb1372e1b45abe5478f321ff401b34a6a6dd93f94d084926ffdaf936"
   },
   "variable": [
     {
@@ -15134,6 +15134,392 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"branchId\": null,\n  \"confirmedTraining\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Synthetic Advanced Public Search",
+          "item": [
+            {
+              "name": "GET /api/v1/demo-advanced-search/options",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-advanced-search/options",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-advanced-search",
+                    "options"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — GET /api/v1/demo-advanced-search/options\n\nGET /api/v1/demo-advanced-search/options\n\nSynthetic demo only; unavailable in either restricted production profile. Actual stored fictional city anchor labels, fixed eight public result categories, specialty list max100. No user coordinates.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here."
+              },
+              "response": []
+            },
+            {
+              "name": "GET /api/v1/demo-advanced-search/public",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-advanced-search/public",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-advanced-search",
+                    "public"
+                  ],
+                  "query": [
+                    {
+                      "key": "q",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string"
+                    },
+                    {
+                      "key": "category",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string; allowed: all, doctor, hospital, pharmacy, laboratory, insurer, medicine, lab_test, article"
+                    },
+                    {
+                      "key": "page",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string; Integer 1..20 inclusive"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string; Integer 1..20 inclusive"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string; allowed: relevance, distance, price, rating, title"
+                    },
+                    {
+                      "key": "city",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string"
+                    },
+                    {
+                      "key": "originCity",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string"
+                    },
+                    {
+                      "key": "maxDistanceKm",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string; Integer 1..3000 inclusive"
+                    },
+                    {
+                      "key": "specialty",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string"
+                    },
+                    {
+                      "key": "maxFeePaise",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string; Integer 0..100000 inclusive"
+                    },
+                    {
+                      "key": "minRating",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string; Integer 1..5 inclusive"
+                    },
+                    {
+                      "key": "language",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string; allowed: en, hi, mr, gu"
+                    },
+                    {
+                      "key": "consultationType",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string; allowed: in_person, online"
+                    },
+                    {
+                      "key": "availableOnly",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  schema-defined"
+                    }
+                  ],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — GET /api/v1/demo-advanced-search/public\n\nGET /api/v1/demo-advanced-search/public\n\nSynthetic demo only; unavailable in either restricted production profile. Eight public synthetic categories, q optional sanitized FULLTEXT boolean tokens + escaped matching; fixed bounded row relevance (not private/corpus score), page/limit 1–20 defaults1/10. Doctor-only advanced fee/rating/language/type/specialty/availability facets; city/origin filters doctor/org; distance sort/cap require stored selected city anchor, missing geometry null and never guessed. Distances are fictional city-center exercises, not user/device/clinic location. Actual free future availability and eligible published synthetic rating; no private search or clinical recommendation.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: query q (optional) — string\nquery category (optional) — string; allowed: all, doctor, hospital, pharmacy, laboratory, insurer, medicine, lab_test, article\nquery page (optional) — string; Integer 1..20 inclusive\nquery limit (optional) — string; Integer 1..20 inclusive\nquery sort (optional) — string; allowed: relevance, distance, price, rating, title\nquery city (optional) — string\nquery originCity (optional) — string\nquery maxDistanceKm (optional) — string; Integer 1..3000 inclusive\nquery specialty (optional) — string\nquery maxFeePaise (optional) — string; Integer 0..100000 inclusive\nquery minRating (optional) — string; Integer 1..5 inclusive\nquery language (optional) — string; allowed: en, hi, mr, gu\nquery consultationType (optional) — string; allowed: in_person, online\nquery availableOnly (optional) — schema-defined"
+              },
+              "response": []
+            },
+            {
+              "name": "GET /api/v1/demo-advanced-search/recents",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-advanced-search/recents",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-advanced-search",
+                    "recents"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — GET /api/v1/demo-advanced-search/recents\n\nGET /api/v1/demo-advanced-search/recents\n\nSynthetic demo only; unavailable in either restricted production profile. Newest at most20 owner explicitly selected public IDs, revalidate current public visibility; archived/ineligible results omitted. No raw search text.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here."
+              },
+              "response": []
+            },
+            {
+              "name": "POST /api/v1/demo-advanced-search/recents",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-advanced-search/recents",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-advanced-search",
+                    "recents"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — POST /api/v1/demo-advanced-search/recents\n\nPOST /api/v1/demo-advanced-search/recents\n\nSynthetic demo only; unavailable in either restricted production profile. Explicit confirmed public selection; verify currently public fictional item, upsert timestamp and prune to20. No private/raw search text.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\ncategory (required) — string; allowed: doctor, hospital, pharmacy, laboratory, insurer, medicine, lab_test, article\nitemId (required) — integer\nconfirmedPublic (required) — schema-defined",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"category\": null,\n  \"itemId\": null,\n  \"confirmedPublic\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "DELETE /api/v1/demo-advanced-search/recents",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-advanced-search/recents",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-advanced-search",
+                    "recents"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — DELETE /api/v1/demo-advanced-search/recents\n\nDELETE /api/v1/demo-advanced-search/recents\n\nSynthetic demo only; unavailable in either restricted production profile. Clear own public selection metadata only.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Synthetic Public Overview",
+          "item": [
+            {
+              "name": "GET /api/v1/demo-public-overview",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-public-overview",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-public-overview"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — GET /api/v1/demo-public-overview\n\nGET /api/v1/demo-public-overview\n\nSynthetic demo only; unavailable in either restricted production profile. Actual eligible fictional platform counts and bounded public lists: top8 specialties, up to6 available doctors,12 hospitals,6 published platform-help articles,5 moderated current feedback ratings (comment always null). No identity of patients or clinical content, never genuine provider/statistics/testimonials.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Synthetic Realtime Inbox",
+          "item": [
+            {
+              "name": "GET /api/v1/demo-realtime/notification-preference",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-realtime/notification-preference",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-realtime",
+                    "notification-preference"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — GET /api/v1/demo-realtime/notification-preference\n\nGET /api/v1/demo-realtime/notification-preference\n\nSynthetic demo only; unavailable in either restricted production profile. Own independent notification metadata opt-in, default false, available only explicitly enabled isolated demo runtime; REST inbox authoritative.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here."
+              },
+              "response": []
+            },
+            {
+              "name": "PATCH /api/v1/demo-realtime/notification-preference",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-realtime/notification-preference",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-realtime",
+                    "notification-preference"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — PATCH /api/v1/demo-realtime/notification-preference\n\nPATCH /api/v1/demo-realtime/notification-preference\n\nSynthetic demo only; unavailable in either restricted production profile. Strict own boolean preference, enabling unavailable runtime 403; disabling permitted. WS current authenticated notification watch provides unread count and latest notification ID only; opt-out/revoke disconnect on revalidation.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\nenabled (required) — boolean",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"enabled\": null\n}",
                   "options": {
                     "raw": {
                       "language": "json"
