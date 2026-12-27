@@ -40,6 +40,18 @@ test("actual imported fictional sample in patient workspace and directory", asyn
     (el as HTMLInputElement).value = value!;
   }, password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard/);
+  const expectedLocale = ["en", "hi", "mr", "gu"].includes(
+    patient.preferredLanguage,
+  )
+    ? patient.preferredLanguage
+    : "en";
+  await expect(page.locator("html")).toHaveAttribute("lang", expectedLocale, {
+    timeout: 15000,
+  });
+  // Use English for the screenshot assertions, then restore the actual imported preference.
+  await page.locator("#medisync-ui-language").selectOption("en");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(
     page.getByRole("heading", { name: /hello, demo/i, level: 1 }),
   ).toBeVisible({ timeout: 15000 });
@@ -70,4 +82,6 @@ test("actual imported fictional sample in patient workspace and directory", asyn
     path: "sample-previews/appointments.png",
     fullPage: true,
   });
+  await page.locator("#medisync-ui-language").selectOption(expectedLocale);
+  await expect(page.locator("html")).toHaveAttribute("lang", expectedLocale);
 });
