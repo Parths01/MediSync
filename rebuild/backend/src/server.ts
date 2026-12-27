@@ -1,3 +1,5 @@
+import { createServer as createHttpServer } from "node:http";
+import { attachDemoRealtime } from "./demo-realtime.js";
 import { startDemoArticlePublication } from "./editorial-extended.js";
 import { startDemoReminderDelivery } from "./inapp-delivery.js";
 import { createServer } from "node:https";
@@ -12,6 +14,7 @@ import {
 
 async function start() {
   const app = createApp();
+  let realtime: ReturnType<typeof attachDemoRealtime> = null;
   const server =
     config.NODE_ENV === "production"
       ? await (async () => {
@@ -24,16 +27,25 @@ async function start() {
             () => console.log("Restricted account HTTPS listener ready"),
           );
         })()
-      : app.listen(config.PORT, config.BIND_HOST, () =>
-          console.log("MediSync API listening on port " + config.PORT),
-        );
+      : (() => {
+          const httpServer = createHttpServer(app);
+          realtime = attachDemoRealtime(httpServer);
+          return httpServer.listen(config.PORT, config.BIND_HOST, () =>
+            console.log("MediSync API listening on port " + config.PORT),
+          );
+        })();
   const stopDelivery = startDemoReminderDelivery(),
     stopPublication = startDemoArticlePublication();
+  let stopping = false;
   for (const signal of ["SIGINT", "SIGTERM"] as const)
     process.on(signal, () => {
+      if (stopping) return;
+      stopping = true;
       stopDelivery();
       stopPublication();
-      server.close(() => pool.end().finally(() => process.exit(0)));
+      const finish = () => void pool.end().finally(() => process.exit(0));
+      if (realtime) void realtime.close().finally(finish);
+      else server.close(finish);
     });
 }
 start().catch(async (error) => {

@@ -1,3 +1,12 @@
+import { RealtimeThreadTools } from "./realtime-tools";
+import { PatientProfileTools, DemoPassportPdf } from "./profile-extended-tools";
+import {
+  LocaleProvider,
+  LanguageSelector,
+  useLocale,
+  dateLocale,
+  type Locale,
+} from "./locale-tools";
 import {
   ProviderCalendarTools,
   DemoCheckInToken,
@@ -268,33 +277,38 @@ const asText = (value: unknown, fallback = "—") =>
   value === null || value === undefined || value === ""
     ? fallback
     : String(value);
-const localTime = (value: unknown) => {
+const localTime = (value: unknown, language: Locale = "en") => {
   if (!value) return "—";
   const dt = new Date(String(value));
   return Number.isNaN(dt.getTime())
     ? String(value)
-    : dt.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+    : dt.toLocaleString(dateLocale(language), {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone: "Asia/Kolkata",
+      });
 };
 const statusLabel = (value: unknown) =>
   asText(value)
     .replace(/_/g, " ")
     .toLowerCase()
     .replace(/^./, (c) => c.toUpperCase());
-const formatINR = (paise: number) =>
+const formatINR = (paise: number, language: Locale = "en") =>
   Number.isFinite(Number(paise))
-    ? new Intl.NumberFormat("en-IN", {
+    ? new Intl.NumberFormat(dateLocale(language), {
         style: "currency",
         currency: "INR",
         maximumFractionDigits: 2,
       }).format(Number(paise) / 100)
     : "Fee unavailable";
 function Logo() {
+  const { t } = useLocale();
   return (
     <Link to="/" className="logo">
       <img src="/assets/medisync-mark.svg" alt="" />
       <span>
         Medi<span>Sync</span>
-        <small>Healthcare, connected.</small>
+        <small>{t("Healthcare, connected.")}</small>
       </span>
     </Link>
   );
@@ -345,7 +359,9 @@ function AuthProvider({ children }: { children: ReactNode }) {
         },
       }}
     >
-      {children}
+      <LocaleProvider api={api} user={user} authLoading={loading}>
+        {children}
+      </LocaleProvider>
     </Auth.Provider>
   );
 }
@@ -388,6 +404,7 @@ function LogoHero() {
   );
 }
 function ThemeToggle() {
+  const { t } = useLocale();
   const [dark, setDark] = useState(
     () => localStorage.getItem("medisync-theme") === "dark",
   );
@@ -398,7 +415,7 @@ function ThemeToggle() {
   return (
     <button
       className="icon-button"
-      aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
+      aria-label={t(dark ? "Switch to light theme" : "Switch to dark theme")}
       onClick={() => setDark((v) => !v)}
     >
       {dark ? <Sun size={19} /> : <Moon size={19} />}
@@ -406,6 +423,7 @@ function ThemeToggle() {
   );
 }
 function Header() {
+  const { t } = useLocale();
   const { user } = useContext(Auth);
   const [open, setOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -430,14 +448,14 @@ function Header() {
           document.getElementById("main-content")?.focus();
         }}
       >
-        Skip to content
+        {t("Skip to content")}
       </a>
       <div className="header-inner">
         <Logo />
         <button
           className="icon-button mobile-menu"
           onClick={() => setOpen((v) => !v)}
-          aria-label="Toggle navigation"
+          aria-label={t("Toggle navigation")}
           ref={toggleRef}
           aria-controls="public-navigation"
           aria-expanded={open}
@@ -447,19 +465,19 @@ function Header() {
         <nav
           id="public-navigation"
           className={open ? "public-nav show" : "public-nav"}
-          aria-label="Main navigation"
+          aria-label={t("Main navigation")}
           onClick={() => setOpen(false)}
         >
           <NavLink to="/" end>
-            Home
+            {t("Home")}
           </NavLink>
-          <NavLink to="/doctors">Find doctors</NavLink>
-          <NavLink to="/hospitals">Hospitals</NavLink>
-          <NavLink to="/pharmacy">Pharmacy</NavLink>
-          <NavLink to="/laboratory">Laboratories</NavLink>
-          <a href="/#care">Care services</a>
-          <NavLink to="/help">Help</NavLink>
-          <NavLink to="/emergency">Emergency info</NavLink>
+          <NavLink to="/doctors">{t("Find doctors")}</NavLink>
+          <NavLink to="/hospitals">{t("Hospitals")}</NavLink>
+          <NavLink to="/pharmacy">{t("Pharmacy")}</NavLink>
+          <NavLink to="/laboratory">{t("Laboratories")}</NavLink>
+          <a href="/#care">{t("Care services")}</a>
+          <NavLink to="/help">{t("Help")}</NavLink>
+          <NavLink to="/emergency">{t("Emergency info")}</NavLink>
         </nav>
         <div className="header-actions">
           <GlobalSearchTools
@@ -469,44 +487,46 @@ function Header() {
           <ThemeToggle />
           {user ? (
             <Link className="button primary" to="/dashboard">
-              My dashboard <ArrowRight size={17} />
+              {t("My dashboard")} <ArrowRight size={17} />
             </Link>
           ) : (
             <>
               <Link className="text-link" to="/login">
-                Sign in
+                {t("Sign in")}
               </Link>
               <Link className="button primary" to="/register">
-                Get started <ArrowRight size={16} />
+                {t("Get started")} <ArrowRight size={16} />
               </Link>
             </>
           )}
         </div>
       </div>
+      <LanguageSelector />
     </header>
   );
 }
 function Footer() {
+  const { t } = useLocale();
   return (
     <footer className="footer">
       <div>
         <Logo />
-        <p>Better-organized healthcare, one step at a time.</p>
+        <p>{t("Better-organized healthcare, one step at a time.")}</p>
       </div>
       <div>
-        <strong>Explore</strong>
-        <Link to="/doctors">Find doctors</Link>
-        <Link to="/register">Create an account</Link>
-        <Link to="/login">Sign in</Link>
-        <Link to="/help">Platform help</Link>
-        <Link to="/reviews">Demo reviews</Link>
-        <Link to="/emergency">Emergency information</Link>
+        <strong>{t("Explore")}</strong>
+        <Link to="/doctors">{t("Find doctors")}</Link>
+        <Link to="/register">{t("Create an account")}</Link>
+        <Link to="/login">{t("Sign in")}</Link>
+        <Link to="/help">{t("Platform help")}</Link>
+        <Link to="/reviews">{t("Demo reviews")}</Link>
+        <Link to="/emergency">{t("Emergency information")}</Link>
       </div>
       <div>
-        <strong>Important</strong>
-        <span>Not an emergency or diagnostic service.</span>
-        <span>Use only supported, verified care services.</span>
-        <span>Never enter another person's private data.</span>
+        <strong>{t("Important")}</strong>
+        <span>{t("Not an emergency or diagnostic service.")}</span>
+        <span>{t("Use only supported, verified care services.")}</span>
+        <span>{t("Never enter another person's private data.")}</span>
       </div>
       <p className="copyright">© {new Date().getFullYear()} MediSync</p>
     </footer>
@@ -557,6 +577,7 @@ const features = [
   },
 ];
 function Home() {
+  const { t } = useLocale();
   const navigate = useNavigate();
   const [q, setQ] = useState("");
   return (
@@ -566,18 +587,19 @@ function Home() {
         <section className="hero container">
           <div className="hero-copy">
             <div className="pill">
-              <span className="dot" /> Your personal healthcare workspace
+              <span className="dot" /> {t("Your personal healthcare workspace")}
             </div>
             <h1>
-              Your health.
+              {t("Your health.")}
               <br />
-              Connected.
+              {t("Connected.")}
               <br />
-              <span>Simplified.</span>
+              <span>{t("Simplified.")}</span>
             </h1>
             <p>
-              Manage appointments, personal health notes and everyday wellbeing
-              in one intelligent, organized platform.
+              {t(
+                "Manage appointments, personal health notes and everyday wellbeing in one intelligent, organized platform.",
+              )}
             </p>
             <form
               className="hero-search"
@@ -588,26 +610,26 @@ function Home() {
             >
               <Search size={21} />
               <input
-                aria-label="Search doctors and specialties"
-                placeholder="Search doctors, specialties or cities"
+                aria-label={t("Search doctors and specialties")}
+                placeholder={t("Search doctors, specialties or cities")}
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
               />
               <button className="button primary" type="submit">
-                Search <ArrowRight size={18} />
+                {t("Search")} <ArrowRight size={18} />
               </button>
             </form>
             <div className="hero-actions">
               <Link to="/register" className="button primary large">
-                Get started <ArrowRight size={18} />
+                {t("Get started")} <ArrowRight size={18} />
               </Link>
               <Link to="/doctors" className="button outline large">
-                Explore MediSync
+                {t("Explore MediSync")}
               </Link>
             </div>
             <p className="small-note">
-              <ShieldCheck size={17} /> Your information stays within authorized
-              account workflows.
+              <ShieldCheck size={17} />{" "}
+              {t("Your information stays within authorized account workflows.")}
             </p>
           </div>
           <LogoHero />
@@ -615,24 +637,24 @@ function Home() {
         <section className="service-section container" id="care">
           <div className="section-heading">
             <div>
-              <span className="kicker">In one place</span>
-              <h2>Make your healthcare simpler.</h2>
-              <p>Practical tools for the moments that matter.</p>
+              <span className="kicker">{t("In one place")}</span>
+              <h2>{t("Make your healthcare simpler.")}</h2>
+              <p>{t("Practical tools for the moments that matter.")}</p>
             </div>
             <Link to="/dashboard" className="text-link">
-              Your workspace <ChevronRight size={17} />
+              {t("Your workspace")} <ChevronRight size={17} />
             </Link>
           </div>
           <div className="feature-grid">
             {features.map(({ icon: Icon, title, body, to, cta }) => (
-              <article className="feature" key={title}>
+              <article className="feature" key={t(title)}>
                 <span className="glyph">
                   <Icon />
                 </span>
-                <h3>{title}</h3>
-                <p>{body}</p>
+                <h3>{t(title)}</h3>
+                <p>{t(body)}</p>
                 <Link className="inline-link" to={to}>
-                  {cta}
+                  {t(cta)}
                   <ChevronRight size={17} />
                 </Link>
               </article>
@@ -642,17 +664,17 @@ function Home() {
         <section className="care-band container">
           <div>
             <div className="pill light">
-              <ShieldCheck size={17} /> Designed around your privacy
+              <ShieldCheck size={17} /> {t("Designed around your privacy")}
             </div>
-            <h2>Care belongs in your hands.</h2>
+            <h2>{t("Care belongs in your hands.")}</h2>
             <p>
-              Start with your account, explore your care options and keep your
-              health information organized. Clinical and external services are
-              enabled only where verified.
+              {t(
+                "Start with your account, explore your care options and keep your health information organized. Clinical and external services are enabled only where verified.",
+              )}
             </p>
           </div>
           <Link className="button pale large" to="/register">
-            Create an account <ArrowRight />
+            {t("Create an account")} <ArrowRight />
           </Link>
         </section>
       </main>
@@ -661,12 +683,13 @@ function Home() {
   );
 }
 function Feedback({ error, success }: { error?: string; success?: string }) {
+  const { t } = useLocale();
   return (
     <>
       {error && (
         <div className="feedback error" role="alert">
           <CircleAlert size={19} />
-          {error}
+          {t(error)}
         </div>
       )}
       {success && (
@@ -679,9 +702,10 @@ function Feedback({ error, success }: { error?: string; success?: string }) {
   );
 }
 function Waiting() {
+  const { t } = useLocale();
   return (
     <div className="waiting" role="status">
-      <span className="spinner" /> Loading your information…
+      <span className="spinner" /> {t("Loading your information…")}
     </div>
   );
 }
@@ -694,18 +718,20 @@ function Empty({
   body: string;
   children?: ReactNode;
 }) {
+  const { t } = useLocale();
   return (
     <div className="empty">
       <span className="glyph">
         <ClipboardList />
       </span>
-      <h3>{title}</h3>
-      <p>{body}</p>
+      <h3>{t(title)}</h3>
+      <p>{t(body)}</p>
       {children}
     </div>
   );
 }
 function Login({ register = false }: { register?: boolean }) {
+  const { t } = useLocale();
   const navigate = useNavigate(),
     auth = useContext(Auth),
     location = useLocation();
@@ -759,16 +785,17 @@ function Login({ register = false }: { register?: boolean }) {
       <main className="auth-layout container" id="main-content" tabIndex={-1}>
         <aside className="auth-aside">
           <div className="pill light">
-            <HeartHandshake size={19} /> Welcome to MediSync
+            <HeartHandshake size={19} /> {t("Welcome to MediSync")}
           </div>
           <h1>
-            All your health,
+            {t("All your health,")}
             <br />
-            one place.
+            {t("one place.")}
           </h1>
           <p>
-            Find care, organize information and keep track of your everyday
-            wellbeing.
+            {t(
+              "Find care, organize information and keep track of your everyday wellbeing.",
+            )}
           </p>
           <div className="auth-art">
             <HeartPulse strokeWidth={1.2} />
@@ -776,13 +803,13 @@ function Login({ register = false }: { register?: boolean }) {
         </aside>
         <section className="auth-card">
           <span className="kicker">
-            {register ? "Your account starts here" : "Good to see you"}
+            {register ? t("Your account starts here") : t("Good to see you")}
           </span>
-          <h1>{register ? "Create your account" : "Welcome back"}</h1>
+          <h1>{register ? t("Create your account") : t("Welcome back")}</h1>
           <p>
             {register
-              ? "Register a patient account to get started."
-              : "Sign in to your MediSync workspace."}
+              ? t("Register a patient account to get started.")
+              : t("Sign in to your MediSync workspace.")}
           </p>
           <Feedback
             error={error}
@@ -795,7 +822,7 @@ function Login({ register = false }: { register?: boolean }) {
           <form className="form" onSubmit={submit}>
             {register && (
               <label>
-                Full name
+                {t("Full name")}
                 <input
                   name="name"
                   autoComplete="name"
@@ -806,7 +833,7 @@ function Login({ register = false }: { register?: boolean }) {
               </label>
             )}
             <label>
-              Email address
+              {t("Email address")}
               <input
                 name="email"
                 type="email"
@@ -818,7 +845,7 @@ function Login({ register = false }: { register?: boolean }) {
               />
             </label>
             <label>
-              Password
+              {t("Password")}
               <input
                 name="password"
                 type="password"
@@ -832,19 +859,21 @@ function Login({ register = false }: { register?: boolean }) {
               />
               {register && (
                 <small>
-                  Use a strong, unique password of at least 12 characters.
+                  {t(
+                    "Use a strong, unique password of at least 12 characters.",
+                  )}
                 </small>
               )}
             </label>
             {needsMfa && !register && (
               <>
                 <div className="notice">
-                  Two-factor authentication is required. Enter a current
-                  authenticator code or an unused backup code. No session has
-                  been created yet.
+                  {t(
+                    "Two-factor authentication is required. Enter a current authenticator code or an unused backup code. No session has been created yet.",
+                  )}
                 </div>
                 <label>
-                  Two-factor code
+                  {t("Two-factor code")}
                   <input
                     ref={codeInput}
                     name="mfaCode"
@@ -864,30 +893,32 @@ function Login({ register = false }: { register?: boolean }) {
               {busy
                 ? "Please wait…"
                 : register
-                  ? "Create patient account"
-                  : "Sign in"}
+                  ? t("Create patient account")
+                  : t("Sign in")}
               <ArrowRight size={18} />
             </button>
           </form>
           {!register && (
             <p>
               <Link className="inline-link" to="/recover-password">
-                Recover demo account password
+                {t("Recover demo account password")}
               </Link>
             </p>
           )}
           <p>
-            {register ? "Already have an account?" : "New to MediSync?"}{" "}
+            {register ? t("Already have an account?") : t("New to MediSync?")}{" "}
             <Link
               className="inline-link"
               to={register ? "/login" : "/register"}
             >
-              {register ? "Sign in" : "Create an account"}
+              {register ? t("Sign in") : t("Create an account")}
             </Link>
           </p>
           <p className="fine-print">
-            <ShieldCheck size={16} /> Do not use real sensitive medical
-            information in a demo environment.
+            <ShieldCheck size={16} />{" "}
+            {t(
+              "Do not use real sensitive medical information in a demo environment.",
+            )}
           </p>
         </section>
       </main>
@@ -896,6 +927,7 @@ function Login({ register = false }: { register?: boolean }) {
   );
 }
 function Doctors({ inside = false }: { inside?: boolean }) {
+  const { t, language } = useLocale();
   const navigate = useNavigate(),
     location = useLocation(),
     auth = useContext(Auth);
@@ -1001,7 +1033,7 @@ function Doctors({ inside = false }: { inside?: boolean }) {
           />
         </label>
         <button className="button primary" type="submit">
-          Search
+          {t("Search")}
         </button>
       </form>
       <Feedback
@@ -1015,7 +1047,7 @@ function Doctors({ inside = false }: { inside?: boolean }) {
       )}
       {list.error && (
         <button className="button outline" onClick={list.reload}>
-          Retry
+          {t("Retry")}
         </button>
       )}
       {list.loading ? (
@@ -1040,7 +1072,7 @@ function Doctors({ inside = false }: { inside?: boolean }) {
                 )}
                 <p>{d.bio}</p>
                 <div className="doctor-footer">
-                  <strong>{formatINR(d.feePaise)}</strong>
+                  <strong>{formatINR(d.feePaise, language)}</strong>
                   {auth.user?.role === "patient" &&
                     Boolean(d.isDemo) === Boolean(auth.user.isDemo) && (
                       <FavoriteButton
@@ -1090,7 +1122,7 @@ function Doctors({ inside = false }: { inside?: boolean }) {
               <span className="kicker">Choose your appointment</span>
               <h2>{doctor.displayName}</h2>
               <p>
-                {doctor.specialty} · {formatINR(doctor.feePaise)}
+                {doctor.specialty} · {formatINR(doctor.feePaise, language)}
               </p>
             </div>
             <button
@@ -1127,7 +1159,7 @@ function Doctors({ inside = false }: { inside?: boolean }) {
                       checked={slot === String(s.id)}
                       onChange={(e) => setSlot(e.target.value)}
                     />
-                    {localTime(s.startsAt)}
+                    {localTime(s.startsAt, language)}
                   </label>
                 ))}
                 {slots.data?.length === 0 && (
@@ -1276,6 +1308,7 @@ const navItems = [
   },
 ];
 function DashboardShell() {
+  const { t } = useLocale();
   const auth = useContext(Auth),
     loc = useLocation(),
     navigate = useNavigate();
@@ -1473,7 +1506,7 @@ function DashboardShell() {
           document.getElementById("main-content")?.focus();
         }}
       >
-        Skip to content
+        {t("Skip to content")}
       </a>
       <aside
         id="workspace-sidebar"
@@ -1484,19 +1517,19 @@ function DashboardShell() {
           <button
             className="icon-button mobile-menu"
             onClick={() => setOpen(false)}
-            aria-label="Close menu"
+            aria-label={t("Close menu")}
           >
             <X />
           </button>
         </div>
-        <div className="side-label">Your workspace</div>
-        <nav aria-label="Workspace navigation">
+        <div className="side-label">{t("Your workspace")}</div>
+        <nav aria-label={t("Workspace navigation")}>
           {grouped
             .filter((group) => group.items.length > 0)
             .map((group) => (
               <div className="sidebar-group" key={group.label || "overview"}>
                 {group.label && (
-                  <span className="sidebar-group-label">{group.label}</span>
+                  <span className="sidebar-group-label">{t(group.label)}</span>
                 )}
                 {group.items.map(({ name, to, icon: Icon }) => (
                   <NavLink
@@ -1506,7 +1539,7 @@ function DashboardShell() {
                     onClick={() => setOpen(false)}
                   >
                     <Icon size={19} />
-                    {name}
+                    {t(name)}
                   </NavLink>
                 ))}
               </div>
@@ -1516,8 +1549,8 @@ function DashboardShell() {
           <div className="privacy-note">
             <ShieldCheck size={20} />
             <p>
-              Your health information should remain private.
-              <small>Use only authorized account access.</small>
+              {t("Your health information should remain private.")}
+              <small>{t("Use only authorized account access.")}</small>
             </p>
           </div>
           <button
@@ -1531,7 +1564,7 @@ function DashboardShell() {
             }}
             className="side-logout"
           >
-            <LogOut size={18} /> Sign out
+            <LogOut size={18} /> {t("Sign out")}
           </button>
           <Feedback error={error} />
         </div>
@@ -1540,7 +1573,7 @@ function DashboardShell() {
         <header className="app-header">
           <button
             className="icon-button mobile-menu"
-            aria-label="Open menu"
+            aria-label={t("Open menu")}
             ref={menuToggle}
             aria-expanded={open}
             aria-controls="workspace-sidebar"
@@ -1549,7 +1582,7 @@ function DashboardShell() {
             <Menu />
           </button>
           <span className="app-breadcrumb">
-            MediSync <ChevronRight size={16} /> Workspace
+            MediSync <ChevronRight size={16} /> {t("Workspace")}
           </span>
           <div className="app-actions">
             <GlobalSearchTools
@@ -1559,7 +1592,7 @@ function DashboardShell() {
             <ThemeToggle />
             <Link
               className="icon-button"
-              aria-label="Notifications"
+              aria-label={t("Notifications")}
               to="/dashboard/notifications"
             >
               <Bell size={21} />
@@ -1578,11 +1611,12 @@ function DashboardShell() {
             </div>
           </div>
         </header>
+        <LanguageSelector />
         <main className="app-content" id="main-content" tabIndex={-1}>
           {user.isDemo && (
             <div className="demo-banner">
-              <CircleAlert size={18} /> Demo workspace. Do not enter real
-              patient information.
+              <CircleAlert size={18} />{" "}
+              {t("Demo workspace. Do not enter real patient information.")}
             </div>
           )}
           <Routes>
@@ -1801,18 +1835,22 @@ function DashboardShell() {
   );
 }
 function Unavailable() {
+  const { t } = useLocale();
   return (
     <Empty
-      title="This service is unavailable for your account"
-      body="Use the services listed in your workspace. Verified professional access is required for clinical services."
+      title={t("This service is unavailable for your account")}
+      body={t(
+        "Use the services listed in your workspace. Verified professional access is required for clinical services.",
+      )}
     >
       <Link to="/dashboard" className="button primary">
-        Back to overview
+        {t("Back to overview")}
       </Link>
     </Empty>
   );
 }
 function Overview() {
+  const { t } = useLocale();
   const { user } = useContext(Auth);
   const patient = user?.role.toLowerCase() === "patient";
   const clinical = patient || user?.role.toLowerCase() === "doctor";
@@ -1829,17 +1867,19 @@ function Overview() {
     <>
       <div className="page-heading">
         <div>
-          <span className="kicker">Your health at a glance</span>
-          <h1>Hello, {user?.displayName.split(" ")[0] || "there"}.</h1>
+          <span className="kicker">{t("Your health at a glance")}</span>
+          <h1>
+            {t("Hello")}, {user?.displayName.split(" ")[0] || t("there")}.
+          </h1>
           <p>
             {patient
-              ? "Here’s your personal healthcare workspace."
-              : "Review the workflows available to your account."}
+              ? t("Here’s your personal healthcare workspace.")
+              : t("Review the workflows available to your account.")}
           </p>
         </div>
         {patient && (
           <Link className="button primary" to="/dashboard/doctors">
-            <Plus size={19} /> Book appointment
+            <Plus size={19} /> {t("Book appointment")}
           </Link>
         )}
       </div>
@@ -1847,10 +1887,14 @@ function Overview() {
         <section className="welcome-panel">
           <div className="welcome-text">
             <span className="pill light">
-              <HeartPulse size={18} /> Health workspace
+              <HeartPulse size={18} /> {t("Health workspace")}
             </span>
-            <h2>Small steps toward better organization.</h2>
-            <p>Manage appointments and personal health details in one place.</p>
+            <h2>{t("Small steps toward better organization.")}</h2>
+            <p>
+              {t(
+                "Manage appointments and personal health details in one place.",
+              )}
+            </p>
             <Link
               className="button pale"
               to={
@@ -1862,17 +1906,17 @@ function Overview() {
               }
             >
               {patient
-                ? "Find a doctor"
+                ? t("Find a doctor")
                 : clinical
-                  ? "View appointments"
-                  : "Contact support"}
+                  ? t("View appointments")
+                  : t("Contact support")}
               <ArrowRight size={18} />
             </Link>
           </div>
           <HeartPulse className="welcome-icon" strokeWidth={1} />
         </section>
         <section className="panel quick-panel">
-          <h2>Quick actions</h2>
+          <h2>{t("Quick actions")}</h2>
           {navItems
             .filter((x) =>
               patient
@@ -1892,7 +1936,7 @@ function Overview() {
                 <span className="glyph">
                   <Icon size={20} />
                 </span>
-                {name}
+                {t(name)}
                 <ChevronRight size={18} />
               </Link>
             ))}
@@ -1902,9 +1946,9 @@ function Overview() {
             <span className="glyph blue">
               <CalendarClock />
             </span>
-            <p>Active appointments</p>
+            <p>{t("Active appointments")}</p>
             <strong>{a.loading ? "…" : a.error ? "—" : active.length}</strong>
-            <Link to="/dashboard/appointments">View appointments</Link>
+            <Link to="/dashboard/appointments">{t("View appointments")}</Link>
           </section>
         )}
         {patient && (
@@ -1913,21 +1957,21 @@ function Overview() {
               <span className="glyph">
                 <Pill />
               </span>
-              <p>Medicine reminders</p>
+              <p>{t("Medicine reminders")}</p>
               <strong>
                 {r.loading ? "…" : r.error ? "—" : (r.data?.length ?? 0)}
               </strong>
-              <Link to="/dashboard/reminders">Manage reminders</Link>
+              <Link to="/dashboard/reminders">{t("Manage reminders")}</Link>
             </section>
             <section className="stat-card">
               <span className="glyph mint">
                 <Activity />
               </span>
-              <p>Health readings</p>
+              <p>{t("Health readings")}</p>
               <strong>
                 {h.loading ? "…" : h.error ? "—" : (h.data?.length ?? 0)}
               </strong>
-              <Link to="/dashboard/health">View readings</Link>
+              <Link to="/dashboard/health">{t("View readings")}</Link>
             </section>
           </>
         )}
@@ -1936,11 +1980,11 @@ function Overview() {
         <section className="panel">
           <div className="section-heading">
             <div>
-              <h2>Upcoming appointments</h2>
-              <p>Your current appointment requests and bookings.</p>
+              <h2>{t("Upcoming appointments")}</h2>
+              <p>{t("Your current appointment requests and bookings.")}</p>
             </div>
             <Link to="/dashboard/appointments" className="inline-link">
-              View all <ChevronRight size={18} />
+              {t("View all")} <ChevronRight size={18} />
             </Link>
           </div>
           <Feedback error={a.error} />
@@ -1951,16 +1995,16 @@ function Overview() {
           ) : (
             !a.error && (
               <Empty
-                title="Nothing scheduled yet"
+                title={t("Nothing scheduled yet")}
                 body={
                   patient
-                    ? "When you request an appointment, it will appear here."
-                    : "New appointment requests will appear here."
+                    ? t("When you request an appointment, it will appear here.")
+                    : t("New appointment requests will appear here.")
                 }
               >
                 {patient && (
                   <Link className="button outline" to="/dashboard/doctors">
-                    Explore doctors
+                    {t("Explore doctors")}
                   </Link>
                 )}
               </Empty>
@@ -1982,7 +2026,7 @@ function Overview() {
       )}
       <WorkspaceSummary />
       <section className="panel service-status">
-        <h2>Service availability</h2>
+        <h2>{t("Service availability")}</h2>
         <p>
           Video consultation, actual payments, dispensing or delivery, clinical
           test reporting, insurance claim submission, prescription services,
@@ -1991,13 +2035,14 @@ function Overview() {
           coordination only. Do not rely on MediSync for urgent care.
         </p>
         <Link className="inline-link" to="/dashboard/integrations">
-          View integration status <ArrowRight size={16} />
+          {t("View integration status")} <ArrowRight size={16} />
         </Link>
       </section>
     </>
   );
 }
 function AppointmentRow({ x, children }: { x: Appt; children?: ReactNode }) {
+  const { language } = useLocale();
   return (
     <div className="record-row">
       <span className="glyph blue">
@@ -2010,7 +2055,7 @@ function AppointmentRow({ x, children }: { x: Appt; children?: ReactNode }) {
             : x.doctorName) || "Appointment"}
         </strong>
         <small>
-          {localTime(x.startsAt)} · {statusLabel(x.consultationType)}
+          {localTime(x.startsAt, language)} · {statusLabel(x.consultationType)}
         </small>
         {x.reason && <small>{x.reason}</small>}
       </div>
@@ -2502,6 +2547,7 @@ function Records() {
   );
 }
 function Support() {
+  const { t } = useLocale();
   const { user } = useContext(Auth),
     list = useLoad<Row[]>("/support");
   const [error, setError] = useState(""),
@@ -2522,7 +2568,7 @@ function Support() {
           ? { shareWithSupport: d.shareWithSupport === "on" }
           : {}),
       });
-      setSuccess("Support request saved.");
+      setSuccess(t("Support request saved."));
       form.reset();
       await list.reload();
     } catch (e) {
@@ -2551,25 +2597,26 @@ function Support() {
     <>
       <div className="page-heading">
         <div>
-          <span className="kicker">Account support</span>
-          <h1>How can we help?</h1>
+          <span className="kicker">{t("Account support")}</span>
+          <h1>{t("How can we help?")}</h1>
           <p>
-            Record a support inquiry. Do not enter medical information,
-            credentials, or emergency requests.
+            {t(
+              "Record a support inquiry. Do not enter medical information, credentials, or emergency requests.",
+            )}
           </p>
         </div>
       </div>
       <Feedback error={error || list.error} success={success} />
       <div className="module-grid">
         <section className="panel">
-          <h2>Create support request</h2>
+          <h2>{t("Create support request")}</h2>
           <form className="form" onSubmit={submit}>
             <label>
-              Subject
+              {t("Subject")}
               <input name="subject" maxLength={180} required />
             </label>
             <label>
-              Message
+              {t("Message")}
               <textarea name="message" maxLength={5000} required />
             </label>
             {user?.isDemo && (
@@ -2581,12 +2628,12 @@ function Support() {
               </label>
             )}
             <button className="button primary" disabled={busy}>
-              Create support request
+              {t("Create support request")}
             </button>
           </form>
         </section>
         <section className="panel">
-          <h2>Your inquiries</h2>
+          <h2>{t("Your inquiries")}</h2>
           {list.loading ? (
             <Waiting />
           ) : (
@@ -2619,6 +2666,39 @@ function Support() {
       </div>
     </>
   );
+}
+async function downloadProfileSummary(path: string) {
+  if (path !== "/profile-tools/summary.pdf")
+    throw Error("Invalid profile download path.");
+  const get = () =>
+    fetch("/api/v1" + path, {
+      credentials: "include",
+      cache: "no-store",
+      headers: { Accept: "application/pdf" },
+    });
+  let res = await get();
+  if (res.status === 401) {
+    await refreshSession();
+    res = await get();
+  }
+  if (
+    !res.ok ||
+    !res.headers
+      .get("content-type")
+      ?.toLowerCase()
+      .startsWith("application/pdf")
+  )
+    throw Error("Private summary unavailable.");
+  const blob = await res.blob();
+  if (blob.size > 2 * 1024 * 1024) throw Error("Summary too large.");
+  const url = URL.createObjectURL(blob),
+    anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = "medisync-demo-profile-summary.pdf";
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 function ProfilePage() {
   const auth = useContext(Auth);
@@ -2720,6 +2800,9 @@ function ProfilePage() {
           </form>
         )}
       </section>
+      {auth.user?.isDemo && auth.user.role === "patient" && (
+        <PatientProfileTools api={api} download={downloadProfileSummary} />
+      )}
     </>
   );
 }
@@ -4710,6 +4793,10 @@ function HealthPassport() {
                 />
               </label>
               <ShareQr url={shareUrl} />
+              <DemoPassportPdf
+                shareUrl={shareUrl}
+                expiresAt={issued.expiresAt}
+              />
               <div className="row-actions">
                 <button
                   className="button primary"
@@ -4955,6 +5042,7 @@ function SharedPassport() {
   );
 }
 function AccountData() {
+  const { t } = useLocale();
   const auth = useContext(Auth),
     navigate = useNavigate(),
     [error, setError] = useState(""),
@@ -5024,29 +5112,29 @@ function AccountData() {
     <>
       <div className="page-heading">
         <div>
-          <span className="kicker">Account and privacy</span>
-          <h1>Your data and account.</h1>
-          <p>Manage your own data export and account status.</p>
+          <span className="kicker">{t("Account and privacy")}</span>
+          <h1>{t("Your data and account.")}</h1>
+          <p>{t("Manage your own data export and account status.")}</p>
         </div>
         <Link className="button outline" to="/dashboard/security">
-          <LockKeyhole size={18} /> Security and sessions
+          <LockKeyhole size={18} /> {t("Security and sessions")}
         </Link>
       </div>
       <Feedback error={error} success={success} />
       <AccountVerification />
       <section className="panel narrow">
-        <h2>Download account information</h2>
+        <h2>{t("Download account information")}</h2>
         <p>
-          Download a local JSON export of records scoped to your account. The
-          export may contain private information; store it securely and do not
-          share it publicly.
+          {t(
+            "Download a local JSON export of records scoped to your account. The export may contain private information; store it securely and do not share it publicly.",
+          )}
         </p>
         <button
           className="button primary spaced-button"
           disabled={busy}
           onClick={download}
         >
-          <Download size={18} /> Download my data
+          <Download size={18} /> {t("Download my data")}
         </button>
       </section>
       <section className="panel narrow service-status">
@@ -5407,6 +5495,21 @@ function MessageThread({
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [success, setSuccess] = useState("");
+  const [typingSignal, setTypingSignal] = useState(0);
+  const currentThread =
+    path.match(/^\/appointment-messages\/(\d+)$/) ||
+    path.match(/^\/support\/(\d+)\/messages$/);
+  const kind = path.startsWith("/support/") ? "support" : "appointment";
+  const lastMessageId = Math.max(
+    0,
+    ...(list.error ? [] : list.data || []).map((row) => Number(row.id)),
+  );
+  const lastOwnMessageId = Math.max(
+    0,
+    ...(list.error ? [] : list.data || [])
+      .filter((row) => row.senderRole === (ownRole || user?.role))
+      .map((row) => Number(row.id)),
+  );
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!enabled || !body.trim()) return;
@@ -5416,6 +5519,7 @@ function MessageThread({
     try {
       await api(path, "POST", { message: body });
       setBody("");
+      setTypingSignal(0);
       setSuccess("Message saved.");
       await list.reload();
     } catch (e) {
@@ -5439,12 +5543,24 @@ function MessageThread({
           Refresh
         </button>
       </div>
+      {currentThread && (
+        <RealtimeThreadTools
+          api={api}
+          enabled={Boolean(user?.isDemo)}
+          kind={kind}
+          threadId={Number(currentThread[1])}
+          lastMessageId={lastMessageId || null}
+          lastOwnMessageId={lastOwnMessageId || null}
+          onUpdate={list.reload}
+          typingSignal={typingSignal}
+        />
+      )}
       <Feedback error={error || list.error} success={success} />
       {list.loading ? (
         <Waiting />
       ) : (
         <div className="message-list" aria-label={title}>
-          {(list.data || []).map((row) => (
+          {(list.error ? [] : list.data || []).map((row) => (
             <div
               className={
                 "message-bubble " +
@@ -5478,7 +5594,10 @@ function MessageThread({
             New message
             <textarea
               value={body}
-              onChange={(e) => setBody(e.target.value)}
+              onChange={(e) => {
+                setBody(e.target.value);
+                setTypingSignal(e.target.value.trim() ? Date.now() : 0);
+              }}
               maxLength={2000}
               required
               placeholder={
@@ -6216,6 +6335,7 @@ type HelpArticle = {
 const helpCategories = ["platform_help", "privacy", "account", "demo_workflow"];
 const articlePath = (id: number | string) => "/help/" + id;
 function PublicArticles() {
+  const { t, language } = useLocale();
   const { user } = useContext(Auth);
   const [category, setCategory] = useState(""),
     list = useLoad<HelpArticle[]>(
@@ -6228,26 +6348,27 @@ function PublicArticles() {
       <main className="container public-page" id="main-content" tabIndex={-1}>
         <div className="page-heading">
           <div>
-            <span className="kicker">MediSync platform resources</span>
-            <h1>Help center.</h1>
+            <span className="kicker">{t("MediSync platform resources")}</span>
+            <h1>{t("Help center.")}</h1>
             <p>
-              Published platform guidance, privacy and account instructions.
-              Demonstration content only, not medical advice.
+              {t(
+                "Published platform guidance, privacy and account instructions. Demonstration content only, not medical advice.",
+              )}
             </p>
           </div>
         </div>
         {user?.isDemo && <ArticleLibrary api={api} />}
         <section className="panel">
           <div className="section-heading">
-            <h2>Published help articles</h2>
+            <h2>{t("Published help articles")}</h2>
             <label className="filter-select">
-              Category{" "}
+              {t("Category")}{" "}
               <select
-                aria-label="Article category"
+                aria-label={t("Article category")}
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
               >
-                <option value="">All categories</option>
+                <option value="">{t("All categories")}</option>
                 {helpCategories.map((x) => (
                   <option value={x} key={x}>
                     {statusLabel(x)}
@@ -6268,12 +6389,14 @@ function PublicArticles() {
                   <p>{row.summary}</p>
                   <small>
                     {row.publishedAt
-                      ? "Published " + localTime(row.publishedAt)
+                      ? t("Published") +
+                        " " +
+                        localTime(row.publishedAt, language)
                       : ""}
                     {row.isDemo ? " · Demo" : ""}
                   </small>
                   <Link className="inline-link" to={articlePath(row.id)}>
-                    Read article <ChevronRight size={18} />
+                    {t("Read article")} <ChevronRight size={18} />
                   </Link>
                 </article>
               ))}
@@ -6281,8 +6404,10 @@ function PublicArticles() {
           )}
           {!list.loading && !list.error && list.data?.length === 0 && (
             <Empty
-              title="No help articles published yet"
-              body="Published platform guides will appear here. We do not invent medical articles."
+              title={t("No help articles published yet")}
+              body={t(
+                "Published platform guides will appear here. We do not invent medical articles.",
+              )}
             />
           )}
         </section>
@@ -6294,10 +6419,10 @@ function PublicArticles() {
           </p>
           <div className="row-actions">
             <Link to="/dashboard/support" className="button primary">
-              Open support
+              {t("Open support")}
             </Link>
             <Link to="/emergency" className="button outline">
-              Emergency information
+              {t("Emergency information")}
             </Link>
           </div>
         </section>

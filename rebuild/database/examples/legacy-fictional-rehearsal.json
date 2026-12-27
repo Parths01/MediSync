@@ -1,0 +1,76 @@
+{
+  "schemaVersion": "medisync-legacy-fictional-projection/1",
+  "isDemo": true,
+  "fixtureId": 1,
+  "referenceDate": "2026-12-27",
+  "users": [
+    {
+      "user_id": 1,
+      "name": "Legacy Demo Patient 000001",
+      "email": "legacy_patient_000001@demo.invalid",
+      "role": "patient",
+      "fixtureCity": "Pune",
+      "fixtureLanguage": "en"
+    },
+    {
+      "user_id": 2,
+      "name": "Legacy Demo Patient 000002",
+      "email": "legacy_patient_000002@demo.invalid",
+      "role": "patient",
+      "fixtureCity": "Mumbai",
+      "fixtureLanguage": "mr"
+    }
+  ],
+  "doctors": [
+    {
+      "doctor_id": 1,
+      "name": "Legacy Demo Doctor 000001",
+      "specialization": "General Practice",
+      "fixtureCity": "Pune"
+    },
+    {
+      "doctor_id": 2,
+      "name": "Legacy Demo Doctor 000002",
+      "specialization": "Dermatology",
+      "fixtureCity": "Mumbai"
+    }
+  ],
+  "appointments": [
+    {
+      "appointment_id": 1,
+      "user_id": 1,
+      "doctor_id": 1,
+      "appointment_date": "2026-12-26T09:00:00Z",
+      "status": "completed",
+      "assigned_by": "user",
+      "fixtureConsultationType": "in_person"
+    },
+    {
+      "appointment_id": 2,
+      "user_id": 1,
+      "doctor_id": 2,
+      "appointment_date": "2026-12-28T10:00:00Z",
+      "status": "confirmed",
+      "assigned_by": "admin",
+      "fixtureConsultationType": "online"
+    },
+    {
+      "appointment_id": 3,
+      "user_id": 2,
+      "doctor_id": 1,
+      "appointment_date": "2026-12-28T10:00:00Z",
+      "status": "pending",
+      "assigned_by": "user",
+      "fixtureConsultationType": "in_person"
+    },
+    {
+      "appointment_id": 4,
+      "user_id": 2,
+      "doctor_id": 2,
+      "appointment_date": "2026-12-26T11:00:00Z",
+      "status": "cancelled",
+      "assigned_by": "user",
+      "fixtureConsultationType": "in_person"
+    }
+  ]
+}

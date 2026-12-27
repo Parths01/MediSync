@@ -59,6 +59,10 @@ const schema = z.object({
     .enum(["true", "false"])
     .default("false")
     .transform((x) => x === "true"),
+  ENABLE_DEMO_REALTIME: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((x) => x === "true"),
   ENABLE_DEMO_DATA: z
     .enum(["true", "false"])
     .default("false")
@@ -104,6 +108,7 @@ export function configuration(input = process.env) {
       cfg.ENABLE_DEMO_TOTP ||
       cfg.ENABLE_DEMO_LOCAL_REMINDER_DELIVERY ||
       cfg.ENABLE_DEMO_LOCAL_ARTICLE_PUBLICATION ||
+      cfg.ENABLE_DEMO_REALTIME ||
       cfg.ENABLE_GEMINI_PLATFORM_HELP ||
       ["ENABLE_AI", "ENABLE_PAYMENTS", "ENABLE_SMS", "ENABLE_WHATSAPP"].some(
         (name) => input[name] === "true",
@@ -194,6 +199,24 @@ export function configuration(input = process.env) {
   )
     throw new Error(
       "Local reminder delivery and reviewed editorial publication require isolated loopback demo development",
+    );
+  if (
+    cfg.ENABLE_DEMO_REALTIME &&
+    (!cfg.ENABLE_DEMO_DATA ||
+      !(
+        (cfg.NODE_ENV === "development" &&
+          cfg.DB_NAME === "medisync_rebuild") ||
+        (cfg.NODE_ENV === "test" && cfg.DB_NAME === "medisync_rebuild_test")
+      ) ||
+      !["localhost", "127.0.0.1", "::1", "[::1]"].includes(cfg.DB_HOST) ||
+      cfg.PRODUCTION_PROFILE !== "disabled" ||
+      cfg.BIND_HOST !== "127.0.0.1" ||
+      !/^http:\/\/(?:localhost|127\.0\.0\.1)(?::[0-9]{1,5})?$/.test(
+        cfg.CLIENT_URL,
+      ))
+  )
+    throw new Error(
+      "Local synthetic realtime requires isolated loopback development/test configuration",
     );
   if (
     cfg.ENABLE_GEMINI_PLATFORM_HELP &&

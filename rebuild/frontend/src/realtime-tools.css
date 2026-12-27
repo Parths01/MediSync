@@ -1,0 +1,40 @@
+.realtime-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.35rem;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0.7rem 0.85rem;
+  margin: 0.65rem 0;
+  border: 1px solid var(--soft);
+  border-radius: 10px;
+  background: var(--bg);
+  overflow-wrap: anywhere;
+}
+.realtime-tools .realtime-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+.realtime-tools .realtime-status {
+  font-weight: 650;
+  font-size: 0.87rem;
+  color: var(--text);
+}
+.realtime-tools .realtime-typing,
+.realtime-tools .realtime-read {
+  font-weight: 650;
+  color: var(--primary-text);
+}
+.realtime-tools small {
+  max-width: 100%;
+  min-width: 0;
+}
+.realtime-tools .button {
+  min-height: 44px;
+  white-space: normal;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
