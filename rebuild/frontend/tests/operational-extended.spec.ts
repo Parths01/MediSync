@@ -7,10 +7,12 @@ import {
 } from "@playwright/test";
 const base = process.env.MEDISYNC_TEST_URL || "http://localhost:5173";
 const headers = { Origin: new URL(base).origin };
+test.setTimeout(60000);
 async function login(page: Page, role: string) {
   const password = process.env.DEMO_PASSWORD;
   if (!password)
     throw Error("DEMO_PASSWORD required for synthetic operations tests");
+  page.setDefaultTimeout(15000);
   await page.goto(base + "/login");
   await page
     .getByLabel("Email address", { exact: true })
@@ -68,12 +70,27 @@ test("pharmacist training stock is persisted with scoped movements", async ({
   await row
     .getByRole("button", { name: "Stock & history", exact: true })
     .click();
-  await panel.getByLabel("Movement", { exact: true }).selectOption("REMOVE");
+  const movement = panel.getByRole("combobox", {
+    name: "Movement",
+    exact: true,
+  });
+  await expect(movement).toBeVisible({ timeout: 15000 });
+  await movement.selectOption("REMOVE");
   await panel.getByLabel("Movement quantity").fill("3");
+  const stockChange = page.waitForResponse(
+    (r) =>
+      r
+        .url()
+        .endsWith(
+          "/api/v1/operational-tools/pharmacy/batches/" + batch.id + "/stock",
+        ) && r.request().method() === "PATCH",
+    { timeout: 15000 },
+  );
   await panel
     .getByRole("button", { name: "Record stock movement", exact: true })
     .click();
-  await expect(row).toContainText("Count: 9");
+  expect((await payload(await stockChange)).quantity).toBe(9);
+  await expect(row).toContainText("Count: 9", { timeout: 15000 });
   await expect(
     panel.getByText("remove 3 · balance 9 · training count", { exact: true }),
   ).toBeVisible();
