@@ -424,6 +424,31 @@ selfAccount.get("/me/export", async (req, res) => {
   const result = await transaction(async (tx) => {
     const specs: [string, string, any[]][] = [
       [
+        "ownHospitalJourneys",
+        "SELECT id,hospital_id AS hospitalId,status,revision,created_at AS createdAt,updated_at AS updatedAt FROM demo_hospital_journeys WHERE patient_id=? ORDER BY id",
+        [u.id],
+      ],
+      [
+        "ownHospitalJourneyEvents",
+        "SELECT e.journey_id AS journeyId,e.revision,e.status,e.actor_role AS actorRole,e.created_at AS createdAt FROM demo_hospital_journey_events e JOIN demo_hospital_journeys j ON j.id=e.journey_id WHERE j.patient_id=? ORDER BY e.journey_id,e.revision",
+        [u.id],
+      ],
+      [
+        "ownLocalEventPreference",
+        "SELECT enabled FROM demo_event_delivery_preferences WHERE user_id=?",
+        [u.id],
+      ],
+      [
+        "ownLocalEventHistory",
+        "SELECT event_type AS event,status,attempts,created_at AS createdAt,updated_at AS updatedAt FROM demo_event_outbox WHERE user_id=? ORDER BY id",
+        [u.id],
+      ],
+      [
+        "ownAccessibilityAddressPreferences",
+        "SELECT timezone,text_scale AS textScale,reduced_motion AS reducedMotion,high_contrast AS highContrast,address_city AS city,address_state AS state,address_pin AS pin,updated_at AS updatedAt FROM demo_patient_preferences WHERE patient_id=?",
+        [u.id],
+      ],
+      [
         "accountActionMetadata",
         "SELECT purpose,expires_at AS expiresAt,consumed_at AS consumedAt,revoked_at AS revokedAt,created_at AS createdAt FROM account_action_tokens WHERE user_id=? ORDER BY id",
         [u.id],
@@ -922,8 +947,8 @@ selfAccount.post("/me/deactivate", async (req, res) => {
       fail(401, "Password did not match");
     const [blocked] = await rows<{ n: number }>(
       tx,
-      "SELECT ((SELECT COUNT(*) FROM appointments a JOIN appointment_slots s ON s.id=a.slot_id WHERE a.patient_id=? AND a.active_slot IS NOT NULL AND s.ends_at>UTC_TIMESTAMP())+(SELECT COUNT(*) FROM pharmacy_requests WHERE patient_id=? AND status='REQUESTED')+(SELECT COUNT(*) FROM lab_requests WHERE patient_id=? AND status='REQUESTED')+(SELECT COUNT(*) FROM insurance_requests WHERE patient_id=? AND status='REQUESTED')+(SELECT COUNT(*) FROM organization_applications WHERE applicant_id=? AND status='REQUESTED')+(SELECT COUNT(*) FROM hospital_intake_requests WHERE patient_id=? AND status IN ('REQUESTED','RESERVED'))+(SELECT COUNT(*) FROM demo_insurance_claims c JOIN demo_insurance_policies p ON p.id=c.policy_id WHERE p.patient_id=? AND c.status IN ('REQUESTED','NEEDS_INFORMATION'))+(SELECT COUNT(*) FROM demo_lab_package_bookings WHERE patient_id=? AND status='REQUESTED')) AS n",
-      [u.id, u.id, u.id, u.id, u.id, u.id, u.id, u.id],
+      "SELECT ((SELECT COUNT(*) FROM appointments a JOIN appointment_slots s ON s.id=a.slot_id WHERE a.patient_id=? AND a.active_slot IS NOT NULL AND s.ends_at>UTC_TIMESTAMP())+(SELECT COUNT(*) FROM pharmacy_requests WHERE patient_id=? AND status='REQUESTED')+(SELECT COUNT(*) FROM lab_requests WHERE patient_id=? AND status='REQUESTED')+(SELECT COUNT(*) FROM insurance_requests WHERE patient_id=? AND status='REQUESTED')+(SELECT COUNT(*) FROM organization_applications WHERE applicant_id=? AND status='REQUESTED')+(SELECT COUNT(*) FROM hospital_intake_requests WHERE patient_id=? AND status IN ('REQUESTED','RESERVED'))+(SELECT COUNT(*) FROM demo_insurance_claims c JOIN demo_insurance_policies p ON p.id=c.policy_id WHERE p.patient_id=? AND c.status IN ('REQUESTED','NEEDS_INFORMATION'))+(SELECT COUNT(*) FROM demo_lab_package_bookings WHERE patient_id=? AND status='REQUESTED')+(SELECT COUNT(*) FROM demo_hospital_journeys WHERE active_patient=?)) AS n",
+      [u.id, u.id, u.id, u.id, u.id, u.id, u.id, u.id, u.id],
     );
     if (Number(blocked?.n || 0) > 0)
       fail(409, "Resolve active appointments or requests before deactivation");
@@ -966,6 +991,16 @@ selfAccount.post("/me/deactivate", async (req, res) => {
       await execute(
         tx,
         "DELETE FROM demo_public_search_recents WHERE user_id=?",
+        [u.id],
+      );
+      await execute(
+        tx,
+        "UPDATE demo_event_delivery_preferences SET enabled=FALSE WHERE user_id=?",
+        [u.id],
+      );
+      await execute(
+        tx,
+        "UPDATE demo_event_outbox SET status='CANCELLED' WHERE user_id=? AND status IN ('PENDING','RETRY')",
         [u.id],
       );
       await execute(

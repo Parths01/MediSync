@@ -1,3 +1,4 @@
+import { enqueueDemoEvent } from "./demo-event-delivery.js";
 import { Router } from "express";
 import { randomBytes, randomInt } from "node:crypto";
 import { z } from "zod";
@@ -183,6 +184,7 @@ demoTrainingInvoices.post("/", async (req, res) => {
       [u.id, ref],
     );
     await event(tx, r.insertId, "PENDING");
+    await enqueueDemoEvent(tx, u.id, "INVOICE_CREATED", String(r.insertId));
     await audit(tx, u, "create", r.insertId);
     return view(tx, await invoice(tx, u, r.insertId));
   });
@@ -227,6 +229,7 @@ demoTrainingInvoices.post("/:id/attempt", async (req, res) => {
       [u.id, String(r.insertId)],
     );
     await event(tx, rid, next);
+    await enqueueDemoEvent(tx, u.id, "PAYMENT_EXERCISE", String(rid));
     await audit(tx, u, "attempt", rid);
     return view(tx, await invoice(tx, u, rid));
   });
@@ -255,6 +258,7 @@ demoTrainingInvoices.post("/:id/refund", async (req, res) => {
     // Existing simulation remains an immutable success outcome; refund is only
     // a separate invoice exercise state, not a change to payment history.
     await event(tx, rid, "REFUNDED");
+    await enqueueDemoEvent(tx, u.id, "REFUND_EXERCISE", String(rid));
     await audit(tx, u, "refund", rid);
     return view(tx, await invoice(tx, u, rid));
   });

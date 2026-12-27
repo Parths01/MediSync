@@ -40,26 +40,31 @@
   opacity: 0.7;
 }
 html[lang="hi"] .public-nav a,
-html[lang="mr"] .public-nav a {
+html[lang="mr"] .public-nav a,
+html[lang="gu"] .public-nav a {
   white-space: normal;
   line-height: 1.35;
 }
 html[lang="hi"] .sidebar nav a,
-html[lang="mr"] .sidebar nav a {
+html[lang="mr"] .sidebar nav a,
+html[lang="gu"] .sidebar nav a {
   overflow-wrap: anywhere;
   white-space: normal;
   line-height: 1.4;
 }
 html[lang="hi"] .hero-copy h1,
-html[lang="mr"] .hero-copy h1 {
+html[lang="mr"] .hero-copy h1,
+html[lang="gu"] .hero-copy h1 {
   line-height: 1.22;
 }
 html[lang="hi"] .header-actions,
-html[lang="mr"] .header-actions {
+html[lang="mr"] .header-actions,
+html[lang="gu"] .header-actions {
   min-width: 0;
 }
 html[lang="hi"] .header-actions .button,
-html[lang="mr"] .header-actions .button {
+html[lang="mr"] .header-actions .button,
+html[lang="gu"] .header-actions .button {
   white-space: normal;
 }
 @media (max-width: 600px) {

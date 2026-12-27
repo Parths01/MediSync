@@ -181,6 +181,7 @@ function accountBlocks(uid: number): Block[] {
       "SELECT id FROM organization_applications WHERE applicant_id=? AND status='REQUESTED'",
       [uid],
     ],
+    ["SELECT id FROM demo_hospital_journeys WHERE active_patient=?", [uid]],
     [
       "SELECT id FROM hospital_intake_requests WHERE patient_id=? AND status IN ('REQUESTED','RESERVED')",
       [uid],
@@ -240,6 +241,14 @@ async function revoke(tx: Sql, uid: number) {
     [
       "UPDATE demo_checkin_tokens t JOIN appointments a ON a.id=t.appointment_id JOIN appointment_slots s ON s.id=a.slot_id JOIN doctors d ON d.id=s.doctor_id SET t.revoked_at=COALESCE(t.revoked_at,UTC_TIMESTAMP()) WHERE (a.patient_id=? OR d.user_id=?) AND t.consumed_at IS NULL",
       [uid, uid],
+    ],
+    [
+      "UPDATE demo_event_delivery_preferences SET enabled=FALSE WHERE user_id=?",
+      [uid],
+    ],
+    [
+      "UPDATE demo_event_outbox SET status='CANCELLED' WHERE user_id=? AND status IN ('PENDING','RETRY')",
+      [uid],
     ],
     [
       "UPDATE demo_realtime_notification_preferences SET enabled=FALSE WHERE user_id=?",
@@ -433,6 +442,10 @@ function organizationBlocks(org: number, uid: number): Block[] {
     ],
     [
       "SELECT w.id FROM demo_appointment_waitlist w JOIN doctors d ON d.id=w.doctor_id WHERE d.organization_id=? AND w.status IN ('WAITING','REVIEWED')",
+      [org],
+    ],
+    [
+      "SELECT id FROM demo_hospital_journeys WHERE hospital_id=? AND active_patient IS NOT NULL",
       [org],
     ],
     [

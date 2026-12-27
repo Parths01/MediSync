@@ -64,11 +64,20 @@ patients.patch("/profile", async (req, res) => {
     })
     .strict()
     .parse(req.body);
-  await execute(
-    pool,
-    "INSERT INTO patient_profiles(user_id,phone,city,preferred_language) VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE phone=VALUES(phone),city=VALUES(city),preferred_language=VALUES(preferred_language)",
-    [u.id, b.phone, b.city, b.preferredLanguage],
-  );
+  await transaction(async (tx) => {
+    await lockActivePatient(tx, u.id);
+    await execute(
+      tx,
+      "INSERT INTO patient_profiles(user_id,phone,city,preferred_language) VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE phone=VALUES(phone),city=VALUES(city),preferred_language=VALUES(preferred_language)",
+      [u.id, b.phone, b.city, b.preferredLanguage],
+    );
+    if (u.isDemo && config.ENABLE_DEMO_DATA)
+      await execute(
+        tx,
+        "INSERT INTO demo_ui_preferences(user_id,language) VALUES(?,?) ON DUPLICATE KEY UPDATE language=VALUES(language)",
+        [u.id, b.preferredLanguage],
+      );
+  });
   send(res, b, "Profile updated");
 });
 health.get("/", async (req, res) => {
