@@ -15,7 +15,7 @@ async function loginHindi(page: Page, role: string) {
     throw Error("DEMO_PASSWORD required for synthetic localization");
   await page.goto(base + "/login");
   await expect(
-    page.getByRole("heading", { name: "फिर से स्वागत है", exact: true }),
+    page.getByRole("heading", { name: "फिर से स्वागत है", exact: true, level: 1 }),
   ).toBeVisible();
   await page
     .getByLabel("ईमेल पता", { exact: true })
@@ -42,7 +42,7 @@ test("Hindi and Marathi interface preferences persist per account and do not lea
   await test.step("Public preference stays on this browser without account mutation", async () => {
     await choose(page, "hi");
     await expect(
-      page.getByRole("heading", { name: /आपका स्वास्थ्य/ }),
+      page.getByRole("heading", { name: /आपका स्वास्थ्य/, level: 1 }),
     ).toBeVisible();
     await expect(
       page
@@ -76,7 +76,9 @@ test("Hindi and Marathi interface preferences persist per account and do not lea
         .getByRole("navigation", { name: "कार्यक्षेत्र नेव्हिगेशन" })
         .getByRole("link", { name: "आढावा", exact: true }),
     ).toBeVisible();
-    await expect(page.getByRole("heading", { name: /नमस्कार/ })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /नमस्कार/, level: 1 }),
+    ).toBeVisible();
     await expect(
       page.getByText("डेमो कार्यक्षेत्र. खरी रुग्ण माहिती प्रविष्ट करू नका.", {
         exact: true,
@@ -122,7 +124,9 @@ test("localized public navigation fits mobile width and keyboard language select
   await selector(page).focus();
   await expect(selector(page)).toBeFocused();
   await choose(page, "mr");
-  await expect(page.getByRole("heading", { name: /तुमचे आरोग्य/ })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: /तुमचे आरोग्य/, level: 1 }),
+  ).toBeVisible();
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(391);
