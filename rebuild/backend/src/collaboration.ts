@@ -445,6 +445,12 @@ supportExtended.patch("/:id/status", async (req, res) => {
       next,
       tid,
     ]);
+    if (next === "RESOLVED")
+      await execute(
+        tx,
+        "INSERT INTO demo_support_ticket_resolutions(ticket_id,resolved_at) VALUES(?,UTC_TIMESTAMP())",
+        [tid],
+      );
     await audit(tx, u, "update_status", "demo_support_ticket", tid);
     await notify(
       tx,

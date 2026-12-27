@@ -441,6 +441,11 @@ selfAccount.get("/me/export", async (req, res) => {
         [u.id],
       ],
       [
+        "syntheticReadinessCard",
+        "SELECT card_id AS cardId,know_emergency_number AS knowEmergencyNumber,know_contact_plan AS knowContactPlan,know_demo_limits AS knowDemoLimits,updated_at AS updatedAt FROM demo_readiness_cards WHERE patient_id=?",
+        [u.id],
+      ],
+      [
         "demoContactPreferences",
         "SELECT contact_label AS contactLabel,relationship,contact_email AS contactEmail,preferred_contact AS preferredContact FROM demo_patient_contact_preferences WHERE patient_id=?",
         [u.id],

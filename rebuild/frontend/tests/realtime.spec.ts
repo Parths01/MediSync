@@ -89,6 +89,31 @@ test("two authorized demo support participants receive REST updates, typing/read
     await expect(
       workerLive.getByText("Live updates connected", { exact: true }),
     ).toBeVisible({ timeout: 20_000 });
+    await test.step("Both scoped participants receive generic presence, with no identity exposed", async () => {
+      const online = "Other participant is online in this thread.";
+      await expect(ownerLive.getByText(online, { exact: true })).toBeVisible({
+        timeout: 15_000,
+      });
+      await expect(workerLive.getByText(online, { exact: true })).toBeVisible({
+        timeout: 15_000,
+      });
+      await worker.goto(base + "/dashboard/support-queue");
+      await expect(
+        ownerLive.getByText(
+          "Other participant is not currently connected to this thread.",
+          { exact: true },
+        ),
+      ).toBeVisible({ timeout: 15_000 });
+      await workerTicket
+        .getByRole("link", { name: "Review conversation", exact: true })
+        .click();
+      await expect(workerLive.getByText(online, { exact: true })).toBeVisible({
+        timeout: 20_000,
+      });
+      await expect(ownerLive.getByText(online, { exact: true })).toBeVisible({
+        timeout: 15_000,
+      });
+    });
     const ownerMessage = "Synthetic live owner message " + Date.now();
     await test.step("Typing signal arrives with no message sent", async () => {
       await expect

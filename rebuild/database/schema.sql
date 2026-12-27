@@ -528,3 +528,21 @@ CREATE TABLE IF NOT EXISTS demo_patient_contact_preferences (
  CHECK((contact_label IS NULL AND relationship IS NULL AND contact_email IS NULL) OR (contact_label IS NOT NULL AND relationship IS NOT NULL AND contact_email IS NOT NULL)),
  FOREIGN KEY(patient_id) REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Record only new consented synthetic resolutions at the actual state transition.
+-- No historical backfill or inferred resolution time. Consent revocation cascades.
+CREATE TABLE IF NOT EXISTS demo_support_ticket_resolutions (
+ ticket_id BIGINT UNSIGNED PRIMARY KEY,
+ resolved_at DATETIME NOT NULL,
+ FOREIGN KEY(ticket_id) REFERENCES support_demo_scope(ticket_id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS demo_readiness_cards (
+  patient_id BIGINT UNSIGNED PRIMARY KEY,
+  card_id CHAR(33) CHARACTER SET ascii COLLATE ascii_bin NOT NULL UNIQUE,
+  know_emergency_number BOOLEAN NOT NULL DEFAULT FALSE,
+  know_contact_plan BOOLEAN NOT NULL DEFAULT FALSE,
+  know_demo_limits BOOLEAN NOT NULL DEFAULT FALSE,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY(patient_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

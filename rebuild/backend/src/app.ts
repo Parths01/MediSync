@@ -1,3 +1,9 @@
+import { adminReports, supportWorkflowAnalytics } from "./admin-reports.js";
+import { demoReadiness, demoBilling } from "./demo-readiness-billing.js";
+import {
+  demoDirectoryMatch,
+  demoQueueEstimates,
+} from "./demo-matching-queue.js";
 import { demoRealtimeStatus } from "./demo-realtime.js";
 import { uiPreferences, profileTools } from "./profile-tools.js";
 import { providerCalendar, demoCheckin } from "./calendar-checkin.js";
@@ -397,10 +403,16 @@ export function createApp(
   app.use("/api/v1/demo-realtime/status", demoRealtimeStatus);
   app.use("/api/v1/ui-preferences", uiPreferences);
   app.use("/api/v1/profile-tools", profileTools);
+  app.use("/api/v1/demo-readiness", demoReadiness);
+  app.use("/api/v1/demo-billing", demoBilling);
+  app.use("/api/v1/demo-directory-match", demoDirectoryMatch);
+  app.use("/api/v1/demo-queue-estimates", demoQueueEstimates);
   app.use("/api/v1/provider-calendar", providerCalendar);
   app.use("/api/v1/demo-checkin", demoCheckin);
   app.use("/api/v1/operational-tools", operationalTools);
+  app.use("/api/v1/support-workflow", supportWorkflowAnalytics);
   app.use("/api/v1/support-workflow", supportWorkflow);
+  app.use("/api/v1/admin/reports", adminReports);
   app.use("/api/v1/admin/operations", adminOperations);
   app.use("/api/v1/support", supportExtended);
   app.use("/api/v1/support", support);
