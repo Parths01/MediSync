@@ -18,6 +18,7 @@ import {
   Navigate,
   useNavigate,
   useLocation,
+  useParams,
 } from "react-router-dom";
 import {
   Activity,
@@ -56,6 +57,8 @@ import {
   Download,
   BedDouble,
   Settings,
+  MessageCircle,
+  Paperclip,
 } from "lucide-react";
 import "./style.css";
 
@@ -1053,6 +1056,11 @@ const navItems = [
   { name: "Notifications", to: "/dashboard/notifications", icon: Bell },
   { name: "Profile", to: "/dashboard/profile", icon: UserRound },
   { name: "Support", to: "/dashboard/support", icon: CircleHelp },
+  {
+    name: "Support demo queue",
+    to: "/dashboard/support-queue",
+    icon: MessageCircle,
+  },
 ];
 function DashboardShell() {
   const auth = useContext(Auth),
@@ -1071,9 +1079,10 @@ function DashboardShell() {
   const labTech = role === "lab_technician";
   const insuranceManager = role === "insurance_manager";
   const hospitalStaff = ["hospital_admin", "receptionist"].includes(role);
+  const supportWorker = role === "support_executive" && user.isDemo;
   const superAdmin = role === "super_admin";
   const nav = patient
-    ? navItems
+    ? navItems.filter((i) => i.name !== "Support demo queue")
     : isDoctor
       ? [
           ...navItems.filter((i) =>
@@ -1103,6 +1112,7 @@ function DashboardShell() {
             "Support",
             "Account and data",
             ...(hospitalStaff ? ["Hospital intake"] : []),
+            ...(supportWorker ? ["Support demo queue"] : []),
             ...(pharmacist ? ["Pharmacy requests"] : []),
             ...(labTech ? ["Lab requests"] : []),
             ...(insuranceManager ? ["Insurance requests"] : []),
@@ -1209,6 +1219,16 @@ function DashboardShell() {
               element={patient || isDoctor ? <Appointments /> : <Unavailable />}
             />
             <Route
+              path="appointments/:appointmentId/workspace"
+              element={
+                (patient || isDoctor) && user.isDemo ? (
+                  <AppointmentWorkspace />
+                ) : (
+                  <Unavailable />
+                )
+              }
+            />
+            <Route
               path="availability"
               element={isDoctor ? <Availability /> : <Unavailable />}
             />
@@ -1237,6 +1257,12 @@ function DashboardShell() {
               element={patient ? <Records /> : <Unavailable />}
             />
             <Route
+              path="records/:recordId/attachments"
+              element={
+                patient && user.isDemo ? <RecordAttachments /> : <Unavailable />
+              }
+            />
+            <Route
               path="profile"
               element={patient ? <ProfilePage /> : <Unavailable />}
             />
@@ -1255,6 +1281,16 @@ function DashboardShell() {
               element={
                 patient || labTech ? (
                   <CareRequests key="laboratory" kind="laboratory" />
+                ) : (
+                  <Unavailable />
+                )
+              }
+            />
+            <Route
+              path="lab-bookings/:bookingId/report"
+              element={
+                (patient || labTech) && user.isDemo ? (
+                  <LabReport />
                 ) : (
                   <Unavailable />
                 )
@@ -1297,6 +1333,14 @@ function DashboardShell() {
             <Route path="account" element={<AccountData />} />
             <Route path="notifications" element={<Notifications />} />
             <Route path="support" element={<Support />} />
+            <Route
+              path="support/:ticketId/messages"
+              element={<SupportConversation />}
+            />
+            <Route
+              path="support-queue"
+              element={supportWorker ? <SupportQueue /> : <Unavailable />}
+            />
             <Route path="*" element={<Unavailable />} />
           </Routes>
         </main>
@@ -1579,6 +1623,14 @@ function Appointments() {
         ) : (
           (l.data || []).map((x) => (
             <AppointmentRow key={x.id} x={x}>
+              {auth.user?.isDemo && (
+                <Link
+                  className="button outline"
+                  to={"/dashboard/appointments/" + x.id + "/workspace"}
+                >
+                  Demo consultation workspace
+                </Link>
+              )}
               {patient &&
                 ["pending", "confirmed"].includes(x.status.toLowerCase()) &&
                 (cancel === String(x.id) ? (
@@ -1861,6 +1913,7 @@ function Health() {
   );
 }
 function Records() {
+  const { user } = useContext(Auth);
   return (
     <Module
       title="Your personal health notes."
@@ -1888,6 +1941,14 @@ function Records() {
             <strong>{asText(row.title)}</strong>
             <small>{statusLabel(row.category)}</small>
             <p>{asText(row.content, "")}</p>
+            {user?.isDemo && (
+              <Link
+                className="button outline"
+                to={"/dashboard/records/" + rowId(row) + "/attachments"}
+              >
+                <Paperclip size={16} /> Demo text attachments
+              </Link>
+            )}
           </div>
         </div>
       )}
@@ -1895,32 +1956,117 @@ function Records() {
   );
 }
 function Support() {
+  const { user } = useContext(Auth),
+    list = useLoad<Row[]>("/support");
+  const [error, setError] = useState(""),
+    [success, setSuccess] = useState(""),
+    [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = e.currentTarget,
+      d = Object.fromEntries(new FormData(form));
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      await api("/support", "POST", {
+        subject: d.subject,
+        message: d.message,
+        ...(user?.isDemo
+          ? { shareWithSupport: d.shareWithSupport === "on" }
+          : {}),
+      });
+      setSuccess("Support request saved.");
+      form.reset();
+      await list.reload();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const revokeShare = async (row: Row) => {
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      await api("/support/" + rowId(row) + "/revoke-share", "PATCH");
+      setSuccess(
+        "Demo support access revoked. Previous messages are retained in your own ticket history.",
+      );
+      await list.reload();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
-    <Module
-      title="How can we help?"
-      kicker="Support"
-      subtitle="Create a support request and view its status. For emergencies, contact local emergency services directly."
-      endpoint="/support"
-      fields={[
-        { name: "subject", label: "Subject" },
-        { name: "message", label: "Message", type: "textarea" },
-      ]}
-      submitLabel="Create support request"
-      emptyTitle="No support requests"
-      emptyBody="Requests you create will appear here."
-      render={(row) => (
-        <div className="record-row">
-          <span className="glyph">
-            <CircleHelp />
-          </span>
-          <div className="row-main">
-            <strong>{asText(row.subject)}</strong>
-            <small>{asText(row.message, "")}</small>
-          </div>
-          <span className="badge">{statusLabel(row.status)}</span>
+    <>
+      <div className="page-heading">
+        <div>
+          <span className="kicker">Account support</span>
+          <h1>How can we help?</h1>
+          <p>
+            Record a support inquiry. Do not enter medical information,
+            credentials, or emergency requests.
+          </p>
         </div>
-      )}
-    />
+      </div>
+      <Feedback error={error || list.error} success={success} />
+      <div className="module-grid">
+        <section className="panel">
+          <h2>Create support request</h2>
+          <form className="form" onSubmit={submit}>
+            <label>
+              Subject
+              <input name="subject" maxLength={180} required />
+            </label>
+            <label>
+              Message
+              <textarea name="message" maxLength={5000} required />
+            </label>
+            {user?.isDemo && (
+              <label className="check-row">
+                <input type="checkbox" name="shareWithSupport" />
+                Share this synthetic inquiry and its conversation with the demo
+                support worker.
+                <small>Optional. Unchecked tickets remain owner-only.</small>
+              </label>
+            )}
+            <button className="button primary" disabled={busy}>
+              Create support request
+            </button>
+          </form>
+        </section>
+        <section className="panel">
+          <h2>Your inquiries</h2>
+          {list.loading ? (
+            <Waiting />
+          ) : (
+            (list.data || []).map((row) => (
+              <SupportTicketRow key={rowId(row)} row={row}>
+                {user?.isDemo && Boolean(row.sharedWithSupport) && (
+                  <button
+                    className="button outline"
+                    disabled={busy}
+                    onClick={() => revokeShare(row)}
+                  >
+                    Revoke demo support access
+                  </button>
+                )}
+              </SupportTicketRow>
+            ))
+          )}
+          {!list.loading && !list.error && list.data?.length === 0 && (
+            <Empty
+              title="No support requests"
+              body="Requests you create will appear here."
+            />
+          )}
+        </section>
+      </div>
+    </>
   );
 }
 function ProfilePage() {
@@ -2930,6 +3076,16 @@ function CareRequests({ kind }: { kind: CatalogKind }) {
                   {x.createdAt != null && (
                     <small>Created {localTime(x.createdAt)}</small>
                   )}
+                  {!pharmacy &&
+                    user?.isDemo &&
+                    String(x.status).toUpperCase() === "REVIEWED" && (
+                      <Link
+                        className="button outline"
+                        to={"/dashboard/lab-bookings/" + rowId(x) + "/report"}
+                      >
+                        Demo report workspace
+                      </Link>
+                    )}
                   {Boolean(user?.isDemo) &&
                     transitions(x.status).length > 0 && (
                       <div className="row-actions">
@@ -4505,6 +4661,775 @@ function HospitalIntake() {
             <Empty
               title="No intake requests"
               body="Synthetic requests assigned to your account will appear here."
+            />
+          )}
+        </section>
+      </div>
+    </>
+  );
+}
+type MessageRow = {
+  id: number | string;
+  senderRole: string;
+  senderName?: string;
+  body: string;
+  createdAt: string;
+};
+function MessageThread({
+  path,
+  title,
+  notice,
+  enabled = true,
+  ownRole,
+}: {
+  path: string;
+  title: string;
+  notice: string;
+  enabled?: boolean;
+  ownRole?: string;
+}) {
+  const list = useLoad<MessageRow[]>(path),
+    { user } = useContext(Auth);
+  const [body, setBody] = useState(""),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    [success, setSuccess] = useState("");
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!enabled || !body.trim()) return;
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      await api(path, "POST", { message: body });
+      setBody("");
+      setSuccess("Message saved.");
+      await list.reload();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="panel conversation-panel">
+      <div className="section-heading">
+        <div>
+          <h2>{title}</h2>
+          <p>{notice}</p>
+        </div>
+        <button
+          className="button outline"
+          onClick={list.reload}
+          disabled={list.loading}
+        >
+          Refresh
+        </button>
+      </div>
+      <Feedback error={error || list.error} success={success} />
+      {list.loading ? (
+        <Waiting />
+      ) : (
+        <div className="message-list" aria-label={title}>
+          {(list.data || []).map((row) => (
+            <div
+              className={
+                "message-bubble " +
+                (row.senderRole === (ownRole || user?.role)
+                  ? "message-self"
+                  : "")
+              }
+              key={row.id}
+            >
+              <div>
+                <strong>{row.senderName || statusLabel(row.senderRole)}</strong>
+                <small>{localTime(row.createdAt)}</small>
+              </div>
+              <p>{row.body}</p>
+            </div>
+          ))}
+          {!list.error && list.data?.length === 0 && (
+            <Empty
+              title="No messages yet"
+              body="New authorized messages will appear here."
+            />
+          )}
+        </div>
+      )}
+      {!enabled && (
+        <p className="notice">Messages are read-only for the current status.</p>
+      )}
+      {enabled && !list.error && (
+        <form className="form" onSubmit={submit}>
+          <label>
+            New message
+            <textarea
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              maxLength={2000}
+              required
+              placeholder={
+                user?.isDemo
+                  ? "Synthetic administrative text only."
+                  : "Account support only, no sensitive information."
+              }
+            />
+          </label>
+          <button className="button primary" disabled={busy || !body.trim()}>
+            Send message
+          </button>
+        </form>
+      )}
+    </section>
+  );
+}
+type DocKind = "consultation" | "prescription" | "lab";
+const docConfig = {
+  consultation: {
+    heading: "Demo consultation notes",
+    field: "title",
+    text: "summary",
+  },
+  prescription: {
+    heading: "Demo prescription drafts",
+    field: "label",
+    text: "instructions",
+  },
+  lab: { heading: "Demo lab report drafts", field: "title", text: "summary" },
+} as const;
+function DemoClinicalDrafts({
+  path,
+  kind,
+  writer,
+}: {
+  path: string;
+  kind: DocKind;
+  writer: boolean;
+}) {
+  const c = docConfig[kind],
+    list = useLoad<Row[]>(path),
+    [error, setError] = useState(""),
+    [success, setSuccess] = useState(""),
+    [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = e.currentTarget,
+      d = Object.fromEntries(new FormData(form));
+    if (!writer) return;
+    if (
+      kind === "prescription" &&
+      !/^demo( |$)/i.test(String(d.instructions).trim())
+    ) {
+      setError("Fictional instruction text must begin with Demo.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      await api(path, "POST", {
+        [c.field]: d[c.field],
+        [c.text]: d[c.text],
+        ...(kind === "prescription" ? { demoItem: d.demoItem } : {}),
+      });
+      setSuccess("Synthetic draft saved; not yet shared.");
+      form.reset();
+      await list.reload();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const share = async (row: Row) => {
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      await api(path + "/" + rowId(row) + "/share", "PATCH");
+      setSuccess(
+        "Demo draft shared with the authorized recipient. No clinical decision or order was issued.",
+      );
+      await list.reload();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="panel service-status">
+      <h2>{c.heading}</h2>
+      <p>
+        Educational workflow only. Do not include real identifiers, medication
+        instructions, diagnosis, referral or clinical examination information.
+        Shared items are not official medical documents.
+      </p>
+      <Feedback error={error || list.error} success={success} />
+      {writer && !list.error && (
+        <form className="form compact-form" onSubmit={submit}>
+          <label>
+            {kind === "prescription" ? "Fictional label" : "Fictional title"}
+            <input
+              name={c.field}
+              required
+              minLength={5}
+              maxLength={160}
+              placeholder="Demo example"
+              pattern="[Dd][Ee][Mm][Oo]( .*)?"
+            />
+          </label>
+          {kind === "prescription" && (
+            <label>
+              Demo item
+              <input
+                name="demoItem"
+                required
+                minLength={5}
+                maxLength={160}
+                placeholder="Demo item (not a real medicine)"
+                pattern="[Dd][Ee][Mm][Oo]( .*)?"
+              />
+            </label>
+          )}
+          <label>
+            {kind === "prescription"
+              ? "Synthetic instruction text"
+              : "Synthetic summary"}
+            <textarea
+              name={c.text}
+              required
+              maxLength={kind === "prescription" ? 1000 : 2000}
+              placeholder={
+                kind === "prescription"
+                  ? "Demo educational text only, no actual dosing."
+                  : "Educational text only; no actual diagnosis or medical data."
+              }
+            />
+          </label>
+          <button className="button primary" disabled={busy}>
+            Save demo draft
+          </button>
+        </form>
+      )}
+      {list.loading ? (
+        <Waiting />
+      ) : (
+        (list.data || []).map((row) => (
+          <div className="record-row" key={rowId(row)}>
+            <span className="glyph">
+              <FileText />
+            </span>
+            <div className="row-main">
+              <strong>{asText(row.title || row.label)}</strong>
+              {row.demoItem != null && <small>{asText(row.demoItem)}</small>}
+              <p>{asText(row.summary || row.instructions)}</p>
+              <small>{localTime(row.createdAt)}</small>
+            </div>
+            <span className="badge">{statusLabel(row.status)}</span>
+            {writer && String(row.status).toUpperCase() === "DRAFT" && (
+              <button
+                className="button outline"
+                disabled={busy}
+                onClick={() => share(row)}
+              >
+                Share demo draft
+              </button>
+            )}
+          </div>
+        ))
+      )}
+      {!list.loading && !list.error && list.data?.length === 0 && (
+        <Empty
+          title="No visible drafts"
+          body={
+            writer
+              ? "Create a synthetic draft, then share it intentionally."
+              : "Only drafts deliberately shared with your account are shown."
+          }
+        />
+      )}
+    </section>
+  );
+}
+const validRef = (value: string | undefined) =>
+  typeof value === "string" && /^[1-9][0-9]{0,15}$/.test(value);
+function AppointmentWorkspace() {
+  const { appointmentId } = useParams(),
+    { user } = useContext(Auth);
+  const valid = Boolean(user?.isDemo) && validRef(appointmentId);
+  const appointments = useLoad<Appt[]>(valid ? "/appointments" : null);
+  if (!valid || !user) return <Unavailable />;
+  if (appointments.loading) return <Waiting />;
+  const appointment = appointments.data?.find(
+    (x) => String(x.id) === appointmentId,
+  );
+  if (!appointment)
+    return (
+      <Empty
+        title="Appointment not available"
+        body={
+          appointments.error ||
+          "Choose an appointment from your authorized schedule."
+        }
+      >
+        <Link className="button outline" to="/dashboard/appointments">
+          Back to appointments
+        </Link>
+      </Empty>
+    );
+  const mayMessage = [
+    "PENDING",
+    "CONFIRMED",
+    "CHECKED_IN",
+    "IN_PROGRESS",
+    "COMPLETED",
+  ].includes(appointment.status);
+  const mayWrite =
+    user.role === "doctor" &&
+    ["IN_PROGRESS", "COMPLETED"].includes(appointment.status);
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <span className="kicker">Appointment demonstration</span>
+          <h1>Demo consultation workspace.</h1>
+          <p>
+            Appointment reference {appointmentId}. This is an educational
+            workflow, not telemedicine, live clinical messaging, examination or
+            official prescribing.
+          </p>
+        </div>
+        <div className="row-actions">
+          <Link to="/dashboard/appointments" className="button outline">
+            Back to appointments
+          </Link>
+          <button className="button outline" onClick={appointments.reload}>
+            Refresh appointment status
+          </button>
+        </div>
+      </div>
+      <p className="notice">
+        Appointment status: {statusLabel(appointment.status)}. Doctor drafts may
+        be created/shared only in progress or completed.
+      </p>
+      <MessageThread
+        enabled={mayMessage}
+        path={"/appointment-messages/" + appointmentId}
+        title="Demo appointment messages"
+        notice="Visible only to authorized participants of the demo appointment. Not for clinical advice or emergencies."
+      />
+      <DemoClinicalDrafts
+        path={"/consultation-notes/" + appointmentId}
+        kind="consultation"
+        writer={mayWrite}
+      />
+      <DemoClinicalDrafts
+        path={"/prescription-drafts/" + appointmentId}
+        kind="prescription"
+        writer={mayWrite}
+      />
+    </>
+  );
+}
+function LabReport() {
+  const { bookingId } = useParams(),
+    { user } = useContext(Auth);
+  const valid = Boolean(user?.isDemo) && validRef(bookingId);
+  const bookingList = useLoad<Row[]>(valid ? "/lab-bookings" : null);
+  if (!valid || !user) return <Unavailable />;
+  if (bookingList.loading) return <Waiting />;
+  const booking = bookingList.data?.find((x) => rowId(x) === bookingId);
+  if (!booking)
+    return (
+      <Empty
+        title="Lab request unavailable"
+        body={
+          bookingList.error || "Choose a request from your authorized list."
+        }
+      >
+        <Link className="button outline" to="/dashboard/lab-bookings">
+          Back to lab requests
+        </Link>
+      </Empty>
+    );
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <span className="kicker">Educational lab workflow</span>
+          <h1>Demo lab report workspace.</h1>
+          <p>
+            Request reference {bookingId}. Shared synthetic reports are not
+            valid diagnostic results.
+          </p>
+        </div>
+        <Link to="/dashboard/lab-bookings" className="button outline">
+          Back to lab requests
+        </Link>
+      </div>
+      <DemoClinicalDrafts
+        path={"/lab-bookings/" + bookingId + "/report"}
+        kind="lab"
+        writer={
+          user.role === "lab_technician" &&
+          String(booking.status).toUpperCase() === "REVIEWED"
+        }
+      />
+    </>
+  );
+}
+function SupportTicketRow({
+  row,
+  queue = false,
+  children,
+}: {
+  row: Row;
+  queue?: boolean;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="record-row">
+      <span className="glyph">
+        <CircleHelp />
+      </span>
+      <div className="row-main">
+        <strong>{asText(row.subject)}</strong>
+        <p>{asText(row.message)}</p>
+        <small>
+          {localTime(row.createdAt)} ·{" "}
+          {Boolean(row.sharedWithSupport)
+            ? "Shared with demo support"
+            : "Owner only"}
+        </small>
+        {children}
+      </div>
+      <span className="badge">{statusLabel(row.status)}</span>
+      <Link
+        className="button outline"
+        to={"/dashboard/support/" + rowId(row) + "/messages"}
+      >
+        {queue ? "Review conversation" : "Open conversation"}
+      </Link>
+    </div>
+  );
+}
+function SupportQueue() {
+  const { user } = useContext(Auth),
+    list = useLoad<Row[]>(
+      user?.isDemo && user.role === "support_executive"
+        ? "/support/demo-queue"
+        : null,
+    ),
+    [error, setError] = useState(""),
+    [success, setSuccess] = useState(""),
+    [busy, setBusy] = useState(false);
+  const change = async (row: Row, status: string) => {
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      await api("/support/" + rowId(row) + "/status", "PATCH", { status });
+      setSuccess("Demo support status updated.");
+      await list.reload();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <span className="kicker">Explicitly shared tickets</span>
+          <h1>Demo support queue.</h1>
+          <p>
+            Review only synthetic tickets whose owner opted in. No other account
+            or clinical information is available.
+          </p>
+        </div>
+      </div>
+      <section className="panel">
+        <h2>Opted-in inquiries</h2>
+        <Feedback error={error || list.error} success={success} />
+        {list.loading ? (
+          <Waiting />
+        ) : (
+          (list.data || []).map((row) => (
+            <SupportTicketRow row={row} queue key={rowId(row)}>
+              <div className="row-actions">
+                {String(row.status).toUpperCase() === "OPEN" && (
+                  <button
+                    className="button outline"
+                    disabled={busy}
+                    onClick={() => change(row, "IN_PROGRESS")}
+                  >
+                    Mark in progress
+                  </button>
+                )}
+                {String(row.status).toUpperCase() === "IN_PROGRESS" && (
+                  <button
+                    className="button primary"
+                    disabled={busy}
+                    onClick={() => change(row, "RESOLVED")}
+                  >
+                    Mark resolved
+                  </button>
+                )}
+              </div>
+            </SupportTicketRow>
+          ))
+        )}
+        {!list.loading && !list.error && list.data?.length === 0 && (
+          <Empty
+            title="No shared tickets"
+            body="Only volunteered demo tickets appear here."
+          />
+        )}
+      </section>
+    </>
+  );
+}
+function SupportConversation() {
+  const { ticketId } = useParams(),
+    { user } = useContext(Auth);
+  const valid = validRef(ticketId);
+  const worker = user?.role === "support_executive" && user.isDemo;
+  const own = useLoad<Row[]>(valid ? "/support" : null),
+    queue = useLoad<Row[]>(valid && worker ? "/support/demo-queue" : null);
+  if (!valid) return <Unavailable />;
+  if (own.loading || queue.loading) return <Waiting />;
+  const ownTicket = own.data?.find((x) => rowId(x) === ticketId);
+  const ticket = ownTicket || queue.data?.find((x) => rowId(x) === ticketId);
+  if (!ticket)
+    return (
+      <Empty
+        title="Support ticket unavailable"
+        body={
+          own.error ||
+          queue.error ||
+          "Choose a ticket from your authorized list."
+        }
+      >
+        <Link to="/dashboard/support" className="button outline">
+          Back to support
+        </Link>
+      </Empty>
+    );
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <span className="kicker">Support conversation</span>
+          <h1>Inquiry messages.</h1>
+          <p>
+            Ticket reference {ticketId}. Authorized participants only. Do not
+            send health details or passwords.
+          </p>
+        </div>
+        <Link
+          to={
+            worker && !ownTicket
+              ? "/dashboard/support-queue"
+              : "/dashboard/support"
+          }
+          className="button outline"
+        >
+          Back to support
+        </Link>
+      </div>
+      <p className="notice">
+        Ticket status: {statusLabel(ticket.status)}.{" "}
+        {ticket.sharedWithSupport
+          ? "This synthetic ticket was explicitly shared with demo support."
+          : "Owner-only ticket."}
+      </p>
+      <MessageThread
+        enabled={String(ticket.status).toUpperCase() !== "RESOLVED"}
+        ownRole={ownTicket ? "owner" : "support"}
+        path={"/support/" + ticketId + "/messages"}
+        title="Support messages"
+        notice="Only the ticket owner and authorized opted-in demo support reviewers can access this conversation."
+      />
+    </>
+  );
+}
+type Attachment = {
+  id: number | string;
+  fileName: string;
+  sizeBytes: number;
+  sha256: string;
+  createdAt: string;
+};
+async function downloadText(path: string, filename: string) {
+  const fetchText = () =>
+    fetch("/api/v1" + path, {
+      credentials: "include",
+      cache: "no-store",
+      headers: { Accept: "text/plain" },
+    });
+  let response = await fetchText();
+  if (response.status === 401) {
+    await refreshSession();
+    response = await fetchText();
+  }
+  if (!response.ok) {
+    let error = "Attachment unavailable.";
+    try {
+      const data = await response.json();
+      error = data.message || error;
+    } catch {}
+    throw Error(error);
+  }
+  if (
+    !response.headers
+      .get("content-type")
+      ?.toLowerCase()
+      .startsWith("text/plain")
+  )
+    throw Error("Unexpected attachment format.");
+  const blob = await response.blob();
+  if (blob.size > 8192) throw Error("Attachment exceeds the demo size limit.");
+  const url = URL.createObjectURL(blob),
+    a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function RecordAttachments() {
+  const { recordId } = useParams(),
+    { user } = useContext(Auth),
+    valid = validRef(recordId) && Boolean(user?.isDemo),
+    path = "/medical-records/" + recordId + "/attachments",
+    list = useLoad<Attachment[]>(valid ? path : null),
+    [content, setContent] = useState(""),
+    [error, setError] = useState(""),
+    [success, setSuccess] = useState(""),
+    [busy, setBusy] = useState(false);
+  const bytes = new TextEncoder().encode(content).length;
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!valid || bytes > 8192 || !content.trim()) return;
+    const form = e.currentTarget,
+      d = Object.fromEntries(new FormData(form));
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      await api(path, "POST", { fileName: d.fileName, content });
+      setContent("");
+      form.reset();
+      setSuccess("Synthetic text attachment saved.");
+      await list.reload();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  async function download(row: Attachment) {
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      await downloadText(path + "/" + row.id + "/download", row.fileName);
+      setSuccess("Text attachment downloaded.");
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (!valid) return <Unavailable />;
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <span className="kicker">Educational text attachments</span>
+          <h1>Demo note attachments.</h1>
+          <p>
+            Record reference {recordId}. No real documents, images, identifiers
+            or health data are permitted.
+          </p>
+        </div>
+        <Link to="/dashboard/records" className="button outline">
+          Back to health notes
+        </Link>
+      </div>
+      <Feedback error={error || list.error} success={success} />
+      <div className="module-grid">
+        <section className="panel">
+          <h2>Add synthetic text</h2>
+          <form className="form" onSubmit={submit}>
+            <label>
+              Demo text filename
+              <input
+                name="fileName"
+                required
+                placeholder="Demo-example.txt"
+                pattern="Demo-(?:[A-Za-z0-9_]|-){1,80}[.]txt"
+                maxLength={120}
+              />
+              <small>Demo- prefix, .txt extension only.</small>
+            </label>
+            <label>
+              Synthetic text
+              <textarea
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                required
+                maxLength={8192}
+                placeholder="Synthetic educational text only."
+              />
+              <small>
+                {bytes} / 8192 bytes. Text-only, no actual medical documents.
+              </small>
+            </label>
+            <button
+              className="button primary"
+              disabled={busy || !content.trim() || bytes > 8192}
+            >
+              Save demo attachment
+            </button>
+          </form>
+        </section>
+        <section className="panel">
+          <h2>Saved attachments</h2>
+          {list.loading ? (
+            <Waiting />
+          ) : (
+            (list.data || []).map((row) => (
+              <div className="record-row" key={row.id}>
+                <span className="glyph">
+                  <Paperclip />
+                </span>
+                <div className="row-main">
+                  <strong>{row.fileName}</strong>
+                  <small>
+                    {row.sizeBytes} bytes · {localTime(row.createdAt)}
+                  </small>
+                  <small>
+                    SHA-256: <code className="file-hash">{row.sha256}</code>
+                  </small>
+                </div>
+                <button
+                  className="button outline"
+                  disabled={busy}
+                  onClick={() => download(row)}
+                >
+                  <Download size={16} /> Download text
+                </button>
+              </div>
+            ))
+          )}
+          {!list.loading && !list.error && list.data?.length === 0 && (
+            <Empty
+              title="No attachments"
+              body="Only synthetic text attachments for this owner note appear here."
             />
           )}
         </section>

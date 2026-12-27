@@ -26,6 +26,14 @@ import {
 import { config } from "./config.js";
 import { ApiError, fail, send, errorHandler } from "./errors.js";
 import {
+  appointmentMessages,
+  consultationNotes,
+  prescriptionDrafts,
+  labReports,
+  supportExtended,
+  recordAttachments,
+} from "./collaboration.js";
+import {
   family,
   passport,
   selfAccount,
@@ -88,6 +96,7 @@ export function createApp() {
   );
   app.use("/api/v1", serviceCatalog);
   app.use("/api/v1/orders", orders);
+  app.use("/api/v1/lab-bookings", labReports);
   app.use("/api/v1/lab-bookings", labBookings);
   app.use("/api/v1/insurance", insurance);
   app.use("/api/v1/organizations/applications", organizationApplications);
@@ -99,12 +108,17 @@ export function createApp() {
   app.use("/api/v1/hospital-intake", hospitalIntake);
   app.use("/api/v1/doctors", doctors);
   app.use("/api/v1/appointments", appointments);
+  app.use("/api/v1/appointment-messages", appointmentMessages);
+  app.use("/api/v1/consultation-notes", consultationNotes);
+  app.use("/api/v1/prescription-drafts", prescriptionDrafts);
   app.use("/api/v1/availability", availability);
   app.use("/api/v1/patients", patients);
   app.use("/api/v1/health-tracking", health);
   app.use("/api/v1/reminders", reminders);
+  app.use("/api/v1/medical-records", recordAttachments);
   app.use("/api/v1/medical-records", records);
   app.use("/api/v1/notifications", notifications);
+  app.use("/api/v1/support", supportExtended);
   app.use("/api/v1/support", support);
   app.use("/api/v1/consents", consents);
   app.use((_req, _res, next) => {

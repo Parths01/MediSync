@@ -395,7 +395,7 @@ selfAccount.get("/me/export", async (req, res) => {
     account: u,
     exportedAt: new Date().toISOString(),
     scope:
-      "Own account data only; no provider patient data, credential hashes or share tokens",
+      "Own account data only; no provider patient data, credential hashes or share tokens; attachments exported as metadata and downloaded individually",
   };
   // Read a consistent owner-scoped snapshot; bound each list, report limits explicitly.
   const result = await transaction(async (tx) => {
@@ -408,6 +408,11 @@ selfAccount.get("/me/export", async (req, res) => {
       [
         "supportTickets",
         "SELECT subject,message,status,created_at AS createdAt FROM support_tickets WHERE user_id=? ORDER BY id",
+        [u.id],
+      ],
+      [
+        "supportMessages",
+        "SELECT m.ticket_id AS ticketId,m.sender_role AS senderRole,m.body,m.created_at AS createdAt FROM support_messages m JOIN support_tickets t ON t.id=m.ticket_id WHERE t.user_id=? ORDER BY m.id",
         [u.id],
       ],
       [
@@ -436,6 +441,31 @@ selfAccount.get("/me/export", async (req, res) => {
         [
           "medicalNotes",
           "SELECT id,title,category,content,created_at AS createdAt FROM medical_records WHERE patient_id=? ORDER BY id",
+          [u.id],
+        ],
+        [
+          "recordAttachmentMetadata",
+          "SELECT a.id,a.record_id AS recordId,a.file_name AS fileName,a.size_bytes AS sizeBytes,a.sha256,a.created_at AS createdAt FROM record_demo_attachments a WHERE a.owner_id=? ORDER BY a.id",
+          [u.id],
+        ],
+        [
+          "appointmentMessages",
+          "SELECT m.appointment_id AS appointmentId,m.sender_role AS senderRole,m.body,m.created_at AS createdAt FROM appointment_messages m JOIN appointments a ON a.id=m.appointment_id WHERE a.patient_id=? ORDER BY m.id",
+          [u.id],
+        ],
+        [
+          "sharedDemoConsultationNotes",
+          "SELECT n.appointment_id AS appointmentId,n.title,n.summary,n.created_at AS createdAt FROM consultation_demo_notes n JOIN appointments a ON a.id=n.appointment_id WHERE a.patient_id=? AND n.status='SHARED' ORDER BY n.id",
+          [u.id],
+        ],
+        [
+          "sharedDemoPrescriptionDrafts",
+          "SELECT n.appointment_id AS appointmentId,n.label,n.demo_item AS demoItem,n.instructions,n.created_at AS createdAt FROM prescription_demo_drafts n JOIN appointments a ON a.id=n.appointment_id WHERE a.patient_id=? AND n.status='SHARED' ORDER BY n.id",
+          [u.id],
+        ],
+        [
+          "sharedDemoLabReports",
+          "SELECT n.request_id AS requestId,n.title,n.summary,n.created_at AS createdAt FROM lab_demo_reports n JOIN lab_requests r ON r.id=n.request_id WHERE r.patient_id=? AND n.status='SHARED' ORDER BY n.id",
           [u.id],
         ],
         [

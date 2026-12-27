@@ -38,3 +38,10 @@ See versioned SQL in rebuild/database/migrations for complete columns, types, co
 - family_profiles references one demo owner; profiles are not independent user accounts or delegated clinical access.
 - passport_shares references one patient, stores only a cryptographic hash of the bearer token and expiry/revocation; passport_access_events records share access without token/IP/PHI.
 - Hospital → ward → bed; hospital_intake_requests links demo patient, hospital and bed. Generated unique reserved_bed prevents concurrent active reservation; scope authorization controls review and release. Date is a request coordination field, not day-level capacity.
+
+## Phase 4 collaboration relations
+
+- appointment_messages, consultation_demo_notes and prescription_demo_drafts reference an appointment and authorized sender/author. Demo patient/doctor scope checked from actual appointment and active accounts. Only shared drafts visible to owning patient.
+- lab_demo_reports references a reviewed synthetic laboratory request and authorized technician.
+- support_demo_scope records explicit demo ticket owner opt-in; support_messages belongs to a ticket, with owner or support role. Revocation deletes scope but retains historical messages.
+- record_demo_attachments references an owned patient note, persists bounded UTF-8 text with SHA-256 and safe filename. No real upload/clinical data.

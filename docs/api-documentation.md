@@ -81,3 +81,24 @@ Service status states REQUESTED, REVIEWED, DECLINED, CANCELLED are deliberately 
 Passport share links use browser URL fragment and client-side QR for opaque bearer token; fragment is not sent as part of HTTP URL; no identity, medical data or patient ID is encoded. The receiver sends explicit Authorization header to no-store endpoint; revoked, expired, invalid or inactive-owner token denied. No external QR analytics.
 
 Hospital reservation is synthetic bed-wide until released, not a date-based real availability calendar. Requested date is coordination metadata; there is no medical triage, admission, discharge or ambulance dispatch.
+
+## Phase 4 — synthetic collaboration and owner-scoped support
+
+| Verb/path                                               | Authorization / request                                                                                                                                                    |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET/POST /appointment-messages/:appointmentId           | Only active owning demo patient/doctor; {message}; persisted latest 250 messages in chronological order (older history not yet paginated), no real telemedicine or sockets |
+| GET/POST /consultation-notes/:appointmentId             | Demo doctor authored drafts; owning patient SHARED only; {title,summary}, title begins Demo and appointment IN_PROGRESS/COMPLETED                                          |
+| PATCH /consultation-notes/:appointmentId/:id/share      | Author and scoped demo doctor, DRAFT→SHARED, no diagnosis or signed clinical note                                                                                          |
+| GET/POST /prescription-drafts/:appointmentId            | Same scope; {label,demoItem,instructions} all fictional prefix Demo; never actual medicine or dose                                                                         |
+| PATCH /prescription-drafts/:appointmentId/:id/share     | Author shares educational metadata, not a valid prescription                                                                                                               |
+| GET/POST /lab-bookings/:id/report                       | Scoped demo lab technician, REVIEWED request; drafts author-only, shared visible to scoped techs and patient; {title,summary}, title begins Demo                           |
+| PATCH /lab-bookings/:id/report/:reportId/share          | Scoped author only, synthetic metadata, no actual test result                                                                                                              |
+| GET/POST /support                                       | Own ticket; {subject,message,shareWithSupport?}; explicit demo-only staff access opt-in                                                                                    |
+| GET /support/demo-queue                                 | Demo support executive, only opted-in active synthetic owners                                                                                                              |
+| PATCH /support/:id/status                               | Demo support executive; OPEN→IN_PROGRESS→RESOLVED, explicit share required                                                                                                 |
+| GET/POST /support/:id/messages                          | Owner or consented demo support executive, {message}, latest 250 in chronological order, resolved ticket read-only                                                         |
+| PATCH /support/:id/revoke-share                         | Owning demo account revokes staff access; retains existing conversation                                                                                                    |
+| GET/POST /medical-records/:id/attachments               | Owning demo patient note metadata; {fileName,content}; filename Demo-[safe chars].txt, 1–8192 bytes UTF-8                                                                  |
+| GET /medical-records/:recordId/attachments/:id/download | Owning demo patient, SHA integrity checked, no-store text/plain attachment, no arbitrary file path                                                                         |
+
+No live diagnosis, prescribing, clinical document upload, lab measurement, medicine dispensing, telemedicine media connection or external service. Attachment text persisted only in synthetic sandbox; actual clinical-file upload requires audited storage, malware scanning, encryption and operating approvals.

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { pool, rows, execute, transaction } from "./database.js";
 import { requireAuth, current } from "./auth.js";
 import { fail, send } from "./errors.js";
+import { config } from "./config.js";
 import {
   id,
   text,
@@ -345,7 +346,7 @@ support.get("/", async (req, res) => {
     res,
     await rows(
       pool,
-      "SELECT id,subject,message,status,CONCAT(DATE_FORMAT(created_at,'%Y-%m-%dT%H:%i:%s'),'Z') AS createdAt FROM support_tickets WHERE user_id=? ORDER BY created_at DESC LIMIT 100",
+      "SELECT t.id,t.subject,t.message,t.status,CONCAT(DATE_FORMAT(t.created_at,'%Y-%m-%dT%H:%i:%s'),'Z') AS createdAt,sc.ticket_id IS NOT NULL AS sharedWithSupport FROM support_tickets t LEFT JOIN support_demo_scope sc ON sc.ticket_id=t.id WHERE t.user_id=? ORDER BY t.created_at DESC LIMIT 100",
       [u.id],
     ),
   );
@@ -353,13 +354,41 @@ support.get("/", async (req, res) => {
 support.post("/", async (req, res) => {
   const u = current(req);
   const b = z
-    .object({ subject: text(180), message: text(5000) })
+    .object({
+      subject: text(180),
+      message: text(5000),
+      shareWithSupport: z.boolean().optional().default(false),
+    })
     .strict()
     .parse(req.body);
-  const r = await execute(
-    pool,
-    "INSERT INTO support_tickets(user_id,subject,message) VALUES(?,?,?)",
-    [u.id, b.subject, b.message],
-  );
+  if (b.shareWithSupport && (!u.isDemo || !config.ENABLE_DEMO_DATA))
+    fail(403, "Only synthetic demo tickets can be shared with demo support");
+  const r = await transaction(async (tx) => {
+    if (
+      !(
+        await rows(
+          tx,
+          "SELECT id FROM users WHERE id=? AND is_active=TRUE FOR UPDATE",
+          [u.id],
+        )
+      ).length
+    )
+      fail(403, "Account inactive");
+    const r = await execute(
+      tx,
+      "INSERT INTO support_tickets(user_id,subject,message) VALUES(?,?,?)",
+      [u.id, b.subject, b.message],
+    );
+    if (b.shareWithSupport)
+      await execute(tx, "INSERT INTO support_demo_scope(ticket_id) VALUES(?)", [
+        r.insertId,
+      ]);
+    await execute(
+      tx,
+      "INSERT INTO audit_logs(actor_id,action,resource_type,resource_id) VALUES(?,'create','support_ticket',?)",
+      [u.id, String(r.insertId)],
+    );
+    return r;
+  });
   send(res, { id: r.insertId }, "Support ticket opened", 201);
 });

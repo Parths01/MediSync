@@ -27,6 +27,13 @@ try {
     "hospital_wards",
     "hospital_beds",
     "hospital_intake_requests",
+    "appointment_messages",
+    "consultation_demo_notes",
+    "prescription_demo_drafts",
+    "lab_demo_reports",
+    "support_demo_scope",
+    "support_messages",
+    "record_demo_attachments",
   ]) {
     const [rows] = await c.query("SELECT COUNT(*) AS count FROM " + table);
     console.log(table, rows[0].count);

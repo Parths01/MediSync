@@ -889,6 +889,303 @@ test("inactive patient gate blocks a request racing deactivation", async () => {
     0,
   );
 });
+test("scoped demo appointment conversation and draft sharing enforce participants and stage", async () => {
+  const [active] = await rows<{ id: number; patientId: number }>(
+    pool,
+    "SELECT a.id,a.patient_id AS patientId FROM appointments a JOIN appointment_slots sl ON sl.id=a.slot_id WHERE sl.doctor_id=? AND a.status='PENDING' ORDER BY a.id DESC LIMIT 1",
+    [doctorId],
+  );
+  assert.ok(active);
+  const owner = Number(active.patientId) === p ? a : b,
+    other = owner === a ? b : a;
+  const aid = active.id;
+  let r = await owner
+    .post("/api/v1/appointment-messages/" + aid)
+    .set("Origin", origin)
+    .send({ message: "Demo coordination message" });
+  assert.equal(r.status, 201);
+  r = await other.get("/api/v1/appointment-messages/" + aid);
+  assert.equal(r.status, 404);
+  r = await doc.get("/api/v1/appointment-messages/" + aid);
+  assert.equal(r.status, 200);
+  assert.ok(
+    r.body.data.some((x: any) => x.body === "Demo coordination message"),
+  );
+  r = await doc
+    .post("/api/v1/appointment-messages/" + aid)
+    .set("Origin", origin)
+    .send({ message: "Demo provider reply" });
+  assert.equal(r.status, 201);
+  const simultaneous = await Promise.all(
+    [owner, doc].map((actor, index) =>
+      actor
+        .post("/api/v1/appointment-messages/" + aid)
+        .set("Origin", origin)
+        .send({ message: "Demo concurrent message " + index }),
+    ),
+  );
+  assert.deepEqual(
+    simultaneous.map((x) => x.status),
+    [201, 201],
+  );
+  r = await doc
+    .post("/api/v1/consultation-notes/" + aid)
+    .set("Origin", origin)
+    .send({
+      title: "Demo consultation draft",
+      summary: "Fictional educational text",
+    });
+  assert.equal(r.status, 409);
+  for (const status of ["CONFIRMED", "CHECKED_IN", "IN_PROGRESS"]) {
+    r = await doc
+      .patch("/api/v1/appointments/" + aid + "/status")
+      .set("Origin", origin)
+      .send({ status });
+    assert.equal(r.status, 200);
+  }
+  r = await doc
+    .post("/api/v1/consultation-notes/" + aid)
+    .set("Origin", origin)
+    .send({
+      title: "Demo consultation draft",
+      summary: "Fictional educational text",
+    });
+  assert.equal(r.status, 201);
+  const noteId = r.body.data.id;
+  r = await owner.get("/api/v1/consultation-notes/" + aid);
+  assert.equal(r.body.data.length, 0);
+  r = await other.get("/api/v1/consultation-notes/" + aid);
+  assert.equal(r.status, 404);
+  r = await doc
+    .patch("/api/v1/consultation-notes/" + aid + "/" + noteId + "/share")
+    .set("Origin", origin)
+    .send({});
+  assert.equal(r.status, 200);
+  r = await owner.get("/api/v1/consultation-notes/" + aid);
+  assert.equal(r.body.data[0].status, "SHARED");
+  r = await doc
+    .post("/api/v1/prescription-drafts/" + aid)
+    .set("Origin", origin)
+    .send({
+      label: "Demo draft metadata",
+      demoItem: "Actual medicine name",
+      instructions: "Demo educational exercise",
+    });
+  assert.equal(r.status, 400);
+  r = await doc
+    .post("/api/v1/prescription-drafts/" + aid)
+    .set("Origin", origin)
+    .send({
+      label: "Demo draft metadata",
+      demoItem: "Demo fictional item",
+      instructions: "Demo educational exercise",
+    });
+  assert.equal(r.status, 201);
+  const draftId = r.body.data.id;
+  r = await owner.get("/api/v1/prescription-drafts/" + aid);
+  assert.equal(r.body.data.length, 0);
+  r = await doc
+    .patch("/api/v1/prescription-drafts/" + aid + "/" + draftId + "/share")
+    .set("Origin", origin)
+    .send({});
+  assert.equal(r.status, 200);
+  r = await owner.get("/api/v1/prescription-drafts/" + aid);
+  assert.equal(r.body.data[0].status, "SHARED");
+  r = await other.get("/api/v1/prescription-drafts/" + aid);
+  assert.equal(r.status, 404);
+});
+test("demo laboratory draft metadata scoped to assigned reviewer and owning patient", async () => {
+  const [lab] = await rows<{ id: number }>(
+    pool,
+    "SELECT id FROM lab_requests WHERE patient_id=? AND status='REVIEWED' ORDER BY id LIMIT 1",
+    [p],
+  );
+  assert.ok(lab);
+  const reviewer = request.agent(app);
+  assert.equal(
+    (
+      await reviewer.post("/api/v1/auth/login").set("Origin", origin).send({
+        email: "lab_technician@demo.invalid",
+        password: process.env.DEMO_PASSWORD,
+      })
+    ).status,
+    200,
+  );
+  let r = await reviewer
+    .post("/api/v1/lab-bookings/" + lab.id + "/report")
+    .set("Origin", origin)
+    .send({
+      title: "Demo lab metadata",
+      summary: "Synthetic workflow description, no result",
+    });
+  assert.equal(r.status, 201);
+  const reportId = r.body.data.id;
+  const [scope] = await rows<{ labId: number }>(
+    pool,
+    "SELECT lab_id AS labId FROM lab_requests WHERE id=?",
+    [lab.id],
+  );
+  assert.ok(scope);
+  const otherEmail = uid + "-otherlab@demo.invalid",
+    hash = await bcrypt.hash(pw, 10);
+  const otherUser = await execute(
+    pool,
+    "INSERT INTO users(email,password_hash,display_name,role,is_demo) VALUES(?,?,?,?,TRUE)",
+    [
+      otherEmail,
+      hash,
+      "Synthetic second scoped lab reviewer",
+      "lab_technician",
+    ],
+  );
+  await execute(
+    pool,
+    "INSERT INTO organization_members(organization_id,user_id) VALUES(?,?)",
+    [scope.labId, otherUser.insertId],
+  );
+  const other = request.agent(app);
+  assert.equal(
+    (
+      await other
+        .post("/api/v1/auth/login")
+        .set("Origin", origin)
+        .send({ email: otherEmail, password: pw })
+    ).status,
+    200,
+  );
+  const privateDraft = await other.get(
+    "/api/v1/lab-bookings/" + lab.id + "/report",
+  );
+  assert.equal(privateDraft.status, 200);
+  assert.ok(!privateDraft.body.data.some((x: any) => x.id === reportId));
+  assert.equal(
+    (
+      await other
+        .patch(
+          "/api/v1/lab-bookings/" + lab.id + "/report/" + reportId + "/share",
+        )
+        .set("Origin", origin)
+        .send({})
+    ).status,
+    404,
+  );
+
+  r = await a.get("/api/v1/lab-bookings/" + lab.id + "/report");
+  assert.equal(r.body.data.length, 0);
+  r = await b.get("/api/v1/lab-bookings/" + lab.id + "/report");
+  assert.equal(r.status, 404);
+  r = await reviewer
+    .patch("/api/v1/lab-bookings/" + lab.id + "/report/" + reportId + "/share")
+    .set("Origin", origin)
+    .send({});
+  assert.equal(r.status, 200);
+  r = await a.get("/api/v1/lab-bookings/" + lab.id + "/report");
+  assert.equal(r.body.data[0].status, "SHARED");
+});
+test("opted-in synthetic support ticket conversations and access revocation", async () => {
+  let r = await a.post("/api/v1/support").set("Origin", origin).send({
+    subject: "Demo private ticket",
+    message: "Synthetic private metadata",
+  });
+  assert.equal(r.status, 201);
+  const privateId = r.body.data.id;
+  r = await a.post("/api/v1/support").set("Origin", origin).send({
+    subject: "Demo shared ticket",
+    message: "Synthetic shared metadata",
+    shareWithSupport: true,
+  });
+  assert.equal(r.status, 201);
+  const sharedId = r.body.data.id;
+  const agent = request.agent(app);
+  assert.equal(
+    (
+      await agent.post("/api/v1/auth/login").set("Origin", origin).send({
+        email: "support_executive@demo.invalid",
+        password: process.env.DEMO_PASSWORD,
+      })
+    ).status,
+    200,
+  );
+  r = await agent.get("/api/v1/support/demo-queue");
+  assert.ok(r.body.data.some((x: any) => x.id === sharedId));
+  assert.ok(!r.body.data.some((x: any) => x.id === privateId));
+  r = await agent.get("/api/v1/support/" + privateId + "/messages");
+  assert.equal(r.status, 404);
+  r = await b.get("/api/v1/support/" + sharedId + "/messages");
+  assert.equal(r.status, 404);
+  r = await a
+    .post("/api/v1/support/" + sharedId + "/messages")
+    .set("Origin", origin)
+    .send({ message: "Demo owner follow-up" });
+  assert.equal(r.status, 201);
+  r = await agent
+    .patch("/api/v1/support/" + sharedId + "/status")
+    .set("Origin", origin)
+    .send({ status: "IN_PROGRESS" });
+  assert.equal(r.status, 200);
+  r = await agent
+    .post("/api/v1/support/" + sharedId + "/messages")
+    .set("Origin", origin)
+    .send({ message: "Demo support response" });
+  assert.equal(r.status, 201);
+  r = await a.get("/api/v1/support/" + sharedId + "/messages");
+  assert.equal(r.body.data.length, 2);
+  r = await a
+    .patch("/api/v1/support/" + sharedId + "/revoke-share")
+    .set("Origin", origin)
+    .send({});
+  assert.equal(r.status, 200);
+  r = await agent.get("/api/v1/support/" + sharedId + "/messages");
+  assert.equal(r.status, 404);
+  r = await a.get("/api/v1/support/" + sharedId + "/messages");
+  assert.equal(r.body.data.length, 2);
+});
+test("record attachments are bounded synthetic text, integrity verified and owner only", async () => {
+  const [note] = await rows<{ id: number }>(
+    pool,
+    "SELECT id FROM medical_records WHERE patient_id=? AND title=? LIMIT 1",
+    [p, "Test personal note"],
+  );
+  assert.ok(note);
+  let r = await a
+    .post("/api/v1/medical-records/" + note.id + "/attachments")
+    .set("Origin", origin)
+    .send({ fileName: "../Demo-example.txt", content: "Synthetic text" });
+  assert.equal(r.status, 400);
+  r = await a
+    .post("/api/v1/medical-records/" + note.id + "/attachments")
+    .set("Origin", origin)
+    .send({ fileName: "Demo-test.txt", content: "Synthetic test attachment" });
+  assert.equal(r.status, 201);
+  const attachmentId = r.body.data.id;
+  r = await b.get("/api/v1/medical-records/" + note.id + "/attachments");
+  assert.equal(r.status, 404);
+  r = await a.get("/api/v1/medical-records/" + note.id + "/attachments");
+  assert.equal(r.body.data[0].fileName, "Demo-test.txt");
+  assert.equal(r.body.data[0].sha256.length, 64);
+  assert.ok(!("content" in r.body.data[0]));
+  r = await b.get(
+    "/api/v1/medical-records/" +
+      note.id +
+      "/attachments/" +
+      attachmentId +
+      "/download",
+  );
+  assert.equal(r.status, 404);
+  r = await a.get(
+    "/api/v1/medical-records/" +
+      note.id +
+      "/attachments/" +
+      attachmentId +
+      "/download",
+  );
+  assert.equal(r.status, 200);
+  assert.equal(r.text, "Synthetic test attachment");
+  assert.match(
+    r.headers["content-disposition"],
+    /attachment; filename="Demo-test.txt"/,
+  );
+});
 test("refresh rotates, logout invalidates current session", async () => {
   let r = await a.post("/api/v1/auth/refresh").set("Origin", origin).send({});
   assert.equal(r.status, 200);
