@@ -46,7 +46,7 @@ test("admin report displays actual daily creation, training states and current l
  const admin=page.getByRole("region",{name:"Administrative reports"}),growth=admin.getByRole("region",{name:"Actual synthetic creation trends"}),health=admin.getByRole("region",{name:"Current local system observation"});
  await expect(growth).toBeVisible();await expect(health.getByText("Reachable",{exact:true})).toBeVisible();
  const response=await page.request.get(base+"/api/v1/admin/reports?from="+date()+"&to="+date());expect(response.ok()).toBeTruthy();const data=(await response.json()).data;
- const row=growth.getByRole("row").filter({has:growth.getByRole("rowheader",{name:date(),exact:true})});expect(data.growth.length).toBe(1);await expect(row.getByRole("cell").nth(3)).toHaveText(String(data.growth[0].invoiceExercisesCreated));
+ expect(data.from).toBe(date());expect(data.to).toBe(date());expect(data.growth.length).toBe(1);expect(data.growth[0].date).toBe(date());const row=growth.getByRole("rowheader",{name:date(),exact:true}).locator("..");await expect(row).toBeVisible();await expect(row.getByRole("cell").nth(3)).toHaveText(String(data.growth[0].invoiceExercisesCreated));
  const state=admin.getByRole("region",{name:"Fictional financial exercise aggregates"});await expect(state.getByText("Pending invoice exercises",{exact:true})).toBeVisible();
  const wait=page.waitForEvent("download");await admin.getByRole("button",{name:"Download report CSV"}).click();const file=await wait;const text=(await readFile((await file.path())!)).toString();expect(text).toContain("invoiceExercisesCreated");expect(text).toContain("systemHealth");expect(text).toContain("invoiceState");
 });
