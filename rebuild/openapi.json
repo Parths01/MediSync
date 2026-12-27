@@ -3,7 +3,7 @@
   "info": {
     "title": "MediSync rebuild API (local/demo only)",
     "version": "0.10.0",
-    "description": "Implemented Express routes only. This is educational and not production-ready clinical infrastructure. No real clinical records, diagnosis, prescription, payment, dispatch, insurance or lab fulfillment. Use a disposable demo account and database; never paste real health data. API JSON envelope: {success,message,data}; errors: {success:false,message,issues?}. Cookie authentication uses ms_access; rotating refresh cookie ms_refresh is scoped to /api/v1. All mutations require exact configured CLIENT_URL Origin and JSON except bodyless routes. Standard limits: 180/min API and 60/15 min auth; isolated test configuration differs. Enabled demo MFA accounts fail closed with 503 when MFA configuration is unavailable on login, refresh and protected session-cookie routes. MFA configuration is limited to loopback development or isolated test mode, distinct 32-byte key, no production mode. Extended owner-only synthetic tracking goals, bounded private CSV/PDF, adherence/refill/snooze, typed search, and local in-app delivery are not clinical advice or external alerts. The runtime does not expose these extensions in restricted production. API routing sets Cache-Control no-store on /api/v1 paths irrespective of letter case in development, including private endpoints; do not cache authenticated responses. Support operations are synthetic consent/assignment-scoped administrative metadata only; reviewed platform-help schedule and review revision/moderation are nonclinical educational features, never genuine patient testimonials or production services. P3 calendar/check-in/operations are isolated synthetic-only; no real arrivals, staff scheduling, inventory, specimens or care. Two non-API SEO routes are documented separately from restricted API allowlists."
+    "description": "Implemented Express routes only. This is educational and not production-ready clinical infrastructure. No real clinical records, diagnosis, prescription, payment, dispatch, insurance or lab fulfillment. Use a disposable demo account and database; never paste real health data. API JSON envelope: {success,message,data}; errors: {success:false,message,issues?}. Cookie authentication uses ms_access; rotating refresh cookie ms_refresh is scoped to /api/v1. All mutations require exact configured CLIENT_URL Origin and JSON except bodyless routes. Standard limits: 180/min API and 60/15 min auth; isolated test configuration differs. Enabled demo MFA accounts fail closed with 503 when MFA configuration is unavailable on login, refresh and protected session-cookie routes. MFA configuration is limited to loopback development or isolated test mode, distinct 32-byte key, no production mode. Extended owner-only synthetic tracking goals, bounded private CSV/PDF, adherence/refill/snooze, typed search, and local in-app delivery are not clinical advice or external alerts. The runtime does not expose these extensions in restricted production. API routing sets Cache-Control no-store on /api/v1 paths irrespective of letter case in development, including private endpoints; do not cache authenticated responses. Support operations are synthetic consent/assignment-scoped administrative metadata only; reviewed platform-help schedule and review revision/moderation are nonclinical educational features, never genuine patient testimonials or production services. P3 calendar/check-in/operations are isolated synthetic-only; no real arrivals, staff scheduling, inventory, specimens or care. Two non-API SEO routes are documented separately from restricted API allowlists. P4 optional synthetic realtime uses separate Socket.IO event contract, not REST message payloads: existing REST message endpoints remain authoritative. Own language/contact metadata and private redacted account PDF are synthetic, no actual contact service."
   },
   "servers": [
     {
@@ -7279,7 +7279,7 @@
           "Users"
         ],
         "summary": "GET /users/me/export",
-        "description": "Authenticated account. Bounded own-account snapshot only, no credential hashes, tokens or other patients' records; see limitedSections. Patient snapshots include own synthetic health goals, reminder snooze/refill metadata, opted-in local delivery preferences and receipt metadata. Each section is bounded to 1000 rows and names truncated sections in limitedSections. No delivery notification linkage, internal credential material or other owner data. Database UTC/date/time strings and DECIMAL values may differ in representation from interactive API endpoints. Includes only own article library, submitted reports, authored provider reply and support workflow metadata (no staff identity), and patient review revision. Own actor stock movement/sample-event metadata and own staff shift assignments only; check-in raw token, digest, security metadata never exported.",
+        "description": "Authenticated account. Bounded own-account snapshot only, no credential hashes, tokens or other patients' records; see limitedSections. Patient snapshots include own synthetic health goals, reminder snooze/refill metadata, opted-in local delivery preferences and receipt metadata. Each section is bounded to 1000 rows and names truncated sections in limitedSections. No delivery notification linkage, internal credential material or other owner data. Database UTC/date/time strings and DECIMAL values may differ in representation from interactive API endpoints. Includes only own article library, submitted reports, authored provider reply and support workflow metadata (no staff identity), and patient review revision. Own actor stock movement/sample-event metadata and own staff shift assignments only; check-in raw token, digest, security metadata never exported. Includes own synthetic thread read receipt metadata, own interface language and fictional contact preferences. No other participant read receipt, presence or socket credential.",
         "security": [
           {
             "SessionCookie": []
@@ -8327,6 +8327,97 @@
                             "additionalProperties": false
                           },
                           "maxItems": 1000
+                        },
+                        "ownSyntheticAppointmentReadReceipt": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "appointmentId": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              },
+                              "messageId": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              },
+                              "updatedAt": {
+                                "type": "string",
+                                "description": "Stored UTC MySQL timestamp string"
+                              }
+                            },
+                            "required": [
+                              "appointmentId",
+                              "messageId",
+                              "updatedAt"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 1000
+                        },
+                        "ownSyntheticSupportReadReceipt": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "ticketId": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              },
+                              "messageId": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              },
+                              "updatedAt": {
+                                "type": "string",
+                                "description": "Stored UTC MySQL timestamp string"
+                              }
+                            },
+                            "required": [
+                              "ticketId",
+                              "messageId",
+                              "updatedAt"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 1000
+                        },
+                        "demoUiPreference": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "language": {
+                                "type": "string",
+                                "enum": [
+                                  "en",
+                                  "hi",
+                                  "mr"
+                                ]
+                              },
+                              "updatedAt": {
+                                "type": "string",
+                                "description": "Stored UTC MySQL timestamp string"
+                              }
+                            },
+                            "required": [
+                              "language",
+                              "updatedAt"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 1000
+                        },
+                        "demoContactPreferences": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/DemoContactPreference"
+                          },
+                          "maxItems": 1000
                         }
                       },
                       "required": [
@@ -8348,7 +8439,11 @@
                         "ownSupportWorkflow",
                         "ownSyntheticStockMovementMetadata",
                         "ownSyntheticLabSampleEvents",
-                        "ownSyntheticShiftAssignments"
+                        "ownSyntheticShiftAssignments",
+                        "ownSyntheticAppointmentReadReceipt",
+                        "ownSyntheticSupportReadReceipt",
+                        "demoUiPreference",
+                        "demoContactPreferences"
                       ],
                       "additionalProperties": false
                     }
@@ -27215,6 +27310,593 @@
           }
         }
       }
+    },
+    "/api/v1/demo-realtime/status": {
+      "get": {
+        "operationId": "get_api_v1_demo_realtime_status",
+        "tags": [
+          "Realtime Status"
+        ],
+        "summary": "GET /api/v1/demo-realtime/status",
+        "description": "Own account capability check. Returns enabled true only for eligible synthetic account and explicitly enabled isolated loopback demo in development/test with expected schema; disabled false otherwise. No socket credentials, clinical realtime, or production operation. Socket.IO event contract separate from HTTP.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "enabled": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "enabled"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ui-preferences": {
+      "get": {
+        "operationId": "get_api_v1_ui_preferences",
+        "tags": [
+          "Synthetic Profile Preferences"
+        ],
+        "summary": "GET /api/v1/ui-preferences",
+        "description": "Synthetic nonproduction own preference, default en; en/hi/mr only. Local interface preference, not clinical translation; no user-authored content changed.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DemoUiPreference"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "patch_api_v1_ui_preferences",
+        "tags": [
+          "Synthetic Profile Preferences"
+        ],
+        "summary": "PATCH /api/v1/ui-preferences",
+        "description": "Synthetic nonproduction own preference, default en; en/hi/mr only. Local interface preference, not clinical translation; no user-authored content changed.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DemoUiPreference"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "JSON required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact configured CLIENT_URL"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemoUiPreference"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/profile-tools": {
+      "get": {
+        "operationId": "get_api_v1_profile_tools",
+        "tags": [
+          "Synthetic Profile Preferences"
+        ],
+        "summary": "GET /api/v1/profile-tools",
+        "description": "Own fictional contact metadata only: all three fields (label, relationship, demo.invalid email) set or all null; preferredContact in_app or email_placeholder. Default empty, in_app; no email, actual contact or emergency dispatch. Synthetic nonproduction only.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DemoContactPreference"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "patch_api_v1_profile_tools",
+        "tags": [
+          "Synthetic Profile Preferences"
+        ],
+        "summary": "PATCH /api/v1/profile-tools",
+        "description": "Own fictional contact metadata only: all three fields (label, relationship, demo.invalid email) set or all null; preferredContact in_app or email_placeholder. Default empty, in_app; no email, actual contact or emergency dispatch. Synthetic nonproduction only.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DemoContactPreference"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "JSON required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact configured CLIENT_URL"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemoContactPreference"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/profile-tools/summary.pdf": {
+      "get": {
+        "operationId": "get_api_v1_profile_tools_summary_pdf",
+        "tags": [
+          "Synthetic Profile Preferences"
+        ],
+        "summary": "GET /api/v1/profile-tools/summary.pdf",
+        "description": "Private redacted account-summary PDF no-store. Language/contact-configured state and owner DB counts of appointment records, patient-entered reading records, reminders, saved providers, support inquiries. No names, addresses, diagnoses, notes, tokens or actual numeric measurements. Synthetic educational document, not medical record or official ID.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Private redacted synthetic account PDF",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              },
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -31764,6 +32446,107 @@
           "beds"
         ],
         "additionalProperties": false
+      },
+      "DemoUiPreference": {
+        "type": "object",
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "hi",
+              "mr"
+            ]
+          }
+        },
+        "required": [
+          "language"
+        ],
+        "additionalProperties": false
+      },
+      "DemoContactPreference": {
+        "type": "object",
+        "properties": {
+          "contactLabel": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^Demo Contact [A-Za-z0-9][A-Za-z0-9 -]{0,39}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "relationship": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "family",
+                  "friend",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "contactEmail": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^demo[_-][a-z0-9_-]{1,40}@demo\\.invalid$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "preferredContact": {
+            "type": "string",
+            "enum": [
+              "in_app",
+              "email_placeholder"
+            ]
+          }
+        },
+        "required": [
+          "contactLabel",
+          "relationship",
+          "contactEmail",
+          "preferredContact"
+        ],
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "properties": {
+              "contactLabel": {
+                "type": "null"
+              },
+              "relationship": {
+                "type": "null"
+              },
+              "contactEmail": {
+                "type": "null"
+              }
+            }
+          },
+          {
+            "properties": {
+              "contactLabel": {
+                "type": "string"
+              },
+              "relationship": {
+                "type": "string"
+              },
+              "contactEmail": {
+                "type": "string"
+              }
+            }
+          }
+        ]
       }
     }
   }

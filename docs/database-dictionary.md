@@ -1134,4 +1134,57 @@ Constraints/indexes: `CHECK(end_time>start_time)`; `FOREIGN KEY(hospital_id,staf
 
 Constraints/indexes: `UNIQUE(hospital_id,label)`; `FOREIGN KEY(hospital_id) REFERENCES organizations(id)`; `INDEX(hospital_id,status)`. Only member synthetic hospital staff authorization and fixed training labels/category; terminal RETIRED status cannot reopen. Bed metadata derives existing synthetic wards/beds/intake counts without patient identity. Not live clinical equipment availability.
 
-**Application tables declared: 79.** The migration runner also maintains the separate `schema_migrations` ledger (not patient data): `version VARCHAR(100) PRIMARY KEY`, `checksum CHAR(64) NOT NULL`, and `applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`. See the migration SQL for exact definition and rollback/backup instructions.
+## Migration `020_demo_realtime_receipts.sql`
+
+Optional isolated synthetic Socket.IO metadata receipts; messages still stored and accessed via corresponding scoped REST routes. No socket credentials, message body, identity/presence data or external communication integration in these receipt tables.
+
+### `demo_appointment_message_receipts`
+
+| Column | SQL type / definition |
+|---|---|
+| `appointment_id` | `BIGINT UNSIGNED NOT NULL` |
+| `user_id` | `BIGINT UNSIGNED NOT NULL` |
+| `message_id` | `BIGINT UNSIGNED NOT NULL` |
+| `updated_at` | `TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `PRIMARY KEY(appointment_id,user_id)`; `FOREIGN KEY(appointment_id) REFERENCES appointments(id) ON DELETE CASCADE`; `FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE`; `FOREIGN KEY(message_id) REFERENCES appointment_messages(id)`; `INDEX(appointment_id,message_id)`.
+
+### `demo_support_message_receipts`
+
+| Column | SQL type / definition |
+|---|---|
+| `ticket_id` | `BIGINT UNSIGNED NOT NULL` |
+| `user_id` | `BIGINT UNSIGNED NOT NULL` |
+| `message_id` | `BIGINT UNSIGNED NOT NULL` |
+| `updated_at` | `TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints/indexes: `PRIMARY KEY(ticket_id,user_id)`; `FOREIGN KEY(ticket_id) REFERENCES support_tickets(id) ON DELETE CASCADE`; `FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE`; `FOREIGN KEY(message_id) REFERENCES support_messages(id)`; `INDEX(ticket_id,message_id)`. Both receipts advance monotonically via GREATEST under active session and current thread membership authorization; message-thread relation checked against actual messages before write. Scope withdrawal suppresses future worker updates, not a claim of historical receipt deletion. Export contains only account's own receipt message ID/thread/timestamp metadata. See [demo realtime event contract](demo-realtime-api.md).
+
+## Migration `021_demo_ui_profile_preferences.sql`
+
+Owner-only local interface preferences and explicitly fictional contact metadata. No actual emergency contact, contact delivery, medical information or translation of user-authored content.
+
+### `demo_ui_preferences`
+
+| Column | SQL type / definition |
+|---|---|
+| `user_id` | `BIGINT UNSIGNED PRIMARY KEY` |
+| `language` | `ENUM('en','hi','mr') NOT NULL DEFAULT 'en'` |
+| `updated_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints: `FOREIGN KEY(user_id) REFERENCES users(id)`. Default language en; explicit synthetic account setting persisted; own export includes stored language and timestamp.
+
+### `demo_patient_contact_preferences`
+
+| Column | SQL type / definition |
+|---|---|
+| `patient_id` | `BIGINT UNSIGNED PRIMARY KEY` |
+| `contact_label` | `VARCHAR(60) NULL` |
+| `relationship` | `ENUM('family','friend','other') NULL` |
+| `contact_email` | `VARCHAR(80) NULL` |
+| `preferred_contact` | `ENUM('in_app','email_placeholder') NOT NULL DEFAULT 'in_app'` |
+| `updated_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` |
+
+Constraints: `CHECK((contact_label IS NULL AND relationship IS NULL AND contact_email IS NULL) OR (contact_label IS NOT NULL AND relationship IS NOT NULL AND contact_email IS NOT NULL))`; `FOREIGN KEY(patient_id) REFERENCES users(id)`. API permits only fixed demo-contact label and demo.invalid pattern, all three fields filled or all null. Private owner export includes fictional fields; summary PDF exposes only contact-configured boolean and placeholder preference, not actual name/email or medical values.
+
+**Application tables declared: 83.** The migration runner also maintains the separate `schema_migrations` ledger (not patient data): `version VARCHAR(100) PRIMARY KEY`, `checksum CHAR(64) NOT NULL`, and `applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`. See the migration SQL for exact definition and rollback/backup instructions.

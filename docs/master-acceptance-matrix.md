@@ -14,25 +14,27 @@ Each row counts once. There are no half credits. This index is **not a cost/time
 
 ## Current measured state
 
-Main reference: `a7aa472a091ea9459ad918c858c847234d185295`, normal merge of exact tested P1 tree `09cfca2248d9288b215f24499bcf18c46461a3a3`. [Exact candidate CI 52168554207](https://github.com/Parths01/MediSync/actions/runs/52168554207) **all six jobs green**: 42/42 actual MySQL, 26/26 Chromium (including all nine viewports and ten-role keyboard/axe, no serious/critical findings; the measured landing/dashboard scans reported zero violations), 16 unit, 13 offline validator, 7 backup, 2 Postman. Fresh isolated TLS database restore verified 54 tables/672 identical rows, public-only PWA cache with no private offline fallback, route splitting and actual measured Lighthouse desktop 100/100/96/100 and mobile 98/100/96/100 (performance, accessibility, best practices, SEO respectively). Source checks and zero reported dependency vulnerabilities. Main merge tree matches tested candidate; post-merge CI pending at this checkpoint, no deployment or certification implied. Prior verified sample main `f1a7b9137a70c3b3db7fcaec03b7fa8fd301d338` had green [rebuild CI 52163337860](https://github.com/Parths01/MediSync/actions/runs/52163337860) and [legacy CI 52163337972](https://github.com/Parths01/MediSync/actions/runs/52163337972).
+P1 verified baseline: `a7aa472a091ea9459ad918c858c847234d185295`, normal merge of exact tested P1 tree `09cfca2248d9288b215f24499bcf18c46461a3a3`. [Exact candidate CI 52168554207](https://github.com/Parths01/MediSync/actions/runs/52168554207) **all six jobs green**: 42/42 actual MySQL, 26/26 Chromium (including all nine viewports and ten-role keyboard/axe, no serious/critical findings; the measured landing/dashboard scans reported zero violations), 16 unit, 13 offline validator, 7 backup, 2 Postman. Fresh isolated TLS database restore verified 54 tables/672 identical rows, public-only PWA cache with no private offline fallback, route splitting and actual measured Lighthouse desktop 100/100/96/100 and mobile 98/100/96/100 (performance, accessibility, best practices, SEO respectively). Source checks and zero reported dependency vulnerabilities. Main merge tree matches tested candidate; post-merge CI pending at this checkpoint, no deployment or certification implied. Prior verified sample main `f1a7b9137a70c3b3db7fcaec03b7fa8fd301d338` had green [rebuild CI 52163337860](https://github.com/Parths01/MediSync/actions/runs/52163337860) and [legacy CI 52163337972](https://github.com/Parths01/MediSync/actions/runs/52163337972).
 
-P2 support/admin and nonclinical editorial/review work is staged separately, not promoted or exact-CI verified. Some portions are implemented, but the corresponding broader rows remain missing at their stated scope (full reporting/oversight, support analytics, complete CMS, reviews across all services). See the row notes; no P2 acceptance credit in this snapshot.
+P2 verified baseline: `c07c8ddc32dc834cb1b831abb2e4f959e51446fe`, normal merge with identical tree to exact P2 candidate `d9e9bfe942f60d95d0db481ec7ac5c1b1f629772`. [Exact P2 rebuild CI 52171403601](https://github.com/Parths01/MediSync/actions/runs/52171403601) green, including 45 actual MySQL/API and 29 Chromium scenarios. This verifies real synthetic consent-scoped support operations, scoped admin aggregate/import receipts, exact-content reviewed publication scheduling, explicit private article library, revision-bound edit/report and independently moderated replies. No actual clinical care, genuine patient testimonials or deployment. These verified **subcriteria** do not satisfy the entire broader rows A125/A126/A128/A131/A134; the remaining subcriteria are identified below. With the frozen 177-unit denominator and no partial credit the index is unchanged, not a claim that P2 made no progress.
+
+Current main reference: `1ebaad52dfb59e7b48e260370471fa865c834bc9`, normal merge of exact P3 tested tree `4db9e77b44484987dbc60cdebfe762955ecd89ad`. [Exact P3 rebuild CI 52173369136](https://github.com/Parths01/MediSync/actions/runs/52173369136) and [legacy CI 52173369092](https://github.com/Parths01/MediSync/actions/runs/52173369092) green; 50/50 actual MySQL/API and 35/35 Chromium. Actual one-time synthetic check-in, own slot calendar, bounded training stock, lab sample state chain, shifts/equipment/bed aggregate, two-version safe public PWA, truthful SEO and isolated root command aliases verified. This is not actual arrival, dispensing, clinical test, staff employment, medical equipment readiness, live occupancy, deployment or certification. P4 and P5 separate candidate work not counted as promoted. Three complete prior partial tooling outcomes upgraded; verified scoped sample chain still lacks technician assignment, and QR waiting estimate remains a separate unmet subcriterion of A049.
 
 | Status | Count | Share |
 |---|---:|---:|
-| verified | 73 | 41.2% |
-| implemented_unverified | 3 | 1.7% |
+| verified | 76 | 42.9% |
+| implemented_unverified | 0 | 0.0% |
 | missing | 55 | 31.1% |
 | external_blocked | 46 | 26.0% |
 | Total | 177 | 100% |
 
-**Verified acceptance index: 73/177 = 41.2%.** Verified plus implemented-unverified = 76/177 = 42.9%, not an acceptance claim. A separate first-party focus metric excluding the currently externally blocked outcomes is 73/131 = 55.7% verified; it is explicitly not completion of the master. Prior same-denominator main checkpoint was 63/177 (35.6%): this promotion adds 10 verified acceptance units. Three P1 outcomes do not satisfy their full stated scope (PWA update notification/lifecycle, comprehensive SEO sitemap/structured data, and full root aliases).
+**Verified acceptance index: 76/177 = 42.9%.** Verified plus implemented-unverified = 76/177 = 42.9%, not a broader acceptance claim. First-party focus excluding current external blockers is 76/131 = 58.0% verified, explicitly not completion of the master. Same-denominator progress: 63/177 initial, P1 73/177, P2 verified subcriteria without complete-row increment, P3 76/177 (+3 complete rows). P3 verified other subcriteria without partial credit.
 
 ## Evidence map
 
 - `I01–I37`, `U01–U11`, `B01–B19` refer to the numbered source scenarios in [API and test matrix](api-route-matrix.md); [exact Phase 10 CI 52154118907](https://github.com/Parths01/MediSync/actions/runs/52154118907) passed 11 unit, 37 actual MySQL and 19 Chromium cases.
 - Restricted account [CI 52158152695](https://github.com/Parths01/MediSync/actions/runs/52158152695), restricted scheduling [CI 52159701044](https://github.com/Parths01/MediSync/actions/runs/52159701044), operator provisioning/importer [CI 52161459343](https://github.com/Parths01/MediSync/actions/runs/52161459343), approved 267-row fixture [CI 52162919831](https://github.com/Parths01/MediSync/actions/runs/52162919831). These are isolated TLS/MySQL tests, not real deployment/actual clinical care.
-- `I38–I42` and `B20+` refer to the P1 extensions and quality suites now green in [CI 52168554207](https://github.com/Parths01/MediSync/actions/runs/52168554207); only rows with complete stated acceptance upgraded. P2 staged source requires exact CI and promotion.
+- `I38–I42` and `B20+` refer to the P1 extensions and quality suites now green in [CI 52168554207](https://github.com/Parths01/MediSync/actions/runs/52168554207); only rows with complete stated acceptance upgraded. P2 I43–I45 and B27–B29 are verified at exact [CI 52171403601](https://github.com/Parths01/MediSync/actions/runs/52171403601); the associated broad outcomes still have explicitly missing subcriteria. P3 I46–I50 and B30–B35 verified by exact [CI 52173369136](https://github.com/Parths01/MediSync/actions/runs/52173369136), bounded training workflows and tooling only.
 - See [implementation history](implementation-status.md), [data dictionary](database-dictionary.md), [architecture](architecture.md), [security](security.md), [restricted account contract](production-api.md), [restricted scheduling contract](scheduling-api.md) for source context and limitations.
 - Actual source: [backend integration test](../rebuild/backend/tests/integration.test.ts), [browser test](../rebuild/frontend/tests/smoke.spec.ts), [unit tests](../rebuild/backend/tests/unit.test.ts), [P1 API test](../rebuild/backend/tests/patient-extended.integration.test.ts), [quality browser test](../rebuild/frontend/tests/quality.spec.ts), [migrations](../rebuild/database/migrations/), [backend source](../rebuild/backend/src/), [frontend source](../rebuild/frontend/src/). To inspect evidence at main rather than this branch, use the main reference above.
 
@@ -90,7 +92,7 @@ The major outcomes below group closely coupled subrequirements that must pass to
 | A046 | 13 | Nonclinical provider listing review and private scheduling views | verified | CI 52159701044 |
 | A047 | 13 | Private local ICS appointment export | verified | I36 B18 |
 | A048 | 13 | Waitlist and queue ticket lifecycle | verified | I29 I30 B15 |
-| A049 | 13 | One-use QR check-in and waiting estimates | missing | Queue present no QR check-in |
+| A049 | 13 | One-use QR check-in and waiting estimates | missing | P3 I47/B30 verified scoped one-use owner QR check-in, expiry/reissue/revoke/concurrent consume; waiting estimate not yet main verified (P5 separate). |
 | A050 | 13 | Full booking review/calendar/family/attachment flow | missing | Basic booking only |
 | A051 | 13 | Google Calendar synchronization | external_blocked | Authorized OAuth/calendar integration |
 | A052 | 13 | Payment reservation/refund and actual consultations | external_blocked | Gateway/verified providers |
@@ -127,16 +129,16 @@ The major outcomes below group closely coupled subrequirements that must pass to
 | A083 | 19/29 | External browser push/email/SMS/WhatsApp delivery | external_blocked | Credentials and recipient consent |
 | A084 | 20 | Synthetic pharmacy catalog, requests and scoped review | verified | I07 B03 |
 | A085 | 20 | Cart/wishlist/pricing/availability/order lifecycle | missing | Request not cart/checkout |
-| A086 | 20 | Inventory batches expiry stock suppliers purchases analytics | missing | No full inventory |
+| A086 | 20 | Inventory batches expiry stock suppliers purchases analytics | missing | P3 I48/B31 verified synthetic nonprescription batch count/expiry, bounded transactional stock movements, scope; supplier/purchases/full analytics absent. |
 | A087 | 20 | Real pharmacy licensing/dispensing/prescription approval | external_blocked | Licensed regulator/provider authority |
 | A088 | 21 | Synthetic lab catalog request/draft sharing | verified | I08 I17 B08 |
-| A089 | 21 | Sample chain-of-custody assignment/status | missing | Request only |
+| A089 | 21 | Sample chain-of-custody assignment/status | missing | P3 I49/B32 verified scoped fictional sample reference, ordered register/receive/process/complete/cancel states and event history; technician-specific assignment not implemented (organization membership + actor audit only). |
 | A090 | 21 | Test packages/pricing/preparation/calendar | missing | Incomplete |
 | A091 | 21 | Actual verified results/ref ranges/report/home collection | external_blocked | Lab authority |
 | A092 | 22 | Hospital directory/onboarding/membership and synthetic bed reservation | verified | I13 B04 |
-| A093 | 22 | Departments/branches/staff shifts/workforce management | missing | Membership only |
+| A093 | 22 | Departments/branches/staff shifts/workforce management | missing | P3 I50/B33 verified synthetic same-org shifts and global staff overlap prevention, cancel; full departments/branches/workforce management absent. |
 | A094 | 22 | Synthetic OPD/walk-in/admission/discharge workflow | missing | Queue and intake only |
-| A095 | 22 | Equipment maintenance/OT/occupancy analytics | missing | Absent |
+| A095 | 22 | Equipment maintenance/OT/occupancy analytics | missing | P3 I50/B33 verified synthetic equipment registration/status and redacted bed reservation/request/release aggregate, actual OT scheduling/maintenance log/full occupancy analytics absent. |
 | A096 | 22 | Actual admissions/ICU/blood bank/treatment/billing | external_blocked | Authorized healthcare facility |
 | A097 | 23 | Persisted scoped appointment messages and support threads | verified | I16 I18 B06 B07 |
 | A098 | 23 | Authenticated real-time sockets/typing/receipts/presence and revocation | missing | Persisted explicit refresh only |
@@ -166,16 +168,16 @@ The major outcomes below group closely coupled subrequirements that must pass to
 | A122 | 29 | Realtime notification delivery | missing | No socket infrastructure |
 | A123 | 30 | Super-admin onboarding and redacted audit summary | verified | I09 I32 B15 |
 | A124 | 30 | Comprehensive role/user/org and verification administration | missing | Partial scoped review |
-| A125 | 30 | Full authorized stats and CSV/PDF/Excel exports | missing | P2 staged synthetic admin counts/import receipts view; full stats and CSV/PDF/Excel reporting remain absent. No exact candidate CI. |
-| A126 | 30 | Feature flags/maintenance/job/backup/import oversight | missing | P2 staged import receipt summaries, no full maintenance flags/job/backup monitoring. No exact candidate CI. |
+| A125 | 30 | Full authorized stats and CSV/PDF/Excel exports | missing | P2 I43/B27 green: authorized redacted synthetic admin database counts and receipt view. Full stats and CSV/PDF/Excel reporting remain absent; no partial credit. |
+| A126 | 30 | Feature flags/maintenance/job/backup/import oversight | missing | P2 I43/B27 verified redacted import receipt/type counts and scoped admin view. Full maintenance flags/job/backup monitoring still missing. |
 | A127 | 31 | Scoped receptionist waitlist/queue and hospital staff membership | verified | I29 I30 B15 |
-| A128 | 31 | Ticket assignment/priority/escalation/resolution analytics | missing | P2 staged consent-scoped claims/assignments, priority/escalation with audit; resolution analytics still missing. No exact candidate CI. |
+| A128 | 31 | Ticket assignment/priority/escalation/resolution analytics | missing | P2 I43/B27 verified consent-scoped claim/assignment, priority/escalation, legacy other-worker deny and revoke/audit. Resolution analytics still missing. |
 | A129 | 31 | Org operating hours/service settings/workforce/branch reporting | missing | Membership only |
 | A130 | 32 | Nonclinical help article author/edit/publish/archive | verified | I20 B09 |
-| A131 | 32 | CMS categories/bookmarks/history/scheduled review/publish/references | missing | P2 staged explicit private library bookmarks/history and content-hash reviewed schedule; complete CMS references/editorial feature set still missing. No exact candidate CI. |
+| A131 | 32 | CMS categories/bookmarks/history/scheduled review/publish/references | missing | P2 I44/B28 verified explicit private library bookmarks/read history, content-hash reviewed scheduled publish/review invalidation and idempotent due check. Complete CMS rich editor/references/review metadata still missing. |
 | A132 | 32 | Trusted clinical editorial library and reviewer credentials | external_blocked | Independent qualified review |
 | A133 | 33 | Eligible synthetic completed-appointment reviews/moderation/withdrawal/aggregates | verified | I21 B10 |
-| A134 | 33 | Review editing/report/provider reply and other services | missing | P2 staged current-revision edit/report/independently moderated provider reply for eligible synthetic appointments, other services absent. No exact candidate CI. |
+| A134 | 33 | Review editing/report/provider reply and other services | missing | P2 I45/B29 verified current-revision edit/report and independently moderated provider replies for eligible synthetic appointments. Other service reviews absent. |
 | A135 | 33 | Genuine eligible real provider/service testimonials | external_blocked | Actual services and consent |
 | A136 | 34 | Strict offline versioned synthetic dataset validator | verified | CI 52161459343, 13 tests |
 | A137 | 34 | Isolated transactional importer receipt/idempotence/no overwrite | verified | CI 52161459343 |
@@ -193,7 +195,7 @@ The major outcomes below group closely coupled subrequirements that must pass to
 | A149 | 36 | Offline Postman collection matching three specs | verified | P1 exact Postman parity across 220 operations in three specs, two tests; green 52168554207 |
 | A150 | 37 | Responsive baseline and mobile nav public/patient | verified | B01 B14 |
 | A151 | 37/39 | Nine widths, ten-role keyboard/axe test evidence | verified | P1 nine viewport sizes, ten demo roles keyboard and measured axe no serious/critical (landing/dashboard zero); green 52168554207; not WCAG certification |
-| A152 | 37 | Install manifest / public-only offline cache and update | implemented_unverified | P1 green 52168554207 verifies manifest/icons, public-only offline cache/fallback and denial of private offline navigation; source auto-cleans old cache version, explicit update notification/lifecycle acceptance remains unverified. |
+| A152 | 37 | Install manifest / public-only offline cache and update | verified | P1 verified public-only offline cache and private denial; P3 actual two-version service-worker explicit update/activation, no reload on private page, green 52173369136. No actual push/service or installation certification. |
 | A153 | 38 | Session/security guards, scoped SQL, CSRF, rate limits | verified | I01 I23 I24 I37 |
 | A154 | 38 | Trusted TLS exact grants and deny-by-default startup | verified | CI 52158152695 52159701044 |
 | A155 | 38 | Demo consent/revoke and access audit | verified | I05 I12 I14 |
@@ -203,13 +205,13 @@ The major outcomes below group closely coupled subrequirements that must pass to
 | A159 | 40 | Route splitting lazy resources and measured Lighthouse targets | verified | P1 code split and actual measured Lighthouse desktop 100/100/96/100 mobile 98/100/96/100 performance/accessibility/best practices/SEO; green 52168554207 |
 | A160 | 40 | Production load/cache/long-list optimization | missing | No comprehensive load tests |
 | A161 | 41 | Baseline public title/description/icon | verified | Source, verified build |
-| A162 | 41 | Public dynamic SEO/canonical/sitemap/robots/noindex private | implemented_unverified | P1 green 52168554207 verifies public canonical/metadata and private noindex; robots and OG in source. XML sitemap and complete accurate structured data still absent; no complete SEO row credit. |
+| A162 | 41 | Public dynamic SEO/canonical/sitemap/robots/noindex private | verified | P3 exact green 52173369136: truthful public canonical sitemap, robots, website/page structured data, private metadata removal, restricted noindex/sitemap refusal; no clinical schema or actual indexed host claim. |
 | A163 | 42 | Validated secret-free environment, fail-closed optional flags | verified | config/unit and production tests |
 | A164 | 42 | Complete external integration settings and live secrets | external_blocked | Provider credentials |
 | A165 | 43 | Automated unit/MySQL/browser tests for implemented workflows | verified | phase10 67 cases, later operations 94 + sample |
 | A166 | 43 | Full master reliability/workflow test matrix | missing | Clinical/gateway and unimplemented modules missing |
 | A167 | 44 | Workspace dev/build/typecheck/migrate/seed/verify/format | verified | package.json/CI |
-| A168 | 44 | Root aliases ESLint backup/restore tooling | implemented_unverified | P1 green 52168554207 verifies actual workspace ESLint and demo backup/restore scripts, but original repository root does not expose full requested aliases (legacy package unchanged); keep unverified for stated root scope. |
+| A168 | 44 | Root aliases ESLint backup/restore tooling | verified | P3 root rebuild.mk actual validated data/Postman aliases and documented root dry-run commands (legacy npm package preserved); P1 actual ESLint and encrypted demo backup/restore verified. Root tooling outcome bounded to isolated rebuild, not every original npm command. |
 | A169 | 45 | Docker demo build TLS MySQL Nginx and runtime smoke | verified | phase10 and restricted CI |
 | A170 | 45 | Worker Docker/Redis/monitoring | missing | No complete worker topology |
 | A171 | 45 | Approved live deployment/HTTPS domain/monitoring | external_blocked | No hosting activation |
@@ -224,4 +226,4 @@ The major outcomes below group closely coupled subrequirements that must pass to
 
 For application functionality, §50 requires actual usable frontend, schema and persisted MySQL API, server validation and correct owner/role checks, loading/empty/error/success feedback, refresh persistence, keyboard/mobile operation, relevant automated regression tests and documentation. Record test names/exact run and revision. For security, infrastructure or content artifacts record concrete verification, scope and applicable approval. A code-only implementation may transition missing → implemented_unverified. It becomes verified only on actual satisfying evidence at the stated scope. A blocked real service remains blocked until the relevant external prerequisites and review are fulfilled; demonstration code does not count as a real service.
 
-Near-term priority: finish outstanding bounded SEO/PWA/root tooling criteria, verify P2 support/administration and editorial workflow, typed search, synthetic scheduling and reliable administrative state transitions, and remaining first-party feature gaps. Do not create deceptive clinical or payment stubs simply to increase the index.
+Near-term priority: finish P2 support analytics and complete editorial/review scope, synthetic scheduling and reliable administrative state transitions, and remaining first-party feature gaps. Do not create deceptive clinical or payment stubs simply to increase the index.

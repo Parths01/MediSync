@@ -496,3 +496,35 @@ CREATE TABLE IF NOT EXISTS demo_hospital_equipment (
  status ENUM('AVAILABLE','MAINTENANCE','RETIRED') NOT NULL DEFAULT 'AVAILABLE',created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
  UNIQUE(hospital_id,label),FOREIGN KEY(hospital_id) REFERENCES organizations(id),INDEX(hospital_id,status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Synthetic, monotonic per-thread receipts. No message body or presence identity.
+CREATE TABLE IF NOT EXISTS demo_appointment_message_receipts (
+ appointment_id BIGINT UNSIGNED NOT NULL,user_id BIGINT UNSIGNED NOT NULL,message_id BIGINT UNSIGNED NOT NULL,
+ updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ PRIMARY KEY(appointment_id,user_id),
+ FOREIGN KEY(appointment_id) REFERENCES appointments(id) ON DELETE CASCADE,
+ FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,
+ FOREIGN KEY(message_id) REFERENCES appointment_messages(id),
+ INDEX(appointment_id,message_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS demo_support_message_receipts (
+ ticket_id BIGINT UNSIGNED NOT NULL,user_id BIGINT UNSIGNED NOT NULL,message_id BIGINT UNSIGNED NOT NULL,
+ updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ PRIMARY KEY(ticket_id,user_id),
+ FOREIGN KEY(ticket_id) REFERENCES support_tickets(id) ON DELETE CASCADE,
+ FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,
+ FOREIGN KEY(message_id) REFERENCES support_messages(id),
+ INDEX(ticket_id,message_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Owner-only local preferences and explicitly fictional contact metadata. No actual emergency contact or delivery.
+CREATE TABLE IF NOT EXISTS demo_ui_preferences (
+ user_id BIGINT UNSIGNED PRIMARY KEY,language ENUM('en','hi','mr') NOT NULL DEFAULT 'en',updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ FOREIGN KEY(user_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS demo_patient_contact_preferences (
+ patient_id BIGINT UNSIGNED PRIMARY KEY,contact_label VARCHAR(60) NULL,relationship ENUM('family','friend','other') NULL,contact_email VARCHAR(80) NULL,
+ preferred_contact ENUM('in_app','email_placeholder') NOT NULL DEFAULT 'in_app',updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ CHECK((contact_label IS NULL AND relationship IS NULL AND contact_email IS NULL) OR (contact_label IS NOT NULL AND relationship IS NOT NULL AND contact_email IS NOT NULL)),
+ FOREIGN KEY(patient_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

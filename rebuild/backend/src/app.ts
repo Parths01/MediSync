@@ -1,3 +1,5 @@
+import { demoRealtimeStatus } from "./demo-realtime.js";
+import { uiPreferences, profileTools } from "./profile-tools.js";
 import { providerCalendar, demoCheckin } from "./calendar-checkin.js";
 import { operationalTools } from "./operational-tools.js";
 import { supportWorkflow, adminOperations } from "./support-workflow.js";
@@ -392,6 +394,9 @@ export function createApp(
   app.use("/api/v1/medical-records", records);
   app.use("/api/v1/notifications", notificationDelivery, notifications);
   app.use("/api/v1/search", search);
+  app.use("/api/v1/demo-realtime/status", demoRealtimeStatus);
+  app.use("/api/v1/ui-preferences", uiPreferences);
+  app.use("/api/v1/profile-tools", profileTools);
   app.use("/api/v1/provider-calendar", providerCalendar);
   app.use("/api/v1/demo-checkin", demoCheckin);
   app.use("/api/v1/operational-tools", operationalTools);

@@ -426,6 +426,26 @@ selfAccount.get("/me/export", async (req, res) => {
         [u.id],
       ],
       [
+        "ownSyntheticAppointmentReadReceipt",
+        "SELECT appointment_id AS appointmentId,message_id AS messageId,updated_at AS updatedAt FROM demo_appointment_message_receipts WHERE user_id=? ORDER BY appointment_id",
+        [u.id],
+      ],
+      [
+        "ownSyntheticSupportReadReceipt",
+        "SELECT ticket_id AS ticketId,message_id AS messageId,updated_at AS updatedAt FROM demo_support_message_receipts WHERE user_id=? ORDER BY ticket_id",
+        [u.id],
+      ],
+      [
+        "demoUiPreference",
+        "SELECT language,updated_at AS updatedAt FROM demo_ui_preferences WHERE user_id=?",
+        [u.id],
+      ],
+      [
+        "demoContactPreferences",
+        "SELECT contact_label AS contactLabel,relationship,contact_email AS contactEmail,preferred_contact AS preferredContact FROM demo_patient_contact_preferences WHERE patient_id=?",
+        [u.id],
+      ],
+      [
         "ownSyntheticStockMovementMetadata",
         "SELECT batch_id AS batchId,action,quantity,balance_after AS balanceAfter,reason,created_at AS createdAt FROM demo_pharmacy_stock_movements WHERE actor_id=? ORDER BY id",
         [u.id],

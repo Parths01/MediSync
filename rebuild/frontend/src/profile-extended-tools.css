@@ -1,0 +1,123 @@
+.profile-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  overflow-wrap: anywhere;
+  margin-top: 1.2rem;
+}
+.profile-tools .profile-tool-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  min-width: 0;
+  max-width: 100%;
+}
+.profile-tools .profile-tool-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  min-width: 0;
+  max-width: 100%;
+}
+.profile-tools .profile-tool-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.9rem;
+  min-width: 0;
+  max-width: 100%;
+  width: min(100%, 650px);
+}
+.profile-tools .profile-tool-form label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 650;
+  min-width: 0;
+  max-width: 100%;
+}
+.profile-tools .profile-tool-form input,
+.profile-tools .profile-tool-form select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--soft);
+  border-radius: 9px;
+  padding: 0.65rem;
+  background: var(--bg);
+  color: var(--text);
+}
+.profile-tools .profile-tool-form label small {
+  font-weight: 400;
+}
+.profile-tools .profile-tool-error,
+.profile-tools .profile-tool-success,
+.profile-tools .profile-tool-empty {
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--soft);
+  border-radius: 10px;
+  color: var(--text);
+  background: var(--bg);
+}
+.profile-tools .profile-tool-error {
+  border-inline-start: 4px solid #dc2626;
+}
+.profile-tools .profile-tool-success {
+  border-inline-start: 4px solid var(--primary-bright);
+}
+.profile-tools .profile-tool-empty {
+  border-style: dashed;
+  color: var(--muted);
+}
+.profile-tools .profile-tool-state {
+  font-weight: 650;
+  color: var(--primary-text);
+}
+.profile-tools .profile-tool-fit {
+  justify-self: start;
+}
+.profile-tools .button {
+  white-space: normal;
+  min-height: 44px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.profile-tools .profile-tool-panel > *,
+.profile-tools .profile-tool-heading > *,
+.profile-tools .profile-tool-form > * {
+  max-width: 100%;
+  min-width: 0;
+}
+.profile-tools.passport-pdf {
+  border-top: 1px solid var(--soft);
+  gap: 0.6rem;
+  padding-top: 0.9rem;
+  font-size: 0.9rem;
+}
+.profile-tools .profile-tool-confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  min-width: 0;
+  font-size: 0.87rem;
+  line-height: 1.5;
+}
+.profile-tools .profile-tool-confirm input {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+@media (max-width: 480px) {
+  .profile-tools .profile-tool-heading {
+    align-items: stretch;
+  }
+}
