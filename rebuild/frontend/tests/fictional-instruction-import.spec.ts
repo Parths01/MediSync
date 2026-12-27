@@ -139,7 +139,8 @@ test("patient explicitly copies only the exact shared nonclinical training instr
       const raw = await page.request.get(base + "/api/v1/reminders");
       expect(raw.ok()).toBeTruthy();
       const reminder = (await raw.json()).data.find((r:{id:number})=>Number(r.id)===Number(item.reminderId));
-      expect(reminder).toMatchObject({medicineName:demoItem,doseText:"Demo only; no dose recorded",instructions,enabled:false});
+      // The original reminders endpoint exposes the stored MySQL tinyint, while completion metadata normalizes it to boolean.
+      expect(reminder).toMatchObject({medicineName:demoItem,doseText:"Demo only; no dose recorded",instructions,enabled:0});
     });
   } finally {
     await context.close().catch(()=>{});
