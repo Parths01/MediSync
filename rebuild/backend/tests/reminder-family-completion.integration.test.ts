@@ -75,30 +75,48 @@ before(async () => {
 });
 after(async () => pool.end());
 test("actual due-only adherence, owner expiry metadata, immutable shared draft reminder import", async () => {
+  const testNow = Date.now(),
+    d = (offset: number) => todayIST(testNow + offset * day);
   const rid = (
     await execute(
       pool,
       "INSERT INTO medication_reminders(patient_id,medicine_name,dose_text,reminder_time,start_date,end_date) VALUES(?,'Demo adherence','Demo only','23:59:00',?,?)",
-      [uid, dayAt(-3), dayAt(1)],
+      [uid, d(-3), d(1)],
     )
   ).insertId;
   await execute(
     pool,
     "INSERT INTO medication_logs(reminder_id,occurrence_date,status) VALUES(?,?,'taken'),(?,?,'skipped'),(?,?,'taken')",
-    [rid, dayAt(-3), rid, dayAt(-2), rid, dayAt(1)],
+    [rid, d(-3), rid, d(-2), rid, d(1)],
   );
+  // Legacy rows can contain an early same-day log. Test the exact due
+  // denominator when safely away from the 23:59 IST scheduled time.
+  const earlyToday = Date.parse(d(0) + "T23:59:00+05:30") - testNow > 60000;
+  if (earlyToday)
+    await execute(
+      pool,
+      "INSERT INTO medication_logs(reminder_id,occurrence_date,status) VALUES(?,?,'taken')",
+      [rid, d(0)],
+    );
   const report = await owner
     .get(reminders + "/adherence")
-    .query({ from: dayAt(-3), to: dayAt(1) });
+    .query({ from: d(-3), to: d(0) });
   assert.equal(report.status, 200);
   assert.equal(report.body.data.summary.eligibleDue, 3);
   assert.equal(report.body.data.summary.eligibleTaken, 1);
+  assert.equal(report.body.data.summary.TAKEN, earlyToday ? 2 : 1);
   assert.equal(report.body.data.summary.adherencePercentage, 33.3);
+  assert.ok(!report.body.data.occurrences.some((x: any) => x.date === d(1)));
   const future = await owner
     .get(reminders + "/adherence")
-    .query({ from: dayAt(1), to: dayAt(1) });
-  assert.equal(future.body.data.summary.eligibleDue, 0);
-  assert.equal(future.body.data.summary.adherencePercentage, null);
+    .query({ from: d(1), to: d(1) });
+  assert.equal(future.status, 400);
+  const empty = await delegate
+    .get(reminders + "/adherence")
+    .query({ from: d(0), to: d(0) });
+  assert.equal(empty.status, 200);
+  assert.equal(empty.body.data.summary.eligibleDue, 0);
+  assert.equal(empty.body.data.summary.adherencePercentage, null);
   assert.equal(
     (
       await patch(delegate, rem + "/reminders/" + rid + "/expiry", {
