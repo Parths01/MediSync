@@ -202,7 +202,10 @@ test("demo patient reads due adherence, snoozes, logs skipped and tracks refill 
 }) => {
   await login(page);
   await page.goto(base + "/dashboard/reminders");
-  const panel = page.getByRole("region", { name: "Reminder adherence" });
+  const panel = page.getByRole("region", {
+    name: "Reminder adherence",
+    exact: true,
+  });
   await expect(panel).toBeVisible();
   const name = "Synthetic reminder " + Date.now();
   await page.getByLabel("Medicine name", { exact: true }).fill(name);
