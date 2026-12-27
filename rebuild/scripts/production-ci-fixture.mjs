@@ -42,10 +42,15 @@ try {
       false,
     ],
   ]) {
-    await db.execute(
+    const [r] = await db.execute(
       "INSERT INTO users(email,password_hash,display_name,role,is_demo,email_verified_at) VALUES(?,?,?,'patient',FALSE,IF(?,UTC_TIMESTAMP(),NULL))",
       [email, await bcrypt.hash(password, 12), name, verified],
     );
+    if (verified)
+      await db.execute(
+        "INSERT INTO production_account_provisioning(user_id,evidence_ref,must_rotate,initial_expires_at,rotated_at) VALUES(?,'CI-REVIEW-FIXTURE',FALSE,UTC_TIMESTAMP(),UTC_TIMESTAMP())",
+        [r.insertId],
+      );
   }
   if (e.PROD_FIXTURE_PROFILE === "restricted_scheduling") {
     const accounts = [
@@ -63,8 +68,8 @@ try {
       accounts.some(([email]) => !email?.endsWith("@example.invalid"))
     )
       throw new Error("Invalid disposable scheduling fixture");
-    for (const [email, role] of accounts)
-      await db.execute(
+    for (const [email, role] of accounts) {
+      const [r] = await db.execute(
         "INSERT INTO users(email,password_hash,display_name,role,is_demo,email_verified_at) VALUES(?,?,?,?,FALSE,UTC_TIMESTAMP())",
         [
           email,
@@ -73,7 +78,24 @@ try {
           role,
         ],
       );
+      await db.execute(
+        "INSERT INTO production_account_provisioning(user_id,evidence_ref,must_rotate,initial_expires_at,rotated_at) VALUES(?,'CI-REVIEW-FIXTURE',FALSE,UTC_TIMESTAMP(),UTC_TIMESTAMP())",
+        [r.insertId],
+      );
+    }
   }
+  const [expired] = await db.execute(
+    "INSERT INTO users(email,password_hash,display_name,role,is_demo,email_verified_at) VALUES(?,?,?,'patient',FALSE,UTC_TIMESTAMP())",
+    [
+      "expired-bootstrap@example.invalid",
+      await bcrypt.hash(e.PROD_TEST_PASSWORD, 12),
+      "CI expired bootstrap",
+    ],
+  );
+  await db.execute(
+    "INSERT INTO production_account_provisioning(user_id,evidence_ref,must_rotate,initial_expires_at) VALUES(?,'CI-REVIEW-EXPIRED',TRUE,DATE_SUB(UTC_TIMESTAMP(),INTERVAL 1 HOUR))",
+    [expired.insertId],
+  );
   console.log("Isolated CI account fixtures created, no clinical records.");
 } finally {
   await db.end();

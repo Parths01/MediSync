@@ -79,6 +79,7 @@ const requiredGrants: Record<string, readonly string[]> = {
   login_history: ["SELECT", "INSERT"],
   demo_mfa_credentials: ["SELECT"],
   account_action_tokens: ["SELECT", "UPDATE(REVOKED_AT)"],
+  production_account_provisioning: ["SELECT", "UPDATE(MUST_ROTATE,ROTATED_AT)"],
 };
 const schedulingGrants: Record<string, readonly string[]> = {
   scheduling_providers: [

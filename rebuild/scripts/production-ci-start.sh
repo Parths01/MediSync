@@ -23,7 +23,12 @@ refresh=$(openssl rand -hex 32)
 fixturepw=$(openssl rand -hex 24)
 fixturepw2=$(openssl rand -hex 24)
 alternate=$(openssl rand -hex 24)
-for value in "$rootpw" "$migrationpw" "$runtimepw" "$access" "$refresh" "$fixturepw" "$fixturepw2" "$alternate"; do echo "::add-mask::$value"; done
+provisionpw=$(openssl rand -hex 32)
+bootpw=$(openssl rand -hex 24)
+bootnew=$(openssl rand -hex 24)
+bootapipw=$(openssl rand -hex 24)
+bootapinew=$(openssl rand -hex 24)
+for value in "$rootpw" "$migrationpw" "$runtimepw" "$access" "$refresh" "$fixturepw" "$fixturepw2" "$alternate" "$provisionpw" "$bootpw" "$bootnew" "$bootapipw" "$bootapinew"; do echo "::add-mask::$value"; done
 # Separate server private keys, same short-lived trusted CA, DNS localhost SAN.
 openssl req -x509 -newkey rsa:2048 -nodes -days 2 -sha256 -subj '/CN=MediSync disposable production CI CA' -addext 'basicConstraints=critical,CA:TRUE' -addext 'keyUsage=critical,keyCertSign,cRLSign' -keyout "$dir/ca-key.pem" -out "$dir/ca.pem" >/dev/null 2>&1
 cat > "$dir/ext.cnf" <<'EXT'
@@ -68,6 +73,12 @@ PROD_TEST_SECOND_PASSWORD=$alternate
 PROD_TEST_EMAIL_2=second-account@example.invalid
 PROD_TEST_PASSWORD_2=$fixturepw2
 PROD_TEST_IGNORE_TLS=1
+PROD_BOOTSTRAP_EMAIL=bootstrap-browser@example.invalid
+PROD_BOOTSTRAP_PASSWORD=$bootpw
+PROD_BOOTSTRAP_NEW_PASSWORD=$bootnew
+PROD_BOOTSTRAP_API_EMAIL=bootstrap-api@example.invalid
+PROD_BOOTSTRAP_API_PASSWORD=$bootapipw
+PROD_BOOTSTRAP_API_NEW_PASSWORD=$bootapinew
 SCHED_TEST_URL=https://localhost:5443
 SCHED_TEST_PATIENT_EMAIL=sched-patient@example.invalid
 SCHED_TEST_DOCTOR_EMAIL=sched-doctor@example.invalid
@@ -89,6 +100,27 @@ ALTER USER 'medisync_schema_migrator'@'%' REQUIRE SSL;
 SQL
 node scripts/provision-production-schema.mjs
 node scripts/production-ci-fixture.mjs
+# Actual isolated operator CLI: separate TLS principal and owner-only input files.
+docker exec -i -e MYSQL_PWD="$rootpw" "$db" mysql --protocol=socket --user=root <<SQL
+CREATE USER 'medisync_account_provisioner'@'%' IDENTIFIED BY '$provisionpw' REQUIRE SSL;
+GRANT SELECT ON medisync_production.schema_migrations TO 'medisync_account_provisioner'@'%';
+GRANT SELECT, INSERT ON medisync_production.users TO 'medisync_account_provisioner'@'%';
+GRANT SELECT, INSERT ON medisync_production.production_account_provisioning TO 'medisync_account_provisioner'@'%';
+SQL
+printf %s "$provisionpw" > "$dir/provisioner-password"
+export PROD_ACCOUNT_PROVISION_ACK=CREATE_REVIEWED_VERIFIED_ACCOUNT PROD_PROVISION_DB_HOST=localhost PROD_PROVISION_DB_PORT=3307 PROD_PROVISION_DB_USER=medisync_account_provisioner PROD_PROVISION_DB_CA_PATH="$dir/db-tls/ca.pem" PROD_PROVISION_DB_PASSWORD_FILE="$dir/provisioner-password" PROD_PROVISION_ACCOUNT_FILE="$dir/reviewed-account.json" PROD_PROVISION_INITIAL_PASSWORD_FILE="$dir/initial-password"
+for fixture in browser api; do
+ if [[ "$fixture" == browser ]]; then account_email="$PROD_BOOTSTRAP_EMAIL"; initial="$bootpw"; else account_email="$PROD_BOOTSTRAP_API_EMAIL"; initial="$bootapipw"; fi
+ printf '{"email":"%s","displayName":"CI reviewed account","role":"patient","evidenceRef":"CI-REVIEW-BOOTSTRAP"}' "$account_email" > "$PROD_PROVISION_ACCOUNT_FILE"
+ printf %s "$initial" > "$PROD_PROVISION_INITIAL_PASSWORD_FILE"
+ node scripts/provision-reviewed-account.mjs
+ # Explicitly verify duplicate account refusal, no overwrite.
+ if node scripts/provision-reviewed-account.mjs; then echo "Unexpected duplicate account provisioning success"; exit 1; fi
+done
+rm -f "$PROD_PROVISION_ACCOUNT_FILE" "$PROD_PROVISION_INITIAL_PASSWORD_FILE" "$PROD_PROVISION_DB_PASSWORD_FILE"
+docker exec -i -e MYSQL_PWD="$rootpw" "$db" mysql --protocol=socket --user=root <<SQL
+DROP USER 'medisync_account_provisioner'@'%';
+SQL
 docker exec -i -e MYSQL_PWD="$rootpw" "$db" mysql --protocol=socket --user=root <<SQL
 CREATE USER '$principal'@'%' IDENTIFIED BY '$runtimepw' REQUIRE SSL;
 GRANT SELECT ON medisync_production.schema_migrations TO '$principal'@'%';
@@ -97,6 +129,7 @@ GRANT SELECT, INSERT, UPDATE ON medisync_production.sessions TO '$principal'@'%'
 GRANT SELECT, INSERT ON medisync_production.login_history TO '$principal'@'%';
 GRANT SELECT ON medisync_production.demo_mfa_credentials TO '$principal'@'%';
 GRANT SELECT, UPDATE (revoked_at) ON medisync_production.account_action_tokens TO '$principal'@'%';
+GRANT SELECT, UPDATE (must_rotate,rotated_at) ON medisync_production.production_account_provisioning TO '$principal'@'%';
 SQL
 if [[ "$profile" == restricted_scheduling ]]; then
  docker exec -i -e MYSQL_PWD="$rootpw" "$db" mysql --protocol=socket --user=root <<SQL

@@ -135,3 +135,11 @@ The tested account-only source candidate `e543b72c017f5356fdd11a6bfb4f0e082f09a8
 ### Optional restricted scheduling candidate
 
 Adds an explicitly enabled coordination-only profile, reviewable public provider listing and fixed half-hour availability, transaction-safe owner booking/cancellation/same-provider reschedule, patient and provider private views, redacted operator audit aggregates and private action provenance. New tables isolated from clinical data. Actual provider verification, clinical identity, diagnosis, care, payment, external communications, live hosting and legal data retention/export remain gated; the default account-only profile stays unchanged. Candidate CI verification pending. See [production deployment](production-deployment.md) for opt-in gates.
+
+### Verified optional scheduling source promotion
+
+Candidate `a9ec2c07b19909625a9fd05c824aa83fe7c34543` passed [all four CI jobs](https://github.com/Parths01/MediSync/actions/runs/52159701044) including 78 test scenarios, actual TLS scheduling profile, distinct least-privilege runtime grants, role and ownership/concurrent reservation guards, browser suspension warning and cancellation. Normal merge `e9fe514d5c68652f1f304bfb80d319ae81c3d0b6` passed [main rebuild CI](https://github.com/Parths01/MediSync/actions/runs/52160148194), [legacy CI](https://github.com/Parths01/MediSync/actions/runs/52160148317), [existing Pages](https://github.com/Parths01/MediSync/actions/runs/52160146852). No real runtime activated.
+
+### Operations candidate
+
+Strict offline versioned synthetic dataset validator and local-only transactional import with stable source mapping, idempotent receipts, no overwrite/publish; raw files remain private. New operator-only reviewed production provisioning tool with owner-only files and exact separate TLS principal, 24-hour initial credential expiry, forced first password rotation and atomic session revocation. Neither a real account nor a real dataset or production database has been provisioned/imported; isolated regression CI pending. User-supplied dataset incomplete, no missing records fabricated.

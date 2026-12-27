@@ -3,7 +3,7 @@
   "info": {
     "title": "MediSync restricted-scheduling production profile (offline contract)",
     "version": "1.0.0-restricted-scheduling",
-    "description": "Opt-in administrative scheduling coordination and existing account management only; no real deployment is asserted. Preprovisioned active verified non-demo accounts only. Approved nonclinical listing requires independent operator review and internal evidence reference, not external verification or clinical credential assurance. No patient health records, symptoms, medical reasons, documents, clinical communication, care, medical advice, real payment, public signup, recovery, AI, demo, emergency dispatch or external services. Exact case-sensitive path/method allowlist; valid JSON mutations require exact configured HTTPS origin. Requires separate restricted scheduling profile, explicit operator approval and privacy/retention review, dedicated profile-specific MySQL principal/grants and HTTPS/TLS/startup checks. This is an offline contract, not clinical or regulatory certification."
+    "description": "Opt-in administrative scheduling coordination and existing account management only; no real deployment is asserted. Preprovisioned active verified non-demo accounts only. Approved nonclinical listing requires independent operator review and internal evidence reference, not external verification or clinical credential assurance. No patient health records, symptoms, medical reasons, documents, clinical communication, care, medical advice, real payment, public signup, recovery, AI, demo, emergency dispatch or external services. Exact case-sensitive path/method allowlist; valid JSON mutations require exact configured HTTPS origin. Requires separate restricted scheduling profile, explicit operator approval and privacy/retention review, dedicated profile-specific MySQL principal/grants and HTTPS/TLS/startup checks. This is an offline contract, not clinical or regulatory certification. Operator-only account provisioning and synthetic dataset import are local scripts, not HTTP operations. Production accounts require reviewed provisioning provenance; valid initial credentials expire after 24 hours and must be replaced before protected operations other than GET/HEAD auth/me and POST auth/password/change. Refresh and logout remain available with valid initial state."
   },
   "servers": [
     {
@@ -82,7 +82,7 @@
           "Capability / Health"
         ],
         "summary": "GET /health/ready",
-        "description": "Public. DB SELECT 1 and absence of demo-user/MFA credential rows; fails closed on ineligible schema",
+        "description": "Public. DB SELECT 1 and absence of demo-user/MFA credential rows; fails closed on ineligible schema Also fails closed when active verified non-demo users lack reviewed provisioning metadata.",
         "security": [],
         "responses": {
           "200": {
@@ -139,7 +139,7 @@
           "Capability / Health"
         ],
         "summary": "HEAD /health/ready",
-        "description": "Public. DB SELECT 1 and absence of demo-user/MFA credential rows; fails closed on ineligible schema Same eligibility/status as GET, no response body.",
+        "description": "Public. DB SELECT 1 and absence of demo-user/MFA credential rows; fails closed on ineligible schema Same eligibility/status as GET, no response body. Also fails closed when active verified non-demo users lack reviewed provisioning metadata.",
         "security": [],
         "responses": {
           "200": {
@@ -212,7 +212,7 @@
           "Account"
         ],
         "summary": "POST /api/v1/auth/login",
-        "description": "Public. Only preprovisioned active, verified non-demo account and valid password. Synthetic MFA is not a production capability. Generic 401 for invalid/ineligible credentials; forbidden synthetic MFA state fails closed. Sets secure cookies after success. General 180/min, auth 60/15 minutes, account-specific 12/5 minutes; limits are per process and require single instance. Auth 60/15 minutes excludes GET/HEAD and ordinary logout, which retain the 180/min API throttle.",
+        "description": "Public. Only preprovisioned active, verified non-demo account and valid password. Synthetic MFA is not a production capability. Generic 401 for invalid/ineligible credentials; forbidden synthetic MFA state fails closed. Sets secure cookies after success. General 180/min, auth 60/15 minutes, account-specific 12/5 minutes; limits are per process and require single instance. Auth 60/15 minutes excludes GET/HEAD and ordinary logout, which retain the 180/min API throttle. Requires reviewed provisioning metadata; an expired unrotated initial credential or missing metadata returns 401. Success exposes mustRotatePassword; initial credential expires after 24 hours.",
         "security": [],
         "responses": {
           "200": {
@@ -341,7 +341,7 @@
           "Account"
         ],
         "summary": "POST /api/v1/auth/refresh",
-        "description": "Refresh cookie holder. Rotates refresh credential and increments stable session generation; originally created sessions expire after at most 30 days. Active, verified non-demo account and current nonrevoked credential required. Forbidden synthetic MFA state fails closed.",
+        "description": "Refresh cookie holder. Rotates refresh credential and increments stable session generation; originally created sessions expire after at most 30 days. Active, verified non-demo account and current nonrevoked credential required. Forbidden synthetic MFA state fails closed. Initial state may refresh only while unexpired; missing or expired provisioning returns 401.",
         "security": [
           {
             "RefreshCookie": []
@@ -573,7 +573,7 @@
           "Account"
         ],
         "summary": "POST /api/v1/auth/logout-all",
-        "description": "Active verified non-demo session owner. Requires password reauthentication and active session; revokes account sessions; clears cookies.",
+        "description": "Active verified non-demo session owner. Requires password reauthentication and active session; revokes account sessions; clears cookies. Missing provisioning metadata or expired unrotated initial credential returns 401. Unrotated initial credential returns 403 Initial password rotation required.",
         "security": [
           {
             "SessionCookie": []
@@ -636,7 +636,7 @@
             }
           },
           "403": {
-            "description": "Forbidden origin or verified-account scope denied",
+            "description": "Forbidden origin or verified-account scope denied; initial password rotation required",
             "content": {
               "application/json": {
                 "schema": {
@@ -720,7 +720,7 @@
           "Account"
         ],
         "summary": "POST /api/v1/auth/password/change",
-        "description": "Active verified non-demo session owner. Requires current password and a different valid new password. Rehashes password and revokes outstanding recovery tokens and all sessions; clears cookies.",
+        "description": "Active verified non-demo session owner. Requires current password and a different valid new password. Rehashes password and revokes outstanding recovery tokens and all sessions; clears cookies. Missing provisioning metadata or expired unrotated initial credential returns 401. Successful initial rotation clears must_rotate and records rotated_at atomically with password change and all-session revocation; sign in again.",
         "security": [
           {
             "SessionCookie": []
@@ -876,7 +876,7 @@
           "Account"
         ],
         "summary": "GET /api/v1/auth/me",
-        "description": "Active verified non-demo session owner. Own account metadata only. Forbidden synthetic MFA state fails closed.",
+        "description": "Active verified non-demo session owner. Own account metadata only. Forbidden synthetic MFA state fails closed. Missing provisioning metadata or expired unrotated initial credential returns 401. Available before rotation; mustRotatePassword reports required initial rotation.",
         "security": [
           {
             "SessionCookie": []
@@ -948,7 +948,7 @@
           "Account"
         ],
         "summary": "HEAD /api/v1/auth/me",
-        "description": "Active verified non-demo session owner. Own account metadata only. Forbidden synthetic MFA state fails closed. Same eligibility/status as GET, no response body.",
+        "description": "Active verified non-demo session owner. Own account metadata only. Forbidden synthetic MFA state fails closed. Same eligibility/status as GET, no response body. Missing provisioning metadata or expired unrotated initial credential returns 401. Available before rotation; mustRotatePassword reports required initial rotation.",
         "security": [
           {
             "SessionCookie": []
@@ -977,7 +977,7 @@
           "Account"
         ],
         "summary": "GET /api/v1/auth/sessions",
-        "description": "Active verified non-demo session owner. Own recent session metadata, maximum 100; stable session ID and current flag do not expose credentials.",
+        "description": "Active verified non-demo session owner. Own recent session metadata, maximum 100; stable session ID and current flag do not expose credentials. Missing provisioning metadata or expired unrotated initial credential returns 401. Unrotated initial credential returns 403 Initial password rotation required.",
         "security": [
           {
             "SessionCookie": []
@@ -1044,6 +1044,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Initial password rotation required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       },
@@ -1053,7 +1063,7 @@
           "Account"
         ],
         "summary": "HEAD /api/v1/auth/sessions",
-        "description": "Active verified non-demo session owner. Own recent session metadata, maximum 100; stable session ID and current flag do not expose credentials. Same eligibility/status as GET, no response body.",
+        "description": "Active verified non-demo session owner. Own recent session metadata, maximum 100; stable session ID and current flag do not expose credentials. Same eligibility/status as GET, no response body. Missing provisioning metadata or expired unrotated initial credential returns 401. Unrotated initial credential returns 403 Initial password rotation required.",
         "security": [
           {
             "SessionCookie": []
@@ -1071,6 +1081,9 @@
           },
           "503": {
             "description": "Service unavailable, ineligible production schema or forbidden synthetic state"
+          },
+          "403": {
+            "description": "Initial password rotation required"
           }
         }
       }
@@ -1082,7 +1095,7 @@
           "Account"
         ],
         "summary": "GET /api/v1/auth/login-history",
-        "description": "Active verified non-demo session owner. Own latest 100 login/security events; coarse browser label only.",
+        "description": "Active verified non-demo session owner. Own latest 100 login/security events; coarse browser label only. Missing provisioning metadata or expired unrotated initial credential returns 401. Unrotated initial credential returns 403 Initial password rotation required.",
         "security": [
           {
             "SessionCookie": []
@@ -1149,6 +1162,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Initial password rotation required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       },
@@ -1158,7 +1181,7 @@
           "Account"
         ],
         "summary": "HEAD /api/v1/auth/login-history",
-        "description": "Active verified non-demo session owner. Own latest 100 login/security events; coarse browser label only. Same eligibility/status as GET, no response body.",
+        "description": "Active verified non-demo session owner. Own latest 100 login/security events; coarse browser label only. Same eligibility/status as GET, no response body. Missing provisioning metadata or expired unrotated initial credential returns 401. Unrotated initial credential returns 403 Initial password rotation required.",
         "security": [
           {
             "SessionCookie": []
@@ -1176,6 +1199,9 @@
           },
           "503": {
             "description": "Service unavailable, ineligible production schema or forbidden synthetic state"
+          },
+          "403": {
+            "description": "Initial password rotation required"
           }
         }
       }
@@ -1187,7 +1213,7 @@
           "Account"
         ],
         "summary": "PATCH /api/v1/auth/sessions/{id}/revoke",
-        "description": "Active verified non-demo session owner. Own other active session only; current session uses logout (400), foreign/missing/revoked/expired returns 404, audited.",
+        "description": "Active verified non-demo session owner. Own other active session only; current session uses logout (400), foreign/missing/revoked/expired returns 404, audited. Missing provisioning metadata or expired unrotated initial credential returns 401. Unrotated initial credential returns 403 Initial password rotation required.",
         "security": [
           {
             "SessionCookie": []
@@ -1242,7 +1268,7 @@
             }
           },
           "403": {
-            "description": "Forbidden origin or verified-account scope denied",
+            "description": "Forbidden origin or verified-account scope denied; initial password rotation required",
             "content": {
               "application/json": {
                 "schema": {
@@ -1321,7 +1347,7 @@
           "Account"
         ],
         "summary": "GET /api/v1/users/me/account-export",
-        "description": "Active verified non-demo session owner. Account, own session metadata and own login history only (bounded 100 per list); no patient records/health data, password hashes, refresh secret, account-action tokens or another account.",
+        "description": "Active verified non-demo session owner. Account, own session metadata and own login history only (bounded 100 per list); no patient records/health data, password hashes, refresh secret, account-action tokens or another account. Missing provisioning metadata or expired unrotated initial credential returns 401. Unrotated initial credential returns 403 Initial password rotation required. No provisioning evidence reference or internal credential metadata is included.",
         "security": [
           {
             "SessionCookie": []
@@ -1366,7 +1392,7 @@
             }
           },
           "403": {
-            "description": "Forbidden origin or verified-account scope denied",
+            "description": "Forbidden origin or verified-account scope denied; initial password rotation required",
             "content": {
               "application/json": {
                 "schema": {
@@ -1403,7 +1429,7 @@
           "Account"
         ],
         "summary": "HEAD /api/v1/users/me/account-export",
-        "description": "Active verified non-demo session owner. Account, own session metadata and own login history only (bounded 100 per list); no patient records/health data, password hashes, refresh secret, account-action tokens or another account. Same eligibility/status as GET, no response body.",
+        "description": "Active verified non-demo session owner. Account, own session metadata and own login history only (bounded 100 per list); no patient records/health data, password hashes, refresh secret, account-action tokens or another account. Same eligibility/status as GET, no response body. Missing provisioning metadata or expired unrotated initial credential returns 401. Unrotated initial credential returns 403 Initial password rotation required. No provisioning evidence reference or internal credential metadata is included.",
         "security": [
           {
             "SessionCookie": []
@@ -1417,7 +1443,7 @@
             "description": "Authentication or supplied credentials invalid/expired"
           },
           "403": {
-            "description": "Forbidden origin or verified-account scope denied"
+            "description": "Forbidden origin or verified-account scope denied; initial password rotation required"
           },
           "429": {
             "description": "Rate limited"
@@ -1651,7 +1677,7 @@
           "Scheduling coordination"
         ],
         "summary": "GET /api/v1/scheduling/me/provider",
-        "description": "Verified active non-demo doctor account. Own listing and status, or null.",
+        "description": "Verified active non-demo doctor account. Own listing and status, or null. Missing provisioning metadata or expired unrotated initial credential returns 401. Unrotated initial credential returns 403 Initial password rotation required.",
         "security": [
           {
             "SessionCookie": []
@@ -1723,7 +1749,7 @@
             }
           },
           "403": {
-            "description": "Forbidden role/scope/origin",
+            "description": "Forbidden role/scope/origin; initial password rotation required",
             "content": {
               "application/json": {
                 "schema": {
@@ -1740,7 +1766,7 @@
           "Scheduling coordination"
         ],
         "summary": "HEAD /api/v1/scheduling/me/provider",
-        "description": "Verified active non-demo doctor account. Own listing and status, or null. No response body.",
+        "description": "Verified active non-demo doctor account. Own listing and status, or null. No response body. Missing provisioning metadata or expired unrotated initial credential returns 401. Unrotated initial credential returns 403 Initial password rotation required.",
         "security": [
           {
             "SessionCookie": []
@@ -1760,7 +1786,7 @@
             "description": "Service unavailable, ineligible production schema or forbidden synthetic state"
           },
           "403": {
-            "description": "Forbidden role/scope/origin"
+            "description": "Forbidden role/scope/origin; initial password rotation required"
           }
         }
       },
@@ -1770,7 +1796,7 @@
           "Scheduling coordination"
         ],
         "summary": "POST /api/v1/scheduling/me/provider",
-        "description": "Verified active non-demo doctor account. One listing per doctor account, initially pending independent operator review, no self-approval.",
+        "description": "Verified active non-demo doctor account. One listing per doctor account, initially pending independent operator review, no self-approval. Missing provisioning metadata or expired unrotated initial credential returns 401. Unrotated initial credential returns 403 Initial password rotation required.",
         "security": [
           {
             "SessionCookie": []
@@ -1845,7 +1871,7 @@
             }
           },
           "403": {
-            "description": "Forbidden role/scope/origin",
+            "description": "Forbidden role/scope/origin; initial password rotation required",
             "content": {
               "application/json": {
                 "schema": {
@@ -1924,7 +1950,7 @@
           "Scheduling coordination"
         ],
         "summary": "GET /api/v1/scheduling/admin/providers",
-        "description": "Verified active non-demo super_admin account. Operator review metadata including internal evidence reference, limit 100. No uploaded credential or clinical documents.",
+        "description": "Verified active non-demo super_admin account. Operator review metadata including internal evidence reference, limit 100. No uploaded credential or clinical documents. Missing provisioning metadata or expired unrotated initial credential returns 401. Unrotated initial credential returns 403 Initial password rotation required.",
         "security": [
           {
             "SessionCookie": []
@@ -1993,7 +2019,7 @@
             }
           },
           "403": {
-            "description": "Forbidden role/scope/origin",
+            "description": "Forbidden role/scope/origin; initial password rotation required",
             "content": {
               "application/json": {
                 "schema": {
@@ -2010,7 +2036,7 @@
           "Scheduling coordination"
         ],
         "summary": "HEAD /api/v1/scheduling/admin/providers",
-        "description": "Verified active non-demo super_admin account. Operator review metadata including internal evidence reference, limit 100. No uploaded credential or clinical documents. No response body.",
+        "description": "Verified active non-demo super_admin account. Operator review metadata including internal evidence reference, limit 100. No uploaded credential or clinical documents. No response body. Missing provisioning metadata or expired unrotated initial credential returns 401. Unrotated initial credential returns 403 Initial password rotation required.",
         "security": [
           {
             "SessionCookie": []
@@ -2030,7 +2056,7 @@
             "description": "Service unavailable, ineligible production schema or forbidden synthetic state"
           },
           "403": {
-            "description": "Forbidden role/scope/origin"
+            "description": "Forbidden role/scope/origin; initial password rotation required"
           }
         }
       }
@@ -2042,7 +2068,7 @@
           "Scheduling coordination"
         ],
         "summary": "PATCH /api/v1/scheduling/admin/providers/{id}",
-        "description": "Verified active non-demo super_admin account. Record decision. Eligible provider approval only; reject PENDING, suspend APPROVED, same status refused. No external credential verification.",
+        "description": "Verified active non-demo super_admin account. Record decision. Eligible provider approval only; reject PENDING, suspend APPROVED, same status refused. No external credential verification. Missing provisioning metadata or expired unrotated initial credential returns 401. Unrotated initial credential returns 403 Initial password rotation required.",
         "security": [
           {
             "SessionCookie": []
@@ -2147,7 +2173,7 @@
             }
           },
           "403": {
-            "description": "Forbidden role/scope/origin",
+            "description": "Forbidden role/scope/origin; initial password rotation required",
             "content": {
               "application/json": {
                 "schema": {
@@ -2236,7 +2262,7 @@
           "Scheduling coordination"
         ],
         "summary": "GET /api/v1/scheduling/me/slots",
-        "description": "Verified active non-demo doctor account. Own slot timestamps/enabled/booked only, entries ending within 90-day lookback, max 100; no identity of patients.",
+        "description": "Verified active non-demo doctor account. Own slot timestamps/enabled/booked only, entries ending within 90-day lookback, max 100; no identity of patients. Missing provisioning metadata or expired unrotated initial credential returns 401. Unrotated initial credential returns 403 Initial password rotation required.",
         "security": [
           {
             "SessionCookie": []
@@ -2305,7 +2331,7 @@
             }
           },
           "403": {
-            "description": "Forbidden role/scope/origin",
+            "description": "Forbidden role/scope/origin; initial password rotation required",
             "content": {
               "application/json": {
                 "schema": {
@@ -2322,7 +2348,7 @@
           "Scheduling coordination"
         ],
         "summary": "HEAD /api/v1/scheduling/me/slots",
-        "description": "Verified active non-demo doctor account. Own slot timestamps/enabled/booked only, entries ending within 90-day lookback, max 100; no identity of patients. No response body.",
+        "description": "Verified active non-demo doctor account. Own slot timestamps/enabled/booked only, entries ending within 90-day lookback, max 100; no identity of patients. No response body. Missing provisioning metadata or expired unrotated initial credential returns 401. Unrotated initial credential returns 403 Initial password rotation required.",
         "security": [
           {
             "SessionCookie": []
@@ -2342,7 +2368,7 @@
             "description": "Service unavailable, ineligible production schema or forbidden synthetic state"
           },
           "403": {
-            "description": "Forbidden role/scope/origin"
+            "description": "Forbidden role/scope/origin; initial password rotation required"
           }
         }
       },
@@ -2352,7 +2378,7 @@
           "Scheduling coordination"
         ],
         "summary": "POST /api/v1/scheduling/me/slots",
-        "description": "Verified active non-demo doctor account. Approved own listing required; duplicate provider/start refused.",
+        "description": "Verified active non-demo doctor account. Approved own listing required; duplicate provider/start refused. Missing provisioning metadata or expired unrotated initial credential returns 401. Unrotated initial credential returns 403 Initial password rotation required.",
         "security": [
           {
             "SessionCookie": []
@@ -2455,7 +2481,7 @@
             }
           },
           "403": {
-            "description": "Forbidden role/scope/origin",
+            "description": "Forbidden role/scope/origin; initial password rotation required",
             "content": {
               "application/json": {
                 "schema": {
@@ -2527,7 +2553,7 @@
           "Scheduling coordination"
         ],
         "summary": "PATCH /api/v1/scheduling/me/slots/{id}",
-        "description": "Verified active non-demo doctor account. Own future unbooked slot only; enabling needs approved listing, disabling may apply to nonapproved own listing. No automatic alteration of bookings.",
+        "description": "Verified active non-demo doctor account. Own future unbooked slot only; enabling needs approved listing, disabling may apply to nonapproved own listing. No automatic alteration of bookings. Missing provisioning metadata or expired unrotated initial credential returns 401. Unrotated initial credential returns 403 Initial password rotation required.",
         "security": [
           {
             "SessionCookie": []
@@ -2626,7 +2652,7 @@
             }
           },
           "403": {
-            "description": "Forbidden role/scope/origin",
+            "description": "Forbidden role/scope/origin; initial password rotation required",
             "content": {
               "application/json": {
                 "schema": {
@@ -2704,7 +2730,7 @@
           "Scheduling coordination"
         ],
         "summary": "GET /api/v1/scheduling/me/bookings",
-        "description": "Verified active non-demo patient booking owner or owning doctor. Only own participant bookings, 90-day lookback and active future entries, max 100. No patient name, clinical reason, symptom or medical information. Includes current providerAvailable boolean, which does not promise care or automatically cancel reservation.",
+        "description": "Verified active non-demo patient booking owner or owning doctor. Only own participant bookings, 90-day lookback and active future entries, max 100. No patient name, clinical reason, symptom or medical information. Includes current providerAvailable boolean, which does not promise care or automatically cancel reservation. Suspended/ineligible provider prevents reschedule; cancellation remains available for eligible own future BOOKED entry. Missing provisioning metadata or expired unrotated initial credential returns 401. Unrotated initial credential returns 403 Initial password rotation required.",
         "security": [
           {
             "SessionCookie": []
@@ -2773,7 +2799,7 @@
             }
           },
           "403": {
-            "description": "Forbidden role/scope/origin",
+            "description": "Forbidden role/scope/origin; initial password rotation required",
             "content": {
               "application/json": {
                 "schema": {
@@ -2790,7 +2816,7 @@
           "Scheduling coordination"
         ],
         "summary": "HEAD /api/v1/scheduling/me/bookings",
-        "description": "Verified active non-demo patient booking owner or owning doctor. Only own participant bookings, 90-day lookback and active future entries, max 100. No patient name, clinical reason, symptom or medical information. No response body. Includes current providerAvailable boolean, which does not promise care or automatically cancel reservation.",
+        "description": "Verified active non-demo patient booking owner or owning doctor. Only own participant bookings, 90-day lookback and active future entries, max 100. No patient name, clinical reason, symptom or medical information. No response body. Includes current providerAvailable boolean, which does not promise care or automatically cancel reservation. Suspended/ineligible provider prevents reschedule; cancellation remains available for eligible own future BOOKED entry. Missing provisioning metadata or expired unrotated initial credential returns 401. Unrotated initial credential returns 403 Initial password rotation required.",
         "security": [
           {
             "SessionCookie": []
@@ -2810,7 +2836,7 @@
             "description": "Service unavailable, ineligible production schema or forbidden synthetic state"
           },
           "403": {
-            "description": "Forbidden role/scope/origin"
+            "description": "Forbidden role/scope/origin; initial password rotation required"
           }
         }
       },
@@ -2820,7 +2846,7 @@
           "Scheduling coordination"
         ],
         "summary": "POST /api/v1/scheduling/me/bookings",
-        "description": "Verified active non-demo patient account. Future enabled slot, approved eligible provider; unique active slot and patient time-overlap checks transactionally prevent conflicting reservations. Coordination only, no care guaranteed.",
+        "description": "Verified active non-demo patient account. Future enabled slot, approved eligible provider; unique active slot and patient time-overlap checks transactionally prevent conflicting reservations. Coordination only, no care guaranteed. Missing provisioning metadata or expired unrotated initial credential returns 401. Unrotated initial credential returns 403 Initial password rotation required.",
         "security": [
           {
             "SessionCookie": []
@@ -2919,7 +2945,7 @@
             }
           },
           "403": {
-            "description": "Forbidden role/scope/origin",
+            "description": "Forbidden role/scope/origin; initial password rotation required",
             "content": {
               "application/json": {
                 "schema": {
@@ -2989,7 +3015,7 @@
           "Scheduling coordination"
         ],
         "summary": "PATCH /api/v1/scheduling/me/bookings/{id}/cancel",
-        "description": "Verified active non-demo patient booking owner or owning doctor. Future own BOOKED reservation only; empty body or empty JSON. Ownership/participant scope, no clinical effect.",
+        "description": "Verified active non-demo patient booking owner or owning doctor. Future own BOOKED reservation only; empty body or empty JSON. Ownership/participant scope, no clinical effect. Missing provisioning metadata or expired unrotated initial credential returns 401. Unrotated initial credential returns 403 Initial password rotation required.",
         "security": [
           {
             "SessionCookie": []
@@ -3088,7 +3114,7 @@
             }
           },
           "403": {
-            "description": "Forbidden role/scope/origin",
+            "description": "Forbidden role/scope/origin; initial password rotation required",
             "content": {
               "application/json": {
                 "schema": {
@@ -3160,7 +3186,7 @@
           "Scheduling coordination"
         ],
         "summary": "PATCH /api/v1/scheduling/me/bookings/{id}/reschedule",
-        "description": "Verified active non-demo patient account. Own future BOOKED reservation, different eligible unreserved future slot with same provider. Transaction checks overlapping patient time and preserves original if conflict.",
+        "description": "Verified active non-demo patient account. Own future BOOKED reservation, different eligible unreserved future slot with same provider. Transaction checks overlapping patient time and preserves original if conflict. Unavailable, suspended, inactive or unverified provider cannot accept a new time. Missing provisioning metadata or expired unrotated initial credential returns 401. Unrotated initial credential returns 403 Initial password rotation required.",
         "security": [
           {
             "SessionCookie": []
@@ -3264,7 +3290,7 @@
             }
           },
           "403": {
-            "description": "Forbidden role/scope/origin",
+            "description": "Forbidden role/scope/origin; initial password rotation required",
             "content": {
               "application/json": {
                 "schema": {
@@ -3343,7 +3369,7 @@
           "Scheduling coordination"
         ],
         "summary": "GET /api/v1/scheduling/admin/audit-summary",
-        "description": "Verified active non-demo super_admin account. 30-day aggregate counts by action only. No actor IDs, resource IDs, patient data or raw audit records in response.",
+        "description": "Verified active non-demo super_admin account. 30-day aggregate counts by action only. No actor IDs, resource IDs, patient data or raw audit records in response. Missing provisioning metadata or expired unrotated initial credential returns 401. Unrotated initial credential returns 403 Initial password rotation required.",
         "security": [
           {
             "SessionCookie": []
@@ -3411,7 +3437,7 @@
             }
           },
           "403": {
-            "description": "Forbidden role/scope/origin",
+            "description": "Forbidden role/scope/origin; initial password rotation required",
             "content": {
               "application/json": {
                 "schema": {
@@ -3428,7 +3454,7 @@
           "Scheduling coordination"
         ],
         "summary": "HEAD /api/v1/scheduling/admin/audit-summary",
-        "description": "Verified active non-demo super_admin account. 30-day aggregate counts by action only. No actor IDs, resource IDs, patient data or raw audit records in response. No response body.",
+        "description": "Verified active non-demo super_admin account. 30-day aggregate counts by action only. No actor IDs, resource IDs, patient data or raw audit records in response. No response body. Missing provisioning metadata or expired unrotated initial credential returns 401. Unrotated initial credential returns 403 Initial password rotation required.",
         "security": [
           {
             "SessionCookie": []
@@ -3448,7 +3474,7 @@
             "description": "Service unavailable, ineligible production schema or forbidden synthetic state"
           },
           "403": {
-            "description": "Forbidden role/scope/origin"
+            "description": "Forbidden role/scope/origin; initial password rotation required"
           }
         }
       }
@@ -3503,6 +3529,10 @@
           },
           "emailVerified": {
             "const": true
+          },
+          "mustRotatePassword": {
+            "type": "boolean",
+            "description": "True while initial credential rotation is mandatory; no provisioning evidence or initial credential is exposed."
           }
         },
         "required": [
@@ -3511,7 +3541,8 @@
           "displayName",
           "role",
           "isDemo",
-          "emailVerified"
+          "emailVerified",
+          "mustRotatePassword"
         ],
         "additionalProperties": false
       },

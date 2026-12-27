@@ -33,6 +33,7 @@ export interface User {
   role: Role;
   isDemo: boolean;
   emailVerified: boolean;
+  mustRotatePassword?: boolean;
 }
 export interface AuthRequest extends Request {
   user?: User;
@@ -43,6 +44,7 @@ type UserRow = User & {
   passwordHash: string;
   isActive: boolean;
   mfaStatus?: "PENDING" | "ENABLED" | null;
+  provisioningValid?: number;
 };
 const projection =
   "u.id,u.email,u.display_name AS displayName,u.role,u.is_demo AS isDemo,u.is_active AS isActive,u.email_verified_at IS NOT NULL AS emailVerified";
@@ -54,6 +56,9 @@ export function publicUser(u: User) {
     role: u.role,
     isDemo: Boolean(u.isDemo),
     emailVerified: Boolean(u.emailVerified),
+    ...(config.NODE_ENV === "production"
+      ? { mustRotatePassword: Boolean(u.mustRotatePassword) }
+      : {}),
   };
 }
 const cookie = {
@@ -102,6 +107,17 @@ const password = z
 const registration = z
   .object({ email, password, displayName: z.string().trim().min(2).max(120) })
   .strict();
+async function productionProvisioning(tx: Sql, uid: number, lock = false) {
+  if (config.NODE_ENV !== "production") return false;
+  const [p] = await rows<{ mustRotatePassword: number; valid: number }>(
+    tx,
+    "SELECT must_rotate AS mustRotatePassword,(NOT must_rotate OR initial_expires_at>UTC_TIMESTAMP()) AS valid FROM production_account_provisioning WHERE user_id=?" +
+      (lock ? " FOR UPDATE" : ""),
+    [uid],
+  );
+  if (!p || !p.valid) fail(401, "Authentication required");
+  return Boolean(p.mustRotatePassword);
+}
 export async function requireAuth(
   req: AuthRequest,
   _res: Response,
@@ -122,7 +138,7 @@ export async function requireAuth(
     return next(new ApiError(401, "Authentication required"));
   const [u] = await rows<UserRow>(
     pool,
-    `SELECT ${projection},m.status AS mfaStatus FROM sessions s JOIN users u ON u.id=s.user_id LEFT JOIN demo_mfa_credentials m ON m.user_id=u.id WHERE s.id=? AND s.user_id=? AND s.generation=? AND s.revoked_at IS NULL AND s.expiry>UTC_TIMESTAMP() AND s.created_at>DATE_SUB(UTC_TIMESTAMP(),INTERVAL 30 DAY) AND u.is_active=TRUE`,
+    `SELECT ${projection},m.status AS mfaStatus${config.NODE_ENV === "production" ? ",p.must_rotate AS mustRotatePassword,(p.user_id IS NOT NULL AND (NOT p.must_rotate OR p.initial_expires_at>UTC_TIMESTAMP())) AS provisioningValid" : ""} FROM sessions s JOIN users u ON u.id=s.user_id LEFT JOIN demo_mfa_credentials m ON m.user_id=u.id ${config.NODE_ENV === "production" ? "LEFT JOIN production_account_provisioning p ON p.user_id=u.id" : ""} WHERE s.id=? AND s.user_id=? AND s.generation=? AND s.revoked_at IS NULL AND s.expiry>UTC_TIMESTAMP() AND s.created_at>DATE_SUB(UTC_TIMESTAMP(),INTERVAL 30 DAY) AND u.is_active=TRUE`,
     [
       payload.sid,
       uid,
@@ -147,6 +163,17 @@ export async function requireAuth(
       new ApiError(503, "Demo two-factor authentication is unavailable"),
     );
 
+  if (config.NODE_ENV === "production") {
+    // Same statement snapshot binds rotation to the valid session, avoiding a stale initial session race.
+    if (!u.provisioningValid)
+      return next(new ApiError(401, "Authentication required"));
+    const path = req.originalUrl.split("?")[0];
+    if (
+      u.mustRotatePassword &&
+      !["/api/v1/auth/me", "/api/v1/auth/password/change"].includes(path!)
+    )
+      return next(new ApiError(403, "Initial password rotation required"));
+  }
   await execute(
     pool,
     "UPDATE sessions SET last_seen_at=UTC_TIMESTAMP() WHERE id=? AND revoked_at IS NULL AND (last_seen_at IS NULL OR last_seen_at<DATE_SUB(UTC_TIMESTAMP(),INTERVAL 1 MINUTE))",
@@ -202,7 +229,7 @@ async function issueSession(
   const sid = randomUUID(),
     refresh = randomBytes(48).toString("base64url"),
     device = deviceLabel(req);
-  await transaction(async (tx) => {
+  const mustRotatePassword = await transaction(async (tx) => {
     const [u] = await rows<{
       passwordHash: string;
       isDemo: number;
@@ -218,6 +245,7 @@ async function issueSession(
       (config.NODE_ENV === "production" && (u.isDemo || !u.emailVerified))
     )
       fail(401, "Invalid email or password");
+    const rotate = await productionProvisioning(tx, uid, true);
     await requireSecondFactor(tx, uid, Boolean(u.isDemo), mfaCode);
     await execute(
       tx,
@@ -225,8 +253,10 @@ async function issueSession(
       [sid, uid, hash(refresh), device],
     );
     await history(tx, uid, "LOGIN_SUCCESS", device);
+    return rotate;
   });
   setCookies(res, sid, uid, refresh);
+  return mustRotatePassword;
 }
 function clearCookies(res: Response) {
   res.clearCookie("ms_access", cookie);
@@ -315,8 +345,14 @@ auth.post("/login", accountLoginThrottle, async (req, res) => {
       await history(pool, u.id, "LOGIN_FAILED", deviceLabel(req));
     fail(401, "Invalid email or password");
   }
-  await issueSession(res, req, u.id, u.passwordHash, b.mfaCode);
-  send(res, publicUser(u), "Signed in");
+  const mustRotatePassword = await issueSession(
+    res,
+    req,
+    u.id,
+    u.passwordHash,
+    b.mfaCode,
+  );
+  send(res, publicUser({ ...u, mustRotatePassword }), "Signed in");
 });
 auth.get("/me", requireAuth, (req, res) => send(res, current(req)));
 auth.post("/refresh", async (req, res) => {
@@ -338,6 +374,7 @@ auth.post("/refresh", async (req, res) => {
       [owner.userId, config.ENABLE_DEMO_DATA, config.NODE_ENV !== "production"],
     );
     if (!u) fail(401, "Session expired");
+    await productionProvisioning(tx, owner.userId, true);
     const mfa = await credential(
       tx,
       owner.userId,
@@ -498,15 +535,23 @@ async function revokeAll(
       fail(401, "Authentication required");
     const [session] = await rows(
       tx,
-      "SELECT id FROM sessions WHERE id=? AND user_id=? AND revoked_at IS NULL AND expiry>UTC_TIMESTAMP() FOR UPDATE",
-      [req.sid, u.id],
+      "SELECT id FROM sessions WHERE id=? AND user_id=? AND generation=? AND revoked_at IS NULL AND expiry>UTC_TIMESTAMP() AND created_at>DATE_SUB(UTC_TIMESTAMP(),INTERVAL 30 DAY) FOR UPDATE",
+      [req.sid, u.id, req.generation],
     );
     if (!session) fail(401, "Authentication required");
+    const rotate = await productionProvisioning(tx, u.id, true);
+    if (rotate && !nextHash) fail(403, "Initial password rotation required");
     if (nextHash) {
       await execute(tx, "UPDATE users SET password_hash=? WHERE id=?", [
         nextHash,
         u.id,
       ]);
+      if (rotate)
+        await execute(
+          tx,
+          "UPDATE production_account_provisioning SET must_rotate=FALSE,rotated_at=UTC_TIMESTAMP() WHERE user_id=? AND must_rotate=TRUE",
+          [u.id],
+        );
       await execute(
         tx,
         "UPDATE account_action_tokens SET revoked_at=UTC_TIMESTAMP() WHERE user_id=? AND purpose='PASSWORD_RECOVERY' AND consumed_at IS NULL AND revoked_at IS NULL",

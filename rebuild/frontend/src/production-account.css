@@ -360,3 +360,12 @@
     transition: none;
   }
 }
+
+.restricted-rotation {
+  max-width: 640px;
+  margin-inline: auto;
+  box-shadow: var(--shadow);
+}
+.restricted-rotation .restricted-form {
+  margin-top: 8px;
+}

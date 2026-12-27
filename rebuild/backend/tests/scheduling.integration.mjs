@@ -62,6 +62,20 @@ test("opt-in scheduling real TLS, provider review, exact ownership, concurrent b
   );
   assert.equal((await call("/providers")).status, 200);
   assert.equal((await call("/me/bookings")).status, 401);
+  const bootstrap = await request("/api/v1/auth/login", "POST", {
+    email: process.env.PROD_BOOTSTRAP_API_EMAIL,
+    password: process.env.PROD_BOOTSTRAP_API_PASSWORD,
+  });
+  assert.equal(bootstrap.status, 200);
+  assert.equal(bootstrap.data.data.mustRotatePassword, true);
+  const locked = await call(
+    "/me/bookings",
+    "GET",
+    undefined,
+    bootstrap.cookies,
+  );
+  assert.equal(locked.status, 403);
+  assert.equal(locked.data.message, "Initial password rotation required");
   const [patient, other, doctor, doctor2, admin] = await Promise.all(
     [
       "SCHED_API_PATIENT_EMAIL",
