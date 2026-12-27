@@ -11,6 +11,18 @@ import {
   unitFor,
   metricBounds,
 } from "./validation.js";
+async function lockActivePatient(tx: import("./database.js").Sql, uid: number) {
+  if (
+    !(
+      await rows(
+        tx,
+        "SELECT id FROM users WHERE id=? AND role='patient' AND is_active=TRUE FOR UPDATE",
+        [uid],
+      )
+    ).length
+  )
+    fail(403, "Account inactive");
+}
 export const patients = Router(),
   health = Router(),
   reminders = Router(),
@@ -191,7 +203,7 @@ records.get("/", async (req, res) => {
     if (u.role === "doctor") {
       const grant = await rows(
         tx,
-        "SELECT c.id FROM consent_records c JOIN doctors d ON d.user_id=c.grantee_id JOIN users p ON p.id=c.patient_id WHERE c.patient_id=? AND c.grantee_id=? AND c.scope='medical_records' AND c.revoked_at IS NULL AND c.expires_at>UTC_TIMESTAMP() AND p.is_demo=d.is_demo AND p.is_demo=? AND (d.verified OR (d.is_demo AND ?)) LIMIT 1 FOR SHARE",
+        "SELECT c.id FROM consent_records c JOIN doctors d ON d.user_id=c.grantee_id JOIN users p ON p.id=c.patient_id WHERE c.patient_id=? AND c.grantee_id=? AND c.scope='medical_records' AND c.revoked_at IS NULL AND c.expires_at>UTC_TIMESTAMP() AND p.is_active=TRUE AND p.is_demo=d.is_demo AND p.is_demo=? AND (d.verified OR (d.is_demo AND ?)) LIMIT 1 FOR SHARE",
         [patientId, u.id, u.isDemo, u.isDemo],
       );
       if (!grant.length)
@@ -222,6 +234,7 @@ records.post("/", async (req, res) => {
     .strict()
     .parse(req.body);
   const r = await transaction(async (tx) => {
+    await lockActivePatient(tx, u.id);
     const r = await execute(
       tx,
       "INSERT INTO medical_records(patient_id,created_by,title,category,content) VALUES(?,?,?,?,?)",
@@ -272,6 +285,7 @@ consents.post("/", async (req, res) => {
   );
   if (!d || Boolean(d.isDemo) !== u.isDemo) fail(404, "Provider unavailable");
   const r = await transaction(async (tx) => {
+    await lockActivePatient(tx, u.id);
     const r = await execute(
       tx,
       "INSERT INTO consent_records(patient_id,grantee_id,scope,expires_at) VALUES(?,?,?,?)",

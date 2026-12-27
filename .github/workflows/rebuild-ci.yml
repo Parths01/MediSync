@@ -79,6 +79,16 @@ jobs:
           curl -fsS http://localhost:5000/health/ready
           curl -fsS http://localhost:5173 >/dev/null
           npx playwright test frontend/tests/smoke.spec.ts --workers=1
+      - name: Upload synthetic UI previews
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medisync-synthetic-ui-previews
+          path: |
+            rebuild/ci-previews/landing.png
+            rebuild/ci-previews/dashboard.png
+          retention-days: 3
+          if-no-files-found: warn
       - run: npm run build
       - name: Dependency audit
         run: npm audit --audit-level=high

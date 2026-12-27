@@ -1647,3 +1647,61 @@ small {
     display: none;
   }
 }
+.reschedule-box {
+  flex-basis: 100%;
+  padding: 16px;
+  background: var(--bg);
+  border: 1px solid var(--soft);
+  border-radius: 12px;
+}
+.compact-form {
+  margin: 12px 0;
+}
+.share-result {
+  padding: 16px;
+  border: 1px solid var(--soft);
+  border-radius: 12px;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.share-result > label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+.share-result input {
+  width: 100%;
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--soft);
+  border-radius: 8px;
+  color: var(--text);
+  padding: 12px;
+}
+.passport-public {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  margin: 16px auto;
+}
+.spaced-button {
+  margin-top: 16px;
+}
+.share-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+}
+.share-qr img {
+  max-width: 100%;
+  height: auto;
+  background: #fff;
+  padding: 3px;
+  border-radius: 6px;
+}

@@ -73,3 +73,16 @@ export function canReviewRequest(
       : ["REVIEWED", "DECLINED"].includes(next))
   );
 }
+
+export type IntakeStatus =
+  "REQUESTED" | "RESERVED" | "DECLINED" | "CANCELLED" | "RELEASED";
+export function canIntakeTransition(
+  from: IntakeStatus,
+  to: IntakeStatus,
+  provider: boolean,
+) {
+  return provider
+    ? (from === "REQUESTED" && ["RESERVED", "DECLINED"].includes(to)) ||
+        (from === "RESERVED" && to === "RELEASED")
+    : from === "REQUESTED" && to === "CANCELLED";
+}

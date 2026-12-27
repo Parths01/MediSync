@@ -23,6 +23,18 @@ type RequestInfo = {
   patientId: number;
   organizationId: number | null;
 };
+async function lockPatient(tx: Sql, u: User) {
+  if (
+    !(
+      await rows(
+        tx,
+        "SELECT id FROM users WHERE id=? AND role='patient' AND is_active=TRUE FOR UPDATE",
+        [u.id],
+      )
+    ).length
+  )
+    fail(403, "Account inactive");
+}
 function requireDemo(u: User) {
   if (!config.ENABLE_DEMO_DATA || !u.isDemo)
     fail(
@@ -219,6 +231,7 @@ orders.post("/", async (req, res) => {
     .strict()
     .parse(req.body);
   const r = await transaction(async (tx) => {
+    await lockPatient(tx, u);
     const [catalog] = await rows<{ restricted: boolean }>(
       tx,
       "SELECT m.prescription_required AS restricted FROM pharmacy_catalog pc JOIN medicines m ON m.id=pc.medicine_id JOIN organizations o ON o.id=pc.pharmacy_id WHERE pc.pharmacy_id=? AND pc.medicine_id=? AND o.type='pharmacy' AND o.is_demo=TRUE AND m.is_demo=TRUE FOR SHARE",
@@ -285,6 +298,7 @@ labBookings.post("/", async (req, res) => {
   if (b.requestedDate < today || b.requestedDate > latest)
     fail(400, "Choose a date within the next 90 days");
   const r = await transaction(async (tx) => {
+    await lockPatient(tx, u);
     const [catalog] = await rows(
       tx,
       "SELECT c.test_id FROM lab_catalog c JOIN lab_tests t ON t.id=c.test_id JOIN organizations o ON o.id=c.lab_id WHERE c.lab_id=? AND c.test_id=? AND o.type='laboratory' AND o.is_demo=TRUE AND t.is_demo=TRUE FOR SHARE",
@@ -354,6 +368,7 @@ insurance.post("/", async (req, res) => {
     .strict()
     .parse(req.body);
   const r = await transaction(async (tx) => {
+    await lockPatient(tx, u);
     const options = await rows<{ id: number }>(
       tx,
       "SELECT id FROM organizations WHERE type='insurer' AND is_demo=TRUE AND name=?" +
@@ -449,6 +464,7 @@ organizationApplications.post("/", async (req, res) => {
   if (!/^demo\b/i.test(b.name))
     fail(400, "Enter a fictional organization name beginning with Demo");
   const r = await transaction(async (tx) => {
+    await lockPatient(tx, u);
     const r = await execute(
       tx,
       "INSERT INTO organization_applications(applicant_id,name,type,city,requested_role,documents_note) VALUES(?,?,?,?,?,?)",
@@ -538,8 +554,8 @@ workspace.get("/", async (req, res) => {
     if (u.isDemo && config.ENABLE_DEMO_DATA) {
       await add(
         "Demo service requests",
-        "SELECT ((SELECT COUNT(*) FROM pharmacy_requests WHERE patient_id=?)+(SELECT COUNT(*) FROM lab_requests WHERE patient_id=?)+(SELECT COUNT(*) FROM insurance_requests WHERE patient_id=?)) AS value",
-        [u.id, u.id, u.id],
+        "SELECT ((SELECT COUNT(*) FROM pharmacy_requests WHERE patient_id=?)+(SELECT COUNT(*) FROM lab_requests WHERE patient_id=?)+(SELECT COUNT(*) FROM insurance_requests WHERE patient_id=?)+(SELECT COUNT(*) FROM hospital_intake_requests WHERE patient_id=?)) AS value",
+        [u.id, u.id, u.id, u.id],
       );
     }
   }
@@ -559,6 +575,12 @@ workspace.get("/", async (req, res) => {
           [u.id, kind],
         );
     }
+    if (u.role === "hospital_admin" || u.role === "receptionist")
+      await add(
+        "Scoped demo intake requests",
+        "SELECT COUNT(*) AS value FROM hospital_intake_requests r WHERE r.is_demo=TRUE AND EXISTS(SELECT 1 FROM organization_members m JOIN organizations o ON o.id=m.organization_id WHERE m.user_id=? AND m.organization_id=r.hospital_id AND o.type='hospital' AND o.is_demo=TRUE)",
+        [u.id],
+      );
     if (u.role === "super_admin")
       await add(
         "Pending demo onboarding applications",

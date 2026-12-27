@@ -532,6 +532,363 @@ test("non-demo accounts cannot create synthetic service requests", async () => {
     });
   assert.equal(result.status, 403);
 });
+test("same-provider reschedule preserves old slot on failure, records success", async () => {
+  const [existing] = await rows<{
+    id: number;
+    patientId: number;
+    slotId: number;
+  }>(
+    pool,
+    "SELECT id,patient_id AS patientId,slot_id AS slotId FROM appointments WHERE active_slot=?",
+    [slotId],
+  );
+  assert.ok(existing);
+  const owner = Number(existing.patientId) === p ? a : b,
+    other = owner === a ? b : a;
+  const next = await execute(
+    pool,
+    "INSERT INTO appointment_slots(doctor_id,starts_at,ends_at) VALUES(?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 10 DAY),DATE_ADD(UTC_TIMESTAMP(),INTERVAL 241 HOUR))",
+    [doctorId],
+  );
+  let r = await other
+    .patch("/api/v1/appointments/" + existing.id + "/reschedule")
+    .set("Origin", origin)
+    .send({ slotId: next.insertId });
+  assert.equal(r.status, 404);
+  r = await owner
+    .patch("/api/v1/appointments/" + existing.id + "/reschedule")
+    .set("Origin", origin)
+    .send({ slotId: 9999999 });
+  assert.equal(r.status, 404);
+  let [actual] = await rows<{ slotId: number }>(
+    pool,
+    "SELECT slot_id AS slotId FROM appointments WHERE id=?",
+    [existing.id],
+  );
+  assert.equal(Number(actual?.slotId), Number(existing.slotId));
+  r = await owner
+    .patch("/api/v1/appointments/" + existing.id + "/reschedule")
+    .set("Origin", origin)
+    .send({ slotId: next.insertId });
+  assert.equal(r.status, 200);
+  [actual] = await rows<{ slotId: number }>(
+    pool,
+    "SELECT slot_id AS slotId FROM appointments WHERE id=?",
+    [existing.id],
+  );
+  assert.equal(Number(actual?.slotId), next.insertId);
+  assert.equal(
+    (
+      await rows(
+        pool,
+        "SELECT id FROM appointment_reschedules WHERE appointment_id=? AND previous_slot_id=? AND new_slot_id=?",
+        [existing.id, existing.slotId, next.insertId],
+      )
+    ).length,
+    1,
+  );
+});
+test("family and passport ownership, public bearer privacy and revocation", async () => {
+  const profile = {
+    name: "Demo test family member",
+    relationship: "sibling",
+    ageBand: "adult",
+  };
+  let r = await a.post("/api/v1/family").set("Origin", origin).send(profile);
+  assert.equal(r.status, 201);
+  const familyId = r.body.data.id;
+  r = await b.get("/api/v1/family");
+  assert.ok(!r.body.data.some((x: any) => x.id === familyId));
+  r = await b
+    .patch("/api/v1/family/" + familyId)
+    .set("Origin", origin)
+    .send(profile);
+  assert.equal(r.status, 404);
+  r = await a
+    .patch("/api/v1/family/" + familyId)
+    .set("Origin", origin)
+    .send({ ...profile, name: "Demo updated profile" });
+  assert.equal(r.status, 200);
+  r = await a
+    .post("/api/v1/health-passport")
+    .set("Origin", origin)
+    .send({ label: "Demo private share", expiresMinutes: 10 });
+  assert.equal(r.status, 201);
+  const shareId = r.body.data.id,
+    token = r.body.data.token;
+  assert.equal(token.length, 43);
+  r = await a.get("/api/v1/health-passport");
+  assert.ok(!JSON.stringify(r.body.data).includes(token));
+  assert.ok(!JSON.stringify(r.body.data).includes("tokenHash"));
+  r = await b
+    .patch("/api/v1/health-passport/" + shareId + "/revoke")
+    .set("Origin", origin)
+    .send({});
+  assert.equal(r.status, 404);
+  r = await request(app).get("/api/v1/health-passport/share");
+  assert.equal(r.status, 404);
+  r = await request(app)
+    .get("/api/v1/health-passport/share")
+    .set("Authorization", "Bearer " + token);
+  assert.equal(r.status, 200);
+  assert.deepEqual(Object.keys(r.body.data).sort(), [
+    "expiresAt",
+    "label",
+    "notice",
+  ]);
+  assert.equal(r.headers["cache-control"], "no-store");
+  r = await a
+    .patch("/api/v1/health-passport/" + shareId + "/revoke")
+    .set("Origin", origin)
+    .send({});
+  assert.equal(r.status, 200);
+  r = await request(app)
+    .get("/api/v1/health-passport/share")
+    .set("Authorization", "Bearer " + token);
+  assert.equal(r.status, 404);
+  r = await b
+    .delete("/api/v1/family/" + familyId)
+    .set("Origin", origin)
+    .send({});
+  assert.equal(r.status, 404);
+  r = await a
+    .delete("/api/v1/family/" + familyId)
+    .set("Origin", origin)
+    .send({});
+  assert.equal(r.status, 200);
+});
+test("concurrent synthetic hospital reservations preserve unique active bed", async () => {
+  const hospital = (await request(app).get("/api/v1/hospitals")).body.data.find(
+    (x: any) => x.name === "Demo City Hospital",
+  );
+  assert.ok(hospital);
+  const bed = (
+    await request(app).get("/api/v1/hospital-beds?hospitalId=" + hospital.id)
+  ).body.data.find((x: any) => x.status === "AVAILABLE");
+  assert.ok(bed);
+  const body = {
+    hospitalId: hospital.id,
+    bedId: bed.id,
+    requestedDate: new Date(Date.now() + 2 * 86400000)
+      .toISOString()
+      .slice(0, 10),
+    notes: "Synthetic coordination only",
+  };
+  let r = await a
+    .post("/api/v1/hospital-intake")
+    .set("Origin", origin)
+    .send(body);
+  assert.equal(r.status, 201);
+  const aId = r.body.data.id;
+  r = await b.post("/api/v1/hospital-intake").set("Origin", origin).send(body);
+  assert.equal(r.status, 201);
+  const bId = r.body.data.id;
+  r = await b
+    .patch("/api/v1/hospital-intake/" + aId + "/status")
+    .set("Origin", origin)
+    .send({ status: "CANCELLED" });
+  assert.equal(r.status, 404);
+  const admin = request.agent(app);
+  r = await admin.post("/api/v1/auth/login").set("Origin", origin).send({
+    email: "hospital_admin@demo.invalid",
+    password: process.env.DEMO_PASSWORD,
+  });
+  assert.equal(r.status, 200);
+  const results = await Promise.all(
+    [aId, bId].map((x) =>
+      admin
+        .patch("/api/v1/hospital-intake/" + x + "/status")
+        .set("Origin", origin)
+        .send({ status: "RESERVED" }),
+    ),
+  );
+  assert.deepEqual(results.map((x) => x.status).sort(), [200, 409]);
+  const winner = results[0].status === 200 ? aId : bId,
+    loser = winner === aId ? bId : aId;
+  r = await admin
+    .patch("/api/v1/hospital-intake/" + winner + "/status")
+    .set("Origin", origin)
+    .send({ status: "RELEASED" });
+  assert.equal(r.status, 200);
+  r = await admin
+    .patch("/api/v1/hospital-intake/" + loser + "/status")
+    .set("Origin", origin)
+    .send({ status: "RESERVED" });
+  assert.equal(r.status, 200);
+  assert.equal(
+    (
+      await rows(
+        pool,
+        "SELECT id FROM hospital_intake_requests WHERE reserved_bed=?",
+        [bed.id],
+      )
+    ).length,
+    1,
+  );
+});
+test("self export is account-scoped and excludes credentials, deactivation revokes sessions and passports", async () => {
+  let r = await a.get("/api/v1/users/me/export");
+  assert.equal(r.status, 200);
+  assert.equal(r.body.data.account.id, p);
+  assert.ok(
+    r.body.data.medicalNotes.some((x: any) => x.title === "Test personal note"),
+  );
+  assert.ok(!JSON.stringify(r.body.data).includes("token_hash"));
+  assert.ok(!JSON.stringify(r.body.data).includes("password_hash"));
+  r = await b.get("/api/v1/users/me/export");
+  assert.equal(r.status, 200);
+  assert.equal(r.body.data.account.id, p2);
+  assert.ok(
+    !r.body.data.medicalNotes.some(
+      (x: any) => x.title === "Test personal note",
+    ),
+  );
+  r = await a
+    .post("/api/v1/users/me/deactivate")
+    .set("Origin", origin)
+    .send({ password: pw, confirm: "DEACTIVATE" });
+  assert.equal(r.status, 409);
+  const h = await bcrypt.hash(pw, 10),
+    email = uid + "-deactivate@demo.invalid";
+  await execute(
+    pool,
+    "INSERT INTO users(email,password_hash,display_name,role,is_demo) VALUES(?,?,?,?,TRUE)",
+    [email, h, "Synthetic temporary deactivation fixture", "patient"],
+  );
+  const one = request.agent(app),
+    two = request.agent(app);
+  for (const agent of [one, two])
+    assert.equal(
+      (
+        await agent
+          .post("/api/v1/auth/login")
+          .set("Origin", origin)
+          .send({ email, password: pw })
+      ).status,
+      200,
+    );
+  let note = await one
+    .post("/api/v1/medical-records")
+    .set("Origin", origin)
+    .send({
+      title: "Demo deactivation privacy note",
+      category: "patient_note",
+      content: "Synthetic privacy regression",
+    });
+  assert.equal(note.status, 201);
+  let grant = await one
+    .post("/api/v1/consents")
+    .set("Origin", origin)
+    .send({
+      doctorId,
+      scope: "medical_records",
+      expiresAt: new Date(Date.now() + 3600000).toISOString(),
+    });
+  assert.equal(grant.status, 201);
+  const temporaryId = (await one.get("/api/v1/auth/me")).body.data.id;
+  assert.equal(
+    (await doc.get("/api/v1/medical-records?patientId=" + temporaryId)).status,
+    200,
+  );
+  const pass = await one
+    .post("/api/v1/health-passport")
+    .set("Origin", origin)
+    .send({ label: "Demo temporary passport", expiresMinutes: 10 });
+  assert.equal(pass.status, 201);
+  r = await one
+    .post("/api/v1/users/me/deactivate")
+    .set("Origin", origin)
+    .send({ password: "wrong", confirm: "DEACTIVATE" });
+  assert.equal(r.status, 401);
+  r = await one
+    .post("/api/v1/users/me/deactivate")
+    .set("Origin", origin)
+    .send({ password: pw, confirm: "DEACTIVATE" });
+  assert.equal(r.status, 200);
+  assert.equal((await two.get("/api/v1/auth/me")).status, 401);
+  assert.equal(
+    (await doc.get("/api/v1/medical-records?patientId=" + temporaryId)).status,
+    403,
+  );
+  assert.equal(
+    (
+      await rows(
+        pool,
+        "SELECT id FROM consent_records WHERE id=? AND revoked_at IS NOT NULL",
+        [grant.body.data.id],
+      )
+    ).length,
+    1,
+  );
+  assert.equal(
+    (await two.post("/api/v1/auth/refresh").set("Origin", origin).send({}))
+      .status,
+    401,
+  );
+  assert.equal(
+    (
+      await request(app)
+        .get("/api/v1/health-passport/share")
+        .set("Authorization", "Bearer " + pass.body.data.token)
+    ).status,
+    404,
+  );
+});
+test("inactive patient gate blocks a request racing deactivation", async () => {
+  const h = await bcrypt.hash(pw, 10),
+    email = uid + "-racing@demo.invalid";
+  const made = await execute(
+    pool,
+    "INSERT INTO users(email,password_hash,display_name,role,is_demo) VALUES(?,?,?,?,TRUE)",
+    [email, h, "Synthetic race fixture", "patient"],
+  );
+  const client = request.agent(app);
+  assert.equal(
+    (
+      await client
+        .post("/api/v1/auth/login")
+        .set("Origin", origin)
+        .send({ email, password: pw })
+    ).status,
+    200,
+  );
+  const pharmacy = (
+    await request(app).get("/api/v1/pharmacies")
+  ).body.data.find((x: any) => x.name === "Demo Learning Pharmacy");
+  const item = (
+    await request(app).get("/api/v1/medicines?pharmacyId=" + pharmacy.id)
+  ).body.data.find((x: any) => !x.prescriptionRequired);
+  const tx = await pool.getConnection();
+  let pending: Promise<any> | undefined;
+  try {
+    await tx.beginTransaction();
+    await execute(tx, "UPDATE users SET is_active=FALSE WHERE id=?", [
+      made.insertId,
+    ]);
+    pending = client
+      .post("/api/v1/orders")
+      .set("Origin", origin)
+      .send({ pharmacyId: pharmacy.id, medicineId: item.id, quantity: 1 })
+      .then((x) => x);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    await tx.commit();
+  } catch (e) {
+    await tx.rollback();
+    throw e;
+  } finally {
+    tx.release();
+  }
+  const denied = await pending!;
+  assert.ok([401, 403].includes(denied.status));
+  assert.equal(
+    (
+      await rows(pool, "SELECT id FROM pharmacy_requests WHERE patient_id=?", [
+        made.insertId,
+      ])
+    ).length,
+    0,
+  );
+});
 test("refresh rotates, logout invalidates current session", async () => {
   let r = await a.post("/api/v1/auth/refresh").set("Origin", origin).send({});
   assert.equal(r.status, 200);

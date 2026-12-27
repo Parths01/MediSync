@@ -51,6 +51,11 @@ import {
   FlaskConical,
   Building2,
   PackageCheck,
+  Users,
+  Share2,
+  Download,
+  BedDouble,
+  Settings,
 } from "lucide-react";
 import "./style.css";
 
@@ -75,6 +80,7 @@ type Slot = { id: number | string; startsAt: string; endsAt: string };
 type Appt = {
   id: number | string;
   doctorName: string;
+  doctorId?: number | string;
   patientName?: string;
   startsAt: string;
   endsAt: string;
@@ -1040,6 +1046,10 @@ const navItems = [
     to: "/dashboard/organizations",
     icon: Building2,
   },
+  { name: "Family profiles", to: "/dashboard/family", icon: Users },
+  { name: "Health passport", to: "/dashboard/passport", icon: Share2 },
+  { name: "Hospital intake", to: "/dashboard/intake", icon: BedDouble },
+  { name: "Account and data", to: "/dashboard/account", icon: Settings },
   { name: "Notifications", to: "/dashboard/notifications", icon: Bell },
   { name: "Profile", to: "/dashboard/profile", icon: UserRound },
   { name: "Support", to: "/dashboard/support", icon: CircleHelp },
@@ -1060,15 +1070,20 @@ function DashboardShell() {
   const pharmacist = role === "pharmacist";
   const labTech = role === "lab_technician";
   const insuranceManager = role === "insurance_manager";
+  const hospitalStaff = ["hospital_admin", "receptionist"].includes(role);
   const superAdmin = role === "super_admin";
   const nav = patient
     ? navItems
     : isDoctor
       ? [
           ...navItems.filter((i) =>
-            ["Overview", "Appointments", "Notifications", "Support"].includes(
-              i.name,
-            ),
+            [
+              "Overview",
+              "Appointments",
+              "Notifications",
+              "Support",
+              "Account and data",
+            ].includes(i.name),
           ),
           {
             name: "Availability",
@@ -1086,6 +1101,8 @@ function DashboardShell() {
             "Overview",
             "Notifications",
             "Support",
+            "Account and data",
+            ...(hospitalStaff ? ["Hospital intake"] : []),
             ...(pharmacist ? ["Pharmacy requests"] : []),
             ...(labTech ? ["Lab requests"] : []),
             ...(insuranceManager ? ["Insurance requests"] : []),
@@ -1263,6 +1280,21 @@ function DashboardShell() {
                 )
               }
             />
+            <Route
+              path="family"
+              element={patient ? <FamilyProfiles /> : <Unavailable />}
+            />
+            <Route
+              path="passport"
+              element={patient ? <HealthPassport /> : <Unavailable />}
+            />
+            <Route
+              path="intake"
+              element={
+                patient || hospitalStaff ? <HospitalIntake /> : <Unavailable />
+              }
+            />
+            <Route path="account" element={<AccountData />} />
             <Route path="notifications" element={<Notifications />} />
             <Route path="support" element={<Support />} />
             <Route path="*" element={<Unavailable />} />
@@ -1459,8 +1491,8 @@ function Overview() {
           Video consultation, actual payments, dispensing or delivery, clinical
           test reporting, insurance claim submission, prescription services,
           emergency dispatch and AI medical guidance are not enabled. Pharmacy,
-          laboratory and insurance requests are administrative coordination
-          only. Do not rely on MediSync for urgent care.
+          laboratory, hospital intake and insurance requests are administrative
+          coordination only. Do not rely on MediSync for urgent care.
         </p>
       </section>
     </>
@@ -1500,7 +1532,8 @@ function Appointments() {
     [error, setError] = useState(""),
     [success, setSuccess] = useState(""),
     [busy, setBusy] = useState<string | null>(null),
-    [cancel, setCancel] = useState<string | null>(null);
+    [cancel, setCancel] = useState<string | null>(null),
+    [reschedule, setReschedule] = useState<string | null>(null);
   const patient = auth.user?.role.toLowerCase() === "patient";
   async function change(
     id: number | string,
@@ -1567,9 +1600,39 @@ function Appointments() {
                 ) : (
                   <button
                     className="button outline"
-                    onClick={() => setCancel(String(x.id))}
+                    onClick={() => {
+                      setReschedule(null);
+                      setCancel(String(x.id));
+                    }}
                   >
                     Cancel
+                  </button>
+                ))}
+              {patient &&
+                x.doctorId != null &&
+                ["pending", "confirmed"].includes(x.status.toLowerCase()) &&
+                new Date(x.startsAt).getTime() > Date.now() &&
+                (reschedule === String(x.id) ? (
+                  <RescheduleAppointment
+                    appointment={x}
+                    close={() => setReschedule(null)}
+                    saved={() => {
+                      setReschedule(null);
+                      setSuccess(
+                        "Appointment rescheduled. Check the current status.",
+                      );
+                      void l.reload();
+                    }}
+                  />
+                ) : (
+                  <button
+                    className="button outline"
+                    onClick={() => {
+                      setCancel(null);
+                      setReschedule(String(x.id));
+                    }}
+                  >
+                    Reschedule
                   </button>
                 ))}
               {!patient &&
@@ -2748,6 +2811,7 @@ function CareRequests({ kind }: { kind: CatalogKind }) {
                   {config.organizationLabel}
                   <select
                     value={org}
+                    aria-label={config.organizationLabel}
                     onChange={(e) => {
                       setOrg(e.target.value);
                       setItem("");
@@ -2769,6 +2833,7 @@ function CareRequests({ kind }: { kind: CatalogKind }) {
                   {config.itemLabel}
                   <select
                     value={item}
+                    aria-label={config.itemLabel}
                     onChange={(e) => setItem(e.target.value)}
                     required
                     disabled={!org || items.loading}
@@ -3003,6 +3068,7 @@ function InsuranceRequests() {
                 Insurer name
                 <select
                   name="insurerId"
+                  aria-label="Insurer name"
                   required
                   disabled={insurers.loading || !user?.isDemo}
                 >
@@ -3364,6 +3430,1088 @@ function WorkspaceSummary() {
     </section>
   );
 }
+function RescheduleAppointment({
+  appointment,
+  close,
+  saved,
+}: {
+  appointment: Appt;
+  close: () => void;
+  saved: () => void;
+}) {
+  const slots = useLoad<Slot[]>(
+    appointment.doctorId != null
+      ? "/doctors/" + appointment.doctorId + "/slots"
+      : null,
+  );
+  const [slot, setSlot] = useState(""),
+    [error, setError] = useState(""),
+    [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!slots.data?.some((x) => String(x.id) === slot)) {
+      setError("Choose a currently available time.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      await api("/appointments/" + appointment.id + "/reschedule", "PATCH", {
+        slotId: slot,
+      });
+      saved();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="reschedule-box">
+      <h3>Reschedule with the same provider</h3>
+      <Feedback error={error || slots.error} />
+      {slots.loading ? (
+        <Waiting />
+      ) : (
+        <form className="form compact-form" onSubmit={submit}>
+          <label>
+            New date and time
+            <select
+              value={slot}
+              aria-label="New date and time"
+              onChange={(e) => setSlot(e.target.value)}
+              required
+            >
+              <option value="">Choose a slot</option>
+              {(slots.data || []).map((row) => (
+                <option value={row.id} key={row.id}>
+                  {localTime(row.startsAt)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {!slots.error && !slots.data?.length && (
+            <p>No alternative slots available.</p>
+          )}
+          <div className="row-actions">
+            <button className="button primary" disabled={busy || !slot}>
+              {busy ? "Saving…" : "Save new time"}
+            </button>
+            <button
+              type="button"
+              className="button outline"
+              disabled={busy}
+              onClick={close}
+            >
+              Keep current booking
+            </button>
+          </div>
+        </form>
+      )}
+      <small>
+        Your original booking is preserved unless the server successfully
+        reschedules it.
+      </small>
+    </div>
+  );
+}
+type FamilyRow = {
+  id: number | string;
+  name: string;
+  relationship: string;
+  ageBand: string;
+  createdAt: string;
+};
+const relationships = ["partner", "child", "parent", "sibling", "other"];
+const ageBands = ["child", "adolescent", "adult", "older_adult"];
+function FamilyProfiles() {
+  const { user } = useContext(Auth),
+    list = useLoad<FamilyRow[]>(user?.isDemo ? "/family" : null);
+  const [editing, setEditing] = useState<FamilyRow | null>(null),
+    [name, setName] = useState(""),
+    [relationship, setRelationship] = useState("partner"),
+    [ageBand, setAgeBand] = useState("adult"),
+    [remove, setRemove] = useState(""),
+    [error, setError] = useState(""),
+    [success, setSuccess] = useState(""),
+    [busy, setBusy] = useState(false);
+  const reset = () => {
+    setEditing(null);
+    setName("");
+    setRelationship("partner");
+    setAgeBand("adult");
+  };
+  async function change(path: string, method: string, body?: unknown) {
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      await api(path, method, body);
+      setSuccess(
+        method === "DELETE"
+          ? "Synthetic profile removed."
+          : "Synthetic profile saved.",
+      );
+      setRemove("");
+      reset();
+      await list.reload();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <span className="kicker">Family workspace</span>
+          <h1>Family profiles.</h1>
+          <p>
+            Organize fictional family references for demonstration. These
+            profiles do not create accounts, guardian consent, record access or
+            treatment authority.
+          </p>
+        </div>
+      </div>
+      <Feedback error={error || list.error} success={success} />
+      {!user?.isDemo && (
+        <p className="notice">
+          Family profiles are only enabled for demo accounts. Do not enter
+          actual family information.
+        </p>
+      )}
+      <div className="module-grid">
+        <section className="panel">
+          <h2>
+            {editing ? "Edit synthetic profile" : "Add synthetic profile"}
+          </h2>
+          <form
+            className="form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (user?.isDemo)
+                void change(
+                  editing ? "/family/" + editing.id : "/family",
+                  editing ? "PATCH" : "POST",
+                  { name, relationship, ageBand },
+                );
+            }}
+          >
+            <label>
+              Fictional name
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Demo family member"
+                minLength={5}
+                pattern="[Dd][Ee][Mm][Oo]( .*)?"
+                required
+                maxLength={120}
+              />
+            </label>
+            <label>
+              Relationship
+              <select
+                value={relationship}
+                onChange={(e) => setRelationship(e.target.value)}
+              >
+                {relationships.map((x) => (
+                  <option value={x} key={x}>
+                    {statusLabel(x)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Age band
+              <select
+                value={ageBand}
+                onChange={(e) => setAgeBand(e.target.value)}
+              >
+                {ageBands.map((x) => (
+                  <option value={x} key={x}>
+                    {statusLabel(x)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button className="button primary" disabled={!user?.isDemo || busy}>
+              Save profile
+            </button>
+            {editing && (
+              <button type="button" className="button outline" onClick={reset}>
+                Stop editing
+              </button>
+            )}
+          </form>
+        </section>
+        <section className="panel">
+          <h2>Your fictional profiles</h2>
+          {list.loading ? (
+            <Waiting />
+          ) : (
+            (list.data || []).map((row) => (
+              <div className="record-row" key={row.id}>
+                <span className="glyph">
+                  <Users />
+                </span>
+                <div className="row-main">
+                  <strong>{row.name}</strong>
+                  <small>
+                    {statusLabel(row.relationship)} · {statusLabel(row.ageBand)}
+                  </small>
+                  <div className="row-actions">
+                    <button
+                      className="button outline"
+                      disabled={busy}
+                      onClick={() => {
+                        setEditing(row);
+                        setName(row.name);
+                        setRelationship(row.relationship);
+                        setAgeBand(row.ageBand);
+                      }}
+                    >
+                      Edit
+                    </button>
+                    {remove === String(row.id) ? (
+                      <>
+                        <button
+                          className="button danger"
+                          disabled={busy}
+                          onClick={() => change("/family/" + row.id, "DELETE")}
+                        >
+                          Confirm removal
+                        </button>
+                        <button
+                          className="button outline"
+                          onClick={() => setRemove("")}
+                        >
+                          Keep profile
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        className="button outline"
+                        disabled={busy}
+                        onClick={() => setRemove(String(row.id))}
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <span className="badge warning">Demo</span>
+              </div>
+            ))
+          )}
+          {!list.loading && !list.error && list.data?.length === 0 && (
+            <Empty
+              title="No family profiles"
+              body="Add a fictional profile for the educational demo."
+            />
+          )}
+        </section>
+      </div>
+    </>
+  );
+}
+type PassportRow = {
+  id: number | string;
+  label: string;
+  expiresAt: string;
+  revokedAt: string | null;
+  createdAt: string;
+};
+type ShareCreated = { id: number | string; token: string; expiresAt: string };
+function HealthPassport() {
+  const { user } = useContext(Auth),
+    list = useLoad<PassportRow[]>(user?.isDemo ? "/health-passport" : null);
+  const [issued, setIssued] = useState<ShareCreated | null>(null),
+    [error, setError] = useState(""),
+    [success, setSuccess] = useState(""),
+    [busy, setBusy] = useState(false);
+  const shareUrl = issued
+    ? new URL("/passport/shared#" + issued.token, window.location.origin).href
+    : "";
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!user?.isDemo) return;
+    const form = e.currentTarget,
+      d = Object.fromEntries(new FormData(form));
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    setIssued(null);
+    try {
+      setIssued(
+        await api<ShareCreated>("/health-passport", "POST", {
+          label: d.label,
+          expiresMinutes: Number(d.expiresMinutes),
+        }),
+      );
+      setSuccess(
+        "Temporary demonstration share created. The link is shown only once.",
+      );
+      form.reset();
+      await list.reload();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const revoke = async (row: PassportRow) => {
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      await api("/health-passport/" + row.id + "/revoke", "PATCH");
+      if (String(issued?.id) === String(row.id)) setIssued(null);
+      setSuccess("Sharing link revoked.");
+      await list.reload();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <span className="kicker">Temporary sharing</span>
+          <h1>Health passport.</h1>
+          <p>
+            Generate an expiring link that displays only a fictional label and
+            expiry. It does not contain identity, health records, prescriptions
+            or authorization to clinical care.
+          </p>
+        </div>
+      </div>
+      <Feedback error={error || list.error} success={success} />
+      {!user?.isDemo && (
+        <p className="notice">
+          This educational workflow is only enabled in demo accounts.
+        </p>
+      )}
+      <div className="module-grid">
+        <section className="panel">
+          <h2>Create temporary share</h2>
+          <form className="form" onSubmit={submit}>
+            <label>
+              Fictional label
+              <input
+                name="label"
+                placeholder="Demo health passport"
+                minLength={5}
+                pattern="[Dd][Ee][Mm][Oo]( .*)?"
+                required
+                maxLength={120}
+              />
+              <small>
+                Start the fictional label with Demo. Do not add names,
+                diagnoses, contact details or real medical information.
+              </small>
+            </label>
+            <label>
+              Expires in (minutes)
+              <input
+                name="expiresMinutes"
+                type="number"
+                min="5"
+                max="60"
+                step="1"
+                defaultValue="15"
+                required
+              />
+            </label>
+            <button className="button primary" disabled={!user?.isDemo || busy}>
+              Create sharing link
+            </button>
+          </form>
+          {issued && (
+            <div className="share-result">
+              <h3>One-time share link</h3>
+              <p>
+                Only share with your intended recipient. Anyone holding it can
+                access the limited demonstration label until expiry or
+                revocation.
+              </p>
+              <label>
+                Private share link
+                <input
+                  aria-label="Private share link"
+                  readOnly
+                  value={shareUrl}
+                  onFocus={(e) => e.currentTarget.select()}
+                />
+              </label>
+              <ShareQr url={shareUrl} />
+              <div className="row-actions">
+                <button
+                  className="button primary"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(shareUrl);
+                      setSuccess("Copied. Share privately.");
+                    } catch {
+                      setError("Copy the link manually from the field.");
+                    }
+                  }}
+                >
+                  Copy link
+                </button>
+                <a
+                  className="button outline"
+                  href={shareUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Preview
+                </a>
+                <button
+                  className="button outline"
+                  onClick={() => setIssued(null)}
+                >
+                  Hide link
+                </button>
+              </div>
+              <small>
+                Expires {localTime(issued.expiresAt)}. This secret is not stored
+                in the browser after you leave.
+              </small>
+            </div>
+          )}
+        </section>
+        <section className="panel">
+          <h2>Sharing history</h2>
+          {list.loading ? (
+            <Waiting />
+          ) : (
+            (list.data || []).map((row) => (
+              <div className="record-row" key={row.id}>
+                <span className="glyph">
+                  <Share2 />
+                </span>
+                <div className="row-main">
+                  <strong>{row.label}</strong>
+                  <small>Expires {localTime(row.expiresAt)}</small>
+                  <small>
+                    {row.revokedAt
+                      ? "Revoked"
+                      : new Date(row.expiresAt).getTime() <= Date.now()
+                        ? "Expired"
+                        : "Active"}
+                  </small>
+                </div>
+                {!row.revokedAt &&
+                  new Date(row.expiresAt).getTime() > Date.now() && (
+                    <button
+                      className="button outline"
+                      disabled={busy}
+                      onClick={() => revoke(row)}
+                    >
+                      Revoke link
+                    </button>
+                  )}
+              </div>
+            ))
+          )}
+          {!list.loading && !list.error && list.data?.length === 0 && (
+            <Empty
+              title="No sharing links"
+              body="Create a temporary demo share when needed."
+            />
+          )}
+        </section>
+      </div>
+    </>
+  );
+}
+function ShareQr({ url }: { url: string }) {
+  const [image, setImage] = useState(""),
+    [error, setError] = useState(false);
+  useEffect(() => {
+    let mounted = true;
+    setImage("");
+    setError(false);
+    void import("qrcode")
+      .then(({ toDataURL }) =>
+        toDataURL(url, { width: 240, margin: 4, errorCorrectionLevel: "M" }),
+      )
+      .then((data) => {
+        if (mounted) setImage(data);
+      })
+      .catch(() => {
+        if (mounted) setError(true);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [url]);
+  return image ? (
+    <div className="share-qr">
+      <img
+        src={image}
+        width="240"
+        height="240"
+        alt="QR code for the temporary demonstration link"
+      />
+      <small>
+        Contains only the temporary opaque sharing URL. Keep this QR private.
+      </small>
+    </div>
+  ) : error ? (
+    <p role="status">
+      QR could not be generated; use the sharing link instead.
+    </p>
+  ) : (
+    <p role="status">Generating private QR…</p>
+  );
+}
+function SharedPassport() {
+  const [state, setState] = useState<{
+    loading: boolean;
+    error: string;
+    data: null | { label: string; expiresAt: string; notice: string };
+  }>({ loading: true, error: "", data: null });
+  useEffect(() => {
+    let request: AbortController | null = null;
+    let active = true;
+    const load = async () => {
+      const token = window.location.hash.slice(1);
+      window.history.replaceState(
+        window.history.state,
+        "",
+        window.location.pathname,
+      );
+      request?.abort();
+      const controller = new AbortController();
+      request = controller;
+      setState({ loading: true, error: "", data: null });
+      if (!/^[A-Za-z0-9_-]{43}$/.test(token)) {
+        setState({
+          loading: false,
+          error: "No valid sharing link was provided.",
+          data: null,
+        });
+        return;
+      }
+      try {
+        const response = await fetch("/api/v1/health-passport/share", {
+          headers: {
+            Authorization: "Bearer " + token,
+            Accept: "application/json",
+          },
+          credentials: "omit",
+          cache: "no-store",
+          referrerPolicy: "no-referrer",
+          signal: controller.signal,
+        });
+        const body = await response.json();
+        if (
+          !response.ok ||
+          !body.success ||
+          typeof body.data?.label !== "string" ||
+          typeof body.data?.expiresAt !== "string" ||
+          typeof body.data?.notice !== "string"
+        )
+          throw Error("Unavailable share");
+        if (active && !controller.signal.aborted)
+          setState({
+            loading: false,
+            error: "",
+            data: {
+              label: body.data.label,
+              expiresAt: body.data.expiresAt,
+              notice: body.data.notice,
+            },
+          });
+      } catch {
+        if (active && !controller.signal.aborted)
+          setState({
+            loading: false,
+            error:
+              "This share has expired, was revoked or could not be loaded.",
+            data: null,
+          });
+      }
+    };
+    void load();
+    window.addEventListener("hashchange", load);
+    return () => {
+      active = false;
+      request?.abort();
+      window.removeEventListener("hashchange", load);
+    };
+  }, []);
+  useEffect(() => {
+    if (!state.data) return;
+    const duration = new Date(state.data.expiresAt).getTime() - Date.now();
+    const expire = () =>
+      setState({
+        loading: false,
+        error: "This share has expired.",
+        data: null,
+      });
+    if (duration <= 0) {
+      expire();
+      return;
+    }
+    const timer = window.setTimeout(expire, duration);
+    return () => window.clearTimeout(timer);
+  }, [state.data]);
+  return (
+    <main className="container public-page">
+      <section className="panel narrow passport-public">
+        <Logo />
+        <span className="badge warning">Temporary demo share</span>
+        <h1>Shared health passport.</h1>
+        {state.loading ? (
+          <Waiting />
+        ) : state.error ? (
+          <Feedback error={state.error} />
+        ) : (
+          state.data && (
+            <>
+              <h2>{state.data.label}</h2>
+              <p>Expires {localTime(state.data.expiresAt)}</p>
+              <p>{state.data.notice}</p>
+              <p className="notice">
+                No identity, health history or clinical authorization is
+                provided by this link.
+              </p>
+            </>
+          )
+        )}
+        <Link className="button outline" to="/">
+          Return to MediSync
+        </Link>
+      </section>
+    </main>
+  );
+}
+function AccountData() {
+  const auth = useContext(Auth),
+    navigate = useNavigate(),
+    [error, setError] = useState(""),
+    [success, setSuccess] = useState(""),
+    [busy, setBusy] = useState(false),
+    [confirm, setConfirm] = useState(""),
+    [show, setShow] = useState(false);
+  async function download() {
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      const data = await api<{ limitedSections?: string[] }>(
+        "/users/me/export",
+      );
+      const blob = new Blob([JSON.stringify(data, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob),
+        a = document.createElement("a");
+      a.href = url;
+      a.download =
+        "medisync-account-export-" +
+        new Date().toISOString().slice(0, 10) +
+        ".json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setSuccess(
+        "Your account export was downloaded locally. Keep it private." +
+          (data.limitedSections?.length
+            ? " Some sections exceed the current export limit; see limitedSections in the file."
+            : ""),
+      );
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  const deactivate = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (confirm !== "DEACTIVATE" || auth.user?.role !== "patient") return;
+    const form = e.currentTarget,
+      d = new FormData(form);
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      await rawApi("/users/me/deactivate", "POST", {
+        password: d.get("password"),
+        confirm: "DEACTIVATE",
+      });
+      form.reset();
+      await auth.refresh();
+      navigate("/login", { replace: true });
+    } catch (e) {
+      setError(message(e));
+      form.reset();
+      setConfirm("");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <span className="kicker">Account and privacy</span>
+          <h1>Your data and account.</h1>
+          <p>Manage your own data export and account status.</p>
+        </div>
+      </div>
+      <Feedback error={error} success={success} />
+      <section className="panel narrow">
+        <h2>Download account information</h2>
+        <p>
+          Download a local JSON export of records scoped to your account. The
+          export may contain private information; store it securely and do not
+          share it publicly.
+        </p>
+        <button
+          className="button primary spaced-button"
+          disabled={busy}
+          onClick={download}
+        >
+          <Download size={18} /> Download my data
+        </button>
+      </section>
+      <section className="panel narrow service-status">
+        <h2>Deactivate account</h2>
+        <p>
+          Deactivation disables your account and revokes sessions. It does not
+          delete records. Active future requests may prevent deactivation;
+          resolve those first.
+        </p>
+        {auth.user?.role !== "patient" ? (
+          <p className="notice">
+            Professional and administrator accounts require supervised
+            deactivation review.
+          </p>
+        ) : !show ? (
+          <button
+            className="button danger spaced-button"
+            onClick={() => setShow(true)}
+          >
+            Review deactivation
+          </button>
+        ) : (
+          <form className="form" onSubmit={deactivate}>
+            <p className="notice">
+              This action will sign you out and disable access. It is not a
+              deletion request.
+            </p>
+            <label>
+              Account password
+              <input
+                name="password"
+                type="password"
+                autoComplete="current-password"
+                required
+                maxLength={72}
+              />
+            </label>
+            <label>
+              Type DEACTIVATE to confirm
+              <input
+                value={confirm}
+                onChange={(e) => setConfirm(e.target.value)}
+                autoComplete="off"
+                required
+              />
+            </label>
+            <div className="row-actions">
+              <button
+                className="button danger"
+                disabled={busy || confirm !== "DEACTIVATE"}
+              >
+                Deactivate account
+              </button>
+              <button
+                className="button outline"
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setConfirm("");
+                  setShow(false);
+                }}
+              >
+                Keep account
+              </button>
+            </div>
+          </form>
+        )}
+      </section>
+    </>
+  );
+}
+type IntakeRow = {
+  id: number | string;
+  hospitalName: string;
+  bedLabel: string;
+  requestedDate: string;
+  notes: string;
+  status: string;
+  createdAt: string;
+};
+type BedRow = {
+  id: number | string;
+  hospitalId: number | string;
+  wardName: string;
+  bedLabel: string;
+  bedType: string;
+  status: string;
+};
+function HospitalIntake() {
+  const { user } = useContext(Auth),
+    patient = user?.role === "patient";
+  const [hospital, setHospital] = useState(""),
+    [bed, setBed] = useState(""),
+    [error, setError] = useState(""),
+    [success, setSuccess] = useState(""),
+    [busy, setBusy] = useState(false);
+  const orgs = useLoad<Row[]>(patient && user?.isDemo ? "/hospitals" : null),
+    beds = useLoad<BedRow[]>(
+      patient && user?.isDemo && hospital
+        ? "/hospital-beds?hospitalId=" + encodeURIComponent(hospital)
+        : null,
+    ),
+    list = useLoad<IntakeRow[]>(user?.isDemo ? "/hospital-intake" : null);
+  const available = (beds.data || []).filter(
+    (x) => x.status === "AVAILABLE" && String(x.hospitalId) === hospital,
+  );
+  const change = async (
+    path: string,
+    method: string,
+    data: unknown,
+    messageText: string,
+  ) => {
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      await api(path, method, data);
+      setSuccess(messageText);
+      await list.reload();
+      void beds.reload();
+      return true;
+    } catch (e) {
+      setError(message(e));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!user?.isDemo || !patient) return;
+    const form = e.currentTarget,
+      d = Object.fromEntries(new FormData(form));
+    if (!available.some((x) => String(x.id) === bed)) {
+      setError("Choose a currently available demonstration bed.");
+      return;
+    }
+    const ok = await change(
+      "/hospital-intake",
+      "POST",
+      {
+        hospitalId: hospital,
+        bedId: bed,
+        requestedDate: d.requestedDate,
+        notes: d.notes,
+      },
+      "Demo intake request saved. No clinical admission or actual bed reservation was made.",
+    );
+    if (ok) {
+      setHospital("");
+      setBed("");
+      form.reset();
+    }
+  };
+  const transitions = (status: string) =>
+    status === "REQUESTED"
+      ? patient
+        ? ["CANCELLED"]
+        : ["RESERVED", "DECLINED"]
+      : status === "RESERVED" && !patient
+        ? ["RELEASED"]
+        : [];
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <span className="kicker">Synthetic hospital coordination</span>
+          <h1>Hospital intake requests.</h1>
+          <p>
+            Educational bed reservation workflow only. No real admission,
+            clinical triage, insurance or emergency services are provided.
+          </p>
+        </div>
+      </div>
+      <Feedback
+        error={error || orgs.error || beds.error || list.error}
+        success={success}
+      />
+      {!user?.isDemo && (
+        <p className="notice">This service is disabled for real accounts.</p>
+      )}
+      <div className={patient ? "module-grid" : "request-history"}>
+        {patient && (
+          <section className="panel">
+            <h2>Request demonstration bed</h2>
+            <form className="form" onSubmit={submit}>
+              <label>
+                Hospital
+                <select
+                  value={hospital}
+                  aria-label="Hospital"
+                  onChange={(e) => {
+                    setHospital(e.target.value);
+                    setBed("");
+                  }}
+                  required
+                  disabled={orgs.loading}
+                >
+                  <option value="">Choose demo hospital</option>
+                  {(orgs.data || [])
+                    .filter((row) => Boolean(row.isDemo))
+                    .map((row) => (
+                      <option value={rowId(row)} key={rowId(row)}>
+                        {rowName(row)}
+                      </option>
+                    ))}
+                </select>
+              </label>
+              <label>
+                Available demo bed
+                <select
+                  value={bed}
+                  aria-label="Available demo bed"
+                  onChange={(e) => setBed(e.target.value)}
+                  required
+                  disabled={!hospital || beds.loading}
+                >
+                  <option value="">
+                    {beds.loading ? "Loading beds…" : "Choose bed"}
+                  </option>
+                  {available.map((row) => (
+                    <option value={row.id} key={row.id}>
+                      {row.wardName} · {row.bedLabel} (
+                      {statusLabel(row.bedType)})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {hospital &&
+                !beds.loading &&
+                !beds.error &&
+                !available.length && (
+                  <p>No available demonstration beds are listed.</p>
+                )}
+              <label>
+                Requested date
+                <input
+                  type="date"
+                  name="requestedDate"
+                  min={new Date(Date.now() + 19800000)
+                    .toISOString()
+                    .slice(0, 10)}
+                  max={new Date(Date.now() + 90 * 86400000 + 19800000)
+                    .toISOString()
+                    .slice(0, 10)}
+                  required
+                />
+              </label>
+              <label>
+                Fictional request note
+                <textarea
+                  name="notes"
+                  required
+                  maxLength={1000}
+                  placeholder="Synthetic coordination request only; do not enter health or identity information."
+                />
+              </label>
+              <button
+                className="button primary"
+                disabled={!user?.isDemo || busy || !hospital || !bed}
+              >
+                Submit demo request
+              </button>
+            </form>
+          </section>
+        )}
+        <section className="panel">
+          <h2>
+            {patient ? "Your intake requests" : "Assigned hospital requests"}
+          </h2>
+          {list.loading ? (
+            <Waiting />
+          ) : (
+            (list.data || []).map((row) => (
+              <div className="record-row" key={row.id}>
+                <span className="glyph">
+                  <BedDouble />
+                </span>
+                <div className="row-main">
+                  <strong>
+                    {row.hospitalName} · {row.bedLabel}
+                  </strong>
+                  <small>Requested date: {row.requestedDate}</small>
+                  <p>{row.notes}</p>
+                  {user?.isDemo && (
+                    <div className="row-actions">
+                      {transitions(row.status).map((status) => (
+                        <button
+                          key={status}
+                          className={
+                            status === "RESERVED"
+                              ? "button primary"
+                              : "button outline"
+                          }
+                          disabled={busy}
+                          onClick={() =>
+                            change(
+                              "/hospital-intake/" + row.id + "/status",
+                              "PATCH",
+                              { status },
+                              "Synthetic intake status updated.",
+                            )
+                          }
+                        >
+                          {status === "RESERVED"
+                            ? "Reserve demo bed"
+                            : status === "DECLINED"
+                              ? "Decline"
+                              : status === "CANCELLED"
+                                ? "Cancel request"
+                                : "Release demo bed"}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <span className="badge">{statusLabel(row.status)}</span>
+              </div>
+            ))
+          )}
+          {!list.loading && !list.error && list.data?.length === 0 && (
+            <Empty
+              title="No intake requests"
+              body="Synthetic requests assigned to your account will appear here."
+            />
+          )}
+        </section>
+      </div>
+    </>
+  );
+}
 function App() {
   return (
     <BrowserRouter>
@@ -3377,6 +4525,7 @@ function App() {
             path="/laboratory"
             element={<PublicCatalog kind="laboratory" />}
           />
+          <Route path="/passport/shared" element={<SharedPassport />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Login register />} />
           <Route path="/dashboard/*" element={<DashboardShell />} />

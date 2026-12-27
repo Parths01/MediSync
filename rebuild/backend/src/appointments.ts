@@ -49,7 +49,7 @@ doctors.get("/:id/slots", async (req, res) => {
   send(res, data);
 });
 const listSql =
-  "SELECT a.id,u.display_name AS doctorName,p.display_name AS patientName,CONCAT(DATE_FORMAT(sl.starts_at,'%Y-%m-%dT%H:%i:%s'),'Z') AS startsAt,CONCAT(DATE_FORMAT(sl.ends_at,'%Y-%m-%dT%H:%i:%s'),'Z') AS endsAt,a.status,a.consultation_type AS consultationType,a.reason FROM appointments a JOIN appointment_slots sl ON sl.id=a.slot_id JOIN doctors d ON d.id=sl.doctor_id JOIN users u ON u.id=d.user_id JOIN users p ON p.id=a.patient_id";
+  "SELECT a.id,d.id AS doctorId,u.display_name AS doctorName,p.display_name AS patientName,CONCAT(DATE_FORMAT(sl.starts_at,'%Y-%m-%dT%H:%i:%s'),'Z') AS startsAt,CONCAT(DATE_FORMAT(sl.ends_at,'%Y-%m-%dT%H:%i:%s'),'Z') AS endsAt,a.status,a.consultation_type AS consultationType,a.reason FROM appointments a JOIN appointment_slots sl ON sl.id=a.slot_id JOIN doctors d ON d.id=sl.doctor_id JOIN users u ON u.id=d.user_id JOIN users p ON p.id=a.patient_id";
 appointments.use(requireAuth);
 appointments.get("/", async (req, res) => {
   const u = current(req, "patient", "doctor");
@@ -75,7 +75,16 @@ appointments.post("/", async (req, res) => {
     .strict()
     .parse(req.body);
   const appointmentId = await transaction(async (tx) => {
-    await rows(tx, "SELECT id FROM users WHERE id=? FOR UPDATE", [u.id]);
+    if (
+      !(
+        await rows(
+          tx,
+          "SELECT id FROM users WHERE id=? AND is_active=TRUE FOR UPDATE",
+          [u.id],
+        )
+      ).length
+    )
+      fail(403, "Account inactive");
     const [slot] = await rows<{
       id: number;
       doctorOwner: number;
@@ -162,6 +171,92 @@ appointments.patch("/:id/cancel", async (req, res) => {
     );
   });
   send(res, null, "Appointment cancelled");
+});
+appointments.patch("/:id/reschedule", async (req, res) => {
+  const u = current(req, "patient"),
+    appointment = id.parse(req.params.id);
+  const b = z.object({ slotId: id }).strict().parse(req.body);
+  await transaction(async (tx) => {
+    const [patient] = await rows(
+      tx,
+      "SELECT id FROM users WHERE id=? AND is_active=TRUE FOR UPDATE",
+      [u.id],
+    );
+    if (!patient) fail(403, "Account inactive");
+    const [existing] = await rows<{
+      slotId: number;
+      doctorId: number;
+      status: string;
+      consultationType: string;
+    }>(
+      tx,
+      "SELECT a.slot_id AS slotId,sl.doctor_id AS doctorId,a.status,a.consultation_type AS consultationType FROM appointments a JOIN appointment_slots sl ON sl.id=a.slot_id WHERE a.id=? AND a.patient_id=? AND sl.starts_at>UTC_TIMESTAMP() FOR UPDATE",
+      [appointment, u.id],
+    );
+    if (!existing) fail(404, "Future appointment not found");
+    if (!["PENDING", "CONFIRMED"].includes(existing.status))
+      fail(409, "Appointment cannot be rescheduled from this state");
+    if (Number(existing.slotId) === b.slotId)
+      fail(409, "Choose a different slot");
+    const [slot] = await rows<{
+      id: number;
+      doctorOwner: number;
+      isDemo: boolean;
+      verified: boolean;
+      feePaise: number;
+    }>(
+      tx,
+      "SELECT sl.id,d.user_id AS doctorOwner,d.is_demo AS isDemo,d.verified,d.consultation_fee_paise AS feePaise FROM appointment_slots sl JOIN doctors d ON d.id=sl.doctor_id JOIN users u ON u.id=d.user_id WHERE sl.id=? AND sl.doctor_id=? AND sl.enabled AND sl.starts_at>UTC_TIMESTAMP() AND u.is_active FOR UPDATE",
+      [b.slotId, existing.doctorId],
+    );
+    if (
+      !slot ||
+      Boolean(slot.isDemo) !== u.isDemo ||
+      (!slot.verified && !(config.ENABLE_DEMO_DATA && u.isDemo && slot.isDemo))
+    )
+      fail(404, "Same-provider future slot unavailable");
+    if (
+      !slot.isDemo &&
+      (!u.emailVerified ||
+        slot.feePaise > 0 ||
+        existing.consultationType === "online")
+    )
+      fail(503, "Required booking integrations unavailable");
+    if (
+      (
+        await rows(tx, "SELECT id FROM appointments WHERE active_slot=?", [
+          b.slotId,
+        ])
+      ).length
+    )
+      fail(409, "New slot already reserved; original appointment unchanged");
+    if (
+      (
+        await rows(
+          tx,
+          "SELECT a.id FROM appointments a JOIN appointment_slots existing ON existing.id=a.slot_id JOIN appointment_slots requested ON requested.id=? WHERE a.patient_id=? AND a.id<>? AND a.active_slot IS NOT NULL AND existing.starts_at<requested.ends_at AND existing.ends_at>requested.starts_at",
+          [b.slotId, u.id, appointment],
+        )
+      ).length
+    )
+      fail(409, "New slot overlaps your appointment; original unchanged");
+    await execute(
+      tx,
+      "UPDATE appointments SET slot_id=?,status='PENDING' WHERE id=?",
+      [b.slotId, appointment],
+    );
+    await execute(
+      tx,
+      "INSERT INTO appointment_reschedules(appointment_id,patient_id,previous_slot_id,new_slot_id) VALUES(?,?,?,?)",
+      [appointment, u.id, existing.slotId, b.slotId],
+    );
+    await execute(
+      tx,
+      "INSERT INTO notification_events(user_id,title,body) VALUES(?,'Appointment reschedule requested','Review your new appointment time'),(?,'Appointment reschedule requested','Review the updated request')",
+      [u.id, slot.doctorOwner],
+    );
+  });
+  send(res, null, "Appointment rescheduled; provider confirmation pending");
 });
 appointments.patch("/:id/status", async (req, res) => {
   const u = current(req, "doctor");

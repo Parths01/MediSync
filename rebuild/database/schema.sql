@@ -150,3 +150,49 @@ CREATE TABLE IF NOT EXISTS organization_applications (
  FOREIGN KEY(applicant_id) REFERENCES users(id),INDEX(applicant_id,created_at),INDEX(status,created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 -- Non-PII synthetic seed IDs are assigned transactionally by guarded seed script.
+CREATE TABLE IF NOT EXISTS appointment_reschedules (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,appointment_id BIGINT UNSIGNED NOT NULL,patient_id BIGINT UNSIGNED NOT NULL,
+ previous_slot_id BIGINT UNSIGNED NOT NULL,new_slot_id BIGINT UNSIGNED NOT NULL,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY(appointment_id) REFERENCES appointments(id),FOREIGN KEY(patient_id) REFERENCES users(id),
+ FOREIGN KEY(previous_slot_id) REFERENCES appointment_slots(id),FOREIGN KEY(new_slot_id) REFERENCES appointment_slots(id),INDEX(appointment_id,created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS family_profiles (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,owner_id BIGINT UNSIGNED NOT NULL,name VARCHAR(120) NOT NULL,
+ relationship ENUM('partner','child','parent','sibling','other') NOT NULL,
+ age_band ENUM('child','adolescent','adult','older_adult') NOT NULL,
+ is_demo BOOLEAN NOT NULL DEFAULT TRUE CHECK(is_demo=TRUE),
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ FOREIGN KEY(owner_id) REFERENCES users(id),INDEX(owner_id,created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS passport_shares (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,patient_id BIGINT UNSIGNED NOT NULL,label VARCHAR(120) NOT NULL,
+ token_hash CHAR(64) NOT NULL UNIQUE,expires_at DATETIME NOT NULL,revoked_at DATETIME NULL,
+ is_demo BOOLEAN NOT NULL DEFAULT TRUE CHECK(is_demo=TRUE),
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(patient_id) REFERENCES users(id),
+ INDEX(patient_id,created_at),INDEX(expires_at,revoked_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS passport_access_events (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,share_id BIGINT UNSIGNED NOT NULL,
+ accessed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(share_id) REFERENCES passport_shares(id),INDEX(share_id,accessed_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS hospital_wards (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,hospital_id BIGINT UNSIGNED NOT NULL,name VARCHAR(100) NOT NULL,
+ is_demo BOOLEAN NOT NULL DEFAULT TRUE CHECK(is_demo=TRUE),UNIQUE(hospital_id,name),FOREIGN KEY(hospital_id) REFERENCES organizations(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS hospital_beds (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,ward_id BIGINT UNSIGNED NOT NULL,bed_label VARCHAR(50) NOT NULL,
+ bed_type ENUM('general','private','intensive_demo') NOT NULL,maintenance BOOLEAN NOT NULL DEFAULT FALSE,
+ is_demo BOOLEAN NOT NULL DEFAULT TRUE CHECK(is_demo=TRUE),
+ FOREIGN KEY(ward_id) REFERENCES hospital_wards(id),UNIQUE(ward_id,bed_label)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS hospital_intake_requests (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,patient_id BIGINT UNSIGNED NOT NULL,hospital_id BIGINT UNSIGNED NOT NULL,
+ bed_id BIGINT UNSIGNED NOT NULL,requested_date DATE NOT NULL,notes VARCHAR(1000) NOT NULL,
+ status ENUM('REQUESTED','RESERVED','DECLINED','CANCELLED','RELEASED') NOT NULL DEFAULT 'REQUESTED',
+ reserved_bed BIGINT UNSIGNED GENERATED ALWAYS AS (CASE WHEN status='RESERVED' THEN bed_id ELSE NULL END) STORED,
+ is_demo BOOLEAN NOT NULL DEFAULT TRUE CHECK(is_demo=TRUE),
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ UNIQUE(reserved_bed),FOREIGN KEY(patient_id) REFERENCES users(id),FOREIGN KEY(hospital_id) REFERENCES organizations(id),
+ FOREIGN KEY(bed_id) REFERENCES hospital_beds(id),INDEX(patient_id,created_at),INDEX(hospital_id,status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

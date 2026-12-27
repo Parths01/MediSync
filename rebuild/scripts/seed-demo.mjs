@@ -145,6 +145,24 @@ try {
       [orgByType.laboratory, item.id],
     );
   }
+  await c.execute(
+    "INSERT IGNORE INTO hospital_wards(hospital_id,name) VALUES(?,?)",
+    [orgByType.hospital, "Demo General Ward"],
+  );
+  const [[ward]] = await c.execute(
+    "SELECT id FROM hospital_wards WHERE hospital_id=? AND name=? AND is_demo=TRUE",
+    [orgByType.hospital, "Demo General Ward"],
+  );
+  for (const [label, type] of [
+    ["DEMO-G01", "general"],
+    ["DEMO-G02", "general"],
+    ["DEMO-P01", "private"],
+  ]) {
+    await c.execute(
+      "INSERT IGNORE INTO hospital_beds(ward_id,bed_label,bed_type) VALUES(?,?,?)",
+      [ward.id, label, type],
+    );
+  }
   await c.commit();
   console.log(
     "Synthetic development accounts and slots seeded (never publish).",

@@ -32,3 +32,13 @@ test("service request review cannot imply fulfillment or reopen a completed requ
   assert.equal(canReviewRequest("REVIEWED", "REQUESTED", "reviewer"), false);
   assert.equal(canReviewRequest("DECLINED", "REVIEWED", "reviewer"), false);
 });
+
+import { canIntakeTransition } from "../src/validation.js";
+test("demo hospital reserved bed only released by reviewer and request never admits patient", () => {
+  assert.equal(canIntakeTransition("REQUESTED", "RESERVED", true), true);
+  assert.equal(canIntakeTransition("REQUESTED", "RESERVED", false), false);
+  assert.equal(canIntakeTransition("REQUESTED", "CANCELLED", false), true);
+  assert.equal(canIntakeTransition("RESERVED", "RELEASED", false), false);
+  assert.equal(canIntakeTransition("RESERVED", "RELEASED", true), true);
+  assert.equal(canIntakeTransition("RELEASED", "RESERVED", true), false);
+});

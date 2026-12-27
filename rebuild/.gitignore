@@ -15,3 +15,5 @@ private/
 
 *.pem
 *.key
+
+ci-previews/

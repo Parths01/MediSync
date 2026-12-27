@@ -60,3 +60,24 @@ All service mutation endpoints require a demo account in an isolated non-product
 | GET /workspace                                        | Authenticated role, own organization memberships, scope-safe DB counts only                                                         |
 
 Service status states REQUESTED, REVIEWED, DECLINED, CANCELLED are deliberately not payment, fulfillment or clinical confirmation.
+
+## Phase 3 — private workspace and synthetic intake
+
+| Verb/path                          | Authorization / request                                                                                                                                                    |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PATCH /appointments/:id/reschedule | Owning patient, future PENDING/CONFIRMED, same provider, {slotId}; atomic and audit/history, new status PENDING                                                            |
+| GET/POST /family                   | Demo patient own fictional name beginning Demo, {name,relationship,ageBand}; no guardian/dependent authority                                                               |
+| PATCH/DELETE /family/:id           | Owning demo patient, update all fields or remove profile                                                                                                                   |
+| GET /health-passport               | Owning demo patient's metadata only, no plaintext bearer token                                                                                                             |
+| POST /health-passport              | Demo patient {label,expiresMinutes:5–60}, label begins Demo; random opaque token returned once                                                                             |
+| GET /health-passport/share         | Public Bearer token in Authorization header, no query token, expires/revokes; label, expiry, notice only                                                                   |
+| PATCH /health-passport/:id/revoke  | Owning demo patient revokes immediately                                                                                                                                    |
+| GET /hospital-beds?hospitalId      | Demo-only ward/bed catalog and synthetic occupancy                                                                                                                         |
+| GET/POST /hospital-intake          | Own demo patient/scope-limited hospital admin/receptionist; {hospitalId,bedId,requestedDate,notes}; no actual medical admission                                            |
+| PATCH /hospital-intake/:id/status  | Patient cancel REQUESTED; scope-limited reviewer reserve/decline REQUESTED, release RESERVED; one active demo reservation per bed                                          |
+| GET /users/me/export               | Authenticated owner only, JSON snapshot; maximum 1000 rows per section with limitedSections; no hashes, refresh secrets, other patients' records or passport token         |
+| POST /users/me/deactivate          | Owning patient, password + confirm DEACTIVATE, unresolved requests or active future appointments conflict; disable account, revoke sessions/consents/passport; retain data |
+
+Passport share links use browser URL fragment and client-side QR for opaque bearer token; fragment is not sent as part of HTTP URL; no identity, medical data or patient ID is encoded. The receiver sends explicit Authorization header to no-store endpoint; revoked, expired, invalid or inactive-owner token denied. No external QR analytics.
+
+Hospital reservation is synthetic bed-wide until released, not a date-based real availability calendar. Requested date is coordination metadata; there is no medical triage, admission, discharge or ambulance dispatch.

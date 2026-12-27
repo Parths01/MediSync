@@ -25,6 +25,13 @@ import {
 } from "./services.js";
 import { config } from "./config.js";
 import { ApiError, fail, send, errorHandler } from "./errors.js";
+import {
+  family,
+  passport,
+  selfAccount,
+  hospitalBeds,
+  hospitalIntake,
+} from "./private-workspace.js";
 export function createApp() {
   const app = express();
   app.disable("x-powered-by");
@@ -85,6 +92,11 @@ export function createApp() {
   app.use("/api/v1/insurance", insurance);
   app.use("/api/v1/organizations/applications", organizationApplications);
   app.use("/api/v1/workspace", workspace);
+  app.use("/api/v1/family", family);
+  app.use("/api/v1/health-passport", passport);
+  app.use("/api/v1/users", selfAccount);
+  app.use("/api/v1/hospital-beds", hospitalBeds);
+  app.use("/api/v1/hospital-intake", hospitalIntake);
   app.use("/api/v1/doctors", doctors);
   app.use("/api/v1/appointments", appointments);
   app.use("/api/v1/availability", availability);

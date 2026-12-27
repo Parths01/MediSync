@@ -31,3 +31,10 @@ See versioned SQL in rebuild/database/migrations for complete columns, types, co
 - Insurance inquiries reference an owning demo patient and optionally a matching demo insurer.
 - Organization applications reference an applicant; review never creates a verified provider, role or membership.
 - All phase 2 requests are explicitly synthetic.
+
+## Phase 3 relations
+
+- appointment_reschedules references an owned appointment, its previous and new provider slots and patient.
+- family_profiles references one demo owner; profiles are not independent user accounts or delegated clinical access.
+- passport_shares references one patient, stores only a cryptographic hash of the bearer token and expiry/revocation; passport_access_events records share access without token/IP/PHI.
+- Hospital → ward → bed; hospital_intake_requests links demo patient, hospital and bed. Generated unique reserved_bed prevents concurrent active reservation; scope authorization controls review and release. Date is a request coordination field, not day-level capacity.
