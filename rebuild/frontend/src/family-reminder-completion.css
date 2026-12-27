@@ -1,0 +1,111 @@
+.fr-panel {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+}
+.fr-panel h2,
+.fr-panel h3,
+.fr-panel h4,
+.fr-panel p,
+.fr-panel dl {
+  margin: 0;
+}
+.fr-heading,
+.fr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: start;
+}
+.fr-heading {
+  justify-content: space-between;
+}
+.fr-section {
+  display: grid;
+  gap: 0.75rem;
+  border-top: 1px solid rgba(100, 116, 139, 0.2);
+  padding-top: 1rem;
+  min-width: 0;
+}
+.fr-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 0.8rem;
+  min-width: 0;
+}
+.fr-card,
+.fr-grid > div {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.9rem;
+  border: 1px solid rgba(8, 118, 113, 0.25);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.fr-grid dt {
+  font-size: 0.86rem;
+}
+.fr-grid dd {
+  margin: 0;
+  font-weight: 700;
+  font-size: 1.15rem;
+}
+.fr-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  min-width: 0;
+}
+.fr-form label,
+.fr-panel > label {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.fr-form input,
+.fr-form select,
+.fr-panel > label select,
+.fr-form textarea {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.fr-form .fr-check {
+  display: flex;
+  align-items: start;
+  gap: 0.6rem;
+  min-height: 44px;
+}
+.fr-check input {
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  accent-color: #08766f;
+}
+.fr-panel button {
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+}
+.fr-error,
+.fr-success {
+  padding: 0.75rem;
+  border-radius: 8px;
+  font-weight: 600;
+}
+.fr-error {
+  background: #fff1f2;
+  color: #991b1b;
+}
+.fr-success {
+  background: #ecfdf5;
+  color: #065f46;
+}
+.fr-panel :focus-visible {
+  outline: 2px solid #08766f;
+  outline-offset: 3px;
+}

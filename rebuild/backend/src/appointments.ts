@@ -3,7 +3,7 @@ import { Router } from "express";
 import { createHmac } from "node:crypto";
 import { z } from "zod";
 import { pool, rows, execute, transaction, type Sql } from "./database.js";
-import { current, requireAuth } from "./auth.js";
+import { current, requireAuth, type User } from "./auth.js";
 import { config } from "./config.js";
 import { fail, send } from "./errors.js";
 import {
@@ -137,6 +137,85 @@ appointments.get("/:id/calendar.ics", async (req, res) => {
   });
   res.send(ics);
 });
+export async function bookOwnAppointment(
+  tx: Sql,
+  u: User,
+  b: {
+    slotId: number;
+    consultationType: "in_person" | "online";
+    reason: string;
+  },
+) {
+  if (u.role !== "patient") fail(403, "Access denied");
+  if (
+    !(
+      await rows(
+        tx,
+        "SELECT id FROM users WHERE id=? AND is_active=TRUE FOR UPDATE",
+        [u.id],
+      )
+    ).length
+  )
+    fail(403, "Account inactive");
+  const [slot] = await rows<{
+    id: number;
+    doctorOwner: number;
+    isDemo: boolean;
+    verified: boolean;
+    feePaise: number;
+    organizationId: number | null;
+  }>(
+    tx,
+    "SELECT sl.id,d.user_id AS doctorOwner,d.is_demo AS isDemo,d.verified,d.consultation_fee_paise AS feePaise,d.organization_id AS organizationId FROM appointment_slots sl JOIN doctors d ON d.id=sl.doctor_id JOIN users u ON u.id=d.user_id WHERE sl.id=? AND sl.enabled AND sl.starts_at>UTC_TIMESTAMP() AND u.is_active FOR UPDATE",
+    [b.slotId],
+  );
+  if (
+    !slot ||
+    (!slot.verified && !(config.ENABLE_DEMO_DATA && slot.isDemo && u.isDemo)) ||
+    Boolean(slot.isDemo) !== Boolean(u.isDemo)
+  )
+    fail(404, "Slot unavailable");
+  if (slot.isDemo)
+    await assertDemoHospitalGate(tx, slot.organizationId, "appointments_open");
+  await assertSlotNotOnLeave(tx, b.slotId);
+  if (!slot.isDemo && !u.emailVerified)
+    fail(
+      403,
+      "Email verification required before booking; service not configured",
+    );
+  if (slot.feePaise > 0)
+    fail(503, "Online payment is not configured; paid bookings unavailable");
+  if (!slot.isDemo && b.consultationType === "online")
+    fail(503, "Online consultation integration not configured");
+  const [active] = await rows(
+    tx,
+    "SELECT id FROM appointments WHERE active_slot=?",
+    [b.slotId],
+  );
+  if (active) fail(409, "Slot already reserved");
+  const overlap = await rows(
+    tx,
+    "SELECT a.id FROM appointments a JOIN appointment_slots existing ON existing.id=a.slot_id JOIN appointment_slots requested ON requested.id=? WHERE a.patient_id=? AND a.active_slot IS NOT NULL AND existing.starts_at<requested.ends_at AND existing.ends_at>requested.starts_at",
+    [b.slotId, u.id],
+  );
+  if (overlap.length) fail(409, "You already have an overlapping appointment");
+  const r = await execute(
+    tx,
+    "INSERT INTO appointments(patient_id,slot_id,consultation_type,reason,status) VALUES(?,?,?,?,'PENDING')",
+    [u.id, b.slotId, b.consultationType, b.reason],
+  );
+  await execute(
+    tx,
+    "INSERT INTO notification_events(user_id,title,body) VALUES(?,'Appointment request created','Check your appointment for status updates')",
+    [u.id],
+  );
+  await execute(
+    tx,
+    "INSERT INTO notification_events(user_id,title,body) VALUES(?,'New appointment request','Open your schedule to review the request')",
+    [slot.doctorOwner],
+  );
+  return r.insertId;
+}
 appointments.post("/", async (req, res) => {
   const u = current(req, "patient");
   const b = z
@@ -147,82 +226,7 @@ appointments.post("/", async (req, res) => {
     })
     .strict()
     .parse(req.body);
-  const appointmentId = await transaction(async (tx) => {
-    if (
-      !(
-        await rows(
-          tx,
-          "SELECT id FROM users WHERE id=? AND is_active=TRUE FOR UPDATE",
-          [u.id],
-        )
-      ).length
-    )
-      fail(403, "Account inactive");
-    const [slot] = await rows<{
-      id: number;
-      doctorOwner: number;
-      isDemo: boolean;
-      verified: boolean;
-      feePaise: number;
-      organizationId: number | null;
-    }>(
-      tx,
-      "SELECT sl.id,d.user_id AS doctorOwner,d.is_demo AS isDemo,d.verified,d.consultation_fee_paise AS feePaise,d.organization_id AS organizationId FROM appointment_slots sl JOIN doctors d ON d.id=sl.doctor_id JOIN users u ON u.id=d.user_id WHERE sl.id=? AND sl.enabled AND sl.starts_at>UTC_TIMESTAMP() AND u.is_active FOR UPDATE",
-      [b.slotId],
-    );
-    if (
-      !slot ||
-      (!slot.verified &&
-        !(config.ENABLE_DEMO_DATA && slot.isDemo && u.isDemo)) ||
-      Boolean(slot.isDemo) !== Boolean(u.isDemo)
-    )
-      fail(404, "Slot unavailable");
-    if (slot.isDemo)
-      await assertDemoHospitalGate(
-        tx,
-        slot.organizationId,
-        "appointments_open",
-      );
-    await assertSlotNotOnLeave(tx, b.slotId);
-    if (!slot.isDemo && !u.emailVerified)
-      fail(
-        403,
-        "Email verification required before booking; service not configured",
-      );
-    if (slot.feePaise > 0)
-      fail(503, "Online payment is not configured; paid bookings unavailable");
-    if (!slot.isDemo && b.consultationType === "online")
-      fail(503, "Online consultation integration not configured");
-    const [active] = await rows(
-      tx,
-      "SELECT id FROM appointments WHERE active_slot=?",
-      [b.slotId],
-    );
-    if (active) fail(409, "Slot already reserved");
-    const overlap = await rows(
-      tx,
-      "SELECT a.id FROM appointments a JOIN appointment_slots existing ON existing.id=a.slot_id JOIN appointment_slots requested ON requested.id=? WHERE a.patient_id=? AND a.active_slot IS NOT NULL AND existing.starts_at<requested.ends_at AND existing.ends_at>requested.starts_at",
-      [b.slotId, u.id],
-    );
-    if (overlap.length)
-      fail(409, "You already have an overlapping appointment");
-    const r = await execute(
-      tx,
-      "INSERT INTO appointments(patient_id,slot_id,consultation_type,reason,status) VALUES(?,?,?,?,'PENDING')",
-      [u.id, b.slotId, b.consultationType, b.reason],
-    );
-    await execute(
-      tx,
-      "INSERT INTO notification_events(user_id,title,body) VALUES(?,'Appointment request created','Check your appointment for status updates')",
-      [u.id],
-    );
-    await execute(
-      tx,
-      "INSERT INTO notification_events(user_id,title,body) VALUES(?,'New appointment request','Open your schedule to review the request')",
-      [slot.doctorOwner],
-    );
-    return r.insertId;
-  });
+  const appointmentId = await transaction((tx) => bookOwnAppointment(tx, u, b));
   send(
     res,
     { id: appointmentId },
