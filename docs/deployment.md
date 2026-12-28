@@ -12,4 +12,4 @@ Use the appropriate Compose files and private env template described by the guid
 
 Cloud platforms (Vercel frontend, suitable backend host, private object/managed MySQL/Redis, infrastructure) need separately reviewed architecture for TLS, data residency, privacy/consent, secrets, WebSockets/worker availability, access, retention, backup/restore, operational logging/monitoring, independent security and clinical validation. Do not use a generic cloud free tier as a medical data platform or blindly deploy all historical scripts. Release via normal Git history, exact green CI and protected environment with approved secrets. No actual production credentials or activation have been provided.
 
-[Backup and recovery](backup-and-recovery.md), [authentication](authentication.md), [security](security.md), [privacy](privacy.md), [testing](testing.md).
+[Backup and recovery](backup-restore.md), [authentication](authentication.md), [security](security.md), [privacy](privacy.md), [testing](testing.md).
