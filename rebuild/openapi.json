@@ -63935,6 +63935,1036 @@
           }
         }
       }
+    },
+    "/api/v1/settings/language": {
+      "get": {
+        "operationId": "get_api_v1_settings_language",
+        "tags": [
+          "Synthetic Profile Preferences"
+        ],
+        "summary": "GET /api/v1/settings/language",
+        "description": "Canonical alias of /api/v1/ui-preferences. The original handler, authorization, validation and response schema are shared. Synthetic nonproduction own preference, default en; en/hi/mr only. Local interface preference, not clinical translation; no user-authored content changed.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DemoUiPreference"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "patch_api_v1_settings_language",
+        "tags": [
+          "Synthetic Profile Preferences"
+        ],
+        "summary": "PATCH /api/v1/settings/language",
+        "description": "Canonical alias of /api/v1/ui-preferences. The original handler, authorization, validation and response schema are shared. Synthetic nonproduction own preference, default en; en/hi/mr only. Local interface preference, not clinical translation; no user-authored content changed. Selected Gujarati supported; active patient language synchronizes patient profile.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DemoUiPreference"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "JSON required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact configured CLIENT_URL"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemoUiPreference"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/settings/patient-preferences": {
+      "get": {
+        "operationId": "get_api_v1_settings_patient_preferences",
+        "tags": [
+          "Synthetic Patient Preferences"
+        ],
+        "summary": "GET /api/v1/settings/patient-preferences",
+        "description": "Canonical alias of /api/v1/demo-patient-preferences. The original handler, authorization, validation and response schema are shared. Synthetic demo only; unavailable in either restricted production profile. Own display timezone defaults IST, standard text, reduced motion/contrast off, no fictional address; preferred language synchronized with interface and patient profile en/hi/mr/gu. Ten fixed city/state training PIN-prefix options, not authoritative PIN database.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DemoPatientPreferences"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or not owned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "patch_api_v1_settings_patient_preferences",
+        "tags": [
+          "Synthetic Patient Preferences"
+        ],
+        "summary": "PATCH /api/v1/settings/patient-preferences",
+        "description": "Canonical alias of /api/v1/demo-patient-preferences. The original handler, authorization, validation and response schema are shared. Synthetic demo only; unavailable in either restricted production profile. Strict full own display preference and optional all-or-null address. Validate fixed city/state and six-digit matching training PIN prefix. Atomic language sync. Display timezone does not change scheduling IST or actual location.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DemoPatientPreferences"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or not owned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "timezone": {
+                    "type": "string",
+                    "enum": [
+                      "Asia/Kolkata",
+                      "UTC"
+                    ]
+                  },
+                  "textScale": {
+                    "type": "string",
+                    "enum": [
+                      "standard",
+                      "large"
+                    ]
+                  },
+                  "reducedMotion": {
+                    "type": "boolean"
+                  },
+                  "highContrast": {
+                    "type": "boolean"
+                  },
+                  "address": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "city": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 32
+                          },
+                          "state": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 32
+                          },
+                          "pin": {
+                            "type": "string",
+                            "pattern": "^[1-9][0-9]{5}$"
+                          }
+                        },
+                        "required": [
+                          "city",
+                          "state",
+                          "pin"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "preferredLanguage": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "hi",
+                      "mr",
+                      "gu"
+                    ]
+                  }
+                },
+                "required": [
+                  "timezone",
+                  "textScale",
+                  "reducedMotion",
+                  "highContrast",
+                  "address",
+                  "preferredLanguage"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/settings/contact": {
+      "get": {
+        "operationId": "get_api_v1_settings_contact",
+        "tags": [
+          "Synthetic Profile Preferences"
+        ],
+        "summary": "GET /api/v1/settings/contact",
+        "description": "Canonical alias of /api/v1/profile-tools. The original handler, authorization, validation and response schema are shared. Own fictional contact metadata only: all three fields (label, relationship, demo.invalid email) set or all null; preferredContact in_app or email_placeholder. Default empty, in_app; no email, actual contact or emergency dispatch. Synthetic nonproduction only.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DemoContactPreference"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "patch_api_v1_settings_contact",
+        "tags": [
+          "Synthetic Profile Preferences"
+        ],
+        "summary": "PATCH /api/v1/settings/contact",
+        "description": "Canonical alias of /api/v1/profile-tools. The original handler, authorization, validation and response schema are shared. Own fictional contact metadata only: all three fields (label, relationship, demo.invalid email) set or all null; preferredContact in_app or email_placeholder. Default empty, in_app; no email, actual contact or emergency dispatch. Synthetic nonproduction only.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DemoContactPreference"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "JSON required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact configured CLIENT_URL"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemoContactPreference"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/settings/contact/summary.pdf": {
+      "get": {
+        "operationId": "get_api_v1_settings_contact_summary_pdf",
+        "tags": [
+          "Synthetic Profile Preferences"
+        ],
+        "summary": "GET /api/v1/settings/contact/summary.pdf",
+        "description": "Canonical alias of /api/v1/profile-tools/summary.pdf. The original handler, authorization, validation and response schema are shared. Private redacted account-summary PDF no-store. Language/contact-configured state and owner DB counts of appointment records, patient-entered reading records, reminders, saved providers, support inquiries. No names, addresses, diagnoses, notes, tokens or actual numeric measurements. Synthetic educational document, not medical record or official ID.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Private redacted synthetic account PDF",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              },
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics": {
+      "get": {
+        "operationId": "get_api_v1_analytics",
+        "tags": [
+          "Synthetic Aggregate Reports"
+        ],
+        "summary": "GET /api/v1/analytics",
+        "description": "Canonical alias of /api/v1/admin/reports. The original handler, authorization, validation and response schema are shared. Synthetic demo only; unavailable in either restricted production profile. Strict from/to inclusive IST creation-date cohort, max31 days, bounds 1000-01-01 to 9998-12-30. Current statuses, not historical snapshot or actual clinical/revenue data. 25 synthetic aggregate domains, including shared support, fixed status buckets including zeros, no identifiers, names, free text or medical values. Doctor account creation date used for doctor cohort; active synthetic related records where required. Audited. Current consent-scoped shared active-owner support tickets in selected creation cohort; worker excludes own ticket and other-worker assignments, admin all shared tickets. Counts by priority/status/assignment/escalation, actual resolution transition timestamp only; unknown legacy timestamp counted separately and duration null when none. No identifiers, content or medical triage. VERIFIED/UNVERIFIED buckets are local synthetic schema flags only, not actual verified credentials; payments are simulation counts, not revenue. Daily zero-filled synthetic creation counts; overlapping fictional invoice and simulator cohorts must not be summed, never actual revenue; current DB query reachability/migration counts/local job controls observed, not uptime or production health. All output formats include same aggregate data.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DemoAdminAggregateReport"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/analytics/download": {
+      "get": {
+        "operationId": "get_api_v1_analytics_download",
+        "tags": [
+          "Synthetic Aggregate Reports"
+        ],
+        "summary": "GET /api/v1/analytics/download",
+        "description": "Canonical alias of /api/v1/admin/reports/download. The original handler, authorization, validation and response schema are shared. Synthetic demo only; unavailable in either restricted production profile. Strict from/to inclusive IST creation-date cohort, max31 days, bounds 1000-01-01 to 9998-12-30. Current statuses, not historical snapshot or actual clinical/revenue data. 25 synthetic aggregate domains, including shared support, fixed status buckets including zeros, no identifiers, names, free text or medical values. Doctor account creation date used for doctor cohort; active synthetic related records where required. Audited. Private CSV, PDF or XLSX according to exact format; same bounded aggregate counts, no row identities or free text; filename medisync-synthetic-aggregate.<format>. Audited. VERIFIED/UNVERIFIED buckets are local synthetic schema flags only, not actual verified credentials; payments are simulation counts, not revenue. Daily zero-filled synthetic creation counts; overlapping fictional invoice and simulator cohorts must not be summed, never actual revenue; current DB query reachability/migration counts/local job controls observed, not uptime or production health. All output formats include same aggregate data.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No-store synthetic attachment",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              },
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "csv",
+                "pdf",
+                "xlsx"
+              ]
+            }
+          }
+        ]
+      }
     }
   },
   "components": {

@@ -247,6 +247,21 @@ test("real bounded aggregate cohorts, support resolution transition and consent/
     ),
   );
   assert.ok(!JSON.stringify(data).includes("confidential"));
+  const canonical = await admin.get("/api/v1/analytics").query(range);
+  assert.equal(canonical.status, 200);
+  assert.deepEqual(canonical.body.data.domains, data.domains);
+  assert.deepEqual(canonical.body.data.support, data.support);
+  assert.equal((await owner.get("/api/v1/analytics").query(range)).status, 403);
+  assert.equal(
+    (await ordinary.get("/api/v1/analytics").query(range)).status,
+    403,
+  );
+  assert.equal(
+    (await admin.get("/api/v1/analytics").query({ ...range, disallowed: "x" }))
+      .status,
+    400,
+  );
+
   const a = await worker.get(analytics).query(range);
   assert.equal(a.status, 200);
   assert.equal(a.body.data.total, 2);
