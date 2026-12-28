@@ -608,20 +608,48 @@ function AuthProvider({ children }: { children: ReactNode }) {
   );
 }
 function LogoHero() {
+  const { t } = useLocale();
   return (
     <div className="hero-art" aria-hidden="true">
       <div className="orbit orbit-one" />
       <div className="orbit orbit-two" />
-      <div className="heart-illustration">
-        <HeartPulse strokeWidth={1.3} />
+      <div className="hero-art-glow" />
+      <div className="hero-medical-object">
+        <img
+          className="hero-heart-render"
+          src="/assets/brand/heart-glass-640.webp"
+          srcSet="/assets/brand/heart-glass-640.webp 640w, /assets/brand/heart-glass-1000.webp 1000w"
+          sizes="(max-width: 760px) 65vw, (max-width: 1050px) 35vw, 410px"
+          width={640}
+          height={640}
+          alt=""
+          fetchPriority="high"
+          decoding="async"
+        />
       </div>
+      <svg
+        className="hero-ecg"
+        viewBox="0 0 560 100"
+        preserveAspectRatio="none"
+        focusable="false"
+      >
+        <path
+          className="hero-ecg-base"
+          d="M0 50H105L126 36L149 50H192L216 80L242 10L265 69L289 50H338L363 42L385 50H560"
+        />
+        <path
+          className="hero-ecg-pulse"
+          pathLength="100"
+          d="M0 50H105L126 36L149 50H192L216 80L242 10L265 69L289 50H338L363 42L385 50H560"
+        />
+      </svg>
       <div className="hero-float float-top">
         <div className="glyph">
           <CalendarDays />
         </div>
         <div>
-          <strong>Appointments</strong>
-          <small>Choose a time that works</small>
+          <strong>{t("Appointments")}</strong>
+          <small>{t("Choose a time that works")}</small>
         </div>
       </div>
       <div className="hero-float float-right">
@@ -629,8 +657,8 @@ function LogoHero() {
           <ShieldCheck />
         </div>
         <div>
-          <strong>Your privacy</strong>
-          <small>Control how you share</small>
+          <strong>{t("Your privacy")}</strong>
+          <small>{t("Control how you share")}</small>
         </div>
       </div>
       <div className="hero-float float-bottom">
@@ -638,8 +666,8 @@ function LogoHero() {
           <Activity />
         </div>
         <div>
-          <strong>Your daily wellbeing</strong>
-          <small>Track your own health readings</small>
+          <strong>{t("Your daily wellbeing")}</strong>
+          <small>{t("Track your own health readings")}</small>
         </div>
       </div>
     </div>
@@ -839,6 +867,7 @@ function Home({ publicDemo }: { publicDemo: boolean }) {
         <main id="main-content" tabIndex={-1}>
           <section
             className="hero container landing-hero"
+            data-enter="true"
             data-landing-section="hero"
           >
             <div className="hero-copy">
@@ -1091,8 +1120,14 @@ function Login({ register = false }: { register?: boolean }) {
               "Find care, organize information and keep track of your everyday wellbeing.",
             )}
           </p>
-          <div className="auth-art">
-            <HeartPulse strokeWidth={1.2} />
+          <div className="auth-art" aria-hidden="true">
+            <img
+              src="/assets/brand/heart-glass-640.webp"
+              alt=""
+              width={640}
+              height={640}
+              decoding="async"
+            />
           </div>
         </aside>
         <section className="auth-card">

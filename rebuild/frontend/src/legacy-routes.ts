@@ -20,6 +20,10 @@ export const retiredLegacyRoutes = [
 export type LegacyRoute = (typeof legacyRouteMappings)[number];
 
 export function safeWorkspaceReturn(value: unknown): string {
+  // After a security operation revokes sessions, never automatically reopen
+  // the sensitive security workflow; sign-in goes to the normal overview.
+  if (typeof value === "string" && /^\/dashboard\/security(?:\/|$)/.test(value))
+    return "/dashboard";
   if (
     typeof value === "string" &&
     legacyRouteMappings.some((r) => r.scope !== "public" && r.path === value)

@@ -127,3 +127,7 @@ This is a persistent, tested synthetic education/portfolio application with a re
 
 ## P24 candidate (not scored until exact CI/main promotion)
 - Split private 14-domain owner list into tested controller, policy service, typed query parser, fixed catalog and transaction-backed repository without route or response changes. Preserves synthetic role/active owner checks and literal parameter binding. New input validation unit case passed. A006 remains partial, not all libraries or modules adopted.
+
+## P25 candidate (visual redesign and CI regression fixes)
+- Original generated glass-heart art optimized locally to responsive WebP, new ECG accent and full-bleed hero ground, refreshed sign-in, dashboard shell/bento and landing cards. No functional or data rewrite, no fake status metrics.
+- P22 browser failure regression: use exact Gujarati accessible combobox label and return to normal overview after security-session revocation. Exact CI still required; do not score or merge before passed.

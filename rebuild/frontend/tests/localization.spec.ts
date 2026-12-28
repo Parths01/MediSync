@@ -208,7 +208,7 @@ test("Gujarati selected interface labels, anonymous and account preferences, and
       list.getByRole("button", { name: "ખાનગી યાદી લોડ કરો" }),
     ).toBeVisible();
     await list
-      .getByRole("combobox", { name: "ખાનગી યાદી" })
+      .getByRole("combobox", { name: "ખાનગી યાદી", exact: true })
       .selectOption("vaccinations");
     await list.getByRole("button", { name: "ખાનગી યાદી લોડ કરો" }).click();
     await expect(list.getByRole("status").first()).toContainText(
