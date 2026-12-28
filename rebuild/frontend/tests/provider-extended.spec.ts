@@ -45,14 +45,12 @@ test("fictional provider profile revision is independently reviewed, stale revie
     await login(page, "profile_doctor");
     await nav(page, "Profile");
     const original = await data(await page.request.get(prefix + "/profile"));
-    const panel = page
-      .locator(".provider-training")
-      .filter({
-        has: page.getByRole("heading", {
-          name: "Fictional provider profile management",
-          exact: true,
-        }),
-      });
+    const panel = page.locator(".provider-training").filter({
+      has: page.getByRole("heading", {
+        name: "Fictional provider profile management",
+        exact: true,
+      }),
+    });
     await panel
       .getByLabel("Fictional platform bio")
       .fill(
@@ -175,14 +173,12 @@ test("fictional provider profile revision is independently reviewed, stale revie
     ).toContainText("approved");
     const reader = await readerCtx.newPage();
     await reader.goto(base + "/doctors");
-    const filters = reader
-      .locator(".directory-queue-panel")
-      .filter({
-        has: reader.getByRole("heading", {
-          name: "Explain directory matches",
-          exact: true,
-        }),
-      });
+    const filters = reader.locator(".directory-queue-panel").filter({
+      has: reader.getByRole("heading", {
+        name: "Explain directory matches",
+        exact: true,
+      }),
+    });
     await filters
       .getByRole("combobox", {
         name: "Match training consultation type",
@@ -295,14 +291,12 @@ test("same-provider follow-up and different provider referral are explicit local
         ),
       );
     await nav(page, "Availability");
-    const calendar = page
-      .locator(".provider-training")
-      .filter({
-        has: page.getByRole("heading", {
-          name: "Provider training calendar and statistics",
-          exact: true,
-        }),
-      });
+    const calendar = page.locator(".provider-training").filter({
+      has: page.getByRole("heading", {
+        name: "Provider training calendar and statistics",
+        exact: true,
+      }),
+    });
     await calendar
       .getByRole("combobox", { name: "Training calendar view", exact: true })
       .selectOption("day");
@@ -325,20 +319,36 @@ test("same-provider follow-up and different provider referral are explicit local
     await expect(
       calendar.getByTestId("training-calendar-day-" + day(85)),
     ).toContainText("completed");
+    const actualPayment = calendar
+      .getByRole("term")
+      .filter({ hasText: /^Actual payment attribution$/ });
+    await expect(actualPayment.locator("..").locator("dd")).toHaveText(
+      "Unavailable (no real payment)",
+    );
+    expect(summary.stats.trainingFeeTotalPaise).toBeGreaterThanOrEqual(0);
+    expect(summary.stats.trainingFeeRecordedCount).toBeGreaterThanOrEqual(0);
+    expect(summary.stats.unattributedCompletedCount).toBeGreaterThanOrEqual(0);
     await expect(
-      calendar.getByText("Unavailable (no payment attribution)", {
+      calendar
+        .getByRole("term")
+        .filter({ hasText: /^Recorded fictional fee exercises$/ })
+        .locator("..")
+        .locator("dd"),
+    ).toHaveText(String(summary.stats.trainingFeeRecordedCount));
+    await expect(
+      calendar
+        .getByRole("term")
+        .filter({ hasText: /^Unattributed completed exercises$/ })
+        .locator("..")
+        .locator("dd"),
+    ).toHaveText(String(summary.stats.unattributedCompletedCount));
+    await nav(page, "Appointments");
+    const plan = page.locator(".provider-training").filter({
+      has: page.getByRole("heading", {
+        name: "Fictional follow-up and referral proposals",
         exact: true,
       }),
-    ).toBeVisible();
-    await nav(page, "Appointments");
-    const plan = page
-      .locator(".provider-training")
-      .filter({
-        has: page.getByRole("heading", {
-          name: "Fictional follow-up and referral proposals",
-          exact: true,
-        }),
-      });
+    });
     await plan
       .getByRole("combobox", {
         name: "Completed source appointment",
@@ -380,14 +390,12 @@ test("same-provider follow-up and different provider referral are explicit local
     expect(follow.status).toBe("PROPOSED");
     expect(referral.status).toBe("PROPOSED");
     await nav(patient, "Appointments");
-    const pPanel = patient
-      .locator(".provider-training")
-      .filter({
-        has: patient.getByRole("heading", {
-          name: "My follow-up and referral training proposals",
-          exact: true,
-        }),
-      });
+    const pPanel = patient.locator(".provider-training").filter({
+      has: patient.getByRole("heading", {
+        name: "My follow-up and referral training proposals",
+        exact: true,
+      }),
+    });
     const ownerRows = await data(await patient.request.get(prefix + "/plans"));
     expect(
       ownerRows.plans.find((p: { id: number }) => p.id === follow.id)

@@ -68,6 +68,9 @@ type Calendar = {
     reviewCount: number;
     averageRating: number | null;
     illustrativeCompletedFeePaise: number | null;
+    trainingFeeTotalPaise: number;
+    trainingFeeRecordedCount: number;
+    unattributedCompletedCount: number;
   };
   daily: {
     date: string;
@@ -599,8 +602,10 @@ export function ProviderCalendarExtendedTools({ api }: { api: Api }) {
       <p>
         Calendar and counts are actual scoped synthetic administrative records.
         No patient identities, care outcomes, revenue, medical performance, or
-        clinical service guarantee. Completed fees are illustrative training
-        values only.
+        clinical service guarantee. Explicit recorded fictional fee attributions
+        and unattributed appointments are separate; no actual revenue or patient
+        payment. Review ratings are all-time. Follow-up and referral totals
+        count proposal creation dates.
       </p>
       <form
         className="provider-training-form"
@@ -647,16 +652,20 @@ export function ProviderCalendarExtendedTools({ api }: { api: Api }) {
               Pending: q.data.stats.pending,
               Active: q.data.stats.active,
               Upcoming: q.data.stats.upcoming,
-              "Training queue entries": q.data.stats.queue,
-              "Follow-up proposals": q.data.stats.followUps,
-              "Referral proposals": q.data.stats.referrals,
-              "Published synthetic reviews": q.data.stats.reviewCount,
-              "Actual published review average":
+              "Current active training queue entries": q.data.stats.queue,
+              "Follow-up proposals created in range": q.data.stats.followUps,
+              "Referral proposals created in range": q.data.stats.referrals,
+              "All-time published synthetic reviews": q.data.stats.reviewCount,
+              "All-time published synthetic review average":
                 q.data.stats.averageRating ?? "No published feedback",
-              "Illustrative completed fee sum":
-                q.data.stats.illustrativeCompletedFeePaise === null
-                  ? "Unavailable (no payment attribution)"
-                  : money(q.data.stats.illustrativeCompletedFeePaise),
+              "Recorded fictional fee exercise total": money(
+                q.data.stats.trainingFeeTotalPaise,
+              ),
+              "Recorded fictional fee exercises":
+                q.data.stats.trainingFeeRecordedCount,
+              "Unattributed completed exercises":
+                q.data.stats.unattributedCompletedCount,
+              "Actual payment attribution": "Unavailable (no real payment)",
             }).map(([k, v]) => (
               <div key={k}>
                 <dt>{k}</dt>

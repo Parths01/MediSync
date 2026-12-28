@@ -2022,4 +2022,22 @@ ALTER TABLE demo_event_outbox MODIFY event_type ENUM('ACCOUNT_VERIFIED','ACCOUNT
 
 Independent automatic local event preference and fixed third local queue job, four additional explicit synthetic domain triggers. No new table. In-memory WebRTC signaling has no database row, export, log or backup payload.
 
-**Application tables declared: 154.** The migration runner also maintains the separate `schema_migrations` ledger (not patient data): `version VARCHAR(100) PRIMARY KEY`, `checksum CHAR(64) NOT NULL`, and `applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`. See the migration SQL for exact definition and rollback/backup instructions.
+## Migration `055_demo_provider_fee_exercises.sql`
+
+Exact synthetic source declaration:
+
+```sql
+-- Explicit immutable fictional provider fee attribution. No charge, billing, or revenue.
+CREATE TABLE demo_provider_fee_exercises (
+ appointment_id BIGINT UNSIGNED PRIMARY KEY,doctor_id BIGINT UNSIGNED NOT NULL,
+ profile_revision SMALLINT UNSIGNED NOT NULL CHECK(profile_revision BETWEEN 1 AND 1000),
+ fee_paise INT UNSIGNED NOT NULL CHECK(fee_paise<=100000),
+ recorded_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY(appointment_id) REFERENCES appointments(id),
+ FOREIGN KEY(doctor_id) REFERENCES doctors(id),INDEX(doctor_id,recorded_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+```
+
+One immutable explicit fictional fee exercise for completed appointment, exact independently approved profile revision and fee; no money, billing or actual revenue. No new tables for owner overview or paginated projections.
+
+**Application tables declared: 155.** The migration runner also maintains the separate `schema_migrations` ledger (not patient data): `version VARCHAR(100) PRIMARY KEY`, `checksum CHAR(64) NOT NULL`, and `applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`. See the migration SQL for exact definition and rollback/backup instructions.

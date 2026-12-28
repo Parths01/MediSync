@@ -8,6 +8,7 @@ import { date, id } from "./validation.js";
 import { bookOwnAppointment, assertSlotNotOnLeave } from "./appointments.js";
 import { assertDemoHospitalGate } from "./demo-hospital-policy.js";
 import { todayIST, rangeIST } from "./patient-extended.js";
+import { providerFeeSummary } from "./demo-provider-fee-exercises.js";
 export const demoProviderTools = Router();
 demoProviderTools.use(requireAuth);
 const types = z.enum(["in_person", "online"]),
@@ -372,9 +373,10 @@ demoProviderTools.get("/calendar", async (req, res) => {
       );
       const [extra] = await rows<Record<string, number>>(
         tx,
-        "SELECT (SELECT COUNT(*) FROM demo_appointment_queue q JOIN appointments a ON a.id=q.appointment_id JOIN appointment_slots sl ON sl.id=a.slot_id WHERE sl.doctor_id=? AND q.status IN ('WAITING','CALLED') AND sl.starts_at>=? AND sl.starts_at<?) AS queue,(SELECT COUNT(*) FROM demo_provider_coordination_plans cp JOIN appointments a ON a.id=cp.source_appointment_id JOIN appointment_slots sl ON sl.id=a.slot_id WHERE sl.doctor_id=? AND cp.kind='FOLLOW_UP' AND cp.created_at>=? AND cp.created_at<?) AS followUps,(SELECT COUNT(*) FROM demo_provider_coordination_plans cp JOIN appointments a ON a.id=cp.source_appointment_id JOIN appointment_slots sl ON sl.id=a.slot_id WHERE sl.doctor_id=? AND cp.kind='REFERRAL' AND cp.created_at>=? AND cp.created_at<?) AS referrals",
+        "SELECT (SELECT COUNT(*) FROM demo_appointment_queue q JOIN appointments a ON a.id=q.appointment_id JOIN appointment_slots sl ON sl.id=a.slot_id JOIN users p ON p.id=a.patient_id AND p.is_demo=TRUE AND p.is_active=TRUE WHERE sl.doctor_id=? AND a.status IN ('CONFIRMED','CHECKED_IN','IN_PROGRESS') AND q.status IN ('WAITING','CALLED') AND sl.starts_at>=? AND sl.starts_at<?) AS queue,(SELECT COUNT(*) FROM demo_provider_coordination_plans cp JOIN appointments a ON a.id=cp.source_appointment_id JOIN appointment_slots sl ON sl.id=a.slot_id WHERE sl.doctor_id=? AND cp.kind='FOLLOW_UP' AND cp.created_at>=? AND cp.created_at<?) AS followUps,(SELECT COUNT(*) FROM demo_provider_coordination_plans cp JOIN appointments a ON a.id=cp.source_appointment_id JOIN appointment_slots sl ON sl.id=a.slot_id WHERE sl.doctor_id=? AND cp.kind='REFERRAL' AND cp.created_at>=? AND cp.created_at<?) AS referrals",
         [d.id, r.start, r.end, d.id, r.start, r.end, d.id, r.start, r.end],
       );
+      const trainingFees = await providerFeeSummary(tx, d.id, r.start, r.end);
       const [rating] = await rows<{
         reviewCount: number;
         averageRating: number | null;
@@ -420,6 +422,9 @@ demoProviderTools.get("/calendar", async (req, res) => {
           averageRating:
             rating?.averageRating == null ? null : Number(rating.averageRating),
           illustrativeCompletedFeePaise: null,
+          trainingFeeTotalPaise: trainingFees.trainingFeeTotalPaise,
+          trainingFeeRecordedCount: trainingFees.recordedCount,
+          unattributedCompletedCount: trainingFees.unattributedCompletedCount,
         },
         daily,
       };
