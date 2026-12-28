@@ -271,6 +271,15 @@ export function SyntheticMediaRehearsal({
     )
       fail(s);
   }
+  function preferVideoCodec(transceiver: RTCRtpTransceiver) {
+    // Prefer one ordinary video codec when supported; never add audio/data.
+    const vp8 =
+      RTCRtpSender.getCapabilities?.("video")?.codecs.filter(
+        (codec) => codec.mimeType.toLowerCase() === "video/vp8",
+      ) || [];
+    if (vp8.length && typeof transceiver.setCodecPreferences === "function")
+      transceiver.setCodecPreferences(vp8);
+  }
   function createPeer(s: Session) {
     if (s.pc || !active(s)) return;
     const own = generatedVideo();
@@ -278,18 +287,15 @@ export function SyntheticMediaRehearsal({
     s.drawTimer = own.timer;
     const pc = new RTCPeerConnection({ iceServers: [] });
     s.pc = pc;
-    const track = own.stream.getVideoTracks()[0];
-    const transceiver = pc.addTransceiver(track, {
-      direction: "sendrecv",
-      streams: [own.stream],
-    });
-    // Prefer one ordinary video codec when supported; never add an audio/data section.
-    const vp8 =
-      RTCRtpSender.getCapabilities?.("video")?.codecs.filter(
-        (codec) => codec.mimeType.toLowerCase() === "video/vp8",
-      ) || [];
-    if (vp8.length && typeof transceiver.setCodecPreferences === "function")
-      transceiver.setCodecPreferences(vp8);
+    // Only the offerer creates the video media section. The responder must
+    // attach its generated track to the exact offered video transceiver.
+    if (s.room.side === "initiator") {
+      const transceiver = pc.addTransceiver(own.stream.getVideoTracks()[0], {
+        direction: "sendrecv",
+        streams: [own.stream],
+      });
+      preferVideoCodec(transceiver);
+    }
 
     attachVideo(localVideo.current, own.stream);
     pc.onconnectionstatechange = () => updateConnection(s);
@@ -359,6 +365,26 @@ export function SyntheticMediaRehearsal({
       throw Error("Unexpected description");
     await s.pc.setRemoteDescription({ type: signal.kind, sdp: signal.sdp });
     if (!active(s)) return;
+    if (signal.kind === "offer") {
+      const offered = s.pc.getTransceivers();
+      const transceiver = offered[0],
+        track = s.local?.getVideoTracks()[0];
+      if (
+        offered.length !== 1 ||
+        !transceiver ||
+        transceiver.receiver.track.kind !== "video" ||
+        !track ||
+        transceiver.sender.track
+      )
+        throw Error("Expected one offered video section");
+      await transceiver.sender.replaceTrack(track);
+      if (!active(s)) return;
+      // Keep the track in the offered MID instead of adding a second media section.
+      if (s.local && typeof transceiver.sender.setStreams === "function")
+        transceiver.sender.setStreams(s.local);
+      transceiver.direction = "sendrecv";
+      preferVideoCodec(transceiver);
+    }
     s.remoteDescriptionSet = true;
     const pending = s.remoteIce.splice(0);
     for (const ice of pending) {
