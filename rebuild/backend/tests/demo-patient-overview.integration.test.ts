@@ -175,7 +175,7 @@ test("owner list explorer server pagination total sort status literal wildcard a
     root +
     "?kind=records&q=" +
     encodeURIComponent("%_!") +
-    "&status=personal_note&sort=title&limit=1";
+    "&status=patient_note&sort=title&limit=1";
   const one = await a.get(query + "&page=1");
   assert.equal(one.status, 200);
   assert.deepEqual(one.body.data.meta, {
