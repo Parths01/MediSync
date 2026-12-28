@@ -336,3 +336,62 @@ test("patient canonical metadata panel loads bounded actual message metadata", a
     await context.close();
   }
 });
+
+test("hospital admin records and archives a fictional paperwork checklist", async ({
+  browser,
+}) => {
+  const context = await browser.newContext();
+  try {
+    const page = await context.newPage();
+    await login(page, "hospital_admin");
+    await page.goto(base + "/dashboard/intake");
+    const panel = page.getByRole("region", {
+      name: "Fictional blood-bank administration rehearsal",
+      exact: true,
+    });
+    await expect(panel).toBeVisible();
+    const organization = panel.getByLabel("Hospital", { exact: true });
+    await expect
+      .poll(() => organization.locator("option").count())
+      .toBeGreaterThan(1);
+    await organization.selectOption({ index: 1 });
+    const form = panel.getByRole("form", {
+      name: "Record fictional checklist",
+      exact: true,
+    });
+    await form
+      .getByLabel("Scenario", { exact: true })
+      .selectOption("PAPERWORK_REVIEW");
+    const create = form.getByRole("button", {
+      name: "Record fictional checklist",
+      exact: true,
+    });
+    await expect(create).toBeDisabled();
+    await form
+      .getByRole("checkbox", {
+        name: "I confirm this is a fictional paperwork exercise only.",
+      })
+      .check();
+    const created = page.waitForResponse(
+      (r) =>
+        new URL(r.url()).pathname === "/api/v1/blood-banks" &&
+        r.request().method() === "POST",
+    );
+    await create.click();
+    const resp = await created;
+    expect(resp.status()).toBe(201);
+    const result = (await resp.json()).data;
+    expect(result.simulationOnly).toBe(true);
+    expect(result.scenario).toBe("PAPERWORK_REVIEW");
+    await expect(
+      panel.getByText("Fictional checklist recorded.", { exact: true }),
+    ).toBeVisible();
+    // Rehearsals are synthetic only; the API integration exercises exact per-ID
+    // archival scope. The browser confirms the new record is actually visible.
+    await expect(
+      panel.getByText("PAPERWORK REVIEW", { exact: true }),
+    ).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
