@@ -2,7 +2,7 @@
   "info": {
     "name": "MediSync — offline contract collection",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Read-only offline generation from exact checked-in API contracts. No live host, authentication data, clinical data or request execution. All base/origin variables intentionally blank. Configure only approved targets, use manually, and do not run state-changing operations in bulk. Cookie authentication uses the private local cookie jar; do not share/export cookies.\n\nopenapi.json: SHA-256 d8e16b1e1fffe85e8eb254460d12385acb57df3d721edf0b0970e67560df5182\nopenapi.production.json: SHA-256 7014cf386638dcabc46a4522aa8b45efa92df3fa6b8aab2c3960b39899fabb3e\nopenapi.scheduling.json: SHA-256 bd106e7efb1372e1b45abe5478f321ff401b34a6a6dd93f94d084926ffdaf936"
+    "description": "Read-only offline generation from exact checked-in API contracts. No live host, authentication data, clinical data or request execution. All base/origin variables intentionally blank. Configure only approved targets, use manually, and do not run state-changing operations in bulk. Cookie authentication uses the private local cookie jar; do not share/export cookies.\n\nopenapi.json: SHA-256 466854fa2c9880dad88e292665d65b71b9fcdbbc281891b66953762c13789cdc\nopenapi.production.json: SHA-256 7014cf386638dcabc46a4522aa8b45efa92df3fa6b8aab2c3960b39899fabb3e\nopenapi.scheduling.json: SHA-256 bd106e7efb1372e1b45abe5478f321ff401b34a6a6dd93f94d084926ffdaf936"
   },
   "variable": [
     {
@@ -18752,6 +18752,433 @@
                   "variable": []
                 },
                 "description": "Source: openapi.json — GET /api/v1/data-imports\n\nGET /api/v1/data-imports\n\nSynthetic super-admin only; redacted aggregate import receipts, no entity maps or raw records.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: query page (optional) — integer\nquery limit (optional) — integer\nquery q (optional) — string\nquery status (optional) — string; allowed: all, IMPORTED\nquery sort (optional) — string; allowed: recent, oldest, title"
+              },
+              "response": []
+            },
+            {
+              "name": "GET /api/v1/consultations",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/consultations",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "consultations"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  integer"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  integer"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string; allowed: recent, oldest"
+                    },
+                    {
+                      "key": "appointmentId",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  integer"
+                    }
+                  ],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — GET /api/v1/consultations\n\nGET /api/v1/consultations\n\nPatient-owned shared synthetic training metadata only; excludes all clinical content and drafts.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: query page (optional) — integer\nquery limit (optional) — integer\nquery sort (optional) — string; allowed: recent, oldest\nquery appointmentId (optional) — integer"
+              },
+              "response": []
+            },
+            {
+              "name": "GET /api/v1/prescriptions",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/prescriptions",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "prescriptions"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  integer"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  integer"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string; allowed: recent, oldest"
+                    },
+                    {
+                      "key": "appointmentId",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  integer"
+                    }
+                  ],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — GET /api/v1/prescriptions\n\nGET /api/v1/prescriptions\n\nPatient-owned shared synthetic training metadata only; excludes all clinical content and drafts.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: query page (optional) — integer\nquery limit (optional) — integer\nquery sort (optional) — string; allowed: recent, oldest\nquery appointmentId (optional) — integer"
+              },
+              "response": []
+            },
+            {
+              "name": "GET /api/v1/documents",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/documents",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "documents"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  integer"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  integer"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string; allowed: recent, oldest"
+                    },
+                    {
+                      "key": "recordId",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  integer"
+                    }
+                  ],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — GET /api/v1/documents\n\nGET /api/v1/documents\n\nPatient-owned, self-authored synthetic note attachment metadata only; no document contents or titles.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: query page (optional) — integer\nquery limit (optional) — integer\nquery sort (optional) — string; allowed: recent, oldest\nquery recordId (optional) — integer"
+              },
+              "response": []
+            },
+            {
+              "name": "GET /api/v1/messages",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/messages",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "messages"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  integer"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  integer"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string; allowed: recent, oldest"
+                    },
+                    {
+                      "key": "kind",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string; allowed: appointment, support"
+                    },
+                    {
+                      "key": "threadId",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  integer"
+                    },
+                    {
+                      "key": "direction",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string; allowed: sent, received"
+                    }
+                  ],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — GET /api/v1/messages\n\nGET /api/v1/messages\n\nSynthetic patient-owned appointment or consented support metadata; no actual message body.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: query page (optional) — integer\nquery limit (optional) — integer\nquery sort (optional) — string; allowed: recent, oldest\nquery kind (optional) — string; allowed: appointment, support\nquery threadId (optional) — integer\nquery direction (optional) — string; allowed: sent, received"
+              },
+              "response": []
+            },
+            {
+              "name": "GET /api/v1/inventory",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/inventory?organizationId=",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "inventory"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  integer"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  integer"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string; allowed: recent, oldest, title"
+                    },
+                    {
+                      "key": "q",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string"
+                    },
+                    {
+                      "key": "status",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string; allowed: all, UNKNOWN_EXPIRY, EXPIRED, IN_STOCK, OUT_OF_STOCK"
+                    },
+                    {
+                      "key": "organizationId",
+                      "value": "",
+                      "disabled": false,
+                      "description": "Required.  integer"
+                    }
+                  ],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — GET /api/v1/inventory\n\nGET /api/v1/inventory\n\nSynthetic pharmacy membership-scoped non-prescription inventory metadata, not dispensing or live stock.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: query page (optional) — integer\nquery limit (optional) — integer\nquery sort (optional) — string; allowed: recent, oldest, title\nquery q (optional) — string\nquery status (optional) — string; allowed: all, UNKNOWN_EXPIRY, EXPIRED, IN_STOCK, OUT_OF_STOCK\nquery organizationId (required) — integer"
+              },
+              "response": []
+            },
+            {
+              "name": "GET /api/v1/cart",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/cart",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "cart"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  integer"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  integer"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string; allowed: recent, oldest, title"
+                    },
+                    {
+                      "key": "q",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string"
+                    },
+                    {
+                      "key": "status",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string; allowed: all, IN_CART"
+                    }
+                  ],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — GET /api/v1/cart\n\nGET /api/v1/cart\n\nSynthetic patient-owned cart metadata. No actual order, medication or payment.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: query page (optional) — integer\nquery limit (optional) — integer\nquery sort (optional) — string; allowed: recent, oldest, title\nquery q (optional) — string\nquery status (optional) — string; allowed: all, IN_CART"
+              },
+              "response": []
+            },
+            {
+              "name": "GET /api/v1/lab-reports",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/lab-reports",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "lab-reports"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  integer"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  integer"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string; allowed: recent, oldest, title"
+                    },
+                    {
+                      "key": "q",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string"
+                    },
+                    {
+                      "key": "status",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string; allowed: all, DRAFT, SHARED"
+                    },
+                    {
+                      "key": "organizationId",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  integer"
+                    }
+                  ],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — GET /api/v1/lab-reports\n\nGET /api/v1/lab-reports\n\nShared synthetic report metadata for patient; own drafts and shared organization metadata for laboratory technician, organizationId required for technician; never actual clinical content.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: query page (optional) — integer\nquery limit (optional) — integer\nquery sort (optional) — string; allowed: recent, oldest, title\nquery q (optional) — string\nquery status (optional) — string; allowed: all, DRAFT, SHARED\nquery organizationId (optional) — integer"
               },
               "response": []
             }
