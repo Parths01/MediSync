@@ -9,6 +9,8 @@ try {
     "demo_patient_preferences",
     "demo_event_delivery_preferences",
     "demo_event_outbox",
+    "demo_provider_availability_subscriptions",
+    "demo_event_due_sources",
     "demo_hospital_journeys",
     "demo_hospital_journey_events",
     "demo_booking_reviews",

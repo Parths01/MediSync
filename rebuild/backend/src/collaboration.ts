@@ -1,3 +1,4 @@
+import { notifyDemoEventOrLegacy } from "./demo-event-delivery.js";
 import { Router } from "express";
 import { z } from "zod";
 import { createHash } from "node:crypto";
@@ -148,9 +149,11 @@ appointmentMessages.post("/:appointmentId", async (req, res) => {
       [aid, u.id, u.role, b.message],
     );
     await audit(tx, u, "create", "demo_appointment_message", r.insertId);
-    await notify(
+    await notifyDemoEventOrLegacy(
       tx,
       u.role === "patient" ? a.doctorUserId : a.patientId,
+      "NEW_MESSAGE",
+      "appointment:" + r.insertId,
       "Demo appointment message",
       "Open the synthetic appointment thread. No clinical communication implied.",
     );
@@ -289,12 +292,23 @@ for (const [router, table, proj, body, resource] of [
         [rid],
       );
       await audit(tx, u, "share", resource, rid);
-      await notify(
-        tx,
-        a.patientId,
-        "Demo draft shared",
-        "Educational note only; not a diagnosis, prescription or treatment recommendation.",
-      );
+      if (table === "prescription_demo_drafts") {
+        await notifyDemoEventOrLegacy(
+          tx,
+          a.patientId,
+          "PRESCRIPTION_SHARED",
+          rid + ":" + revision,
+          "Demo draft shared",
+          "Educational note only; not a diagnosis, prescription or treatment recommendation.",
+        );
+      } else {
+        await notify(
+          tx,
+          a.patientId,
+          "Demo draft shared",
+          "Educational note only; not a diagnosis, prescription or treatment recommendation.",
+        );
+      }
     });
     send(res, null, "Synthetic draft shared; no official clinical document");
   });
@@ -383,9 +397,11 @@ labReports.patch("/:id/report/:reportId/share", async (req, res) => {
       [reportId],
     );
     await audit(tx, u, "share", "demo_lab_report", reportId);
-    await notify(
+    await notifyDemoEventOrLegacy(
       tx,
       request.patientId,
+      "LAB_REPORT_SHARED",
+      String(reportId),
       "Demo lab metadata shared",
       "Synthetic educational text only, not a clinical laboratory result.",
     );
@@ -472,9 +488,11 @@ supportExtended.patch("/:id/status", async (req, res) => {
         [tid],
       );
     await audit(tx, u, "update_status", "demo_support_ticket", tid);
-    await notify(
+    await notifyDemoEventOrLegacy(
       tx,
       r.ownerId,
+      "SUPPORT_TICKET_UPDATED",
+      tid + ":" + next,
       "Support ticket updated",
       "Review the synthetic support ticket status.",
     );
@@ -531,9 +549,11 @@ supportExtended.post("/:id/messages", async (req, res) => {
     );
     await audit(tx, u, "create", "support_message", r.insertId);
     if (role === "support")
-      await notify(
+      await notifyDemoEventOrLegacy(
         tx,
         t.ownerId,
+        "NEW_MESSAGE",
+        "support:" + r.insertId,
         "Support reply available",
         "Read the ticket conversation.",
       );

@@ -455,7 +455,12 @@ selfAccount.get("/me/export", async (req, res) => {
       ],
       [
         "ownLocalEventPreference",
-        "SELECT enabled,automatic_enabled AS automatic FROM demo_event_delivery_preferences WHERE user_id=?",
+        "SELECT enabled,automatic_enabled AS automatic,appointment_reminders_enabled AS appointmentReminders FROM demo_event_delivery_preferences WHERE user_id=?",
+        [u.id],
+      ],
+      [
+        "ownFictionalProviderAvailabilitySubscriptions",
+        "SELECT doctor_id AS doctorId,created_at AS createdAt FROM demo_provider_availability_subscriptions WHERE patient_id=? ORDER BY doctor_id",
         [u.id],
       ],
       [
@@ -1015,7 +1020,12 @@ selfAccount.post("/me/deactivate", async (req, res) => {
       );
       await execute(
         tx,
-        "UPDATE demo_event_delivery_preferences SET enabled=FALSE,automatic_enabled=FALSE WHERE user_id=?",
+        "UPDATE demo_event_delivery_preferences SET enabled=FALSE,automatic_enabled=FALSE,appointment_reminders_enabled=FALSE WHERE user_id=?",
+        [u.id],
+      );
+      await execute(
+        tx,
+        "DELETE FROM demo_provider_availability_subscriptions WHERE patient_id=?",
         [u.id],
       );
       await execute(

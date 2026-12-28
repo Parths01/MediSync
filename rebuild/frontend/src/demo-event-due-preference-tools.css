@@ -1,0 +1,59 @@
+.edd-panel,
+.edd-list {
+  display: grid;
+  gap: 0.8rem;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.edd-panel h2,
+.edd-panel h3,
+.edd-panel h4,
+.edd-panel p {
+  margin: 0;
+}
+.edd-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+}
+.edd-check {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 0.6rem;
+}
+.edd-check input {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+}
+.edd-list {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+}
+.edd-row {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  border: 1px solid var(--border, #dae5e6);
+  border-radius: 12px;
+  padding: 0.8rem;
+}
+.edd-panel .button,
+.edd-panel a {
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+}
+.edd-panel a {
+  display: flex;
+  align-items: center;
+  color: inherit;
+  text-decoration: underline;
+}
+.edd-panel :focus-visible {
+  outline: 2px solid #08766f;
+  outline-offset: 3px;
+}

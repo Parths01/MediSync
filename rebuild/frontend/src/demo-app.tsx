@@ -153,6 +153,11 @@ const PatientAccessibilityController = lazyPanel(() =>
     (x) => x.PatientAccessibilityController,
   ),
 );
+const DemoEventDuePreferenceTools = lazyPanel(() =>
+  import("./demo-event-due-preference-tools").then(
+    (x) => x.DemoEventDuePreferenceTools,
+  ),
+);
 const DemoEventDeliveryTools = lazyPanel(() =>
   import("./demo-event-delivery-tools").then((x) => x.DemoEventDeliveryTools),
 );
@@ -3649,6 +3654,9 @@ function Notifications() {
           api={api}
           onChanged={l.reload}
         />
+      )}
+      {user?.isDemo && user.role === "patient" && (
+        <DemoEventDuePreferenceTools key={"event-due:" + user.id} api={api} />
       )}
       {user?.isDemo && (
         <NotificationRealtimeTools

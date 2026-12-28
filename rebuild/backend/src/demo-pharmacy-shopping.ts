@@ -1,3 +1,4 @@
+import { notifyDemoEventOrLegacy } from "./demo-event-delivery.js";
 import { Router } from "express";
 import { z } from "zod";
 import { config } from "./config.js";
@@ -367,10 +368,13 @@ demoPharmacyShopping.post("/checkout", async (req, res) => {
       u.id,
     ]);
     await audit(tx, u, "checkout", "demo_pharmacy_checkout", c.insertId);
-    await execute(
+    await notifyDemoEventOrLegacy(
       tx,
-      "INSERT INTO notification_events(user_id,title,body) VALUES(?,'Demo pharmacy requests created','Fictional requests only; no purchase, stock reservation, dispensing or delivery.')",
-      [u.id],
+      u.id,
+      "PHARMACY_REQUEST_UPDATED",
+      "checkout:" + c.insertId,
+      "Demo pharmacy requests created",
+      "Fictional requests only; no purchase, stock reservation, dispensing or delivery.",
     );
     const [created] = await rows<Receipt>(
       tx,
