@@ -1,3 +1,5 @@
+import { useLocale, dateLocale } from "../../i18n/locale-tools";
+import { operationText } from "../../i18n/operation-locale";
 import {
   useCallback,
   useEffect,
@@ -40,15 +42,17 @@ function Times({
   name,
   label,
   defaultValue,
+  disabled,
 }: {
   name: string;
   label: string;
   defaultValue: string;
+  disabled: boolean;
 }) {
   return (
     <label>
       {label}
-      <select name={name} defaultValue={defaultValue}>
+      <select name={name} defaultValue={defaultValue} disabled={disabled}>
         {quarterHours.map((t) => (
           <option key={t}>{t}</option>
         ))}
@@ -57,6 +61,8 @@ function Times({
   );
 }
 export function TheatreRehearsalTools({ api }: { api: Api }) {
+  const { language, t: baseT } = useLocale();
+  const t = (key: string) => operationText(language, key, baseT);
   const [orgs, setOrgs] = useState<Org[]>([]),
     [org, setOrg] = useState("");
   const [theatres, setTheatres] = useState<Page<Theatre> | null>(null),
@@ -172,38 +178,41 @@ export function TheatreRehearsalTools({ api }: { api: Api }) {
     <section
       className="panel ha-panel"
       aria-labelledby="theatre-rehearsal-title"
+      aria-busy={disabled}
+      style={{ minWidth: 0, overflowWrap: "anywhere" }}
     >
       <div className="ha-heading">
         <div>
-          <span className="kicker">Synthetic facility exercise</span>
-          <h2 id="theatre-rehearsal-title">Fictional theatre rehearsal</h2>
+          <span className="kicker">{t("Synthetic facility exercise")}</span>
+          <h2 id="theatre-rehearsal-title">
+            {t("Fictional theatre rehearsal")}
+          </h2>
         </div>
         <button
           className="button outline"
           disabled={disabled || !org}
           onClick={() => void load()}
         >
-          Refresh rehearsals
+          {t("Refresh rehearsals")}
         </button>
       </div>
       <p>
-        Reserved time belongs to a fictional room for nonclinical space, access,
-        and inventory exercises only. This does not schedule surgery,
-        procedures, actual staff or patients, and does not establish readiness
-        or safety.
+        {t(
+          "Reserved time belongs to a fictional room for nonclinical space, access, and inventory exercises only. This does not schedule surgery, procedures, actual staff or patients, and does not establish readiness or safety.",
+        )}
       </p>
       {error && (
         <p className="ha-error" role="alert">
-          {error}
+          {t(error)}
         </p>
       )}
       {notice && (
         <p className="ha-success" role="status">
-          {notice}
+          {t(notice)}
         </p>
       )}
       <label>
-        Rehearsal training organization
+        {t("Rehearsal training organization")}
         <select
           value={org}
           disabled={disabled}
@@ -214,7 +223,7 @@ export function TheatreRehearsalTools({ api }: { api: Api }) {
             setNotice("");
           }}
         >
-          <option value="">Choose training organization</option>
+          <option value="">{t("Choose training organization")}</option>
           {orgs.map((o) => (
             <option key={o.id} value={o.id}>
               {o.name}
@@ -226,11 +235,11 @@ export function TheatreRehearsalTools({ api }: { api: Api }) {
         <>
           <form
             className="ha-form"
-            aria-label="Add fictional theatre"
+            aria-label={t("Add fictional theatre")}
             onSubmit={create}
           >
             <label>
-              Fictional theatre code
+              {t("Fictional theatre code")}
               <input
                 name="theatreCode"
                 pattern="T[0-9]{2,8}"
@@ -247,25 +256,25 @@ export function TheatreRehearsalTools({ api }: { api: Api }) {
                 required
                 disabled={disabled}
               />
-              I confirm this resource is fictional.
+              {t("I confirm this resource is fictional.")}
             </label>
             <button className="button primary" disabled={disabled}>
-              Add fictional theatre
+              {t("Add fictional theatre")}
             </button>
           </form>
-          {loading && <p role="status">Loading scoped rehearsals…</p>}
+          {loading && <p role="status">{t("Loading scoped rehearsals…")}</p>}
           {theatres && (
             <section className="ha-section">
-              <h3>Fictional rehearsal rooms</h3>
+              <h3>{t("Fictional rehearsal rooms")}</h3>
               <div className="ha-list">
-                {theatres.items.map((t) => (
-                  <article className="ha-row" key={t.id}>
-                    Theatre {t.theatreCode}
+                {theatres.items.map((room) => (
+                  <article className="ha-row" key={room.id}>
+                    {t("Theatre")} {room.theatreCode}
                   </article>
                 ))}
               </div>
               {!theatres.items.length && (
-                <p>No fictional rooms on this page.</p>
+                <p>{t("No fictional rooms on this page.")}</p>
               )}
               <div className="ha-actions">
                 <button
@@ -273,34 +282,34 @@ export function TheatreRehearsalTools({ api }: { api: Api }) {
                   disabled={disabled || !theatreAfter}
                   onClick={() => setTheatreAfter(0)}
                 >
-                  First room page
+                  {t("First room page")}
                 </button>
                 <button
                   className="button outline"
                   disabled={disabled || theatres.nextAfterId === null}
                   onClick={() => setTheatreAfter(theatres.nextAfterId!)}
                 >
-                  Next room page
+                  {t("Next room page")}
                 </button>
               </div>
               <form
                 className="ha-form"
-                aria-label="Reserve fictional rehearsal"
+                aria-label={t("Reserve fictional rehearsal")}
                 onSubmit={reserve}
               >
                 <label>
-                  Rehearsal theatre
+                  {t("Rehearsal theatre")}
                   <select name="theatreId" required disabled={disabled}>
-                    <option value="">Choose room</option>
-                    {theatres.items.map((t) => (
-                      <option value={t.id} key={t.id}>
-                        Theatre {t.theatreCode}
+                    <option value="">{t("Choose room")}</option>
+                    {theatres.items.map((room) => (
+                      <option value={room.id} key={room.id}>
+                        {t("Theatre")} {room.theatreCode}
                       </option>
                     ))}
                   </select>
                 </label>
                 <label>
-                  Rehearsal date (IST)
+                  {t("Rehearsal date (IST)")}
                   <input
                     name="rehearsalDate"
                     type="date"
@@ -312,20 +321,22 @@ export function TheatreRehearsalTools({ api }: { api: Api }) {
                 </label>
                 <Times
                   name="startsAt"
-                  label="Rehearsal start (IST)"
+                  label={t("Rehearsal start (IST)")}
                   defaultValue="09:00"
+                  disabled={disabled}
                 />
                 <Times
                   name="endsAt"
-                  label="Rehearsal end (IST)"
+                  label={t("Rehearsal end (IST)")}
                   defaultValue="10:00"
+                  disabled={disabled}
                 />
                 <label>
-                  Rehearsal purpose
+                  {t("Rehearsal purpose")}
                   <select name="purpose" disabled={disabled}>
                     {Object.entries(labels).map(([value, label]) => (
                       <option value={value} key={value}>
-                        {label}
+                        {t(label)}
                       </option>
                     ))}
                   </select>
@@ -337,22 +348,22 @@ export function TheatreRehearsalTools({ api }: { api: Api }) {
                     required
                     disabled={disabled}
                   />
-                  I confirm this is fictional, not a clinical booking.
+                  {t("I confirm this is fictional, not a clinical booking.")}
                 </label>
                 <button
                   className="button primary"
                   disabled={disabled || !theatres.items.length}
                 >
-                  Reserve rehearsal only
+                  {t("Reserve rehearsal only")}
                 </button>
               </form>
             </section>
           )}
           <section className="ha-section">
-            <h3>Rehearsal reservations</h3>
+            <h3>{t("Rehearsal reservations")}</h3>
             <div className="ha-form">
               <label>
-                Rehearsal status
+                {t("Rehearsal status")}
                 <select
                   value={status}
                   disabled={disabled}
@@ -361,13 +372,13 @@ export function TheatreRehearsalTools({ api }: { api: Api }) {
                     setScheduleAfter(0);
                   }}
                 >
-                  <option value="">All</option>
-                  <option value="RESERVED">Reserved</option>
-                  <option value="CANCELLED">Cancelled</option>
+                  <option value="">{t("All")}</option>
+                  <option value="RESERVED">{t("Reserved")}</option>
+                  <option value="CANCELLED">{t("Cancelled")}</option>
                 </select>
               </label>
               <label>
-                Filter rehearsal date
+                {t("Filter rehearsal date")}
                 <input
                   type="date"
                   value={date}
@@ -384,13 +395,23 @@ export function TheatreRehearsalTools({ api }: { api: Api }) {
                 <div className="ha-list">
                   {reservations.items.map((r) => (
                     <article className="ha-row" key={r.id}>
-                      <h4>Theatre {r.theatreCode}</h4>
+                      <h4>
+                        {t("Theatre")} {r.theatreCode}
+                      </h4>
                       <p>
-                        {r.rehearsalDate} · {r.startsAt}–{r.endsAt} IST
+                        {new Intl.DateTimeFormat(dateLocale(language), {
+                          dateStyle: "medium",
+                          timeZone: "UTC",
+                        }).format(
+                          new Date(r.rehearsalDate + "T00:00:00Z"),
+                        )}{" "}
+                        · {r.startsAt}–{r.endsAt} IST
                       </p>
                       <p>
-                        {labels[r.purpose]} ·{" "}
-                        {r.status === "RESERVED" ? "Reserved" : "Cancelled"}
+                        {t(labels[r.purpose] ?? r.purpose)} ·{" "}
+                        {r.status === "RESERVED"
+                          ? t("Reserved")
+                          : t("Cancelled")}
                       </p>
                       {r.status === "RESERVED" && (
                         <button
@@ -405,14 +426,14 @@ export function TheatreRehearsalTools({ api }: { api: Api }) {
                             )
                           }
                         >
-                          Cancel rehearsal
+                          {t("Cancel rehearsal")}
                         </button>
                       )}
                     </article>
                   ))}
                 </div>
                 {!reservations.items.length && (
-                  <p>No reservations match this page.</p>
+                  <p>{t("No reservations match this page.")}</p>
                 )}
                 <div className="ha-actions">
                   <button
@@ -420,14 +441,14 @@ export function TheatreRehearsalTools({ api }: { api: Api }) {
                     disabled={disabled || !scheduleAfter}
                     onClick={() => setScheduleAfter(0)}
                   >
-                    First reservation page
+                    {t("First reservation page")}
                   </button>
                   <button
                     className="button outline"
                     disabled={disabled || reservations.nextAfterId === null}
                     onClick={() => setScheduleAfter(reservations.nextAfterId!)}
                   >
-                    Next reservation page
+                    {t("Next reservation page")}
                   </button>
                 </div>
               </>
