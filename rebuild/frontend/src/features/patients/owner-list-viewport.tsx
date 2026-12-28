@@ -82,6 +82,25 @@ function WindowedRows<T extends Row>({
       tabIndex={0}
       aria-label={text.scroll}
       aria-describedby={hintId}
+      onKeyDown={(event) => {
+        if (
+          event.target !== event.currentTarget ||
+          event.altKey ||
+          event.ctrlKey ||
+          event.metaKey ||
+          event.shiftKey
+        )
+          return;
+        if (event.key !== "Home" && event.key !== "End") return;
+        // Native End targets the current estimated scroll extent (and may
+        // scroll the outer document). Use TanStack's explicit edge commands
+        // so it reconciles the offset as newly mounted rows are measured.
+        event.preventDefault();
+        event.stopPropagation();
+        if (event.key === "End")
+          virtualizer.scrollToEnd({ behavior: "instant" });
+        else virtualizer.scrollToOffset(0, { behavior: "instant" });
+      }}
     >
       <div
         role="list"
