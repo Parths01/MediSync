@@ -155,16 +155,67 @@ export function validLocalCandidate(value: string) {
   }
   return true;
 }
-export function validLocalVideoSdp(value: string) {
+// Exact video RTP extension identifiers from Chromium WebRTC's api/rtp_parameters.h;
+// these are SDP identifiers, not network endpoints. No URI is fetched.
+const videoExtensions = new Set([
+  "urn:ietf:params:rtp-hdrext:toffset",
+  "urn:3gpp:video-orientation",
+  "urn:ietf:params:rtp-hdrext:sdes:mid",
+  "urn:ietf:params:rtp-hdrext:sdes:rtp-stream-id",
+  "urn:ietf:params:rtp-hdrext:sdes:repaired-rtp-stream-id",
+  "http://www.webrtc.org/experiments/rtp-hdrext/abs-send-time",
+  "http://www.webrtc.org/experiments/rtp-hdrext/abs-capture-time",
+  "http://www.webrtc.org/experiments/rtp-hdrext/video-content-type",
+  "http://www.webrtc.org/experiments/rtp-hdrext/video-timing",
+  "http://www.webrtc.org/experiments/rtp-hdrext/generic-frame-descriptor-00",
+  "https://aomediacodec.github.io/av1-rtp-spec/#dependency-descriptor-rtp-header-extension",
+  "http://www.webrtc.org/experiments/rtp-hdrext/video-layers-allocation00",
+  "http://www.ietf.org/id/draft-holmer-rmcat-transport-wide-cc-extensions-01",
+  "http://www.webrtc.org/experiments/rtp-hdrext/transport-wide-cc-02",
+  "http://www.webrtc.org/experiments/rtp-hdrext/playout-delay",
+  "http://www.webrtc.org/experiments/rtp-hdrext/color-space",
+  "http://www.webrtc.org/experiments/rtp-hdrext/video-frame-tracking-id",
+  "http://www.webrtc.org/experiments/rtp-hdrext/corruption-detection",
+]);
+const sdpProblems: readonly (readonly [string, string])[] = [
+  ["m=", "SDP_MEDIA_UNSUPPORTED"],
+  ["o=", "SDP_ORIGIN_UNSUPPORTED"],
+  ["c=", "SDP_CONNECTION_UNSUPPORTED"],
+  ["a=extmap:", "SDP_EXTMAP_UNSUPPORTED"],
+  ["a=rtcp-fb:", "SDP_RTCP_FB_UNSUPPORTED"],
+  ["a=rtcp:", "SDP_RTCP_UNSUPPORTED"],
+  ["a=rtpmap:", "SDP_CODEC_UNSUPPORTED"],
+  ["a=fmtp:", "SDP_FMTP_UNSUPPORTED"],
+  ["a=msid-semantic:", "SDP_MSID_SEMANTIC_UNSUPPORTED"],
+  ["a=msid:", "SDP_MSID_UNSUPPORTED"],
+  ["a=ssrc-group:", "SDP_SSRC_GROUP_UNSUPPORTED"],
+  ["a=ssrc:", "SDP_SSRC_UNSUPPORTED"],
+  ["a=ice-options:", "SDP_ICE_OPTIONS_UNSUPPORTED"],
+  ["a=ice-ufrag:", "SDP_ICE_UFRAG_UNSUPPORTED"],
+  ["a=ice-pwd:", "SDP_ICE_PASSWORD_UNSUPPORTED"],
+  ["a=fingerprint:", "SDP_FINGERPRINT_UNSUPPORTED"],
+  ["a=setup:", "SDP_DTLS_SETUP_UNSUPPORTED"],
+  ["a=mid:", "SDP_MID_UNSUPPORTED"],
+  ["a=group:", "SDP_BUNDLE_GROUP_UNSUPPORTED"],
+];
+function sdpLineProblem(line: string) {
+  // Return a fixed category only. Never include the submitted line, URI, IP,
+  // fingerprint, credentials, session identifiers, or unrecognized attribute name.
+  return (
+    sdpProblems.find(([prefix]) => line.startsWith(prefix))?.[1] ??
+    "SDP_ATTRIBUTE_UNSUPPORTED"
+  );
+}
+export function localVideoSdpProblem(value: string): string | null {
   if (
     Buffer.byteLength(value, "utf8") > 16384 ||
     /[^\x20-\x7e\r\n]/.test(value) ||
     /\r(?!\n)/.test(value)
   )
-    return false;
+    return "SDP_SIZE_OR_ENCODING";
   const lines = value.replace(/\r\n/g, "\n").trimEnd().split("\n");
   if (lines.length > 180 || lines.some((x) => x.length > 1024 || !x))
-    return false;
+    return "SDP_LINE_BOUNDS";
   const singleton = new Set<string>();
   const required = [
     "v",
@@ -187,59 +238,60 @@ export function validLocalVideoSdp(value: string) {
   };
   for (const line of lines) {
     if (/^v=0$/.test(line)) {
-      if (!once("v")) return false;
+      if (!once("v")) return "SDP_DUPLICATE_REQUIRED_FIELD";
       continue;
     }
     if (/^o=- \d{1,25} \d{1,25} IN IP4 127\.0\.0\.1$/.test(line)) {
-      if (!once("o")) return false;
+      if (!once("o")) return "SDP_DUPLICATE_REQUIRED_FIELD";
       continue;
     }
     if (line === "s=-") {
-      if (!once("s")) return false;
+      if (!once("s")) return "SDP_DUPLICATE_REQUIRED_FIELD";
       continue;
     }
     if (line === "t=0 0") {
-      if (!once("t")) return false;
+      if (!once("t")) return "SDP_DUPLICATE_REQUIRED_FIELD";
       continue;
     }
     if (/^m=video 9 UDP\/TLS\/RTP\/SAVPF(?: \d{1,3}){1,64}$/.test(line)) {
-      if (!once("m")) return false;
+      if (!once("m")) return "SDP_DUPLICATE_REQUIRED_FIELD";
       continue;
     }
     if (
       /^c=IN (?:IP4 (?:0\.0\.0\.0|127\.0\.0\.1)|IP6 (?:::|::1))$/.test(line)
     ) {
-      if (!once("c")) return false;
+      if (!once("c")) return "SDP_DUPLICATE_REQUIRED_FIELD";
       continue;
     }
     if (
       /^a=fingerprint:sha-256 (?:[A-Fa-f0-9]{2}:){31}[A-Fa-f0-9]{2}$/.test(line)
     ) {
-      if (!once("fingerprint")) return false;
+      if (!once("fingerprint")) return "SDP_DUPLICATE_REQUIRED_FIELD";
       continue;
     }
     if (/^a=ice-ufrag:[A-Za-z0-9+/]{4,64}$/.test(line)) {
-      if (!once("ice-ufrag")) return false;
+      if (!once("ice-ufrag")) return "SDP_DUPLICATE_REQUIRED_FIELD";
       continue;
     }
     if (/^a=ice-pwd:[A-Za-z0-9+/]{22,128}$/.test(line)) {
-      if (!once("ice-pwd")) return false;
+      if (!once("ice-pwd")) return "SDP_DUPLICATE_REQUIRED_FIELD";
       continue;
     }
     if (line === "a=mid:0") {
-      if (!once("mid")) return false;
+      if (!once("mid")) return "SDP_DUPLICATE_REQUIRED_FIELD";
       continue;
     }
     if (line === "a=rtcp-mux") {
-      if (!once("rtcp-mux")) return false;
+      if (!once("rtcp-mux")) return "SDP_DUPLICATE_REQUIRED_FIELD";
       continue;
     }
     if (/^a=setup:(actpass|active|passive)$/.test(line)) {
-      if (!once("setup")) return false;
+      if (!once("setup")) return "SDP_DUPLICATE_REQUIRED_FIELD";
       continue;
     }
     if (line.startsWith("a=candidate:")) {
-      if (!validLocalCandidate(line.slice(2))) return false;
+      if (!validLocalCandidate(line.slice(2)))
+        return "SDP_CANDIDATE_UNSUPPORTED";
       continue;
     }
     if (
@@ -254,12 +306,11 @@ export function validLocalVideoSdp(value: string) {
       )
     )
       continue;
-    if (
-      /^a=extmap:\d{1,3}(?:\/(?:sendonly|recvonly|sendrecv|inactive))? (?:urn:[A-Za-z0-9:._-]+|https?:\/\/(?:www\.)?(?:webrtc\.org|ietf\.org|aomedia\.org)\/[A-Za-z0-9/._#-]+)$/.test(
+    const extension =
+      /^a=extmap:\d{1,3}(?:\/(?:sendonly|recvonly|sendrecv|inactive))? ([^ ]+)$/.exec(
         line,
-      )
-    )
-      continue;
+      );
+    if (extension && videoExtensions.has(extension[1]!)) continue;
     if (
       /^a=rtpmap:\d{1,3} (?:VP8|VP9|H264|AV1|H265|rtx|red|ulpfec|flexfec-03)\/90000$/i.test(
         line,
@@ -272,6 +323,7 @@ export function validLocalVideoSdp(value: string) {
       )
     )
       continue;
+    if (line === "a=rtcp-fb:* ack ccfb") continue;
     if (/^a=fmtp:\d{1,3} [A-Za-z0-9=;,+/._ -]{1,512}$/.test(line)) continue;
     if (/^a=ssrc-group:(?:FID|FEC-FR|SIM)(?: \d{1,10}){2,8}$/.test(line))
       continue;
@@ -283,10 +335,16 @@ export function validLocalVideoSdp(value: string) {
       continue;
     if (/^a=msid:[A-Za-z0-9+/_=-]{1,100} [A-Za-z0-9+/_=-]{1,100}$/.test(line))
       continue;
-    return false;
+    return sdpLineProblem(line);
   }
-  return required.every((x) => singleton.has(x));
+  return required.every((x) => singleton.has(x))
+    ? null
+    : "SDP_REQUIRED_FIELD_MISSING";
 }
+export function validLocalVideoSdp(value: string) {
+  return localVideoSdpProblem(value) === null;
+}
+
 type Appointment = { patientId: number; doctorId: number };
 async function appointment(tx: Sql, aid: number) {
   const [a] = await rows<Appointment>(
@@ -483,15 +541,25 @@ demoWebrtc.post("/:id/poll", async (req, res) => {
 demoWebrtc.post("/:id/signal", async (req, res) => {
   const aid = id.parse(req.params.id),
     b = signalBody.parse(req.body);
-  if (
+  const signalProblem =
     b.signal.kind === "ice"
-      ? !validLocalCandidate(b.signal.candidate)
-      : !validLocalVideoSdp(b.signal.sdp) ||
-        (b.signal.kind === "offer"
-          ? !/(?:^|\n)a=setup:actpass\r?(?:\n|$)/.test(b.signal.sdp)
-          : !/(?:^|\n)a=setup:(?:active|passive)\r?(?:\n|$)/.test(b.signal.sdp))
-  )
-    fail(400, "Only bounded local video-only signaling permitted");
+      ? validLocalCandidate(b.signal.candidate)
+        ? null
+        : "ICE_CANDIDATE_UNSUPPORTED"
+      : (localVideoSdpProblem(b.signal.sdp) ??
+        ((b.signal.kind === "offer"
+          ? /(?:^|\n)a=setup:actpass\r?(?:\n|$)/
+          : /(?:^|\n)a=setup:(?:active|passive)\r?(?:\n|$)/
+        ).test(b.signal.sdp)
+          ? null
+          : "SDP_DTLS_ROLE_UNSUPPORTED"));
+  if (signalProblem)
+    fail(
+      400,
+      "Only bounded local video-only signaling permitted (" +
+        signalProblem +
+        ")",
+    );
   await operate(req, aid, (a, r) => {
     if (!r) fail(409, "Rehearsal expired; rejoin explicitly");
     usePeer(r, a.side, a.peer, b.rehearsalId);

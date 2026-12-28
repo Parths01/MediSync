@@ -6,7 +6,11 @@ import request from "supertest";
 import { createApp } from "../src/app.js";
 import { config } from "../src/config.js";
 import { pool, rows, execute } from "../src/database.js";
-import { validLocalCandidate, validLocalVideoSdp } from "../src/demo-webrtc.js";
+import {
+  validLocalCandidate,
+  validLocalVideoSdp,
+  localVideoSdpProblem,
+} from "../src/demo-webrtc.js";
 if (
   config.NODE_ENV !== "test" ||
   config.DB_NAME !== "medisync_rebuild_test" ||
@@ -126,6 +130,8 @@ const sdp = (setup: string) =>
     "a=mid:0",
     "a=sendrecv",
     "a=rtcp-mux",
+    "a=extmap:11 https://aomediacodec.github.io/av1-rtp-spec/#dependency-descriptor-rtp-header-extension",
+    "a=rtcp-fb:* ack ccfb",
     "a=rtpmap:96 VP8/90000",
     "a=rtcp-fb:96 nack pli",
   ].join("\r\n") + "\r\n";
@@ -138,6 +144,24 @@ const ice = {
 };
 test("strict SDP and ICE reject audio/data channels, external addresses and remote relay", () => {
   assert.ok(validLocalVideoSdp(sdp("actpass")));
+  assert.equal(
+    localVideoSdpProblem(
+      sdp("actpass").replace(
+        "https://aomediacodec.github.io/av1-rtp-spec/#dependency-descriptor-rtp-header-extension",
+        "https://unknown.invalid/raw-identifier",
+      ),
+    ),
+    "SDP_EXTMAP_UNSUPPORTED",
+  );
+  assert.equal(
+    localVideoSdpProblem(sdp("actpass").replace("m=video", "m=audio")),
+    "SDP_MEDIA_UNSUPPORTED",
+  );
+  assert.equal(
+    localVideoSdpProblem(sdp("actpass") + "a=arbitrary-raw-token:secret\r\n"),
+    "SDP_ATTRIBUTE_UNSUPPORTED",
+  );
+
   assert.ok(validLocalCandidate(ice.candidate));
   assert.ok(
     validLocalCandidate(
