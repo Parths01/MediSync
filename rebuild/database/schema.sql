@@ -57,7 +57,7 @@ CREATE TABLE IF NOT EXISTS health_measurements (
  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, patient_id BIGINT UNSIGNED NOT NULL,
  metric ENUM('weight','heart_rate','blood_glucose','temperature','oxygen_saturation','sleep','water','steps','systolic_bp','diastolic_bp') NOT NULL,
  value DECIMAL(10,3) NOT NULL, unit VARCHAR(24) NOT NULL, measured_at DATETIME NOT NULL, source ENUM('patient_entered','clinician_verified') NOT NULL DEFAULT 'patient_entered',
- created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, CHECK(value>=0), FOREIGN KEY(patient_id) REFERENCES users(id), INDEX(patient_id,metric,measured_at)
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, CHECK(value>=0), FOREIGN KEY(patient_id) REFERENCES users(id), INDEX(patient_id,metric,measured_at), INDEX ix_owner_measurement_source_time(patient_id,source,measured_at,id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 CREATE TABLE IF NOT EXISTS medication_reminders (
  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,patient_id BIGINT UNSIGNED NOT NULL,medicine_name VARCHAR(160) NOT NULL,

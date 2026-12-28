@@ -187,7 +187,7 @@ test("owner-only fixed fictional profile, strict inputs and independent existing
   assert.equal((await owner.get(base)).status, 401);
 });
 
-test("dedicated synthetic load account has 240 actual private note metadata rows and deterministic deep page", async () => {
+test("dedicated synthetic load account has 240 notes and 240 own measurements with deterministic deep pages", async () => {
   const generatedPassword = process.env.DEMO_PASSWORD;
   assert.ok(generatedPassword, "Generated CI synthetic password required");
   const email = "load_patient@demo.invalid",
@@ -228,6 +228,31 @@ test("dedicated synthetic load account has 240 actual private note metadata rows
       "Demo administrative note fixture only. No actual health information.",
     ]),
   );
+  const loadValues = Array.from({ length: 240 }, (_, i) => i + 1);
+  await execute(
+    pool,
+    "INSERT INTO health_measurements(patient_id,metric,value,unit,measured_at,source) VALUES " +
+      loadValues
+        .map(
+          () =>
+            "(?, 'steps', ?, 'steps', DATE_ADD('2026-12-01 00:00:00',INTERVAL ? SECOND),'patient_entered')",
+        )
+        .join(","),
+    loadValues.flatMap((v) => [uid, v, v]),
+  );
+  await execute(
+    pool,
+    "INSERT INTO health_measurements(patient_id,metric,value,unit,measured_at,source) VALUES(?,'steps',999,'steps','2026-12-01 00:00:00','clinician_verified')",
+    [uid],
+  );
+  const indexes = await rows<{ columnName: string }>(
+    pool,
+    "SELECT COLUMN_NAME AS columnName FROM information_schema.statistics WHERE table_schema=DATABASE() AND table_name='health_measurements' AND index_name='ix_owner_measurement_source_time' ORDER BY SEQ_IN_INDEX",
+  );
+  assert.deepEqual(
+    indexes.map((x) => x.columnName),
+    ["patient_id", "source", "measured_at", "id"],
+  );
   assert.equal(
     (
       await agent
@@ -238,15 +263,13 @@ test("dedicated synthetic load account has 240 actual private note metadata rows
     200,
   );
   const read = (page: number) =>
-    agent
-      .get("/api/v1/demo-owner-lists")
-      .query({
-        kind: "records",
-        page,
-        limit: 10,
-        sort: "title",
-        q: "Demo load row",
-      });
+    agent.get("/api/v1/demo-owner-lists").query({
+      kind: "records",
+      page,
+      limit: 10,
+      sort: "title",
+      q: "Demo load row",
+    });
   for (const page of [1, 19]) {
     const res = await read(page);
     assert.equal(res.status, 200);
@@ -266,6 +289,30 @@ test("dedicated synthetic load account has 240 actual private note metadata rows
       ),
     );
     assert.match(res.headers["cache-control"], /no-store/);
+    const measurement = await agent
+      .get("/api/v1/demo-owner-lists")
+      .query({ kind: "measurements", page, limit: 10, sort: "oldest" });
+    assert.equal(measurement.status, 200);
+    assert.deepEqual(measurement.body.data.meta, {
+      page,
+      limit: 10,
+      total: 240,
+      hasMore: true,
+    });
+    assert.equal(
+      measurement.body.data.items[0].observedAt,
+      new Date(Date.UTC(2026, 11, 1, 0, 0, (page - 1) * 10 + 1))
+        .toISOString()
+        .replace(".000Z", "Z"),
+    );
+    assert.ok(
+      measurement.body.data.items.every(
+        (x: Record<string, unknown>) =>
+          Object.keys(x).sort().join(",") === "id,observedAt,status,title" &&
+          x.status === "RECORDED",
+      ),
+    );
+    assert.match(measurement.headers["cache-control"], /no-store/);
   }
   assert.equal(
     (await agent.post("/api/v1/auth/logout").set("Origin", origin).send({}))

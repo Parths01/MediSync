@@ -150,3 +150,9 @@ This is a persistent, tested synthetic education/portfolio application with a re
 - The query-kind validator derives its vocabulary from the typed SQL catalog; OpenAPI, offline Postman and English/Hindi/Marathi/Gujarati list labels follow the expanded contract.
 - Actual non-production, non-demo account registration writes a single owner-only in-app account notice atomically with account/profile creation. Duplicate signup cannot create another receipt; cross-owner read is denied. No synthetic event, email or production signup activation.
 - Unit, real MySQL owner-isolation and real-browser exercise coverage added; exact CI and normal main promotion required. Partial A006/A113/A121/A147 progress only; frozen outcomes unchanged.
+
+## P30 candidate: measured owner-list performance
+
+- Add one composite measurement source/time index, scoped by patient and source, with guarded migration replay; no private response caching.
+- Expand the isolated CI load fixture by 240 basic patient-entered measurements and an excluded clinician-source row. New 300-GET workload checks exact first/deep metadata pagination, timestamp order, redaction and no-store; no claim of production capacity. Prior 240-GET measurements are a different workload.
+- Exact CI needed; partial A160 only.

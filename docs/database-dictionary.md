@@ -145,7 +145,7 @@ Constraints/indexes: `FOREIGN KEY(user_id) REFERENCES users(id)`; `INDEX(user_id
 | `source` | `ENUM('patient_entered','clinician_verified') NOT NULL DEFAULT 'patient_entered'` |
 | `created_at` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
 
-Constraints/indexes: `CHECK(value>=0)`; `FOREIGN KEY(patient_id) REFERENCES users(id)`; `INDEX(patient_id,metric,measured_at)`.
+Constraints/indexes: `CHECK(value>=0)`; `FOREIGN KEY(patient_id) REFERENCES users(id)`; `INDEX(patient_id,metric,measured_at)`; `INDEX ix_owner_measurement_source_time(patient_id,source,measured_at,id)`.
 
 ### `medication_reminders`
 

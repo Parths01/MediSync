@@ -1,6 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { rehearsalConfig, stats } from "../../scripts/demo-load-rehearsal.mjs";
+import {
+  rehearsalConfig,
+  stats,
+  measurementList,
+} from "../../scripts/demo-load-rehearsal.mjs";
 const env = {
   NODE_ENV: "test",
   DB_NAME: "medisync_rebuild_test",
@@ -54,4 +58,32 @@ test("actual sample summary nearest-rank percentiles and failure categories", ()
     errors: { HTTP_STATUS: 1, TIMEOUT: 1 },
   });
   assert.equal(stats([]).p95Ms, null);
+});
+
+test("measurement load shape checks exact deep timestamps, owner total and redacted metadata", () => {
+  const d = {
+    kind: "measurements",
+    meta: { page: 19, limit: 10, total: 240, hasMore: true },
+    items: Array.from({ length: 10 }, (_, i) => ({
+      id: i + 1,
+      title: "Fictional patient-entered measurement",
+      status: "RECORDED",
+      observedAt: new Date(Date.UTC(2026, 11, 1, 0, 0, 181 + i))
+        .toISOString()
+        .replace(".000Z", "Z"),
+    })),
+  };
+  assert.equal(measurementList(d, 19), true);
+  assert.equal(measurementList(d, 1), false);
+  assert.equal(
+    measurementList({ ...d, meta: { ...d.meta, total: 241 } }, 19),
+    false,
+  );
+  assert.equal(
+    measurementList(
+      { ...d, items: d.items.map((x) => ({ ...x, value: 123 })) },
+      19,
+    ),
+    false,
+  );
 });

@@ -552,7 +552,7 @@ test("non-demo accounts cannot create synthetic service requests", async () => {
       email: uid + "-normal@example.test",
       password: pw,
     });
-  assert.notEqual(retry.status, 201);
+  assert.equal(retry.status, 409);
   assert.equal(
     (await nonDemo.get("/api/v1/notifications")).body.data.filter(
       (item: { title: string }) =>
