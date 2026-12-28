@@ -1,6 +1,7 @@
 """Smoke the running local deployment without printing credentials or records."""
 
 from http.cookiejar import CookieJar
+import gzip
 import json
 from pathlib import Path
 import time
@@ -19,8 +20,10 @@ if not 1024 <= port <= 65535:
 origin = f"http://localhost:{port}"
 opener = build_opener(HTTPCookieProcessor(CookieJar()))
 
-def request(path, body=None):
+def request(path, body=None, *, accept_gzip=False):
     headers = {"Origin": origin, "Accept": "application/json"}
+    if accept_gzip:
+        headers["Accept-Encoding"] = "gzip"
     if body is not None:
         headers["Content-Type"] = "application/json"
     return opener.open(
@@ -33,6 +36,19 @@ def request(path, body=None):
 def read_json(path, body=None):
     with request(path, body) as response:
         return json.load(response)
+
+def compressed_json(path):
+    with request(path, accept_gzip=True) as response:
+        assert response.headers.get("Content-Encoding") == "gzip", "Public taxonomy was not compressed"
+        assert "accept-encoding" in ",".join(response.headers.get_all("Vary", [])).lower(), "Missing encoding variance"
+        return json.loads(gzip.decompress(response.read()))
+
+
+def private_json(path, body=None):
+    with request(path, body, accept_gzip=True) as response:
+        assert not response.headers.get("Content-Encoding"), "Private response must not be compressed"
+        return json.load(response)
+
 
 for attempt in range(45):
     try:
@@ -48,15 +64,36 @@ else:
 
 with request("/") as response:
     assert "MediSync" in response.read().decode(), "SPA shell missing"
-assert read_json("/api/v1/specialties").get("success"), "Proxy API failed"
+plain_specialties = read_json("/api/v1/specialties")
+assert plain_specialties.get("success"), "Proxy API failed"
+compressed_specialties = compressed_json("/api/v1/specialties")
+assert compressed_specialties == plain_specialties, "Compressed specialty taxonomy differed"
+assert isinstance(compressed_specialties.get("data"), list)
+assert all(set(item) == {"id", "name"} and isinstance(item["name"], str)
+           for item in compressed_specialties["data"]), "Unexpected specialty taxonomy"
+options_path = "/api/v1/demo-advanced-search/options"
+options = compressed_json(options_path)
+assert options == read_json(options_path), "Compressed options taxonomy differed"
+assert options.get("success"), "Public options missing"
+taxonomy = options["data"]
+assert set(taxonomy) == {"cities", "categories", "specialties"}, "Unexpected options schema"
+assert taxonomy["categories"] == [
+    "doctor", "hospital", "pharmacy", "laboratory", "insurer", "medicine",
+    "lab_test", "article",
+]
+assert all(set(item) == {"city"} and isinstance(item["city"], str)
+           for item in taxonomy["cities"]), "Unexpected city taxonomy"
+assert taxonomy["specialties"] == compressed_specialties["data"]
+assert private_json("/health/ready")["data"]["status"] == "ready"
+
 assert read_json("/api-docs").get("openapi"), "OpenAPI documentation route missing"
 
-result = read_json("/api/v1/auth/login", {
+result = private_json("/api/v1/auth/login", {
     "email": "patient@demo.invalid",
     "password": values["DEMO_PASSWORD"],
 })
 assert result.get("success"), "Synthetic login failed"
-who = read_json("/api/v1/auth/me")
+who = private_json("/api/v1/auth/me")
 assert who.get("success") and who.get("data", {}).get("isDemo"), "Demo session failed"
-assert read_json("/api/v1/auth/logout", {}).get("success"), "Synthetic logout failed"
-print("Demo deployment smoke passed (SPA, readiness, API, OpenAPI, synthetic login/logout).")
+assert private_json("/api/v1/auth/logout", {}).get("success"), "Synthetic logout failed"
+print("Demo deployment smoke passed (SPA, readiness, public taxonomy gzip, uncompressed synthetic login/session/logout, OpenAPI).")
