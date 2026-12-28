@@ -931,11 +931,14 @@ export async function snapshot(conn) {
     throw e;
   }
 }
+// Only migration-seeded, immutable reference catalogs may be populated.
+// They must match the authenticated archive exactly before any restore write.
+const RESTORE_REFERENCE_BASELINES = new Set(["specialties", "demo_coupons"]);
 async function emptyBaseline(conn, meta, manifest) {
   const data = new Map(manifest.tables.map((t) => [t.name, t]));
   for (const t of meta.tableInfo) {
     if (t.name === "schema_migrations") continue;
-    if (t.name === "specialties") {
+    if (RESTORE_REFERENCE_BASELINES.has(t.name)) {
       const baseline = await readRows(conn, t, MAX_TOTAL_ROWS);
       gate(same(baseline, data.get(t.name)), "REFERENCE_BASELINE_MISMATCH");
     } else gate((await countRows(conn, t.name)) === 0, "TARGET_NOT_FRESH");
@@ -975,7 +978,7 @@ export async function restoreSnapshot(conn, manifest) {
   try {
     await emptyBaseline(conn, meta, manifest);
     for (const t of manifest.tables) {
-      if (t.name === "specialties") continue; // fresh taxonomy seeded by migrator, proven identical
+      if (RESTORE_REFERENCE_BASELINES.has(t.name)) continue; // exact reference baseline already verified
       const sql =
         "INSERT INTO " +
         ident(t.name) +

@@ -128,6 +128,23 @@ env -i PATH="$PATH" HOME="$HOME" node --env-file="$state/migrate.env" scripts/mi
 printf "CREATE USER 'medisync_restore'@'%%' IDENTIFIED BY '%s' REQUIRE SSL; GRANT SELECT, INSERT ON \`medisync\\\\_rebuild\\\\_test\`.* TO 'medisync_restore'@'%%'; DROP USER 'medisync_restore_migrator'@'%%';\n" "$writerpw" |
  d exec -i "$name" sh -ec 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql --protocol=socket -uroot' >/dev/null
 rm -- "$state/migrate.env"
+# A validly encrypted but changed seeded catalog must be rejected before writes.
+catalog_bad="$base/catalog-mismatch.aead"
+node --input-type=module - "$artifact" "$key" "$catalog_bad" <<'JS'
+import {readArtifact,keyFile,makeManifest,encryptManifest,writeArtifact} from "./scripts/demo-backup-common.mjs";
+const [source,keyPath,dst]=process.argv.slice(2);
+const key=await keyFile(keyPath);
+try{
+  const {manifest}=await readArtifact(source,key);
+  const t=manifest.tables.find(t=>t.name==="demo_coupons");
+  const idx=t?.columns.indexOf("label") ?? -1;
+  if(!t?.rows.length||idx<0)throw Error("Synthetic catalog regression fixture missing");
+  t.rows[0][idx]="Changed fictional exercise label";
+  await writeArtifact(dst,encryptManifest(makeManifest(manifest),key));
+}finally{key.fill(0)}
+JS
+if catalog_out=$(node scripts/demo-restore.mjs --apply "$catalog_bad" "$key" "$state"); then echo 'Modified reference catalog unexpectedly accepted.'; exit 1; fi
+[[ "$catalog_out" == *REFERENCE_BASELINE_MISMATCH* ]] || { echo 'Reference catalog mismatch regression failed.'; exit 1; }
 # Construct an authenticated test-only artifact with an impossible FK to prove
 # real SQL rollback (without changing the original encrypted archive).
 node --input-type=module - "$artifact" "$key" "$bad" <<'JS'
