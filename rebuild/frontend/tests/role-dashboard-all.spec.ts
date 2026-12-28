@@ -156,6 +156,13 @@ test("all ten synthetic roles have scoped dashboard, profile, security, notifica
         }
         await page.goto(base + "/dashboard");
         await expect(panel).toBeVisible();
+        // Capture the actual authorized desktop links while the sidebar is visible.
+        // On phones the drawer is closed and its accessibility tree is hidden.
+        const authorizedHrefs = await sidebar
+          .locator("a[href]")
+          .evaluateAll((items) =>
+            items.map((node) => node.getAttribute("href")),
+          );
         await page.setViewportSize({ width: 390, height: 844 });
         const bottom = page.getByRole("navigation", {
           name: "Mobile quick navigation",
@@ -176,9 +183,9 @@ test("all ten synthetic roles have scoped dashboard, profile, security, notifica
           .getByRole("link")
           .evaluateAll((items) => items.map((x) => x.getAttribute("href")));
         for (const href of hrefs)
-          await expect(sidebar.locator('a[href="' + href + '"]')).toHaveCount(
-            1,
-          );
+          expect(
+            authorizedHrefs.filter((allowed) => allowed === href),
+          ).toHaveLength(1);
         if (role === "patient") {
           await bottom
             .getByRole("link", { name: "Notifications", exact: true })
