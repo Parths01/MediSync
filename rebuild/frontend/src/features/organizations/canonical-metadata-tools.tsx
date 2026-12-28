@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { useLocale } from "../../i18n/locale-tools";
+import { useLocale, dateLocale } from "../../i18n/locale-tools";
+import { operationText } from "../../i18n/operation-locale";
 import "../patients/owner-list-explorer.css";
 
 type Api = <T>(
@@ -66,7 +67,8 @@ export function CanonicalMetadataTools({
   api: Api;
   role: string;
 }) {
-  const { t } = useLocale();
+  const { t: baseT, language } = useLocale();
+  const t = (key: string) => operationText(language, key, baseT);
   const kinds = choices[role] ?? [];
   const [kind, setKind] = useState<Kind>(kinds[0] ?? "documents");
   const [orgs, setOrgs] = useState<Organization[]>([]),
@@ -297,7 +299,14 @@ export function CanonicalMetadataTools({
                       {t("Size in bytes")}: {x.sizeBytes}
                     </span>
                   )}
-                  <span>{x.createdAt ?? x.observedAt}</span>
+                  <span>
+                    {x.createdAt || x.observedAt
+                      ? new Intl.DateTimeFormat(dateLocale(language), {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                        }).format(new Date((x.createdAt ?? x.observedAt)!))
+                      : ""}
+                  </span>
                 </article>
               ))}
             </div>

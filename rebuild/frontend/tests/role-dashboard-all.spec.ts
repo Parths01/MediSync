@@ -300,3 +300,39 @@ test("new synthetic canonical list, coupon exercise and theatre room UIs use act
     await h.close();
   }
 });
+
+test("patient canonical metadata panel loads bounded actual message metadata", async ({
+  browser,
+}) => {
+  const context = await browser.newContext();
+  try {
+    const page = await context.newPage();
+    await login(page, "patient");
+    await page.goto(base + "/dashboard");
+    const panel = page.getByRole("region", {
+      name: "Scoped training metadata",
+      exact: true,
+    });
+    await expect(panel).toBeVisible();
+    await panel.getByLabel("List", { exact: true }).selectOption("messages");
+    const result = page.waitForResponse(
+      (r) => new URL(r.url()).pathname === "/api/v1/messages",
+    );
+    await panel
+      .getByRole("button", { name: "Load metadata", exact: true })
+      .click();
+    const res = await result;
+    expect(res.ok()).toBeTruthy();
+    const data = (await res.json()).data;
+    expect(data.simulationOnly).toBe(true);
+    expect(data.items.length).toBeLessThanOrEqual(10);
+    expect(data.items.every((x: object) => !Object.hasOwn(x, "body"))).toBe(
+      true,
+    );
+    await expect(panel.getByRole("status")).toContainText(
+      "matching metadata records",
+    );
+  } finally {
+    await context.close();
+  }
+});
