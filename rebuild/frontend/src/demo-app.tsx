@@ -140,6 +140,11 @@ const NavigationHelpTools = lazyPanel(() =>
 const HospitalJourneyTools = lazyPanel(() =>
   import("./hospital-journey-tools").then((x) => x.HospitalJourneyTools),
 );
+const PatientDemographicTrainingTools = lazyPanel(() =>
+  import("./patient-demographic-training-tools").then(
+    (x) => x.PatientDemographicTrainingTools,
+  ),
+);
 const PatientPreferencesTools = lazyPanel(() =>
   import("./patient-preference-tools").then((x) => x.PatientPreferencesTools),
 );
@@ -3295,6 +3300,7 @@ function ProfilePage() {
         <>
           <PatientProfileTools api={api} download={downloadProfileSummary} />
           <PatientPreferencesTools api={api} onChanged={l.reload} />
+          <PatientDemographicTrainingTools api={api} />
           <DemoVaccinationTools api={api} />
         </>
       )}

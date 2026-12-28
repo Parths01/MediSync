@@ -15,6 +15,7 @@ try {
     "demo_navigation_queries",
     "demo_navigation_sources",
     "demo_provider_fee_exercises",
+    "demo_patient_demographics",
     "demo_pharmacy_wishlist",
     "demo_pharmacy_cart",
     "demo_pharmacy_checkouts",

@@ -1,0 +1,87 @@
+.pdt-panel,
+.pdt-form,
+.pdt-linked {
+  display: grid;
+  gap: 0.8rem;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.pdt-panel h2,
+.pdt-panel h3,
+.pdt-panel p,
+.pdt-panel dl {
+  margin: 0;
+}
+.pdt-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.pdt-avatar {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+  border: 1px solid rgba(8, 118, 113, 0.28);
+  padding: 0.85rem;
+  border-radius: 12px;
+}
+.pdt-avatar svg {
+  flex: none;
+}
+.pdt-grid,
+.pdt-linked dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 0.7rem;
+  min-width: 0;
+}
+.pdt-grid label {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+  font-weight: 600;
+}
+.pdt-grid select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+}
+.pdt-form .button,
+.pdt-head .button {
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+}
+.pdt-check {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+}
+.pdt-check input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.pdt-linked {
+  border-top: 1px solid rgba(100, 116, 139, 0.25);
+  padding-top: 1rem;
+}
+.pdt-linked dl > div {
+  border: 1px solid rgba(100, 116, 139, 0.25);
+  border-radius: 10px;
+  padding: 0.65rem;
+  min-width: 0;
+}
+.pdt-linked dd {
+  margin: 0.25rem 0 0;
+  font-weight: 700;
+}
+.pdt-panel :focus-visible {
+  outline: 2px solid #08766f;
+  outline-offset: 3px;
+}
