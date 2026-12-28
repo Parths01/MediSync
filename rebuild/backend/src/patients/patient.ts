@@ -45,10 +45,11 @@ patients.get("/profile", async (req, res) => {
   const u = current(req, "patient");
   const [p] = await rows(
     pool,
-    "SELECT phone,city,preferred_language AS preferredLanguage FROM patient_profiles WHERE user_id=?",
+    "SELECT u.display_name AS displayName,p.phone,p.city,COALESCE(p.preferred_language,'en') AS preferredLanguage FROM users u LEFT JOIN patient_profiles p ON p.user_id=u.id WHERE u.id=? AND u.role='patient' AND u.is_active=TRUE",
     [u.id],
   );
-  send(res, p || { phone: null, city: null, preferredLanguage: "en" });
+  if (!p) fail(403, "Account inactive");
+  send(res, p);
 });
 patients.patch("/profile", async (req, res) => {
   const u = current(req, "patient");
@@ -58,14 +59,39 @@ patients.patch("/profile", async (req, res) => {
         .string()
         .trim()
         .regex(/^\+?[0-9 -]{7,20}$/)
+        .refine((v) => {
+          const digits = v.replace(/[^0-9]/g, "");
+          return digits.length >= 7 && digits.length <= 15;
+        }, "Enter 7 to 15 phone digits")
         .nullable(),
+      displayName: z
+        .string()
+        .trim()
+        .min(2)
+        .max(120)
+        .refine(
+          (v) =>
+            Array.from(v).every((c) => {
+              const n = c.charCodeAt(0);
+              return n >= 32 && n !== 127;
+            }),
+          "Display name contains unsupported characters",
+        )
+        .optional(),
       city: z.string().trim().max(100).nullable(),
       preferredLanguage: z.enum(["en", "hi", "gu", "mr"]),
     })
     .strict()
     .parse(req.body);
-  await transaction(async (tx) => {
+  const displayName = await transaction(async (tx) => {
     await lockActivePatient(tx, u.id);
+    if (b.displayName !== undefined) {
+      await execute(
+        tx,
+        "UPDATE users SET display_name=? WHERE id=? AND role='patient' AND is_active=TRUE",
+        [b.displayName, u.id],
+      );
+    }
     await execute(
       tx,
       "INSERT INTO patient_profiles(user_id,phone,city,preferred_language) VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE phone=VALUES(phone),city=VALUES(city),preferred_language=VALUES(preferred_language)",
@@ -77,8 +103,15 @@ patients.patch("/profile", async (req, res) => {
         "INSERT INTO demo_ui_preferences(user_id,language) VALUES(?,?) ON DUPLICATE KEY UPDATE language=VALUES(language)",
         [u.id, b.preferredLanguage],
       );
+    const [account] = await rows<{ displayName: string }>(
+      tx,
+      "SELECT display_name AS displayName FROM users WHERE id=?",
+      [u.id],
+    );
+    if (!account) fail(403, "Account inactive");
+    return account.displayName;
   });
-  send(res, b, "Profile updated");
+  send(res, { ...b, displayName }, "Profile updated");
 });
 health.get("/", async (req, res) => {
   const u = current(req, "patient");

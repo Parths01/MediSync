@@ -53,7 +53,42 @@ const workload = [
     private: true,
     valid: (d) => longList(d, 19, "Demo load row 181"),
   },
+  {
+    key: "own_measurement_list_first",
+    path: "/api/v1/demo-owner-lists?kind=measurements&sort=oldest&page=1&limit=10",
+    private: true,
+    valid: (d) => measurementList(d, 1),
+  },
+  {
+    key: "own_measurement_list_deep",
+    path: "/api/v1/demo-owner-lists?kind=measurements&sort=oldest&page=19&limit=10",
+    private: true,
+    valid: (d) => measurementList(d, 19),
+  },
 ];
+export function measurementList(d, expectedPage) {
+  const start = (expectedPage - 1) * 10 + 1;
+  return (
+    d?.kind === "measurements" &&
+    d.meta?.page === expectedPage &&
+    d.meta?.limit === 10 &&
+    d.meta?.total === 240 &&
+    d.meta?.hasMore === true &&
+    Array.isArray(d.items) &&
+    d.items.length === 10 &&
+    d.items.every(
+      (x, i) =>
+        x &&
+        Object.keys(x).sort().join(",") === "id,observedAt,status,title" &&
+        x.status === "RECORDED" &&
+        x.title === "Fictional patient-entered measurement" &&
+        x.observedAt ===
+          new Date(Date.UTC(2026, 11, 1, 0, 0, start + i))
+            .toISOString()
+            .replace(".000Z", "Z"),
+    )
+  );
+}
 function longList(d, expectedPage, firstTitle) {
   return (
     d?.kind === "records" &&

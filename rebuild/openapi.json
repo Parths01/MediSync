@@ -2078,7 +2078,7 @@
                       "type": "string"
                     },
                     "data": {
-                      "$ref": "#/components/schemas/Profile"
+                      "$ref": "#/components/schemas/ProfileResult"
                     }
                   },
                   "required": [
@@ -2160,7 +2160,7 @@
                       "type": "string"
                     },
                     "data": {
-                      "$ref": "#/components/schemas/Profile"
+                      "$ref": "#/components/schemas/ProfileResult"
                     }
                   },
                   "required": [
@@ -57145,7 +57145,11 @@
                             "journey",
                             "vaccinations",
                             "policies",
-                            "claims"
+                            "claims",
+                            "healthgoals",
+                            "descriptivegoals",
+                            "measurementreminders",
+                            "measurements"
                           ]
                         },
                         "items": {
@@ -57261,7 +57265,11 @@
                 "journey",
                 "vaccinations",
                 "policies",
-                "claims"
+                "claims",
+                "healthgoals",
+                "descriptivegoals",
+                "measurementreminders",
+                "measurements"
               ]
             }
           },
@@ -59098,7 +59106,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "pattern": "^\\+?[0-9 -]{7,20}$"
+                "pattern": "^(?=(?:\\D*\\d){7,15}\\D*$)\\+?[0-9 -]{7,20}$"
               },
               {
                 "type": "null"
@@ -59125,6 +59133,12 @@
               "gu",
               "mr"
             ]
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120,
+            "description": "Self-managed display name, not legal identity verification. Control characters rejected."
           }
         },
         "required": [
@@ -72009,6 +72023,57 @@
           "appointmentReminders",
           "savedProviders",
           "hasMore"
+        ],
+        "additionalProperties": false
+      },
+      "ProfileResult": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\+?[0-9 -]{7,20}$",
+                "description": "Existing stored phone may predate new digit-count validation; no OTP verification."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "preferredLanguage": {
+            "type": "string",
+            "enum": [
+              "en",
+              "hi",
+              "gu",
+              "mr"
+            ]
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120,
+            "description": "Self-managed display name, not legal identity verification. Control characters rejected."
+          }
+        },
+        "required": [
+          "phone",
+          "city",
+          "preferredLanguage",
+          "displayName"
         ],
         "additionalProperties": false
       }

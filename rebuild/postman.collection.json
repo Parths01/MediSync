@@ -2,7 +2,7 @@
   "info": {
     "name": "MediSync — offline contract collection",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Read-only offline generation from exact checked-in API contracts. No live host, authentication data, clinical data or request execution. All base/origin variables intentionally blank. Configure only approved targets, use manually, and do not run state-changing operations in bulk. Cookie authentication uses the private local cookie jar; do not share/export cookies.\n\nopenapi.json: SHA-256 a47bac660be32baa7c9d89c6c193ef4cdc294d22fade7a13c0b144855779e2db\nopenapi.production.json: SHA-256 7014cf386638dcabc46a4522aa8b45efa92df3fa6b8aab2c3960b39899fabb3e\nopenapi.scheduling.json: SHA-256 bd106e7efb1372e1b45abe5478f321ff401b34a6a6dd93f94d084926ffdaf936"
+    "description": "Read-only offline generation from exact checked-in API contracts. No live host, authentication data, clinical data or request execution. All base/origin variables intentionally blank. Configure only approved targets, use manually, and do not run state-changing operations in bulk. Cookie authentication uses the private local cookie jar; do not share/export cookies.\n\nopenapi.json: SHA-256 08bf1337618c481bb97b6a4aadb4e7f8c9a5729e8188ec5cedf2ebea182e6d46\nopenapi.production.json: SHA-256 7014cf386638dcabc46a4522aa8b45efa92df3fa6b8aab2c3960b39899fabb3e\nopenapi.scheduling.json: SHA-256 bd106e7efb1372e1b45abe5478f321ff401b34a6a6dd93f94d084926ffdaf936"
   },
   "variable": [
     {
@@ -1686,7 +1686,7 @@
                   "query": [],
                   "variable": []
                 },
-                "description": "Source: openapi.json — PATCH /api/v1/patients/profile\n\nPATCH /patients/profile\n\nPatient, owner For demo patient, language synchronizes UI preference en/hi/mr/gu.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: header Origin (required) — string\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\nphone (required) — schema-defined\ncity (required) — schema-defined\npreferredLanguage (required) — string; allowed: en, hi, gu, mr",
+                "description": "Source: openapi.json — PATCH /api/v1/patients/profile\n\nPATCH /patients/profile\n\nPatient, owner For demo patient, language synchronizes UI preference en/hi/mr/gu.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: header Origin (required) — string\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\nphone (required) — schema-defined\ncity (required) — schema-defined\npreferredLanguage (required) — string; allowed: en, hi, gu, mr\ndisplayName (optional) — string; Self-managed display name, not legal identity verification. Control characters rejected.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"phone\": null,\n  \"city\": null,\n  \"preferredLanguage\": null\n}",
@@ -17068,7 +17068,7 @@
                       "key": "kind",
                       "value": "",
                       "disabled": false,
-                      "description": "Required.  string; allowed: appointments, records, notifications, reminders, support, invoices, pharmacy, laboratory, insurance, intake, journey, vaccinations, policies, claims"
+                      "description": "Required.  string; allowed: appointments, records, notifications, reminders, support, invoices, pharmacy, laboratory, insurance, intake, journey, vaccinations, policies, claims, healthgoals, descriptivegoals, measurementreminders, measurements"
                     },
                     {
                       "key": "q",
@@ -17115,7 +17115,7 @@
                   ],
                   "variable": []
                 },
-                "description": "Source: openapi.json — GET /api/v1/demo-owner-lists\n\nGET /api/v1/demo-owner-lists\n\nSynthetic demo only; unavailable in either restricted production profile. Active own fictional patient, strict list kind and optional literal escaped title query; status must belong to selected kind or all. Sort stable recent/oldest/title; paired inclusive IST dates at most367 days. SQL total and page actual own metadata only, no attachment/body/clinical data.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: query kind (required) — string; allowed: appointments, records, notifications, reminders, support, invoices, pharmacy, laboratory, insurance, intake, journey, vaccinations, policies, claims\nquery q (optional) — string\nquery status (optional) — string\nquery sort (optional) — string; allowed: recent, oldest, title\nquery page (optional) — integer\nquery limit (optional) — integer\nquery from (optional) — string\nquery to (optional) — string"
+                "description": "Source: openapi.json — GET /api/v1/demo-owner-lists\n\nGET /api/v1/demo-owner-lists\n\nSynthetic demo only; unavailable in either restricted production profile. Active own fictional patient, strict list kind and optional literal escaped title query; status must belong to selected kind or all. Sort stable recent/oldest/title; paired inclusive IST dates at most367 days. SQL total and page actual own metadata only, no attachment/body/clinical data.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: query kind (required) — string; allowed: appointments, records, notifications, reminders, support, invoices, pharmacy, laboratory, insurance, intake, journey, vaccinations, policies, claims, healthgoals, descriptivegoals, measurementreminders, measurements\nquery q (optional) — string\nquery status (optional) — string\nquery sort (optional) — string; allowed: recent, oldest, title\nquery page (optional) — integer\nquery limit (optional) — integer\nquery from (optional) — string\nquery to (optional) — string"
               },
               "response": []
             },

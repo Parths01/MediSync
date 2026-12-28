@@ -22,6 +22,10 @@ const kinds = {
   vaccinations: "Fictional vaccination plans",
   policies: "Fictional policy tracking",
   claims: "Fictional claim exercises",
+  healthgoals: "Fictional health goals",
+  descriptivegoals: "Fictional descriptive goals",
+  measurementreminders: "Fictional measurement reminders",
+  measurements: "Fictional patient-entered measurements",
 } as const;
 type Kind = keyof typeof kinds;
 type Result = {
@@ -236,7 +240,16 @@ export function OwnerListExplorer({ api }: { api: Api }) {
             <div className="ole-results">
               {result.items.map((x) => (
                 <article key={String(x.id)}>
-                  <strong>{x.title}</strong>
+                  <strong>
+                    {[
+                      "healthgoals",
+                      "descriptivegoals",
+                      "measurementreminders",
+                      "measurements",
+                    ].includes(result.kind)
+                      ? t(x.title)
+                      : x.title}
+                  </strong>
                   <span>
                     {t(x.status.replaceAll("_", " "))} ·{" "}
                     {new Intl.DateTimeFormat(dateLocale(language), {

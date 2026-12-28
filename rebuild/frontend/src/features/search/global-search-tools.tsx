@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, X, ArrowRight } from "lucide-react";
 import "./global-search-tools.css";
+import { useLocale } from "../../i18n/locale-tools";
 
 type Api = <T>(path: string, method?: string, data?: unknown) => Promise<T>;
 type Match = {
@@ -83,6 +84,7 @@ export function GlobalSearchTools({
   api: Api;
   privateEnabled: boolean;
 }) {
+  const { t } = useLocale();
   const navigate = useNavigate(),
     trigger = useRef<HTMLButtonElement>(null),
     dialog = useRef<HTMLDialogElement>(null),
@@ -200,12 +202,12 @@ export function GlobalSearchTools({
         className="button outline global-search-trigger"
         ref={trigger}
         aria-keyshortcuts="Control+K Meta+K"
-        title="Keyboard shortcut: Control or Command + K"
+        title={t("Keyboard shortcut: Control or Command + K")}
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >
         <Search size={18} aria-hidden="true" />
-        <span className="global-search-text">Search</span>
+        <span className="global-search-text">{t("Search")}</span>
       </button>
       <dialog
         className="global-search-dialog"
@@ -219,21 +221,22 @@ export function GlobalSearchTools({
       >
         <div className="global-search-heading">
           <div>
-            <span className="kicker">Actual directory results</span>
-            <h2 id="global-search-heading">Search MediSync</h2>
+            <span className="kicker">{t("Actual directory results")}</span>
+            <h2 id="global-search-heading">{t("Search MediSync")}</h2>
           </div>
           <button
             className="icon-button"
             type="button"
-            aria-label="Close search"
+            aria-label={t("Close search")}
             onClick={close}
           >
             <X />
           </button>
         </div>
         <p>
-          Search listed directory entries or your own synthetic workspace. No
-          location tracking or map service is used.
+          {t(
+            "Search listed directory entries or your own synthetic workspace. No location tracking or map service is used.",
+          )}
         </p>
         <form
           className="global-search-filter"
@@ -245,10 +248,10 @@ export function GlobalSearchTools({
         >
           {privateEnabled && (
             <label>
-              Search scope
+              {t("Search scope")}
               <select
                 value={scope}
-                aria-label="Search scope"
+                aria-label={t("Search scope")}
                 onChange={(e) => {
                   setScope(e.target.value as Scope);
                   setCategory("all");
@@ -257,15 +260,15 @@ export function GlobalSearchTools({
                   setExpanded(false);
                 }}
               >
-                <option value="public">Public directory</option>
-                <option value="private">My private workspace</option>
+                <option value="public">{t("Public directory")}</option>
+                <option value="private">{t("My private workspace")}</option>
               </select>
             </label>
           )}
           <label>
-            Category
+            {t("Category")}
             <select
-              aria-label="Search category"
+              aria-label={t("Search category")}
               value={category}
               onChange={(e) => {
                 setCategory(e.target.value);
@@ -276,14 +279,14 @@ export function GlobalSearchTools({
               {(scope === "private" ? privateCategories : publicCategories).map(
                 (c) => (
                   <option key={c} value={c}>
-                    {labels[c]}
+                    {t(labels[c])}
                   </option>
                 ),
               )}
             </select>
           </label>
           <label className="global-search-input">
-            Search terms
+            {t("Search terms")}
             <input
               ref={input}
               value={query}
@@ -291,8 +294,8 @@ export function GlobalSearchTools({
               maxLength={100}
               placeholder={
                 scope === "private"
-                  ? "Search titles in your own workspace"
-                  : "Search names, specialties or cities"
+                  ? t("Search titles in your own workspace")
+                  : t("Search names, specialties or cities")
               }
               onChange={(e) => {
                 setQuery(e.target.value);
@@ -306,32 +309,41 @@ export function GlobalSearchTools({
             disabled={query.trim().length < 2}
             type="submit"
           >
-            Search results
+            {t("Search results")}
           </button>
         </form>
         <div className="global-search-status" aria-live="polite" role="status">
           {query.trim().length < 2
-            ? "Enter at least two characters."
+            ? t("Enter at least two characters.")
             : loading
-              ? "Searching…"
+              ? t("Searching…")
               : data
                 ? data.items.length === 0
-                  ? "No matching results."
+                  ? t("No matching results.")
                   : data.items.length +
-                    " matching result" +
-                    (data.items.length === 1 ? "" : "s") +
-                    (expanded ? " on this page." : " in suggestions.")
+                    " " +
+                    t(
+                      expanded
+                        ? data.items.length === 1
+                          ? "matching result on this page."
+                          : "matching results on this page."
+                        : data.items.length === 1
+                          ? "matching result in suggestions."
+                          : "matching results in suggestions.",
+                    )
                 : ""}
         </div>
         {error && (
           <div className="feedback error" role="alert">
-            {error}
+            {t(error)}
           </div>
         )}
         {data && data.items.length > 0 && (
           <ul
             className="global-search-list"
-            aria-label={expanded ? "Search results" : "Search suggestions"}
+            aria-label={
+              expanded ? t("Search results") : t("Search suggestions")
+            }
           >
             {data.items.map((r) => {
               const href = safeHref(r, scope);
@@ -351,9 +363,9 @@ export function GlobalSearchTools({
                     <div>
                       <strong>{r.title}</strong>
                       <small>
-                        {labels[r.category] || r.category} · {r.subtitle}
+                        {t(labels[r.category] || r.category)} · {r.subtitle}
                       </small>
-                      {r.isDemo && <span className="badge">Demo</span>}
+                      {r.isDemo && <span className="badge">{t("Demo")}</span>}
                     </div>
                     <ArrowRight size={18} />
                   </button>
@@ -372,7 +384,7 @@ export function GlobalSearchTools({
                 setPage(1);
               }}
             >
-              Show more search results
+              {t("Show more search results")}
             </button>
           ) : null)}
         {expanded && data && (
@@ -382,15 +394,17 @@ export function GlobalSearchTools({
               disabled={page <= 1 || loading}
               onClick={() => setPage((p) => p - 1)}
             >
-              Previous page
+              {t("Previous page")}
             </button>
-            <span>Page {page}</span>
+            <span>
+              {t("Page")} {page}
+            </span>
             <button
               className="button outline"
               disabled={!data.hasMore || page >= 20 || loading}
               onClick={() => setPage((p) => p + 1)}
             >
-              Next page
+              {t("Next page")}
             </button>
           </div>
         )}

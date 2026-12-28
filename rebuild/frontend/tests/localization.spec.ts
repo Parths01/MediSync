@@ -158,6 +158,17 @@ test("Gujarati selected interface labels, anonymous and account preferences, and
   await expect(
     page.getByRole("option", { name: "ગુજરાતી", exact: true }),
   ).toHaveAttribute("lang", "gu");
+  await page.locator(".global-search-trigger").click();
+  const search = page.getByRole("dialog", { name: "MediSync માં શોધો" });
+  await expect(search).toBeVisible();
+  await expect(
+    search.getByRole("combobox", { name: "શોધ શ્રેણી" }),
+  ).toBeVisible();
+  await expect(search.getByRole("status")).toContainText(
+    "ઓછામાં ઓછા બે અક્ષરો દાખલ કરો.",
+  );
+  await search.getByRole("button", { name: "શોધ બંધ કરો" }).click();
+  await expect(search).not.toBeVisible();
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     expect(
@@ -214,6 +225,17 @@ test("Gujarati selected interface labels, anonymous and account preferences, and
     await expect(list.getByRole("status").first()).toContainText(
       "મેળ ખાતા રેકોર્ડ",
     );
+    await page.goto(base + "/dashboard/profile");
+    await expect(
+      page.getByRole("heading", { name: "તમારી પ્રોફાઇલ.", exact: true }),
+    ).toBeVisible();
+    await expect(page.getByLabel("ફોન નંબર", { exact: false })).toBeVisible();
+    await expect(
+      page.getByLabel("દર્શાવવાનું નામ", { exact: false }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "ફેરફારો સાચવો", exact: true }),
+    ).toBeVisible();
 
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("lang", "gu");

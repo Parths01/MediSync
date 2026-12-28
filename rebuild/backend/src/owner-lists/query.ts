@@ -4,22 +4,12 @@ import { domains } from "./catalog.js";
 import { fail } from "../http/errors.js";
 export const ownerListQuery = z
   .object({
-    kind: z.enum([
-      "appointments",
-      "records",
-      "notifications",
-      "reminders",
-      "support",
-      "invoices",
-      "pharmacy",
-      "laboratory",
-      "insurance",
-      "intake",
-      "journey",
-      "vaccinations",
-      "policies",
-      "claims",
-    ]),
+    kind: z.enum(
+      Object.keys(domains) as [
+        keyof typeof domains,
+        ...(keyof typeof domains)[],
+      ],
+    ),
     q: z.string().trim().min(1).max(100).optional(),
     status: z.string().min(1).max(32).default("all"),
     sort: z.enum(["recent", "oldest", "title"]).default("recent"),

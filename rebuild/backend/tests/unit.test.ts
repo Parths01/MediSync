@@ -425,3 +425,15 @@ test("owner list service validation rejects unknown filters, invalid domain stat
   assert.throws(() => parseOwnerListQuery({ kind: "records", page: "101" }));
   assert.equal(literalSearch("literal %_!"), "%literal !%!_!!%");
 });
+
+test("new owner metadata domains enforce the exact status vocabulary", () => {
+  for (const [kind, status] of [
+    ["healthgoals", "ACTIVE"],
+    ["descriptivegoals", "ARCHIVED"],
+    ["measurementreminders", "DISABLED"],
+    ["measurements", "RECORDED"],
+  ]) {
+    assert.equal(parseOwnerListQuery({ kind, status }).kind, kind);
+    assert.throws(() => parseOwnerListQuery({ kind, status: "NO_SHOW" }));
+  }
+});
