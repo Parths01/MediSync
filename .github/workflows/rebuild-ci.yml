@@ -1,7 +1,7 @@
 name: MediSync rebuild checks
 on:
   push:
-    branches: [rival/medisync-rebuild, rival/medisync-production-candidate, rival/medisync-scheduling-candidate, rival/medisync-operations-candidate, rival/medisync-sample-candidate, rival/medisync-completion-p1, rival/medisync-completion-p2, rival/medisync-completion-p3, rival/medisync-completion-p4, rival/medisync-completion-p5, rival/medisync-completion-p6, rival/medisync-completion-p7, rival/medisync-completion-p8, rival/medisync-completion-p9, rival/medisync-completion-p10, rival/medisync-completion-p11, rival/medisync-completion-p12, rival/medisync-completion-p13, rival/medisync-completion-p14, rival/medisync-completion-p15, rival/medisync-completion-p16, rival/medisync-completion-p17, rival/medisync-completion-p18, rival/medisync-completion-p19, rival/medisync-completion-p20, main]
+    branches: [rival/medisync-rebuild, rival/medisync-production-candidate, rival/medisync-scheduling-candidate, rival/medisync-operations-candidate, rival/medisync-sample-candidate, "rival/medisync-completion-p*", main]
     paths: ["rebuild/**", ".github/workflows/rebuild-ci.yml", "README.md", "rebuild.mk"]
   workflow_dispatch:
 permissions:
@@ -257,6 +257,8 @@ jobs:
           docker compose -p "medisync-demo-ci-$GITHUB_RUN_ID" --env-file docker/.env.demo -f docker-compose.demo.yaml up -d --build web
       - name: Smoke local deployment
         run: python3 docker/smoke-demo.py
+      - name: Actual disposable database outage and recovery
+        run: bash docker/rehearse-db-outage.sh "medisync-demo-ci-$GITHUB_RUN_ID"
       - name: Remove only this run's isolated containers and volumes
         if: always()
         run: |
