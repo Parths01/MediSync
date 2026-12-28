@@ -1,3 +1,4 @@
+import { legacyApiNotice } from "./http/legacy-compatibility.js";
 import { demoProviderFeeExercises } from "./providers/demo-provider-fee-exercises.js";
 import { demoOwnerLists } from "./owner-lists/demo-owner-lists.js";
 import { demoPatientDemographics } from "./patients/demo-patient-demographics.js";
@@ -6,7 +7,10 @@ import { demoWebrtc } from "./messaging/demo-webrtc.js";
 import { demoNavigationHelp } from "./search/demo-navigation-help.js";
 import { demoBookingReview } from "./scheduling/demo-booking-review.js";
 import { demoHospitalJourney } from "./organizations/demo-hospital-journey.js";
-import { demoEventDelivery, demoEventStatus } from "./messaging/demo-event-delivery.js";
+import {
+  demoEventDelivery,
+  demoEventStatus,
+} from "./messaging/demo-event-delivery.js";
 import { demoPatientPreferences } from "./patients/demo-patient-preferences.js";
 import { demoQueueStatusRouter } from "./jobs/demo-queue.js";
 import { demoRoleDashboard } from "./admin/demo-role-dashboard.js";
@@ -26,7 +30,10 @@ import { demoReminderCompletion } from "./patients/demo-reminder-completion.js";
 import { demoDescriptiveHealth } from "./patients/demo-descriptive-health.js";
 import { demoPharmacyShopping } from "./organizations/demo-pharmacy-shopping.js";
 import { demoLabPackages } from "./organizations/demo-lab-packages.js";
-import { demoSecurity, demoVaccination } from "./patients/demo-security-vaccination.js";
+import {
+  demoSecurity,
+  demoVaccination,
+} from "./patients/demo-security-vaccination.js";
 import { demoHospitalAdmin } from "./organizations/demo-hospital-admin.js";
 import { demoLabAssignment } from "./organizations/demo-lab-assignment.js";
 import { demoPharmacySupply } from "./organizations/demo-pharmacy-supply.js";
@@ -36,8 +43,14 @@ import {
   insurancePolicies,
   insuranceClaims,
 } from "./organizations/demo-insurance-tracking.js";
-import { adminReports, supportWorkflowAnalytics } from "./admin/admin-reports.js";
-import { demoReadiness, demoBilling } from "./organizations/demo-readiness-billing.js";
+import {
+  adminReports,
+  supportWorkflowAnalytics,
+} from "./admin/admin-reports.js";
+import {
+  demoReadiness,
+  demoBilling,
+} from "./organizations/demo-readiness-billing.js";
 import {
   demoDirectoryMatch,
   demoQueueEstimates,
@@ -47,9 +60,15 @@ import {
   demoRealtimeNotificationPreference,
 } from "./messaging/demo-realtime.js";
 import { uiPreferences, profileTools } from "./accounts/profile-tools.js";
-import { providerCalendar, demoCheckin } from "./scheduling/calendar-checkin.js";
+import {
+  providerCalendar,
+  demoCheckin,
+} from "./scheduling/calendar-checkin.js";
 import { operationalTools } from "./organizations/operational-tools.js";
-import { supportWorkflow, adminOperations } from "./messaging/support-workflow.js";
+import {
+  supportWorkflow,
+  adminOperations,
+} from "./messaging/support-workflow.js";
 import {
   articleLibrary,
   articleSchedules,
@@ -57,14 +76,23 @@ import {
 } from "./content/editorial-extended.js";
 import { search } from "./search/search.js";
 import { notificationDelivery } from "./messaging/inapp-delivery.js";
-import { healthExtended, remindersExtended } from "./patients/patient-extended.js";
+import {
+  healthExtended,
+  remindersExtended,
+} from "./patients/patient-extended.js";
 import { productionScheduling } from "./production/production-scheduling.js";
 import express from "express";
 import { fileURLToPath } from "node:url";
 import { productionAccount } from "./production/production-account.js";
-import { productionApiAllowed, isApiLike } from "./production/production-policy.js";
+import {
+  productionApiAllowed,
+  isApiLike,
+} from "./production/production-policy.js";
 import { mfaRouter } from "./accounts/mfa-router.js";
-import { accountActions, type SandboxMail } from "./accounts/account-actions.js";
+import {
+  accountActions,
+  type SandboxMail,
+} from "./accounts/account-actions.js";
 import { integrations } from "./integrations/integrations.js";
 import { readFile } from "node:fs/promises";
 import { favorites } from "./search/favorites.js";
@@ -74,7 +102,11 @@ import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import { rateLimit } from "express-rate-limit";
 import { auth } from "./accounts/auth.js";
-import { doctors, appointments, availability } from "./scheduling/appointments.js";
+import {
+  doctors,
+  appointments,
+  availability,
+} from "./scheduling/appointments.js";
 import {
   patients,
   health,
@@ -498,6 +530,7 @@ export function createApp(
   app.use("/api/v1/support", supportExtended);
   app.use("/api/v1/support", support);
   app.use("/api/v1/consents", consents);
+  app.use(legacyApiNotice);
   app.use((_req, _res, next) => {
     try {
       fail(404, "Route not found or integration not enabled");

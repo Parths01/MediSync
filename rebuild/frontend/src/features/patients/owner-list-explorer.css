@@ -47,3 +47,12 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Server paging still bounds the DOM. Skip expensive rendering below the
+   viewport without removing records from keyboard or accessibility navigation. */
+@supports (content-visibility: auto) {
+  .ole-results article {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 76px;
+  }
+}

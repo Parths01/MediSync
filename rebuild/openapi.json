@@ -57149,7 +57149,11 @@
                             "healthgoals",
                             "descriptivegoals",
                             "measurementreminders",
-                            "measurements"
+                            "measurements",
+                            "familyprofiles",
+                            "familymarkers",
+                            "passportshares",
+                            "pharmacycheckouts"
                           ]
                         },
                         "items": {
@@ -57269,7 +57273,11 @@
                 "healthgoals",
                 "descriptivegoals",
                 "measurementreminders",
-                "measurements"
+                "measurements",
+                "familyprofiles",
+                "familymarkers",
+                "passportshares",
+                "pharmacycheckouts"
               ]
             }
           },
@@ -58712,6 +58720,641 @@
             }
           }
         ]
+      }
+    },
+    "/api/v1/patient/profile": {
+      "patch": {
+        "operationId": "patch_api_v1_patient_profile_retired",
+        "tags": [
+          "Retired legacy routes"
+        ],
+        "summary": "Retired PATCH /api/v1/patient/profile",
+        "description": "Development-only notice. No old ID, session, data, or write is forwarded. Successor: PATCH /api/v1/patients/profile.",
+        "deprecated": true,
+        "security": [],
+        "responses": {
+          "410": {
+            "description": "Retired incompatible legacy API; no records or actions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "description": "Fixed successor path; use the new contract and authentication.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin or workflow denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Restricted production or unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact approved development client origin."
+          }
+        ]
+      }
+    },
+    "/api/v1/patient/appointments": {
+      "get": {
+        "operationId": "get_api_v1_patient_appointments_retired",
+        "tags": [
+          "Retired legacy routes"
+        ],
+        "summary": "Retired GET /api/v1/patient/appointments",
+        "description": "Development-only notice. No old ID, session, data, or write is forwarded. Successor: GET /api/v1/appointments.",
+        "deprecated": true,
+        "security": [],
+        "responses": {
+          "410": {
+            "description": "Retired incompatible legacy API; no records or actions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "description": "Fixed successor path; use the new contract and authentication.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin or workflow denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Restricted production or unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "post_api_v1_patient_appointments_retired",
+        "tags": [
+          "Retired legacy routes"
+        ],
+        "summary": "Retired POST /api/v1/patient/appointments",
+        "description": "Development-only notice. No old ID, session, data, or write is forwarded. Successor: POST /api/v1/appointments.",
+        "deprecated": true,
+        "security": [],
+        "responses": {
+          "410": {
+            "description": "Retired incompatible legacy API; no records or actions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "description": "Fixed successor path; use the new contract and authentication.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin or workflow denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Restricted production or unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact approved development client origin."
+          }
+        ]
+      }
+    },
+    "/api/v1/patient/history": {
+      "get": {
+        "operationId": "get_api_v1_patient_history_retired",
+        "tags": [
+          "Retired legacy routes"
+        ],
+        "summary": "Retired GET /api/v1/patient/history",
+        "description": "Development-only notice. No old ID, session, data, or write is forwarded. Successor: GET /api/v1/medical-records.",
+        "deprecated": true,
+        "security": [],
+        "responses": {
+          "410": {
+            "description": "Retired incompatible legacy API; no records or actions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "description": "Fixed successor path; use the new contract and authentication.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin or workflow denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Restricted production or unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "post_api_v1_patient_history_retired",
+        "tags": [
+          "Retired legacy routes"
+        ],
+        "summary": "Retired POST /api/v1/patient/history",
+        "description": "Development-only notice. No old ID, session, data, or write is forwarded. No enabled authorized successor.",
+        "deprecated": true,
+        "security": [],
+        "responses": {
+          "410": {
+            "description": "Retired incompatible legacy API; no records or actions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin or workflow denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Restricted production or unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact approved development client origin."
+          }
+        ]
+      }
+    },
+    "/api/v1/patient/doctors/{doctor_id}/availability": {
+      "get": {
+        "operationId": "get_api_v1_patient_doctors_doctor_id_availability_retired",
+        "tags": [
+          "Retired legacy routes"
+        ],
+        "summary": "Retired GET /api/v1/patient/doctors/{doctor_id}/availability",
+        "description": "Development-only notice. No old ID, session, data, or write is forwarded. Successor: GET /api/v1/doctors.",
+        "deprecated": true,
+        "security": [],
+        "responses": {
+          "410": {
+            "description": "Retired incompatible legacy API; no records or actions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "description": "Fixed successor path; use the new contract and authentication.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin or workflow denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Restricted production or unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "doctor_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/patient/appointments/{appointment_id}/cancel": {
+      "post": {
+        "operationId": "post_api_v1_patient_appointments_appointment_id_cancel_retired",
+        "tags": [
+          "Retired legacy routes"
+        ],
+        "summary": "Retired POST /api/v1/patient/appointments/{appointment_id}/cancel",
+        "description": "Development-only notice. No old ID, session, data, or write is forwarded. Successor: GET /api/v1/appointments.",
+        "deprecated": true,
+        "security": [],
+        "responses": {
+          "410": {
+            "description": "Retired incompatible legacy API; no records or actions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "description": "Fixed successor path; use the new contract and authentication.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin or workflow denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Restricted production or unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "appointment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact approved development client origin."
+          }
+        ]
+      }
+    },
+    "/api/v1/patient/contact": {
+      "post": {
+        "operationId": "post_api_v1_patient_contact_retired",
+        "tags": [
+          "Retired legacy routes"
+        ],
+        "summary": "Retired POST /api/v1/patient/contact",
+        "description": "Development-only notice. No old ID, session, data, or write is forwarded. Successor: POST /api/v1/support.",
+        "deprecated": true,
+        "security": [],
+        "responses": {
+          "410": {
+            "description": "Retired incompatible legacy API; no records or actions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Link": {
+                "description": "Fixed successor path; use the new contract and authentication.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin or workflow denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Restricted production or unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact approved development client origin."
+          }
+        ]
+      }
+    },
+    "/api/v1/patient/feedback": {
+      "post": {
+        "operationId": "post_api_v1_patient_feedback_retired",
+        "tags": [
+          "Retired legacy routes"
+        ],
+        "summary": "Retired POST /api/v1/patient/feedback",
+        "description": "Development-only notice. No old ID, session, data, or write is forwarded. No enabled authorized successor.",
+        "deprecated": true,
+        "security": [],
+        "responses": {
+          "410": {
+            "description": "Retired incompatible legacy API; no records or actions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin or workflow denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Restricted production or unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact approved development client origin."
+          }
+        ]
+      }
+    },
+    "/api/v1/patient/symptom-check": {
+      "post": {
+        "operationId": "post_api_v1_patient_symptom-check_retired",
+        "tags": [
+          "Retired legacy routes"
+        ],
+        "summary": "Retired POST /api/v1/patient/symptom-check",
+        "description": "Development-only notice. No old ID, session, data, or write is forwarded. No enabled authorized successor.",
+        "deprecated": true,
+        "security": [],
+        "responses": {
+          "410": {
+            "description": "Retired incompatible legacy API; no records or actions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin or workflow denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Restricted production or unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact approved development client origin."
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/csrf": {
+      "get": {
+        "operationId": "get_api_v1_auth_csrf_retired",
+        "tags": [
+          "Retired legacy routes"
+        ],
+        "summary": "Retired GET /api/v1/auth/csrf",
+        "description": "Development-only notice. No old ID, session, data, or write is forwarded. No enabled authorized successor.",
+        "deprecated": true,
+        "security": [],
+        "responses": {
+          "410": {
+            "description": "Retired incompatible legacy API; no records or actions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin or workflow denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Restricted production or unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
       }
     }
   },

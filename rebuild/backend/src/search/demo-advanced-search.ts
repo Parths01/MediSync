@@ -5,6 +5,7 @@ import { current, requireAuth, type User } from "../accounts/auth.js";
 import { pool, rows, execute, transaction, type Sql } from "../db/database.js";
 import { fail, send } from "../http/errors.js";
 import { escapedSearch } from "./search.js";
+import { publicOptionCache } from "./public-option-cache.js";
 export const demoAdvancedSearch = Router(),
   demoPublicOverview = Router();
 const categories = [
@@ -94,19 +95,22 @@ type Result = {
   available: number | null;
   relevance: number;
 };
+// Only identical, non-personal, public taxonomy. All actual results and
+// private requests continue querying the database and returning no-store.
+const optionsCache = publicOptionCache(15_000, async () => ({
+  cities: await rows<{ city: string }>(
+    pool,
+    "SELECT city FROM demo_search_city_anchors ORDER BY city LIMIT 100",
+  ),
+  categories,
+  specialties: await rows<{ id: number; name: string }>(
+    pool,
+    "SELECT id,name FROM specialties ORDER BY name LIMIT 100",
+  ),
+}));
 demoAdvancedSearch.get("/options", async (_req, res) => {
   gate();
-  send(res, {
-    cities: await rows(
-      pool,
-      "SELECT city FROM demo_search_city_anchors ORDER BY city",
-    ),
-    categories,
-    specialties: await rows(
-      pool,
-      "SELECT id,name FROM specialties ORDER BY name LIMIT 100",
-    ),
-  });
+  send(res, await optionsCache.get());
 });
 demoAdvancedSearch.get("/public", async (req, res) => {
   gate();

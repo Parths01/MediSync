@@ -1,6 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { canTransition, timestamp, id, unitFor } from "../src/http/validation.js";
+import {
+  canTransition,
+  timestamp,
+  id,
+  unitFor,
+} from "../src/http/validation.js";
 test("appointment transitions prevent reopening closed statuses", () => {
   assert.equal(canTransition("PENDING", "CONFIRMED"), true);
   assert.equal(canTransition("COMPLETED", "CONFIRMED"), false);
@@ -43,7 +48,10 @@ test("demo hospital reserved bed only released by reviewer and request never adm
   assert.equal(canIntakeTransition("RELEASED", "RESERVED", true), false);
 });
 
-import { geminiHelpPreview, validGeminiModel } from "../src/integrations/gemini-help.js";
+import {
+  geminiHelpPreview,
+  validGeminiModel,
+} from "../src/integrations/gemini-help.js";
 const fixtureSettings = {
   apiKey: "fixture-not-a-real-api-key",
   model: "gemini-fixture",
@@ -175,7 +183,10 @@ test("TOTP replay window and account-specific hashed backup codes", () => {
   assert.ok(backupDigest(first, key, 1) !== backupDigest(first, key, 2));
 });
 
-import { configuration, privateSecretFile } from "../src/config/configuration.js";
+import {
+  configuration,
+  privateSecretFile,
+} from "../src/config/configuration.js";
 import {
   isApiLike,
   productionApiAllowed,
@@ -436,4 +447,60 @@ test("new owner metadata domains enforce the exact status vocabulary", () => {
     assert.equal(parseOwnerListQuery({ kind, status }).kind, kind);
     assert.throws(() => parseOwnerListQuery({ kind, status: "NO_SHOW" }));
   }
+});
+
+import { publicOptionCache } from "../src/search/public-option-cache.js";
+test("public taxonomy cache deduplicates concurrent loads and never caches a failed result", async () => {
+  let now = 0,
+    calls = 0,
+    fail = false;
+  const cache = publicOptionCache(
+    15,
+    async () => {
+      calls++;
+      if (fail) throw Error("test failure");
+      return { cities: ["Pune"] };
+    },
+    () => now,
+  );
+  const [first, second] = await Promise.all([cache.get(), cache.get()]);
+  assert.equal(calls, 1);
+  first.cities.push("Mutation");
+  assert.deepEqual(second.cities, ["Pune"]);
+  assert.deepEqual((await cache.get()).cities, ["Pune"]);
+  now = 15;
+  fail = true;
+  await assert.rejects(cache.get(), /test failure/);
+  assert.equal(calls, 2);
+  fail = false;
+  await cache.get();
+  assert.equal(calls, 3);
+  assert.throws(() => publicOptionCache(61_000, async () => null));
+});
+
+import { legacyApiHint } from "../src/http/legacy-compatibility.js";
+test("legacy API hints match fixed paths and never transfer arbitrary identifiers or methods", () => {
+  assert.equal(
+    legacyApiHint("GET", "/api/v1/patient/appointments")?.successor,
+    "GET /api/v1/appointments",
+  );
+  assert.equal(
+    legacyApiHint("POST", "/api/v1/patient/appointments/120/cancel")?.successor,
+    "GET /api/v1/appointments",
+  );
+  assert.equal(
+    legacyApiHint("POST", "/api/v1/patient/symptom-check")?.successor,
+    null,
+  );
+  for (const path of [
+    "/api/v1/patient/appointments/0/cancel",
+    "/api/v1/patient/appointments/xyz/cancel",
+    "/api/v1/patient/appointments/1/cancel/extra",
+    "/API/v1/patient/appointments",
+  ])
+    assert.equal(legacyApiHint("POST", path), undefined);
+  assert.equal(
+    legacyApiHint("DELETE", "/api/v1/patient/appointments"),
+    undefined,
+  );
 });

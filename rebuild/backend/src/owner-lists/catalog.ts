@@ -100,6 +100,26 @@ export const domains = {
       "SELECT id,'Fictional patient-entered measurement' AS title,'RECORDED' AS status,measured_at AS observed_at FROM health_measurements WHERE patient_id=? AND source='patient_entered'",
     statuses: ["RECORDED"],
   },
+  familyprofiles: {
+    source:
+      "SELECT id,'Fictional family profile' AS title,'RECORDED' AS status,created_at AS observed_at FROM family_profiles WHERE owner_id=? AND is_demo=TRUE",
+    statuses: ["RECORDED"],
+  },
+  familymarkers: {
+    source:
+      "SELECT m.id,'Fictional family schedule marker' AS title,m.status,m.created_at AS observed_at FROM demo_family_schedule_markers m JOIN family_profiles f ON f.id=m.family_id AND f.is_demo=TRUE WHERE f.owner_id=?",
+    statuses: ["PLANNED", "RECORDED", "CANCELLED"],
+  },
+  passportshares: {
+    source:
+      "SELECT id,'Fictional passport sharing record' AS title, CASE WHEN revoked_at IS NOT NULL THEN 'REVOKED' WHEN expires_at<=UTC_TIMESTAMP() THEN 'EXPIRED' ELSE 'ACTIVE' END AS status,created_at AS observed_at FROM passport_shares WHERE patient_id=? AND is_demo=TRUE",
+    statuses: ["ACTIVE", "EXPIRED", "REVOKED"],
+  },
+  pharmacycheckouts: {
+    source:
+      "SELECT id,'Fictional pharmacy checkout' AS title,'RECORDED' AS status,created_at AS observed_at FROM demo_pharmacy_checkouts WHERE patient_id=?",
+    statuses: ["RECORDED"],
+  },
   journey: {
     source:
       "SELECT id,'Fictional hospital journey' AS title,status,created_at AS observed_at FROM demo_hospital_journeys WHERE patient_id=?",

@@ -92,7 +92,16 @@ export async function refreshFixtureSource(
         throw Error("SOURCE_VALIDATION");
       break;
     } catch (e) {
-      if (!(e instanceof Retryable) || i === MAX_ATTEMPTS)
+      const transient =
+        e instanceof Retryable ||
+        e?.name === "TimeoutError" ||
+        [
+          "ECONNREFUSED",
+          "ECONNRESET",
+          "ETIMEDOUT",
+          "UND_ERR_CONNECT_TIMEOUT",
+        ].includes(e?.cause?.code);
+      if (!transient || i === MAX_ATTEMPTS)
         throw Error("SOURCE_REFRESH_FAILED");
       await sleep(100 * i);
     }

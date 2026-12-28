@@ -26,6 +26,10 @@ const kinds = {
   descriptivegoals: "Fictional descriptive goals",
   measurementreminders: "Fictional measurement reminders",
   measurements: "Fictional patient-entered measurements",
+  familyprofiles: "Fictional family profiles",
+  familymarkers: "Fictional family schedule markers",
+  passportshares: "Fictional passport sharing records",
+  pharmacycheckouts: "Fictional pharmacy checkouts",
 } as const;
 type Kind = keyof typeof kinds;
 type Result = {
@@ -246,6 +250,10 @@ export function OwnerListExplorer({ api }: { api: Api }) {
                       "descriptivegoals",
                       "measurementreminders",
                       "measurements",
+                      "familyprofiles",
+                      "familymarkers",
+                      "passportshares",
+                      "pharmacycheckouts",
                     ].includes(result.kind)
                       ? t(x.title)
                       : x.title}

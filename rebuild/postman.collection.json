@@ -2,7 +2,7 @@
   "info": {
     "name": "MediSync — offline contract collection",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Read-only offline generation from exact checked-in API contracts. No live host, authentication data, clinical data or request execution. All base/origin variables intentionally blank. Configure only approved targets, use manually, and do not run state-changing operations in bulk. Cookie authentication uses the private local cookie jar; do not share/export cookies.\n\nopenapi.json: SHA-256 08bf1337618c481bb97b6a4aadb4e7f8c9a5729e8188ec5cedf2ebea182e6d46\nopenapi.production.json: SHA-256 7014cf386638dcabc46a4522aa8b45efa92df3fa6b8aab2c3960b39899fabb3e\nopenapi.scheduling.json: SHA-256 bd106e7efb1372e1b45abe5478f321ff401b34a6a6dd93f94d084926ffdaf936"
+    "description": "Read-only offline generation from exact checked-in API contracts. No live host, authentication data, clinical data or request execution. All base/origin variables intentionally blank. Configure only approved targets, use manually, and do not run state-changing operations in bulk. Cookie authentication uses the private local cookie jar; do not share/export cookies.\n\nopenapi.json: SHA-256 c513404233501872aa6e7bce384c557b9f34a1e3ea5673fbef9820344bdadbf1\nopenapi.production.json: SHA-256 7014cf386638dcabc46a4522aa8b45efa92df3fa6b8aab2c3960b39899fabb3e\nopenapi.scheduling.json: SHA-256 bd106e7efb1372e1b45abe5478f321ff401b34a6a6dd93f94d084926ffdaf936"
   },
   "variable": [
     {
@@ -17068,7 +17068,7 @@
                       "key": "kind",
                       "value": "",
                       "disabled": false,
-                      "description": "Required.  string; allowed: appointments, records, notifications, reminders, support, invoices, pharmacy, laboratory, insurance, intake, journey, vaccinations, policies, claims, healthgoals, descriptivegoals, measurementreminders, measurements"
+                      "description": "Required.  string; allowed: appointments, records, notifications, reminders, support, invoices, pharmacy, laboratory, insurance, intake, journey, vaccinations, policies, claims, healthgoals, descriptivegoals, measurementreminders, measurements, familyprofiles, familymarkers, passportshares, pharmacycheckouts"
                     },
                     {
                       "key": "q",
@@ -17115,7 +17115,7 @@
                   ],
                   "variable": []
                 },
-                "description": "Source: openapi.json — GET /api/v1/demo-owner-lists\n\nGET /api/v1/demo-owner-lists\n\nSynthetic demo only; unavailable in either restricted production profile. Active own fictional patient, strict list kind and optional literal escaped title query; status must belong to selected kind or all. Sort stable recent/oldest/title; paired inclusive IST dates at most367 days. SQL total and page actual own metadata only, no attachment/body/clinical data.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: query kind (required) — string; allowed: appointments, records, notifications, reminders, support, invoices, pharmacy, laboratory, insurance, intake, journey, vaccinations, policies, claims, healthgoals, descriptivegoals, measurementreminders, measurements\nquery q (optional) — string\nquery status (optional) — string\nquery sort (optional) — string; allowed: recent, oldest, title\nquery page (optional) — integer\nquery limit (optional) — integer\nquery from (optional) — string\nquery to (optional) — string"
+                "description": "Source: openapi.json — GET /api/v1/demo-owner-lists\n\nGET /api/v1/demo-owner-lists\n\nSynthetic demo only; unavailable in either restricted production profile. Active own fictional patient, strict list kind and optional literal escaped title query; status must belong to selected kind or all. Sort stable recent/oldest/title; paired inclusive IST dates at most367 days. SQL total and page actual own metadata only, no attachment/body/clinical data.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: query kind (required) — string; allowed: appointments, records, notifications, reminders, support, invoices, pharmacy, laboratory, insurance, intake, journey, vaccinations, policies, claims, healthgoals, descriptivegoals, measurementreminders, measurements, familyprofiles, familymarkers, passportshares, pharmacycheckouts\nquery q (optional) — string\nquery status (optional) — string\nquery sort (optional) — string; allowed: recent, oldest, title\nquery page (optional) — integer\nquery limit (optional) — integer\nquery from (optional) — string\nquery to (optional) — string"
               },
               "response": []
             },
@@ -17465,6 +17465,403 @@
                     }
                   }
                 }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Retired legacy routes",
+          "item": [
+            {
+              "name": "PATCH /api/v1/patient/profile",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "*/*"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{demoOrigin}}",
+                    "description": "Set to the exact separately authorized profile origin."
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/patient/profile",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "patient",
+                    "profile"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — PATCH /api/v1/patient/profile\n\nRetired PATCH /api/v1/patient/profile\n\nDevelopment-only notice. No old ID, session, data, or write is forwarded. Successor: PATCH /api/v1/patients/profile.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: header Origin (required) — string"
+              },
+              "response": []
+            },
+            {
+              "name": "GET /api/v1/patient/appointments",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "*/*"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/patient/appointments",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "patient",
+                    "appointments"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — GET /api/v1/patient/appointments\n\nRetired GET /api/v1/patient/appointments\n\nDevelopment-only notice. No old ID, session, data, or write is forwarded. Successor: GET /api/v1/appointments.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here."
+              },
+              "response": []
+            },
+            {
+              "name": "POST /api/v1/patient/appointments",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "*/*"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{demoOrigin}}",
+                    "description": "Set to the exact separately authorized profile origin."
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/patient/appointments",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "patient",
+                    "appointments"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — POST /api/v1/patient/appointments\n\nRetired POST /api/v1/patient/appointments\n\nDevelopment-only notice. No old ID, session, data, or write is forwarded. Successor: POST /api/v1/appointments.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: header Origin (required) — string"
+              },
+              "response": []
+            },
+            {
+              "name": "GET /api/v1/patient/history",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "*/*"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/patient/history",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "patient",
+                    "history"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — GET /api/v1/patient/history\n\nRetired GET /api/v1/patient/history\n\nDevelopment-only notice. No old ID, session, data, or write is forwarded. Successor: GET /api/v1/medical-records.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here."
+              },
+              "response": []
+            },
+            {
+              "name": "POST /api/v1/patient/history",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "*/*"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{demoOrigin}}",
+                    "description": "Set to the exact separately authorized profile origin."
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/patient/history",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "patient",
+                    "history"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — POST /api/v1/patient/history\n\nRetired POST /api/v1/patient/history\n\nDevelopment-only notice. No old ID, session, data, or write is forwarded. No enabled authorized successor.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: header Origin (required) — string"
+              },
+              "response": []
+            },
+            {
+              "name": "GET /api/v1/patient/doctors/{doctor_id}/availability",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "*/*"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/patient/doctors/:doctor_id/availability",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "patient",
+                    "doctors",
+                    ":doctor_id",
+                    "availability"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "doctor_id",
+                      "value": "",
+                      "description": "Required; fill a synthetic or explicitly authorized reference. integer"
+                    }
+                  ]
+                },
+                "description": "Source: openapi.json — GET /api/v1/patient/doctors/{doctor_id}/availability\n\nRetired GET /api/v1/patient/doctors/{doctor_id}/availability\n\nDevelopment-only notice. No old ID, session, data, or write is forwarded. Successor: GET /api/v1/doctors.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: path doctor_id (required) — integer"
+              },
+              "response": []
+            },
+            {
+              "name": "POST /api/v1/patient/appointments/{appointment_id}/cancel",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "*/*"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{demoOrigin}}",
+                    "description": "Set to the exact separately authorized profile origin."
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/patient/appointments/:appointment_id/cancel",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "patient",
+                    "appointments",
+                    ":appointment_id",
+                    "cancel"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "appointment_id",
+                      "value": "",
+                      "description": "Required; fill a synthetic or explicitly authorized reference. integer"
+                    }
+                  ]
+                },
+                "description": "Source: openapi.json — POST /api/v1/patient/appointments/{appointment_id}/cancel\n\nRetired POST /api/v1/patient/appointments/{appointment_id}/cancel\n\nDevelopment-only notice. No old ID, session, data, or write is forwarded. Successor: GET /api/v1/appointments.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: path appointment_id (required) — integer\nheader Origin (required) — string"
+              },
+              "response": []
+            },
+            {
+              "name": "POST /api/v1/patient/contact",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "*/*"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{demoOrigin}}",
+                    "description": "Set to the exact separately authorized profile origin."
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/patient/contact",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "patient",
+                    "contact"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — POST /api/v1/patient/contact\n\nRetired POST /api/v1/patient/contact\n\nDevelopment-only notice. No old ID, session, data, or write is forwarded. Successor: POST /api/v1/support.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: header Origin (required) — string"
+              },
+              "response": []
+            },
+            {
+              "name": "POST /api/v1/patient/feedback",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "*/*"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{demoOrigin}}",
+                    "description": "Set to the exact separately authorized profile origin."
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/patient/feedback",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "patient",
+                    "feedback"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — POST /api/v1/patient/feedback\n\nRetired POST /api/v1/patient/feedback\n\nDevelopment-only notice. No old ID, session, data, or write is forwarded. No enabled authorized successor.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: header Origin (required) — string"
+              },
+              "response": []
+            },
+            {
+              "name": "POST /api/v1/patient/symptom-check",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "*/*"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{demoOrigin}}",
+                    "description": "Set to the exact separately authorized profile origin."
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/patient/symptom-check",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "patient",
+                    "symptom-check"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — POST /api/v1/patient/symptom-check\n\nRetired POST /api/v1/patient/symptom-check\n\nDevelopment-only notice. No old ID, session, data, or write is forwarded. No enabled authorized successor.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: header Origin (required) — string"
+              },
+              "response": []
+            },
+            {
+              "name": "GET /api/v1/auth/csrf",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "*/*"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/auth/csrf",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "auth",
+                    "csrf"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — GET /api/v1/auth/csrf\n\nRetired GET /api/v1/auth/csrf\n\nDevelopment-only notice. No old ID, session, data, or write is forwarded. No enabled authorized successor.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here."
               },
               "response": []
             }
