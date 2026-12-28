@@ -29,7 +29,9 @@
     "sample:setup": "bash scripts/setup-sample-demo.sh",
     "db:backup:demo": "node scripts/demo-backup.mjs",
     "db:restore:demo": "node scripts/demo-restore.mjs",
-    "api:postman": "node scripts/generate-postman.mjs"
+    "api:postman": "node scripts/generate-postman.mjs",
+    "dataset:refresh:schedule": "node --env-file=.env scripts/fixture-source-schedule.mjs",
+    "dataset:refresh:source": "node --env-file=.env scripts/fixture-source-server.mjs"
   },
   "devDependencies": {
     "concurrently": "^9.2.1",

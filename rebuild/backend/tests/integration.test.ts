@@ -2860,3 +2860,24 @@ test("optional demo MFA enrollment, replay, single-use backups, fail-closed conf
     0,
   );
 });
+
+test("old patient API retirement notices disclose no record, redirect or write and preserve canonical auth", async () => {
+  const r = await request(app).get("/api/v1/patient/appointments?userId=9999");
+  assert.equal(r.status, 410);
+  assert.equal(r.body.success, false);
+  assert.deepEqual(Object.keys(r.body).sort(), ["message", "success"]);
+  assert.equal(
+    r.headers.link,
+    '</api/v1/appointments>; rel="successor-version"',
+  );
+  assert.equal(r.headers.location, undefined);
+  assert.match(r.headers["cache-control"], /no-store/);
+  assert.equal((await request(app).get("/api/v1/appointments")).status, 401);
+  const retired = await request(app)
+    .post("/api/v1/patient/symptom-check")
+    .set("Origin", origin)
+    .send({});
+  assert.equal(retired.status, 410);
+  assert.equal(retired.headers.link, undefined);
+  assert.equal((await request(app).get("/api/v1/patient/unknown")).status, 404);
+});

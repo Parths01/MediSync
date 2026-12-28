@@ -49,6 +49,14 @@ test("Hindi and Marathi interface preferences persist per account and do not lea
         .getByRole("navigation", { name: "मुख्य नेविगेशन" })
         .getByRole("link", { name: "डॉक्टर खोजें", exact: true }),
     ).toBeVisible();
+    await page.goto(base + "/doctors");
+    await expect(
+      page.getByRole("heading", { name: "सही डॉक्टर खोजें।", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByLabel("नाम या खोज शब्द", { exact: true }),
+    ).toBeVisible();
+    await page.goto(base);
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("lang", "hi");
     await expect(selector(page)).toHaveValue("hi");
@@ -85,6 +93,24 @@ test("Hindi and Marathi interface preferences persist per account and do not lea
       }),
     ).toBeVisible();
     expect(await readLanguage(page)).toBe("mr");
+    await page.goto(base + "/dashboard/reminders");
+    await expect(
+      page.getByRole("heading", { name: "वेळापत्रक पाळा.", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "स्मरणपत्र जतन करा", exact: true }),
+    ).toBeVisible();
+    await page.goto(base + "/dashboard/notifications");
+    await expect(
+      page.getByRole("heading", { name: "सूचना.", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", {
+        name: "सर्व वाचले म्हणून चिन्हांकित करा",
+        exact: true,
+      }),
+    ).toBeVisible();
+    await page.goto(base + "/dashboard");
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("lang", "mr");
     await expect(selector(page)).toHaveValue("mr");

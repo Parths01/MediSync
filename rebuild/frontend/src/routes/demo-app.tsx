@@ -6,7 +6,6 @@ import {
 } from "./legacy-routes";
 import { BookingReviewReceipt } from "../features/scheduling/booking-review-tools";
 import { DemoBookingReview } from "../features/scheduling/booking-review-tools";
-import { AdvancedSearchTools } from "../features/search/advanced-search-tools";
 import { NotificationRealtimeTools } from "../features/messaging/notification-realtime-tools";
 import {
   LandingOverviewProvider,
@@ -122,6 +121,11 @@ import { applyMetadata } from "../platform/metadata";
 import { takeActionToken } from "../platform/action-fragment";
 
 import { lazyPanel } from "../components/lazy-panel";
+const AdvancedSearchTools = lazyPanel(() =>
+  import("../features/search/advanced-search-tools").then(
+    (m) => m.AdvancedSearchTools,
+  ),
+);
 
 // Dashboard-only features are fetched on demand; public-shared modules remain eager.
 const PatientComprehensiveOverview = lazyPanel(() =>
@@ -135,16 +139,24 @@ const ProviderFeeExerciseTools = lazyPanel(() =>
   ),
 );
 const OwnerListExplorer = lazyPanel(() =>
-  import("../features/patients/owner-list-explorer").then((x) => x.OwnerListExplorer),
+  import("../features/patients/owner-list-explorer").then(
+    (x) => x.OwnerListExplorer,
+  ),
 );
 const SyntheticMediaRehearsal = lazyPanel(() =>
-  import("../features/messaging/synthetic-media-rehearsal").then((x) => x.SyntheticMediaRehearsal),
+  import("../features/messaging/synthetic-media-rehearsal").then(
+    (x) => x.SyntheticMediaRehearsal,
+  ),
 );
 const NavigationHelpTools = lazyPanel(() =>
-  import("../features/search/navigation-help-tools").then((x) => x.NavigationHelpTools),
+  import("../features/search/navigation-help-tools").then(
+    (x) => x.NavigationHelpTools,
+  ),
 );
 const HospitalJourneyTools = lazyPanel(() =>
-  import("../features/organizations/hospital-journey-tools").then((x) => x.HospitalJourneyTools),
+  import("../features/organizations/hospital-journey-tools").then(
+    (x) => x.HospitalJourneyTools,
+  ),
 );
 const PatientDemographicTrainingTools = lazyPanel(() =>
   import("../features/patients/patient-demographic-training-tools").then(
@@ -152,7 +164,9 @@ const PatientDemographicTrainingTools = lazyPanel(() =>
   ),
 );
 const PatientPreferencesTools = lazyPanel(() =>
-  import("../features/patients/patient-preference-tools").then((x) => x.PatientPreferencesTools),
+  import("../features/patients/patient-preference-tools").then(
+    (x) => x.PatientPreferencesTools,
+  ),
 );
 const PatientAccessibilityController = lazyPanel(() =>
   import("../features/patients/patient-preference-tools").then(
@@ -165,13 +179,19 @@ const DemoEventDuePreferenceTools = lazyPanel(() =>
   ),
 );
 const DemoEventDeliveryTools = lazyPanel(() =>
-  import("../features/messaging/demo-event-delivery-tools").then((x) => x.DemoEventDeliveryTools),
+  import("../features/messaging/demo-event-delivery-tools").then(
+    (x) => x.DemoEventDeliveryTools,
+  ),
 );
 const DemoEventStatusTools = lazyPanel(() =>
-  import("../features/messaging/demo-event-delivery-tools").then((x) => x.DemoEventStatusTools),
+  import("../features/messaging/demo-event-delivery-tools").then(
+    (x) => x.DemoEventStatusTools,
+  ),
 );
 const RoleDashboardTools = lazyPanel(() =>
-  import("../features/admin/role-dashboard-tools").then((x) => x.RoleDashboardTools),
+  import("../features/admin/role-dashboard-tools").then(
+    (x) => x.RoleDashboardTools,
+  ),
 );
 const AdminAccountGovernanceTools = lazyPanel(() =>
   import("../features/admin/admin-account-governance-tools").then(
@@ -229,10 +249,14 @@ const ReminderCompletionTools = lazyPanel(() =>
   ),
 );
 const PharmacyCartTools = lazyPanel(() =>
-  import("../features/organizations/cart-package-tools").then((module) => module.PharmacyCartTools),
+  import("../features/organizations/cart-package-tools").then(
+    (module) => module.PharmacyCartTools,
+  ),
 );
 const LabPackageTools = lazyPanel(() =>
-  import("../features/organizations/cart-package-tools").then((module) => module.LabPackageTools),
+  import("../features/organizations/cart-package-tools").then(
+    (module) => module.LabPackageTools,
+  ),
 );
 const DemoSecurityAlerts = lazyPanel(() =>
   import("../features/patients/security-vaccination-tools").then(
@@ -260,7 +284,9 @@ const HospitalAdministrationTools = lazyPanel(() =>
   ),
 );
 const RecordVersionTools = lazyPanel(() =>
-  import("../features/patients/record-draft-tools").then((module) => module.RecordVersionTools),
+  import("../features/patients/record-draft-tools").then(
+    (module) => module.RecordVersionTools,
+  ),
 );
 const EducationalDraftHistoryTools = lazyPanel(() =>
   import("../features/patients/record-draft-tools").then(
@@ -278,16 +304,24 @@ const DemoReadinessTools = lazyPanel(() =>
   ),
 );
 const DemoBillingTools = lazyPanel(() =>
-  import("../features/organizations/readiness-billing-tools").then((module) => module.DemoBillingTools),
+  import("../features/organizations/readiness-billing-tools").then(
+    (module) => module.DemoBillingTools,
+  ),
 );
 const AdminReportTools = lazyPanel(() =>
-  import("../features/admin/admin-report-tools").then((module) => module.AdminReportTools),
+  import("../features/admin/admin-report-tools").then(
+    (module) => module.AdminReportTools,
+  ),
 );
 const SupportAnalyticsTools = lazyPanel(() =>
-  import("../features/admin/admin-report-tools").then((module) => module.SupportAnalyticsTools),
+  import("../features/admin/admin-report-tools").then(
+    (module) => module.SupportAnalyticsTools,
+  ),
 );
 const RealtimeThreadTools = lazyPanel(() =>
-  import("../features/messaging/realtime-tools").then((module) => module.RealtimeThreadTools),
+  import("../features/messaging/realtime-tools").then(
+    (module) => module.RealtimeThreadTools,
+  ),
 );
 const PatientProfileTools = lazyPanel(() =>
   import("../features/patients/profile-extended-tools").then(
@@ -295,7 +329,9 @@ const PatientProfileTools = lazyPanel(() =>
   ),
 );
 const DemoPassportPdf = lazyPanel(() =>
-  import("../features/patients/profile-extended-tools").then((module) => module.DemoPassportPdf),
+  import("../features/patients/profile-extended-tools").then(
+    (module) => module.DemoPassportPdf,
+  ),
 );
 const ProviderCalendarTools = lazyPanel(() =>
   import("../features/scheduling/calendar-checkin-tools").then(
@@ -303,10 +339,14 @@ const ProviderCalendarTools = lazyPanel(() =>
   ),
 );
 const DemoCheckInToken = lazyPanel(() =>
-  import("../features/scheduling/calendar-checkin-tools").then((module) => module.DemoCheckInToken),
+  import("../features/scheduling/calendar-checkin-tools").then(
+    (module) => module.DemoCheckInToken,
+  ),
 );
 const DemoCheckInStaff = lazyPanel(() =>
-  import("../features/scheduling/calendar-checkin-tools").then((module) => module.DemoCheckInStaff),
+  import("../features/scheduling/calendar-checkin-tools").then(
+    (module) => module.DemoCheckInStaff,
+  ),
 );
 const PharmacyInventoryTools = lazyPanel(() =>
   import("../features/organizations/operational-extended-tools").then(
@@ -324,7 +364,9 @@ const HospitalOperationsTools = lazyPanel(() =>
   ),
 );
 const InAppDeliveryTools = lazyPanel(() =>
-  import("../features/messaging/inapp-delivery-tools").then((module) => module.InAppDeliveryTools),
+  import("../features/messaging/inapp-delivery-tools").then(
+    (module) => module.InAppDeliveryTools,
+  ),
 );
 const HealthExtendedTools = lazyPanel(() =>
   import("../features/patients/patient-extended-tools").then(
@@ -1341,11 +1383,12 @@ function Doctors({
     <>
       <div className="page-heading">
         <div>
-          <span className="kicker">Care directory</span>
-          <h1>Find the right doctor.</h1>
+          <span className="kicker">{t("Care directory")}</span>
+          <h1>{t("Find the right doctor.")}</h1>
           <p>
-            Search the available directory and choose a suitable appointment
-            time.
+            {t(
+              "Search the available directory and choose a suitable appointment time.",
+            )}
           </p>
         </div>
       </div>
@@ -1363,8 +1406,8 @@ function Doctors({
         <label>
           <Search size={18} />{" "}
           <input
-            aria-label="Name or keyword"
-            placeholder="Name or keyword"
+            aria-label={t("Name or keyword")}
+            placeholder={t("Name or keyword")}
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
@@ -1372,8 +1415,8 @@ function Doctors({
         <label>
           <MapPin size={18} />
           <input
-            aria-label="City"
-            placeholder="City"
+            aria-label={t("City")}
+            placeholder={t("City")}
             value={city}
             onChange={(e) => setCity(e.target.value)}
           />
@@ -1381,8 +1424,8 @@ function Doctors({
         <label>
           <Stethoscope size={18} />
           <input
-            aria-label="Specialty"
-            placeholder="Specialty"
+            aria-label={t("Specialty")}
+            placeholder={t("Specialty")}
             value={specialty}
             onChange={(e) => setSpecialty(e.target.value)}
           />
@@ -1398,7 +1441,7 @@ function Doctors({
       />
       {favorites.loadError && (
         <button className="button outline" onClick={favorites.reload}>
-          Retry saved providers
+          {t("Retry saved providers")}
         </button>
       )}
       {list.error && (
@@ -1419,11 +1462,11 @@ function Doctors({
                 <h3>{d.displayName}</h3>
                 <p className="inline-link">{d.specialty}</p>
                 <p>
-                  <MapPin size={15} /> {d.city || "Location not provided"}
+                  <MapPin size={15} /> {d.city || t("Location not provided")}
                 </p>
                 {d.isDemo && (
                   <span className="badge warning">
-                    Demo profile — not verified clinical care
+                    {t("Demo profile — not verified clinical care")}
                   </span>
                 )}
                 <p>{d.bio}</p>
@@ -1445,7 +1488,7 @@ function Doctors({
                         "/reviews?doctorId=" + encodeURIComponent(String(d.id))
                       }
                     >
-                      Read demo feedback <ChevronRight size={16} />
+                      {t("Read demo feedback")} <ChevronRight size={16} />
                     </Link>
                   )}
                   <button
@@ -1458,7 +1501,7 @@ function Doctors({
                       setSuccess("");
                     }}
                   >
-                    View available times
+                    {t("View available times")}
                   </button>
                 </div>
               </div>
@@ -1476,7 +1519,7 @@ function Doctors({
         <section className="panel booking-panel">
           <div className="section-heading">
             <div>
-              <span className="kicker">Choose your appointment</span>
+              <span className="kicker">{t("Choose your appointment")}</span>
               <h2>{doctor.displayName}</h2>
               <p>
                 {doctor.specialty} · {formatINR(doctor.feePaise, language)}
@@ -1484,18 +1527,22 @@ function Doctors({
             </div>
             <button
               className="icon-button"
-              aria-label="Close booking panel"
+              aria-label={t("Close booking panel")}
               disabled={busy}
               onClick={() => setDoctor(null)}
             >
               <X />
             </button>
           </div>
-          <Feedback error={error || slots.error} success={success} />
+          <Feedback
+            error={error || slots.error}
+            success={success ? t(success) : undefined}
+          />
           {doctor.isDemo && (
             <p className="notice">
-              Demo listings are for testing only. They are not verified medical
-              professionals.
+              {t(
+                "Demo listings are for testing only. They are not verified medical professionals.",
+              )}
             </p>
           )}
           {slots.loading ? (
@@ -1503,7 +1550,7 @@ function Doctors({
           ) : (
             <form className="form" onSubmit={book}>
               <fieldset className="slot-set" disabled={busy}>
-                <legend>Available times</legend>
+                <legend>{t("Available times")}</legend>
                 {(slots.data || []).map((s) => (
                   <label
                     className={slot === String(s.id) ? "slot active" : "slot"}
@@ -1521,53 +1568,58 @@ function Doctors({
                   </label>
                 ))}
                 {slots.data?.length === 0 && (
-                  <p>No appointment slots are available right now.</p>
+                  <p>{t("No appointment slots are available right now.")}</p>
                 )}
               </fieldset>
               <label>
-                Consultation type
+                {t("Consultation type")}
                 <select
                   value={consultation}
                   disabled={busy}
                   onChange={(e) => setConsultation(e.target.value)}
                 >
-                  <option value="in_person">In person</option>
+                  <option value="in_person">{t("In person")}</option>
                   <option value="online" disabled={!doctor.isDemo}>
-                    Online (demo only)
+                    {t("Online (demo only)")}
                   </option>
                 </select>
               </label>
               {!reviewedDemo && (
                 <label>
-                  Reason for visit
+                  {t("Reason for visit")}
                   <textarea
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
                     required
                     maxLength={1000}
-                    placeholder="Briefly tell the care provider why you want to visit."
+                    placeholder={t(
+                      "Briefly tell the care provider why you want to visit.",
+                    )}
                   />
                 </label>
               )}
               {Boolean(auth.user) &&
                 Boolean(doctor.isDemo) !== Boolean(auth.user?.isDemo) && (
                   <p className="notice">
-                    Demo and ordinary user accounts cannot book each other's
-                    listings.
+                    {t(
+                      "Demo and ordinary user accounts cannot book each other's listings.",
+                    )}
                   </p>
                 )}
               {Number(doctor.feePaise) > 0 && (
                 <p className="notice">
-                  This appointment requires payment; online payment is not
-                  configured.
+                  {t(
+                    "This appointment requires payment; online payment is not configured.",
+                  )}
                 </p>
               )}
               {Boolean(auth.user) &&
                 !doctor.isDemo &&
                 auth.user?.emailVerified === false && (
                   <p className="notice">
-                    Account email verification is required before real bookings;
-                    this integration is not configured.
+                    {t(
+                      "Account email verification is required before real bookings; this integration is not configured.",
+                    )}
                   </p>
                 )}
               {reviewedDemo ? (
@@ -1622,15 +1674,15 @@ function Doctors({
                   {busy
                     ? "Saving…"
                     : auth.user
-                      ? "Request appointment"
-                      : "Sign in to book"}
+                      ? t("Request appointment")
+                      : t("Sign in to book")}
                 </button>
               )}
             </form>
           )}
           {success && (
             <Link className="button outline" to="/dashboard/appointments">
-              View my appointments
+              {t("View my appointments")}
             </Link>
           )}
         </section>
@@ -2560,7 +2612,7 @@ function Overview() {
   );
 }
 function AppointmentRow({ x, children }: { x: Appt; children?: ReactNode }) {
-  const { language } = useLocale();
+  const { language, t } = useLocale();
   return (
     <div className="record-row" data-testid={"appointment-record-" + x.id}>
       <span className="glyph blue">
@@ -2570,10 +2622,11 @@ function AppointmentRow({ x, children }: { x: Appt; children?: ReactNode }) {
         <strong>
           {(x.patientName
             ? x.patientName + " · " + x.doctorName
-            : x.doctorName) || "Appointment"}
+            : x.doctorName) || t("Appointment")}
         </strong>
         <small>
-          {localTime(x.startsAt, language)} · {statusLabel(x.consultationType)}
+          {localTime(x.startsAt, language)} ·{" "}
+          {t(statusLabel(x.consultationType))}
         </small>
         {x.reason && <small>{x.reason}</small>}
       </div>
@@ -2582,13 +2635,16 @@ function AppointmentRow({ x, children }: { x: Appt; children?: ReactNode }) {
           "badge " + (x.status.toLowerCase() === "confirmed" ? "good" : "")
         }
       >
-        {statusLabel(x.status)}
+        {language === "en"
+          ? statusLabel(x.status)
+          : t(String(x.status).replaceAll("_", " ").toUpperCase())}
       </span>
       {children}
     </div>
   );
 }
 function Appointments() {
+  const { t } = useLocale();
   const auth = useContext(Auth),
     l = useLoad<Appt[]>("/appointments"),
     [error, setError] = useState(""),
@@ -2639,18 +2695,23 @@ function Appointments() {
     <>
       <div className="page-heading">
         <div>
-          <span className="kicker">Appointments</span>
-          <h1>Your care schedule.</h1>
-          <p>See appointment requests, bookings and their current status.</p>
+          <span className="kicker">{t("Appointments")}</span>
+          <h1>{t("Your care schedule.")}</h1>
+          <p>
+            {t("See appointment requests, bookings and their current status.")}
+          </p>
         </div>
         {patient && (
           <Link to="/dashboard/doctors" className="button primary">
-            <Plus size={18} /> Book appointment
+            <Plus size={18} /> {t("Book appointment")}
           </Link>
         )}
       </div>
       <section className="panel">
-        <Feedback error={error || l.error} success={success} />
+        <Feedback
+          error={error || l.error}
+          success={success ? t(success) : undefined}
+        />
         {l.loading ? (
           <Waiting />
         ) : (
@@ -2670,7 +2731,7 @@ function Appointments() {
                     disabled={busy !== null}
                     onClick={() => calendar(x.id)}
                   >
-                    <Download size={16} /> Download calendar file
+                    <Download size={16} /> {t("Download calendar file")}
                   </button>
                 )}
               {auth.user?.isDemo && (
@@ -2678,7 +2739,7 @@ function Appointments() {
                   className="button outline"
                   to={"/dashboard/appointments/" + x.id + "/workspace"}
                 >
-                  Demo consultation workspace
+                  {t("Demo consultation workspace")}
                 </Link>
               )}
               {patient &&
@@ -2694,7 +2755,7 @@ function Appointments() {
                 )}
               {patient && auth.user?.isDemo && x.status === "COMPLETED" && (
                 <Link className="button outline" to="/dashboard/reviews">
-                  Leave demo feedback
+                  {t("Leave demo feedback")}
                 </Link>
               )}
               {patient &&
@@ -2706,13 +2767,13 @@ function Appointments() {
                       disabled={busy === String(x.id)}
                       onClick={() => change(x.id, "cancel")}
                     >
-                      Confirm cancel
+                      {t("Confirm cancel")}
                     </button>
                     <button
                       className="button outline"
                       onClick={() => setCancel(null)}
                     >
-                      Keep booking
+                      {t("Keep booking")}
                     </button>
                   </div>
                 ) : (
@@ -2723,7 +2784,7 @@ function Appointments() {
                       setCancel(String(x.id));
                     }}
                   >
-                    Cancel
+                    {t("Cancel")}
                   </button>
                 ))}
               {patient &&
@@ -2750,7 +2811,7 @@ function Appointments() {
                       setReschedule(String(x.id));
                     }}
                   >
-                    Reschedule
+                    {t("Reschedule")}
                   </button>
                 ))}
               {!patient &&
@@ -2774,12 +2835,14 @@ function Appointments() {
                       )
                     }
                   >
-                    {{
-                      pending: "Confirm",
-                      confirmed: "Check in",
-                      checked_in: "Start consultation",
-                      in_progress: "Mark completed",
-                    }[x.status.toLowerCase()] || "Update status"}
+                    {t(
+                      {
+                        pending: "Confirm",
+                        confirmed: "Check in",
+                        checked_in: "Start consultation",
+                        in_progress: "Mark completed",
+                      }[x.status.toLowerCase()] || "Update status",
+                    )}
                   </button>
                 )}
             </AppointmentRow>
@@ -2837,6 +2900,7 @@ function Module({
   refreshKey?: unknown;
   onChanged?: () => void;
 }) {
+  const { t } = useLocale();
   const l = useLoad<Row[]>(endpoint),
     [error, setError] = useState(""),
     [success, setSuccess] = useState(""),
@@ -2871,31 +2935,31 @@ function Module({
     <>
       <div className="page-heading">
         <div>
-          <span className="kicker">{kicker}</span>
-          <h1>{title}</h1>
-          <p>{subtitle}</p>
+          <span className="kicker">{t(kicker)}</span>
+          <h1>{t(title)}</h1>
+          <p>{t(subtitle)}</p>
         </div>
       </div>
       <div className="module-grid">
         <section className="panel">
-          <h2>Add new</h2>
-          <Feedback error={error} success={success} />
+          <h2>{t("Add new")}</h2>
+          <Feedback error={error} success={success ? t(success) : undefined} />
           <form className="form" onSubmit={submit}>
             {fields.map((f) => (
               <label key={f.name}>
-                {f.label}
+                {t(f.label)}
                 {f.options ? (
                   <select name={f.name} required={f.required !== false}>
-                    {f.options.map(([v, t]) => (
+                    {f.options.map(([v, label]) => (
                       <option value={v} key={v}>
-                        {t}
+                        {t(label)}
                       </option>
                     ))}
                   </select>
                 ) : f.type === "textarea" ? (
                   <textarea
                     name={f.name}
-                    placeholder={f.placeholder}
+                    placeholder={f.placeholder ? t(f.placeholder) : undefined}
                     required={f.required !== false}
                   />
                 ) : (
@@ -2903,19 +2967,19 @@ function Module({
                     name={f.name}
                     step={f.step}
                     type={f.type || "text"}
-                    placeholder={f.placeholder}
+                    placeholder={f.placeholder ? t(f.placeholder) : undefined}
                     required={f.required !== false}
                   />
                 )}
               </label>
             ))}
             <button type="submit" className="button primary" disabled={busy}>
-              {busy ? "Saving…" : submitLabel}
+              {busy ? t("Saving…") : t(submitLabel)}
             </button>
           </form>
         </section>
         <section className="panel">
-          <h2>Your history</h2>
+          <h2>{t("Your history")}</h2>
           <Feedback error={l.error} />
           {l.loading ? (
             <Waiting />
@@ -2947,6 +3011,7 @@ const metricUnits: Record<string, string> = {
   diastolic_bp: "mmHg",
 };
 function Health() {
+  const { t, language } = useLocale();
   const { user } = useContext(Auth);
   const [refreshKey, setRefreshKey] = useState(0);
   return (
@@ -2963,7 +3028,7 @@ function Health() {
             label: "Measurement (unit)",
             options: Object.entries(metricUnits).map(([key, unit]) => [
               key,
-              statusLabel(key) + " (" + unit + ")",
+              t(statusLabel(key)) + " (" + unit + ")",
             ]),
           },
           {
@@ -2989,8 +3054,8 @@ function Health() {
               <Activity />
             </span>
             <div className="row-main">
-              <strong>{statusLabel(row.metric)}</strong>
-              <small>{localTime(row.measuredAt)}</small>
+              <strong>{t(statusLabel(row.metric))}</strong>
+              <small>{localTime(row.measuredAt, language)}</small>
             </div>
             <strong>
               {asText(row.value)} {asText(row.unit, "")}
@@ -3044,6 +3109,7 @@ async function downloadHealthReport(path: string, format: "csv" | "pdf") {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 function Records() {
+  const { t } = useLocale();
   const { user } = useContext(Auth);
   const [extended, setExtended] = useState(false);
   return (
@@ -3073,14 +3139,14 @@ function Records() {
               </span>
               <div className="row-main">
                 <strong>{asText(row.title)}</strong>
-                <small>{statusLabel(row.category)}</small>
+                <small>{t(statusLabel(row.category))}</small>
                 <p>{asText(row.content, "")}</p>
                 {user?.isDemo && (
                   <Link
                     className="button outline"
                     to={"/dashboard/records/" + rowId(row) + "/attachments"}
                   >
-                    <Paperclip size={16} /> Demo text attachments
+                    <Paperclip size={16} /> {t("Demo text attachments")}
                   </Link>
                 )}
               </div>
@@ -3093,7 +3159,7 @@ function Records() {
           className="panel"
           onToggle={(e) => setExtended(e.currentTarget.open)}
         >
-          <summary>Open versioned fictional note workspace</summary>
+          <summary>{t("Open versioned fictional note workspace")}</summary>
           {extended && <RecordVersionTools api={api} />}
         </details>
       )}
@@ -3493,6 +3559,7 @@ function ProfilePage() {
   );
 }
 function Reminders() {
+  const { t } = useLocale();
   const { user } = useContext(Auth);
   const l = useLoad<Row[]>("/reminders"),
     [error, setError] = useState(""),
@@ -3532,50 +3599,58 @@ function Reminders() {
     <>
       <div className="page-heading">
         <div>
-          <span className="kicker">Medicine reminders</span>
-          <h1>Stay on track.</h1>
+          <span className="kicker">{t("Medicine reminders")}</span>
+          <h1>{t("Stay on track.")}</h1>
           <p>
-            Record a schedule you have already been instructed to follow.
-            Reminders are not prescribing instructions.
+            {t(
+              "Record a schedule you have already been instructed to follow. Reminders are not prescribing instructions.",
+            )}
           </p>
         </div>
       </div>
-      <Feedback error={error || l.error} success={success} />
+      <Feedback
+        error={error || l.error}
+        success={success ? t(success) : undefined}
+      />
       <div className="module-grid">
         <section className="panel">
-          <h2>New reminder</h2>
+          <h2>{t("New reminder")}</h2>
           <form onSubmit={submit} className="form">
             <label>
-              Medicine name
+              {t("Medicine name")}
               <input name="medicineName" required />
             </label>
             <label>
-              Dose as instructed
-              <input name="doseText" required placeholder="As prescribed" />
+              {t("Dose as instructed")}
+              <input
+                name="doseText"
+                required
+                placeholder={t("As prescribed")}
+              />
             </label>
             <label>
-              Notes
+              {t("Notes")}
               <textarea name="instructions" />
             </label>
             <label>
-              Reminder time
+              {t("Reminder time")}
               <input name="reminderTime" type="time" required />
             </label>
             <label>
-              Start date
+              {t("Start date")}
               <input name="startDate" type="date" required />
             </label>
             <label>
-              End date
+              {t("End date")}
               <input name="endDate" type="date" />
             </label>
             <button className="button primary" disabled={busy}>
-              {busy ? "Saving…" : "Save reminder"}
+              {busy ? "Saving…" : t("Save reminder")}
             </button>
           </form>
         </section>
         <section className="panel">
-          <h2>Your reminders</h2>
+          <h2>{t("Your reminders")}</h2>
           {l.loading ? (
             <Waiting />
           ) : (
@@ -3592,7 +3667,7 @@ function Reminders() {
                   <small>{asText(row.instructions, "")}</small>
                   {Boolean(row.todayStatus) && (
                     <span className="badge good">
-                      Today: {statusLabel(row.todayStatus)}
+                      {t("Today:")} {statusLabel(row.todayStatus)}
                     </span>
                   )}
                   <div className="row-actions">
@@ -3608,7 +3683,7 @@ function Reminders() {
                         )
                       }
                     >
-                      {row.enabled ? "Disable" : "Enable"}
+                      {row.enabled ? t("Disable") : t("Enable")}
                     </button>
                     {Boolean(row.enabled) && (
                       <button
@@ -3628,13 +3703,13 @@ function Reminders() {
                           )
                         }
                       >
-                        Log taken today
+                        {t("Log taken today")}
                       </button>
                     )}
                   </div>
                 </div>
                 <span className="badge">
-                  {row.enabled ? "Enabled" : "Disabled"}
+                  {row.enabled ? t("Enabled") : t("Disabled")}
                 </span>
               </div>
             ))
@@ -3666,6 +3741,7 @@ function Reminders() {
 }
 type NoticePrefs = { unreadOnly: boolean; pageSize: 25 | 50 | 100 };
 function Notifications() {
+  const { t, language } = useLocale();
   const { user } = useContext(Auth);
   const prefs = useLoad<NoticePrefs>("/notifications/preferences"),
     l = useLoad<Row[]>("/notifications"),
@@ -3703,19 +3779,22 @@ function Notifications() {
     <>
       <div className="page-heading">
         <div>
-          <span className="kicker">Stay informed</span>
-          <h1>Notifications.</h1>
-          <p>Updates associated with your MediSync account.</p>
+          <span className="kicker">{t("Stay informed")}</span>
+          <h1>{t("Notifications.")}</h1>
+          <p>{t("Updates associated with your MediSync account.")}</p>
         </div>
       </div>
       <section className="panel">
-        <h2>Display preferences</h2>
-        <Feedback error={error || prefs.error || l.error} success={success} />
+        <h2>{t("Display preferences")}</h2>
+        <Feedback
+          error={error || prefs.error || l.error}
+          success={success ? t(success) : undefined}
+        />
         {prefs.loading ? (
           <Waiting />
         ) : prefs.error ? (
           <button className="button outline" onClick={prefs.reload}>
-            Retry preferences
+            {t("Retry preferences")}
           </button>
         ) : (
           prefs.data && (
@@ -3736,12 +3815,12 @@ function Notifications() {
                   checked={unreadOnly}
                   onChange={(e) => setUnreadOnly(e.target.checked)}
                 />{" "}
-                Show unread only
+                {t("Show unread only")}
               </label>
               <label>
-                Maximum updates
+                {t("Maximum updates")}
                 <select
-                  aria-label="Maximum updates"
+                  aria-label={t("Maximum updates")}
                   value={pageSize}
                   onChange={(e) =>
                     setPageSize(Number(e.target.value) as 25 | 50 | 100)
@@ -3755,7 +3834,7 @@ function Notifications() {
                 </select>
               </label>
               <button className="button primary" disabled={busy}>
-                Save preferences
+                {t("Save preferences")}
               </button>
             </form>
           )
@@ -3763,7 +3842,7 @@ function Notifications() {
       </section>
       <section className="panel">
         <div className="page-heading">
-          <h2>Account updates</h2>
+          <h2>{t("Account updates")}</h2>
           <button
             className="button outline"
             disabled={busy || l.loading || !!l.error}
@@ -3775,14 +3854,14 @@ function Notifications() {
               )
             }
           >
-            Mark all read
+            {t("Mark all read")}
           </button>
         </div>
         {l.loading ? (
           <Waiting />
         ) : l.error ? (
           <button className="button outline" onClick={l.reload}>
-            Retry updates
+            {t("Retry updates")}
           </button>
         ) : (
           (l.data || []).map((row) => (
@@ -3793,17 +3872,17 @@ function Notifications() {
               <div className="row-main">
                 <strong>{asText(row.title, "Update")}</strong>
                 <p>{asText(row.message || row.body, "")}</p>
-                <small>{localTime(row.createdAt)}</small>
+                <small>{localTime(row.createdAt, language)}</small>
               </div>
               {row.readAt || row.isRead || row.read ? (
-                <span className="badge">Read</span>
+                <span className="badge">{t("Read")}</span>
               ) : (
                 <button
                   className="button outline"
                   disabled={busy}
                   onClick={() => update("/notifications/" + row.id + "/read")}
                 >
-                  Mark read
+                  {t("Mark read")}
                 </button>
               )}
             </div>
@@ -3917,6 +3996,7 @@ function Hospitals() {
   );
 }
 function Availability() {
+  const { t, language } = useLocale();
   const { user } = useContext(Auth);
   const [calendarRefresh, setCalendarRefresh] = useState(0),
     [moduleRefresh, setModuleRefresh] = useState(0);
@@ -3946,11 +4026,13 @@ function Availability() {
               <CalendarClock />
             </span>
             <div className="row-main">
-              <strong>{localTime(row.startsAt)}</strong>
-              <small>Until {localTime(row.endsAt)}</small>
+              <strong>{localTime(row.startsAt, language)}</strong>
+              <small>
+                {t("Until")} {localTime(row.endsAt, language)}
+              </small>
             </div>
             <span className="badge">
-              {row.enabled ? "Enabled" : "Disabled"}
+              {row.enabled ? t("Enabled") : t("Disabled")}
             </span>
           </div>
         )}
@@ -5133,6 +5215,7 @@ function RescheduleAppointment({
   close: () => void;
   saved: () => void;
 }) {
+  const { t, language } = useLocale();
   const slots = useLoad<Slot[]>(
     appointment.doctorId != null
       ? "/doctors/" + appointment.doctorId + "/slots"
@@ -5162,34 +5245,34 @@ function RescheduleAppointment({
   };
   return (
     <div className="reschedule-box">
-      <h3>Reschedule with the same provider</h3>
+      <h3>{t("Reschedule with the same provider")}</h3>
       <Feedback error={error || slots.error} />
       {slots.loading ? (
         <Waiting />
       ) : (
         <form className="form compact-form" onSubmit={submit}>
           <label>
-            New date and time
+            {t("New date and time")}
             <select
               value={slot}
-              aria-label="New date and time"
+              aria-label={t("New date and time")}
               onChange={(e) => setSlot(e.target.value)}
               required
             >
-              <option value="">Choose a slot</option>
+              <option value="">{t("Choose a slot")}</option>
               {(slots.data || []).map((row) => (
                 <option value={row.id} key={row.id}>
-                  {localTime(row.startsAt)}
+                  {localTime(row.startsAt, language)}
                 </option>
               ))}
             </select>
           </label>
           {!slots.error && !slots.data?.length && (
-            <p>No alternative slots available.</p>
+            <p>{t("No alternative slots available.")}</p>
           )}
           <div className="row-actions">
             <button className="button primary" disabled={busy || !slot}>
-              {busy ? "Saving…" : "Save new time"}
+              {busy ? t("Saving…") : t("Save new time")}
             </button>
             <button
               type="button"
@@ -5197,14 +5280,15 @@ function RescheduleAppointment({
               disabled={busy}
               onClick={close}
             >
-              Keep current booking
+              {t("Keep current booking")}
             </button>
           </div>
         </form>
       )}
       <small>
-        Your original booking is preserved unless the server successfully
-        reschedules it.
+        {t(
+          "Your original booking is preserved unless the server successfully reschedules it.",
+        )}
       </small>
     </div>
   );

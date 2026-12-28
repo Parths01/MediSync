@@ -280,3 +280,76 @@ test("four new owner list domains return only scoped metadata; clinical-source m
     assert.equal((await doctor.get(root).query({ kind })).status, 403);
   }
 });
+
+test("family, passport-share and pharmacy-checkout lists expose only own redacted metadata", async () => {
+  const a = request.agent(app),
+    b = request.agent(app);
+  const uid = await account(a, "patient"),
+    oid = await account(b, "patient");
+  const day = todayIST();
+  const family = async (owner: number) =>
+    (
+      await execute(
+        pool,
+        "INSERT INTO family_profiles(owner_id,name,relationship,age_band,is_demo) VALUES(?,'Demo private dependent','other','adult',TRUE)",
+        [owner],
+      )
+    ).insertId;
+  const mine = await family(uid),
+    theirs = await family(oid);
+  await execute(
+    pool,
+    "INSERT INTO demo_family_schedule_markers(family_id,created_by,kind,planned_date,status) VALUES(?,?,'medicine',?,'PLANNED'),(?,?,'vaccination',?,'RECORDED')",
+    [mine, uid, day, theirs, oid, day],
+  );
+  const hash = () => randomUUID().replaceAll("-", "").repeat(2);
+  await execute(
+    pool,
+    "INSERT INTO passport_shares(patient_id,label,token_hash,expires_at,revoked_at,is_demo) VALUES(?,'Demo private label',?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 1 DAY),NULL,TRUE),(?,'Demo private label',?,DATE_SUB(UTC_TIMESTAMP(),INTERVAL 1 DAY),NULL,TRUE),(?,'Demo private label',?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 1 DAY),UTC_TIMESTAMP(),TRUE),(?,'Foreign private label',?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 1 DAY),NULL,TRUE)",
+    [uid, hash(), uid, hash(), uid, hash(), oid, hash()],
+  );
+  await execute(
+    pool,
+    "INSERT INTO demo_pharmacy_checkouts(patient_id,checkout_key,illustrative_total_paise) VALUES(?,?,2500),(?,?,5000)",
+    [uid, randomUUID(), oid, randomUUID()],
+  );
+  const root = "/api/v1/demo-owner-lists";
+  for (const [kind, ownStatus, title] of [
+    ["familyprofiles", "RECORDED", "Fictional family profile"],
+    ["familymarkers", "PLANNED", "Fictional family schedule marker"],
+    ["passportshares", "ACTIVE", "Fictional passport sharing record"],
+    ["passportshares", "EXPIRED", "Fictional passport sharing record"],
+    ["passportshares", "REVOKED", "Fictional passport sharing record"],
+    ["pharmacycheckouts", "RECORDED", "Fictional pharmacy checkout"],
+  ]) {
+    const own = await a
+      .get(root)
+      .query({ kind, status: ownStatus, sort: "recent", limit: 1 });
+    assert.equal(own.status, 200);
+    assert.equal(own.body.data.meta.total, 1);
+    assert.equal(own.body.data.items[0].title, title);
+    assert.deepEqual(Object.keys(own.body.data.items[0]).sort(), [
+      "id",
+      "observedAt",
+      "status",
+      "title",
+    ]);
+    const foreign = await b.get(root).query({ kind, status: ownStatus });
+    assert.ok(
+      foreign.body.data.items.every(
+        (x: { id: number }) => x.id !== own.body.data.items[0].id,
+      ),
+    );
+    assert.equal((await doctor.get(root).query({ kind })).status, 403);
+    assert.equal(
+      (await a.get(root).query({ kind, status: "NO_SHOW" })).status,
+      400,
+    );
+  }
+  const all = await a
+    .get(root)
+    .query({ kind: "passportshares", sort: "oldest", limit: 1, page: 2 });
+  assert.equal(all.body.data.meta.total, 3);
+  assert.equal(all.body.data.meta.hasMore, true);
+  assert.equal(all.body.data.items.length, 1);
+});
