@@ -6,6 +6,12 @@ import {
 } from "../../scripts/expanded-dataset.mjs";
 import { importDemoDataset } from "../../scripts/import-demo-dataset.mjs";
 import { db } from "../../scripts/db.mjs";
+import { createFixtureServer } from "../../scripts/fixture-source-server.mjs";
+import { refreshAndImportFixture } from "../../scripts/fixture-source-import.mjs";
+import { mkdtemp, rm } from "node:fs/promises";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { once } from "node:events";
 if (
   process.env.GITHUB_ACTIONS !== "true" ||
   process.env.NODE_ENV !== "test" ||
@@ -23,7 +29,32 @@ test("expanded fixture actual relational rows and no-op replay, no published cli
   const bad = structuredClone(manifest);
   bad.extras.notifications[0].body = "changed";
   await assert.rejects(importDemoDataset(bad.base, bad));
-  const result = await importDemoDataset(manifest.base, manifest);
+  // Prove the actual permitted local HTTP source -> private validation ->
+  // transactional import chain against the dedicated disposable TLS schema.
+  process.env.DEMO_SOURCE_REFRESH_ACK = "LOCAL_SYNTHETIC_SOURCE_ONLY";
+  process.env.DEMO_SOURCE_IMPORT_ACK = "VALIDATE_LOCAL_SYNTHETIC_SNAPSHOT";
+  const directory = await mkdtemp(join(tmpdir(), "medisync-source-to-db-")),
+    server = createFixtureServer(manifest.source.referenceDate);
+  let result;
+  try {
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    const cfg = {
+      port: server.address().port,
+      referenceDate: manifest.source.referenceDate,
+      directory,
+      apply: true,
+    };
+    result = await refreshAndImportFixture(cfg);
+    assert.equal(result.checksum, validated.checksum);
+    const bridgeReplay = await refreshAndImportFixture(cfg);
+    assert.equal(bridgeReplay.status, "already_imported");
+    assert.equal(bridgeReplay.checksum, result.checksum);
+  } finally {
+    server.close();
+    await rm(directory, { recursive: true, force: true });
+  }
+
   assert.equal(result.status, "imported");
   assert.equal(result.totalRows, 1189);
   await assert.rejects(importDemoDataset(manifest.base));
