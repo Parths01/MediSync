@@ -8360,7 +8360,11 @@ function EmergencyTraining() {
             <Waiting />
           ) : (
             (list.data || []).map((row) => (
-              <div className="record-row" key={row.id}>
+              <div
+                className="record-row"
+                key={row.id}
+                data-testid={"emergency-exercise-" + row.id}
+              >
                 <span className="glyph">
                   <AlertTriangle />
                 </span>
