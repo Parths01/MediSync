@@ -7289,7 +7289,7 @@
           "Users"
         ],
         "summary": "GET /users/me/export",
-        "description": "Authenticated account. Bounded own-account snapshot only, no credential hashes, tokens or other patients' records; see limitedSections. Patient snapshots include own synthetic health goals, reminder snooze/refill metadata, opted-in local delivery preferences and receipt metadata. Each section is bounded to 1000 rows and names truncated sections in limitedSections. No delivery notification linkage, internal credential material or other owner data. Database UTC/date/time strings and DECIMAL values may differ in representation from interactive API endpoints. Includes only own article library, submitted reports, authored provider reply and support workflow metadata (no staff identity), and patient review revision. Own actor stock movement/sample-event metadata and own staff shift assignments only; check-in raw token, digest, security metadata never exported. Includes own synthetic thread read receipt metadata, own interface language and fictional contact preferences. No other participant read receipt, presence or socket credential. Own fictional non-bearer readiness card metadata only; no other patient card or actual emergency credential. Includes own self-authored note revisions, own synthetic policy/claim tracking and own authored educational draft history only; no another-owner or patient access to private provider history. New revision/policy/claim sections use existing 1000-row per-section cap and limitedSections reporting. Includes own staff placement metadata only. Own fixed navigation topic/version history and completed booking review metadata only; no raw questions, source hashes, review UUID or expired/revoked delegate family name. Own doctor-only fictional fee attribution metadata, no patient identity or real financial data.",
+        "description": "Authenticated account. Bounded own-account snapshot only, no credential hashes, tokens or other patients' records; see limitedSections. Patient snapshots include own synthetic health goals, reminder snooze/refill metadata, opted-in local delivery preferences and receipt metadata. Each section is bounded to 1000 rows and names truncated sections in limitedSections. No delivery notification linkage, internal credential material or other owner data. Database UTC/date/time strings and DECIMAL values may differ in representation from interactive API endpoints. Includes only own article library, submitted reports, authored provider reply and support workflow metadata (no staff identity), and patient review revision. Own actor stock movement/sample-event metadata and own staff shift assignments only; check-in raw token, digest, security metadata never exported. Includes own synthetic thread read receipt metadata, own interface language and fictional contact preferences. No other participant read receipt, presence or socket credential. Own fictional non-bearer readiness card metadata only; no other patient card or actual emergency credential. Includes own self-authored note revisions, own synthetic policy/claim tracking and own authored educational draft history only; no another-owner or patient access to private provider history. New revision/policy/claim sections use existing 1000-row per-section cap and limitedSections reporting. Includes own staff placement metadata only. Own fixed navigation topic/version history and completed booking review metadata only; no raw questions, source hashes, review UUID or expired/revoked delegate family name. Own doctor-only fictional fee attribution metadata, no patient identity or real financial data. Own fixed fictional demographic presets only; no other owner or actual clinical identities.",
         "security": [
           {
             "SessionCookie": []
@@ -10580,6 +10580,166 @@
                             "additionalProperties": false
                           },
                           "maxItems": 1000
+                        },
+                        "ownFictionalDemographics": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "avatar": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "sun",
+                                      "moon",
+                                      "leaf",
+                                      "wave"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "trainingDob": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "1990-01-15",
+                                      "2000-06-15",
+                                      "2005-09-15"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "gender": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "woman",
+                                      "man",
+                                      "non_binary",
+                                      "prefer_not_to_say"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "bloodGroup": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "A+",
+                                      "A-",
+                                      "B+",
+                                      "B-",
+                                      "AB+",
+                                      "AB-",
+                                      "O+",
+                                      "O-"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "heightCm": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 140,
+                                    "maximum": 200,
+                                    "multipleOf": 5
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "weightKg": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 40,
+                                    "maximum": 120,
+                                    "multipleOf": 5
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "allergyLabel": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "TRAINING_ALLERGY_A",
+                                      "TRAINING_ALLERGY_B"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "conditionLabel": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "TRAINING_CONDITION_A",
+                                      "TRAINING_CONDITION_B"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "historyLabel": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "TRAINING_HISTORY_A",
+                                      "TRAINING_HISTORY_B"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "updatedAt": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "avatar",
+                              "trainingDob",
+                              "gender",
+                              "bloodGroup",
+                              "heightCm",
+                              "weightKg",
+                              "allergyLabel",
+                              "conditionLabel",
+                              "historyLabel",
+                              "updatedAt"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 1000
                         }
                       },
                       "required": [
@@ -10626,7 +10786,8 @@
                         "ownAccessibilityAddressPreferences",
                         "ownNavigationHelpHistory",
                         "ownBookingReviewReceipts",
-                        "ownFictionalProviderFeeExercises"
+                        "ownFictionalProviderFeeExercises",
+                        "ownFictionalDemographics"
                       ],
                       "additionalProperties": false
                     }
@@ -57727,6 +57888,375 @@
           }
         }
       }
+    },
+    "/api/v1/demo-patient-demographics": {
+      "get": {
+        "operationId": "get_api_v1_demo_patient_demographics",
+        "tags": [
+          "Synthetic Patient Demographics"
+        ],
+        "summary": "GET /api/v1/demo-patient-demographics",
+        "description": "Active synthetic owner patient only; unavailable in restricted production. Fixed fictional avatar, DOB, gender, blood group, height/weight increments and generic allergy/condition/history presets; no real identity, medical interpretation, free text or image upload. Linked existing owner settings summary only (no raw address/contact). Strict empty query; absent fixture defaults all preset fields null.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DemoPatientDemographics"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or not owned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "patch_api_v1_demo_patient_demographics",
+        "tags": [
+          "Synthetic Patient Demographics"
+        ],
+        "summary": "PATCH /api/v1/demo-patient-demographics",
+        "description": "Active synthetic owner patient only; unavailable in restricted production. Fixed fictional avatar, DOB, gender, blood group, height/weight increments and generic allergy/condition/history presets; no real identity, medical interpretation, free text or image upload. Linked existing owner settings summary only (no raw address/contact). Explicit confirmedTraining:true, strict full object replacement, null clears any field; linked settings unchanged.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DemoPatientDemographics"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or not owned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "avatar": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "sun",
+                          "moon",
+                          "leaf",
+                          "wave"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "trainingDob": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "1990-01-15",
+                          "2000-06-15",
+                          "2005-09-15"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "gender": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "woman",
+                          "man",
+                          "non_binary",
+                          "prefer_not_to_say"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "bloodGroup": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "A+",
+                          "A-",
+                          "B+",
+                          "B-",
+                          "AB+",
+                          "AB-",
+                          "O+",
+                          "O-"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "heightCm": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 140,
+                        "maximum": 200,
+                        "multipleOf": 5
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "weightKg": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 40,
+                        "maximum": 120,
+                        "multipleOf": 5
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "allergyLabel": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "TRAINING_ALLERGY_A",
+                          "TRAINING_ALLERGY_B"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "conditionLabel": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "TRAINING_CONDITION_A",
+                          "TRAINING_CONDITION_B"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "historyLabel": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "TRAINING_HISTORY_A",
+                          "TRAINING_HISTORY_B"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "confirmedTraining": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "avatar",
+                  "trainingDob",
+                  "gender",
+                  "bloodGroup",
+                  "heightCm",
+                  "weightKg",
+                  "allergyLabel",
+                  "conditionLabel",
+                  "historyLabel",
+                  "confirmedTraining"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -70678,6 +71208,252 @@
           "profileRevision",
           "feePaise",
           "recordedAt"
+        ],
+        "additionalProperties": false
+      },
+      "DemoPatientDemographics": {
+        "type": "object",
+        "properties": {
+          "profile": {
+            "type": "object",
+            "properties": {
+              "avatar": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "sun",
+                      "moon",
+                      "leaf",
+                      "wave"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "trainingDob": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "1990-01-15",
+                      "2000-06-15",
+                      "2005-09-15"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "gender": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "woman",
+                      "man",
+                      "non_binary",
+                      "prefer_not_to_say"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "bloodGroup": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "A+",
+                      "A-",
+                      "B+",
+                      "B-",
+                      "AB+",
+                      "AB-",
+                      "O+",
+                      "O-"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "heightCm": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 140,
+                    "maximum": 200,
+                    "multipleOf": 5
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "weightKg": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 40,
+                    "maximum": 120,
+                    "multipleOf": 5
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "allergyLabel": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "TRAINING_ALLERGY_A",
+                      "TRAINING_ALLERGY_B"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "conditionLabel": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "TRAINING_CONDITION_A",
+                      "TRAINING_CONDITION_B"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "historyLabel": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "TRAINING_HISTORY_A",
+                      "TRAINING_HISTORY_B"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "updatedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "avatar",
+              "trainingDob",
+              "gender",
+              "bloodGroup",
+              "heightCm",
+              "weightKg",
+              "allergyLabel",
+              "conditionLabel",
+              "historyLabel",
+              "updatedAt"
+            ],
+            "additionalProperties": false
+          },
+          "linked": {
+            "type": "object",
+            "properties": {
+              "emailVerified": {
+                "type": "boolean"
+              },
+              "language": {
+                "type": "string",
+                "enum": [
+                  "en",
+                  "hi",
+                  "mr",
+                  "gu"
+                ]
+              },
+              "timezone": {
+                "type": "string",
+                "enum": [
+                  "Asia/Kolkata",
+                  "UTC"
+                ]
+              },
+              "textScale": {
+                "type": "string",
+                "enum": [
+                  "standard",
+                  "large"
+                ]
+              },
+              "reducedMotion": {
+                "type": "boolean"
+              },
+              "highContrast": {
+                "type": "boolean"
+              },
+              "addressConfigured": {
+                "type": "boolean"
+              },
+              "contactConfigured": {
+                "type": "boolean"
+              },
+              "preferredContact": {
+                "type": "string",
+                "enum": [
+                  "in_app",
+                  "email_placeholder"
+                ]
+              },
+              "trackingInsuranceCount": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "emailVerified",
+              "language",
+              "timezone",
+              "textScale",
+              "reducedMotion",
+              "highContrast",
+              "addressConfigured",
+              "contactConfigured",
+              "preferredContact",
+              "trackingInsuranceCount"
+            ],
+            "additionalProperties": false
+          },
+          "notice": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "profile",
+          "linked",
+          "notice"
         ],
         "additionalProperties": false
       }
