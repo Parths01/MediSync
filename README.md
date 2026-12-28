@@ -4,7 +4,7 @@
 
 <img src="rebuild/frontend/public/assets/medisync-mark.svg" alt="Original MediSync portfolio logo" width="72">
 
-Current rebuild professional references: [README and documentation index](rebuild/README.md#professional-documentation-index-master-48), [architecture](docs/architecture.md), [permission matrix](docs/permissions-matrix.md), [data source/licensing register](docs/data-sources.md), [testing and real CI screenshot artifacts](docs/testing.md), [deployment](docs/deployment.md), [master acceptance matrix](docs/master-acceptance-matrix.md). Use synthetic data only; the historical architecture text below is retained, not the current rebuild contract.
+Current rebuild professional references: [README and documentation index](rebuild/README.md#professional-documentation-index-master-48), [architecture](docs/architecture.md), [permission matrix](docs/permissions-matrix.md), [data source/licensing register](docs/data-sources.md), [testing and real CI screenshot artifacts](docs/testing.md), [deployment](docs/deployment.md), [master acceptance matrix](docs/master-acceptance-matrix.md), [remaining completion and prerequisites](docs/remaining-completion.md). Use synthetic data only; the historical architecture text below is retained, not the current rebuild contract.
 
 MediSync uses a Next.js frontend, FastAPI backend, and PostgreSQL database. It
 implements patient and administrator workflows, including authentication,

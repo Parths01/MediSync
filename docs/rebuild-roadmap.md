@@ -1,5 +1,7 @@
 # Rebuild roadmap
 
+This is the initial historical sequence. See the [current verified acceptance matrix](master-acceptance-matrix.md) and [remaining completion report](remaining-completion.md) for exact results and unresolved prerequisites.
+
 1. Source audit and separate npm workspaces.
 2. MySQL core schema, guarded migration, synthetic accounts; actual integration test.
 3. Auth and session security; public directory; doctor availability; patient booking, cancellation, status.

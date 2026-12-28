@@ -2,7 +2,7 @@
 
 This is the revised React/Vite TypeScript + Express/TypeScript + MySQL 8 implementation, isolated from the original Next.js/FastAPI application in parent folders. No real patient data, licensed provider, medical recommendation, or transaction is represented by demo records.
 
-## Interview portfolio quickstart (real MySQL, fictional sample)
+## Local demo quickstart (real MySQL, fictional sample)
 
 The public owner-approved [267-row fictional sample](database/examples/fictional-demo-dataset.json) is deliberately synthetic: 30 patients, 15 doctor listings, 20 organizations (five each hospital/pharmacy/laboratory/insurer), 45 slots, 30 bookings, 10 lab and 10 medicine catalog examples, 90 patient-entered training measurements, 10 private support tickets, four draft platform-help articles, and three pending feedback records. Imported providers are **not** clinically verified, and generated examples/reviews are never published as genuine. The fixed reference date is 2026-12-27 UTC; the seed also provides current future sample slots. The app uses actual SQL persistence and API calls, not static frontend mocks.
 
@@ -178,7 +178,7 @@ Synthetic provider calendar/availability and one-use owner check-in QR practice,
 | API | [API documentation](../docs/api-documentation.md), [full route contract](../docs/api-route-matrix.md), [Postman](../docs/postman-validation.md), [Socket.IO](../docs/demo-realtime-api.md) |
 | Integration limits | [AI safety](../docs/ai-safety.md); optional local fake payment is not payment setup; email capture is not SMTP; local metadata signals are not WebRTC calls or an external notification service |
 | Deployment, recovery and tests | [Deployment](../docs/deployment.md), [test commands and actual screenshot artifacts](../docs/testing.md), [backup and recovery](../docs/backup-and-recovery.md), [optional local Redis worker](../docs/demo-queue.md), [bounded local load rehearsal](../docs/demo-load-rehearsal.md) |
-| Current verified coverage and known gaps | [Implementation status](../docs/implementation-status.md), [master acceptance matrix](../docs/master-acceptance-matrix.md), [roadmap](../docs/rebuild-roadmap.md) |
+| Current verified coverage and known gaps | [Implementation status](../docs/implementation-status.md), [master acceptance matrix](../docs/master-acceptance-matrix.md), [remaining completion and prerequisites](../docs/remaining-completion.md), [roadmap](../docs/rebuild-roadmap.md) |
 
 ### Screenshots
 

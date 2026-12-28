@@ -1,5 +1,7 @@
 # MediSync rebuild — implementation checkpoint
 
+**Current verified status (P20 source):** see the [master acceptance matrix](master-acceptance-matrix.md) and [remaining completion report](remaining-completion.md). The historical checkpoints below preserve the original sequence and earlier local/CI constraints; they are not the current test or feature inventory.
+
 Date: 2026-12-27. Branch: rival/medisync-rebuild. Base: main 317810b. This is a work-in-progress checkpoint, **not the complete master project**. Legacy repo, existing data and main branch preserved. New files are in rebuild/ and docs/.
 
 ## Implemented in this checkpoint
