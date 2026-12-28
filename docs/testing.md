@@ -17,7 +17,7 @@ Use the dedicated isolated test environment and apply migrations before `npm run
 
 ## Real screenshot artifacts
 
-Use the exact successful run's **Artifacts** section (repo access may be required): [verified P12 rebuild CI 52185315849](https://github.com/Parths01/MediSync/actions/runs/52185315849), the 23-section landing & local brand verification. Workflow artifact includes `ci-previews/landing.png`, `dashboard.png`, `p12-brand-mockups/` (desktop/mobile landing and desktop patient/doctor/admin + appointment captures), accessibility/responsive-role and PWA JSON, measured Lighthouse reports. These are generated browser captures, not fictional renderings. The brand source SVG/PNG/WebP assets are in session-independent repository [brand guide](../rebuild/frontend/public/assets/brand/BRAND-GUIDE.md). Mobile role captures added in later source are not claimed verified until their exact CI/promotion.
+Use the exact successful run's **Artifacts** section (repo access may be required): [verified P12 rebuild CI 52185315849](https://github.com/Parths01/MediSync/actions/runs/52185315849), the 23-section landing & local brand verification. Workflow artifact includes `ci-previews/landing.png`, `dashboard.png`, `p12-brand-mockups/` (desktop/mobile landing and desktop patient/doctor/admin + appointment captures), accessibility/responsive-role and PWA JSON, measured Lighthouse reports. These are generated browser captures, not fictional renderings. The brand source SVG/PNG/WebP assets are in session-independent repository [brand guide](design-system.md#brand-asset-reference). Mobile role captures added in later source are not claimed verified until their exact CI/promotion.
 
 ## Reliability limits
 

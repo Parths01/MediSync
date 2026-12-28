@@ -171,14 +171,14 @@ Synthetic provider calendar/availability and one-use owner check-in QR practice,
 | Topic | Standalone reference |
 |---|---|
 | Architecture and original scope | [Architecture](../docs/architecture.md), [existing project analysis](../docs/existing-project-analysis.md), [52-section checklist](../docs/feature-checklist.md) |
-| Database design and setup | [ER diagram](../docs/database-erd.md), [data dictionary](../docs/data-dictionary.md), [migration](../docs/database-migration.md) |
+| Database design and setup | [ER diagram](../docs/database-erd.md), [data dictionary](../docs/database-dictionary.md), [migration](../docs/database-migration.md) |
 | Synthetic provenance and scale | [Data sources and licensing](../docs/data-sources.md), [strict ordinary import](../docs/demo-dataset-contract.md), [expanded original fixture](../docs/expanded-demo-dataset.md) |
-| Brand, design tokens, typography and palette | [Design system](../docs/design-system.md), [Canva brief/local equivalent](../docs/canva-design-brief.md), [original brand assets](frontend/public/assets/brand/BRAND-GUIDE.md) |
+| Brand, design tokens, typography and palette | [Design system, Canva brief and original brand assets](../docs/design-system.md) |
 | Authentication, roles and privacy | [Authentication](../docs/authentication.md), [permissions matrix](../docs/permissions-matrix.md), [privacy](../docs/privacy.md), [security](../docs/security.md) |
 | API | [API documentation](../docs/api-documentation.md), [full route contract](../docs/api-route-matrix.md), [Postman](../docs/postman-validation.md), [Socket.IO](../docs/demo-realtime-api.md) |
 | Integration limits | [AI safety](../docs/ai-safety.md); optional local fake payment is not payment setup; email capture is not SMTP; local metadata signals are not WebRTC calls or an external notification service |
-| Deployment, recovery and tests | [Deployment](../docs/deployment.md), [test commands and actual screenshot artifacts](../docs/testing.md), [backup and recovery](../docs/backup-and-recovery.md), [optional local Redis worker](../docs/demo-queue.md), [bounded local load rehearsal](../docs/demo-load-rehearsal.md) |
-| Current verified coverage and known gaps | [Implementation status](../docs/implementation-status.md), [master acceptance matrix](../docs/master-acceptance-matrix.md), [remaining completion and prerequisites](../docs/remaining-completion.md), [roadmap](../docs/rebuild-roadmap.md) |
+| Deployment, recovery and tests | [Deployment](../docs/deployment.md), [test commands and actual screenshot artifacts](../docs/testing.md), [backup and recovery](../docs/backup-restore.md), [optional local Redis worker](../docs/demo-queue.md), [bounded local load rehearsal](../docs/demo-load-rehearsal.md) |
+| Current verified coverage and known gaps | [Implementation status](../docs/implementation-status.md), [master acceptance matrix](../docs/master-acceptance-matrix.md), [remaining completion, roadmap and prerequisites](../docs/remaining-completion.md) |
 
 ### Screenshots
 

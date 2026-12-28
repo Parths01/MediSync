@@ -8,7 +8,7 @@ The only imported records authorized by this rebuild are **original fictional** 
 | [Legacy fictional rehearsal](legacy-demo-rehearsal.md) | Original synthetic projection of source schema | Offline deterministic 14-row canonical mapping; actual legacy DB not connected or migrated. |
 | [Expanded original fixture](expanded-demo-dataset.md) | LOCAL_FICTIONAL_GENERATOR / ORIGINAL_SYNTHETIC_ONLY | Required reference date, stable external IDs, canonical manifest/source receipt and mapping, 1,189 mapped rows. No external source URL, no clinical content. |
 | Original synthetic local seed | Repo generator only | Demo role accounts, catalog and linked workflow exercises; password supplied privately by local operator and hashed, not in source snapshot. |
-| Original brand and help assets | Local original authored SVG/PNG/WebP and nonclinical platform-help text | See [design system](design-system.md) and [brand guide](../rebuild/frontend/public/assets/brand/BRAND-GUIDE.md). No real medical imagery or third-party testimonial. |
+| Original brand and help assets | Local original authored SVG/PNG/WebP and nonclinical platform-help text | See [design system](design-system.md) and [brand guide](design-system.md#brand-asset-reference). No real medical imagery or third-party testimonial. |
 | 112 ERSS public guidance reference | Official emergency-service public link, not imported dataset | [India ERSS](https://112.gov.in/), link only. App never dispatches emergency assistance. |
 
 ## Candidate future source register (not approved or contacted)
