@@ -124,3 +124,6 @@ This is a persistent, tested synthetic education/portfolio application with a re
 ## P23 candidate (not scored until exact CI/main promotion)
 - Actual isolated loopback HTTP fetch for the deterministic expanded fictional source; bounded transient retry, response type/size/deadline/redirect guards, exact reference-date and provenance validation, atomic private snapshot and redacted result.
 - Actual local HTTP test passes synthetic success, transient retry, invalid data, redirect refusal, oversize refusal, wrong reference date and no-clobber/isolation. A142 remains partial: no licensed real external sources or operational production scheduling authorized.
+
+## P24 candidate (not scored until exact CI/main promotion)
+- Split private 14-domain owner list into tested controller, policy service, typed query parser, fixed catalog and transaction-backed repository without route or response changes. Preserves synthetic role/active owner checks and literal parameter binding. New input validation unit case passed. A006 remains partial, not all libraries or modules adopted.
