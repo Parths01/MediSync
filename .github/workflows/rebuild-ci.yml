@@ -48,7 +48,7 @@ jobs:
           npm run scan:secrets
       - name: Offline encrypted backup and exact Postman contract tests
         run: |
-          node --test backend/tests/demo-backup.test.mjs backend/tests/postman-collection.test.mjs backend/tests/demo-load-rehearsal.test.mjs
+          node --test backend/tests/demo-backup.test.mjs backend/tests/postman-collection.test.mjs backend/tests/demo-load-rehearsal.test.mjs backend/tests/restricted-load-rehearsal.test.mjs
           node scripts/generate-postman.mjs --check
       - name: Isolated MySQL migration and repeatability
         shell: bash
@@ -298,6 +298,14 @@ jobs:
           set +a
           npx playwright test frontend/tests/production.spec.ts frontend/tests/production-rotation.spec.ts --workers=1
           npx playwright test frontend/tests/pwa-seo.spec.ts --grep "restricted production SEO" --workers=1
+      - name: Measured isolated restricted-account HTTPS load and scope
+        run: |
+          # Preserve the actual configured rate limit, use a fresh time window.
+          sleep 61
+          set -a
+          source "$RUNNER_TEMP/medisync-prod-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/test.env"
+          set +a
+          PROD_RESTRICTED_LOAD_ACK=ISOLATED_LOOPBACK_RESTRICTED_ACCOUNT_LOAD node scripts/restricted-load-rehearsal.mjs
       - name: Read sanitized startup failure logs
         if: failure()
         run: docker logs --tail 40 "medisync-prod-web-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" || true
