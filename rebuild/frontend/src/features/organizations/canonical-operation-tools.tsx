@@ -158,6 +158,7 @@ export function CanonicalOperationTools({
         <label>
           {t("List")}
           <select
+            aria-label={t("List")}
             value={kind}
             onChange={(e) =>
               change(() => {

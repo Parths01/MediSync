@@ -174,6 +174,7 @@ export function CanonicalMetadataTools({
         <label>
           {t("List")}
           <select
+            aria-label={t("List")}
             value={kind}
             onChange={(e) =>
               reset(() => {
