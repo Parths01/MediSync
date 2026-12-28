@@ -254,18 +254,112 @@ async function ended(page: Page) {
     }),
   ).toBe(true);
 }
+/** Fixed category names only. Never return an SDP line, credential, identifier,
+ * network address, extension URI, fingerprint or numeric media metadata. */
+function describeRejectedSdp(value: unknown) {
+  if (typeof value !== "string") return undefined;
+  const counts: Record<string, number> = {};
+  const knownAttrs = new Set([
+    "group",
+    "extmap-allow-mixed",
+    "ice-options",
+    "msid-semantic",
+    "rtcp",
+    "ice-ufrag",
+    "ice-pwd",
+    "fingerprint",
+    "setup",
+    "mid",
+    "extmap",
+    "sendrecv",
+    "sendonly",
+    "recvonly",
+    "rtcp-mux",
+    "rtcp-rsize",
+    "rtpmap",
+    "rtcp-fb",
+    "fmtp",
+    "ssrc-group",
+    "ssrc",
+    "msid",
+    "candidate",
+    "end-of-candidates",
+  ]);
+  for (const line of value.split(/\r?\n/).filter(Boolean)) {
+    let category = "unknown";
+    if (/^[vostmc]=/.test(line))
+      category =
+        line[0] === "m"
+          ? line.startsWith("m=video ")
+            ? "video-media"
+            : "other-media"
+          : line[0];
+    else if (line.startsWith("a=")) {
+      const attr = line.slice(2).split(":", 1)[0];
+      category = knownAttrs.has(attr) ? attr : "unknown-attribute";
+      if (attr === "extmap") {
+        if (
+          line.includes(
+            "https://aomediacodec.github.io/av1-rtp-spec/#dependency-descriptor-rtp-header-extension",
+          )
+        )
+          category = "extmap-fixed-dependency-descriptor";
+        else if (
+          / (?:urn:|https?:\/\/(?:www\.)?(?:webrtc\.org|ietf\.org|aomedia\.org)\/)/.test(
+            line,
+          )
+        )
+          category = "extmap-known-domain-or-urn";
+        else category = "extmap-other";
+      } else if (attr === "rtcp-fb")
+        category = /^a=rtcp-fb:\d+ lntf$/.test(line)
+          ? "rtcp-fb-lntf"
+          : /^a=rtcp-fb:\d+ (?:goog-remb|transport-cc|ccm fir|nack(?: pli)?)$/.test(
+                line,
+              )
+            ? "rtcp-fb-known"
+            : "rtcp-fb-other";
+    }
+    counts[category] = (counts[category] || 0) + 1;
+  }
+  return counts;
+}
 function observeSignals(page: Page) {
-  const events: { action: string; status: number; kind?: string }[] = [];
-  page.on("response", (response) => {
+  const events: {
+    action: string;
+    status: number;
+    kind?: string;
+    rejectedSdpCategories?: Record<string, number>;
+    validatorCategory?: string;
+  }[] = [];
+  page.on("response", async (response) => {
     const pathname = new URL(response.url()).pathname;
     if (!pathname.startsWith(root + "/")) return;
     const action = pathname.split("/").at(-1) || "";
     if (!["join", "poll", "signal", "leave"].includes(action)) return;
-    let kind: string | undefined;
+    let kind: string | undefined,
+      rejectedSdpCategories: Record<string, number> | undefined,
+      validatorCategory: string | undefined;
     if (action === "signal") {
       try {
-        const v = response.request().postDataJSON()?.signal?.kind;
-        if (["offer", "answer", "ice"].includes(v)) kind = v;
+        const signal = response.request().postDataJSON()?.signal;
+        if (["offer", "answer", "ice"].includes(signal?.kind))
+          kind = signal.kind;
+        if (
+          response.status() === 400 &&
+          (kind === "offer" || kind === "answer")
+        )
+          rejectedSdpCategories = describeRejectedSdp(signal.sdp);
+      } catch {}
+    }
+    if (action === "signal" && response.status() === 400) {
+      try {
+        const json = await response.json();
+        const category =
+          typeof json?.message === "string"
+            ? json.message.match(/\bSDP_[A-Z_]{1,45}\b/)?.[0]
+            : undefined;
+        if (category) validatorCategory = category;
       } catch {}
     }
     if (events.length < 200)
@@ -273,6 +367,8 @@ function observeSignals(page: Page) {
         action,
         status: response.status(),
         ...(kind ? { kind } : {}),
+        ...(rejectedSdpCategories ? { rejectedSdpCategories } : {}),
+        ...(validatorCategory ? { validatorCategory } : {}),
       });
   });
   return events;
