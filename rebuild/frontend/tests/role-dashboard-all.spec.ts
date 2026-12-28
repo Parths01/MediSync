@@ -386,11 +386,39 @@ test("hospital admin records and archives a fictional paperwork checklist", asyn
     await expect(
       panel.getByText("Fictional checklist recorded.", { exact: true }),
     ).toBeVisible();
-    // Rehearsals are synthetic only; the API integration exercises exact per-ID
-    // archival scope. The browser confirms the new record is actually visible.
+    const row = panel.getByTestId("fictional-checklist-" + result.id);
     await expect(
-      panel.getByText("PAPERWORK REVIEW", { exact: true }),
+      row.getByText("PAPERWORK REVIEW", { exact: true }),
     ).toBeVisible();
+    const archive = row.getByRole("button", {
+      name: "Archive fictional checklist",
+      exact: true,
+    });
+    await expect(archive).toBeDisabled();
+    await panel
+      .getByRole("checkbox", {
+        name: "I confirm archiving a fictional checklist.",
+      })
+      .check();
+    const archived = page.waitForResponse(
+      (r) =>
+        new URL(r.url()).pathname ===
+          "/api/v1/blood-banks/" + result.id + "/archive" &&
+        r.request().method() === "PATCH",
+    );
+    await archive.click();
+    const ar = await archived;
+    expect(ar.status()).toBe(200);
+    expect((await ar.json()).data.status).toBe("ARCHIVED");
+    await expect(
+      panel.getByText("Fictional checklist archived.", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      row.getByRole("button", {
+        name: "Archive fictional checklist",
+        exact: true,
+      }),
+    ).toHaveCount(0);
   } finally {
     await context.close();
   }

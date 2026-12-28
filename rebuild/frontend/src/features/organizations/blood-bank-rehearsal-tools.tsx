@@ -234,7 +234,10 @@ export function BloodBankRehearsalTools({ api }: { api: Api }) {
               </label>
               <div className="ole-results">
                 {data.items.map((x) => (
-                  <article key={x.id}>
+                  <article
+                    key={x.id}
+                    data-testid={"fictional-checklist-" + x.id}
+                  >
                     <strong>{t(x.scenario.replaceAll("_", " "))}</strong>
                     <span>
                       {t(x.status)} ·{" "}
