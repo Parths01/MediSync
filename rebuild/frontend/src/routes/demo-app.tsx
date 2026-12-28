@@ -146,6 +146,11 @@ const BloodBankRehearsalTools = lazyPanel(() =>
     (x) => x.BloodBankRehearsalTools,
   ),
 );
+const PublicTrainingDirectoryTools = lazyPanel(() =>
+  import("../features/organizations/public-training-directory-tools").then(
+    (x) => x.PublicTrainingDirectoryTools,
+  ),
+);
 const AdvancedSearchTools = lazyPanel(() =>
   import("../features/search/advanced-search-tools").then(
     (m) => m.AdvancedSearchTools,
@@ -4039,6 +4044,9 @@ function Hospitals() {
             ))}
           </div>
         )}
+        {l.data?.some((row) => Boolean(row.isDemo)) && (
+          <PublicTrainingDirectoryTools kind="hospital" />
+        )}
         {!l.loading && !l.error && l.data?.length === 0 && (
           <Empty
             title="No available hospitals"
@@ -4429,6 +4437,9 @@ function PublicCatalog({ kind }: { kind: CatalogKind }) {
                 <CatalogCard key={rowId(row)} row={row} kind={kind} />
               ))}
             </div>
+          )}
+          {orgs.data?.some((row) => Boolean(row.isDemo)) && (
+            <PublicTrainingDirectoryTools kind={kind} />
           )}
           {!orgs.loading && !orgs.error && orgs.data?.length === 0 && (
             <Empty

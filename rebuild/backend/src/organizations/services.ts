@@ -6,6 +6,7 @@ import { current, requireAuth, type User } from "../accounts/auth.js";
 import { fail, send } from "../http/errors.js";
 import { config } from "../config/config.js";
 import { id, text, date, canReviewRequest } from "../http/validation.js";
+import { listQuery, scopedPage } from "../http/scoped-pagination.js";
 
 export const serviceCatalog = Router(),
   orders = Router(),
@@ -85,6 +86,64 @@ for (const [path, type] of [
     ),
   );
 }
+// Separate public training-directory pages preserve legacy array endpoints.
+// These expose only synthetic public organization labels and a stored training
+// verification flag, never a real accreditation or availability claim.
+for (const [path, type] of [
+  ["pharmacies", "pharmacy"],
+  ["laboratories", "laboratory"],
+  ["hospitals", "hospital"],
+] as const) {
+  serviceCatalog.get("/" + path + "/page", async (req, res) => {
+    if (config.NODE_ENV === "production" || !config.ENABLE_DEMO_DATA)
+      fail(404, "Synthetic directory unavailable");
+    const q = listQuery
+      .extend({ city: z.string().trim().min(1).max(100).optional() })
+      .strict()
+      .parse(req.query);
+    if (
+      q.status &&
+      !["all", "TRAINING_VERIFIED", "TRAINING_UNVERIFIED"].includes(q.status)
+    )
+      fail(400, "Unsupported directory verification status");
+    const data = await transaction(async (tx) => {
+      let source =
+        "SELECT o.id,o.name AS title,CASE WHEN o.verified=TRUE THEN 'TRAINING_VERIFIED' ELSE 'TRAINING_UNVERIFIED' END AS status,o.created_at AS observedAt,o.name,o.city,o.type,o.is_demo AS isDemo,o.verified AS trainingVerified FROM organizations o WHERE o.type=? AND o.is_demo=TRUE";
+      const args: unknown[] = [type];
+      if (q.city) {
+        source += " AND o.city=?";
+        args.push(q.city);
+      }
+      const result = await scopedPage<{
+        id: number;
+        title: string;
+        status: string;
+        observedAt: string;
+        name: string;
+        city: string;
+        type: string;
+        isDemo: number;
+        trainingVerified: number;
+      }>(
+        tx,
+        source,
+        args,
+        q,
+        "x.id,x.title,x.status,CONCAT(DATE_FORMAT(x.observedAt,'%Y-%m-%dT%H:%i:%s'),'Z') AS observedAt,x.name,x.city,x.type,x.isDemo,x.trainingVerified",
+      );
+      return {
+        ...result,
+        items: result.items.map((item) => ({
+          ...item,
+          id: Number(item.id),
+          isDemo: Boolean(item.isDemo),
+          trainingVerified: Boolean(item.trainingVerified),
+        })),
+      };
+    });
+    send(res, data);
+  });
+}
 serviceCatalog.get("/medicines", async (req, res) => {
   const pharmacyId =
     req.query.pharmacyId === undefined
@@ -123,6 +182,81 @@ serviceCatalog.get("/lab-tests", async (req, res) => {
     ),
   );
 });
+// Catalog pages only list administrative metadata linked to a synthetic
+// provider. EXISTS avoids counting the same item multiple times when several
+// providers record it. No dose, clinical result, availability, or pricing.
+const catalogProjection =
+  "x.id,x.title,x.status,CONCAT(DATE_FORMAT(x.observedAt,'%Y-%m-%dT%H:%i:%s'),'Z') AS observedAt,x.name,x.category,x.isDemo";
+type PublicCatalogRow = {
+  id: number;
+  title: string;
+  status: string;
+  observedAt: string;
+  name: string;
+  category: string;
+  isDemo: number;
+};
+async function catalogPage(reqQuery: unknown, kind: "medicine" | "test") {
+  if (config.NODE_ENV === "production" || !config.ENABLE_DEMO_DATA)
+    fail(404, "Synthetic catalog unavailable");
+  const q = (
+    kind === "medicine"
+      ? listQuery
+          .extend({
+            pharmacyId: id.optional(),
+            category: z.string().trim().min(1).max(80).optional(),
+          })
+          .strict()
+      : listQuery
+          .extend({
+            labId: id.optional(),
+            category: z.string().trim().min(1).max(80).optional(),
+          })
+          .strict()
+  ).parse(reqQuery);
+  if (q.status && !["all", "CATALOGUED"].includes(q.status))
+    fail(400, "Unsupported catalog status");
+  const providerId =
+    "pharmacyId" in q ? q.pharmacyId : "labId" in q ? q.labId : undefined;
+  const data = await transaction(async (tx) => {
+    let source =
+      kind === "medicine"
+        ? "SELECT m.id,m.name AS title,'CATALOGUED' AS status,m.created_at AS observedAt,m.name,m.category,m.is_demo AS isDemo FROM medicines m WHERE m.is_demo=TRUE AND m.prescription_required=FALSE AND EXISTS(SELECT 1 FROM pharmacy_catalog c JOIN organizations o ON o.id=c.pharmacy_id AND o.type='pharmacy' AND o.is_demo=TRUE WHERE c.medicine_id=m.id"
+        : "SELECT m.id,m.name AS title,'CATALOGUED' AS status,m.created_at AS observedAt,m.name,m.category,m.is_demo AS isDemo FROM lab_tests m WHERE m.is_demo=TRUE AND EXISTS(SELECT 1 FROM lab_catalog c JOIN organizations o ON o.id=c.lab_id AND o.type='laboratory' AND o.is_demo=TRUE WHERE c.test_id=m.id";
+    const args: unknown[] = [];
+    if (providerId !== undefined) {
+      source += " AND o.id=?";
+      args.push(providerId);
+    }
+    source += ")";
+    if (q.category) {
+      source += " AND m.category=?";
+      args.push(q.category);
+    }
+    const result = await scopedPage<PublicCatalogRow>(
+      tx,
+      source,
+      args,
+      q,
+      catalogProjection,
+    );
+    return {
+      ...result,
+      items: result.items.map((item) => ({
+        ...item,
+        id: Number(item.id),
+        isDemo: Boolean(item.isDemo),
+      })),
+    };
+  });
+  return data;
+}
+serviceCatalog.get("/medicines/page", async (req, res) =>
+  send(res, await catalogPage(req.query, "medicine")),
+);
+serviceCatalog.get("/lab-tests/page", async (req, res) =>
+  send(res, await catalogPage(req.query, "test")),
+);
 for (const router of [
   orders,
   labBookings,

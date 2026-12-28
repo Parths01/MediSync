@@ -504,3 +504,38 @@ test("legacy API hints match fixed paths and never transfer arbitrary identifier
     undefined,
   );
 });
+
+import { makeReadinessProbe } from "../src/db/readiness-probe.js";
+test("readiness coalesces a stalled database and fails closed within a bound, then rechecks recovery", async () => {
+  let count = 0,
+    resolve!: (value: boolean) => void;
+  const stuck = new Promise<boolean>((r) => {
+    resolve = r;
+  });
+  const probe = makeReadinessProbe(async () => {
+    count++;
+    return count === 1 ? stuck : true;
+  }, 20);
+  const pair = await Promise.all([probe(), probe()]);
+  assert.deepEqual(pair, ["unavailable", "unavailable"]);
+  assert.equal(count, 1);
+  assert.equal(await probe(), "unavailable");
+  assert.equal(count, 1);
+  resolve(true);
+  await stuck;
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(await probe(), "ready");
+  assert.equal(count, 2);
+});
+test("database rejection and account-schema ineligibility never report ready", async () => {
+  assert.equal(
+    await makeReadinessProbe(async () => {
+      throw Error("private DB failure");
+    }, 100)(),
+    "unavailable",
+  );
+  assert.equal(
+    await makeReadinessProbe(async () => false, 100)(),
+    "ineligible",
+  );
+});

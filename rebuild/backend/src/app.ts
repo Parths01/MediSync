@@ -1,3 +1,4 @@
+import { canonicalAi } from "./integrations/canonical-ai.js";
 import { canonicalEmergencyMetadata } from "./organizations/canonical-emergency-metadata.js";
 import { demoOwnerMetadata } from "./patients/demo-owner-metadata.js";
 import {
@@ -16,6 +17,7 @@ import {
   canonicalDataImports,
 } from "./organizations/canonical-operation-lists.js";
 import { legacyApiNotice } from "./http/legacy-compatibility.js";
+import { legacySyntheticAvailability } from "./http/legacy-synthetic-availability.js";
 import { demoProviderFeeExercises } from "./providers/demo-provider-fee-exercises.js";
 import { demoOwnerLists } from "./owner-lists/demo-owner-lists.js";
 import { demoPatientDemographics } from "./patients/demo-patient-demographics.js";
@@ -134,6 +136,7 @@ import {
   consents,
 } from "./patients/patient.js";
 import { pool, rows } from "./db/database.js";
+import { databaseReadiness } from "./db/readiness.js";
 import {
   serviceCatalog,
   orders,
@@ -348,27 +351,10 @@ export function createApp(
   );
   app.get("/health", (_req, res) => send(res, { status: "alive" }));
   app.get("/health/ready", async (_req, res) => {
-    await pool.query("SELECT 1");
-    if (production) {
-      const [row] = await rows<{ n: number }>(
-        pool,
-        "SELECT COUNT(*) AS n FROM users WHERE is_demo=TRUE",
-      );
-      const [mfa] = await rows<{ n: number }>(
-        pool,
-        "SELECT COUNT(*) AS n FROM demo_mfa_credentials",
-      );
-      const [unreviewed] = await rows<{ n: number }>(
-        pool,
-        "SELECT COUNT(*) AS n FROM users u LEFT JOIN production_account_provisioning p ON p.user_id=u.id WHERE u.is_active=TRUE AND u.is_demo=FALSE AND u.email_verified_at IS NOT NULL AND p.user_id IS NULL",
-      );
-      if (
-        Number(row?.n || 0) > 0 ||
-        Number(mfa?.n || 0) > 0 ||
-        Number(unreviewed?.n || 0) > 0
-      )
-        fail(503, "Production account schema not eligible");
-    }
+    const status = await databaseReadiness(production);
+    if (status === "ineligible")
+      fail(503, "Production account schema not eligible");
+    if (status !== "ready") fail(503, "Service is temporarily unavailable");
     send(res, { status: "ready" });
   });
   app.use(
@@ -446,6 +432,7 @@ export function createApp(
     });
   app.use("/api/v1/favorites", favorites);
   app.use("/api/v1/integrations", integrations);
+  app.use("/api/v1/ai", canonicalAi);
   app.use("/api/v1/appointment-waitlist", waitlist);
   app.use("/api/v1/appointment-queue", queue);
   app.use("/api/v1/admin/audit/summary", auditSummary);
@@ -565,6 +552,7 @@ export function createApp(
   app.use("/api/v1/cart", canonicalCart);
   app.use("/api/v1/lab-reports", canonicalLabReports);
   app.use("/api/v1/consents", consents);
+  app.use(legacySyntheticAvailability);
   app.use(legacyApiNotice);
   app.use((_req, _res, next) => {
     try {
