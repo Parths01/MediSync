@@ -1,3 +1,9 @@
+import { demoOwnerMetadata } from "./patients/demo-owner-metadata.js";
+import {
+  canonicalInventory,
+  canonicalCart,
+  canonicalLabReports,
+} from "./organizations/canonical-inventory-cart-reports.js";
 import { demoTheatreRehearsal } from "./organizations/demo-theatre-rehearsal.js";
 import { demoCouponExercises } from "./organizations/demo-coupon-exercises.js";
 import {
@@ -547,6 +553,15 @@ export function createApp(
   app.use("/api/v1/refunds", canonicalRefunds);
   app.use("/api/v1/payments", canonicalPayments);
   app.use("/api/v1/data-imports", canonicalDataImports);
+  // Canonical aliases share the exact original authorization and handlers.
+  app.use("/api/v1/settings/language", uiPreferences);
+  app.use("/api/v1/settings/patient-preferences", demoPatientPreferences);
+  app.use("/api/v1/settings/contact", profileTools);
+  app.use("/api/v1/analytics", adminReports);
+  app.use("/api/v1", demoOwnerMetadata);
+  app.use("/api/v1/inventory", canonicalInventory);
+  app.use("/api/v1/cart", canonicalCart);
+  app.use("/api/v1/lab-reports", canonicalLabReports);
   app.use("/api/v1/consents", consents);
   app.use(legacyApiNotice);
   app.use((_req, _res, next) => {

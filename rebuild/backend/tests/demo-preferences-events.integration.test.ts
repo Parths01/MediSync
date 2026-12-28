@@ -82,6 +82,41 @@ test("owner-only actual Gujarati, accessibility, timezone and bounded fictional 
   );
   assert.equal((await other.get(prefs)).body.data.preferredLanguage, "en");
   assert.equal((await admin.get(prefs)).status, 403);
+  const canonical = "/api/v1/settings/patient-preferences";
+  const locale = "/api/v1/settings/language";
+  assert.deepEqual(
+    (await owner.get(canonical)).body.data,
+    (await owner.get(prefs)).body.data,
+  );
+  assert.equal((await admin.get(canonical)).status, 403);
+  assert.equal((await request(app).get(locale)).status, 401);
+  assert.equal(
+    (await owner.patch(locale).set("Origin", origin).send({ language: "mr" }))
+      .status,
+    200,
+  );
+  assert.equal(
+    (await owner.get("/api/v1/ui-preferences")).body.data.language,
+    "mr",
+  );
+  assert.equal((await other.get(locale)).body.data.language, "en");
+  assert.equal(
+    (await owner.patch(locale).set("Origin", origin).send({ language: "xx" }))
+      .status,
+    400,
+  );
+  assert.equal(
+    (await owner.patch(canonical).set("Origin", origin).send(body)).status,
+    200,
+  );
+  assert.equal((await owner.get(locale)).body.data.language, "gu");
+  const contact = "/api/v1/settings/contact";
+  assert.deepEqual(
+    (await owner.get(contact)).body.data,
+    (await owner.get("/api/v1/profile-tools")).body.data,
+  );
+  assert.equal((await admin.get(contact)).status, 403);
+
   const exported = await owner.get("/api/v1/users/me/export");
   assert.equal(exported.status, 200);
   assert.ok(exported.body.data.ownAccessibilityAddressPreferences);

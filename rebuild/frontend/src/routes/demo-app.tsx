@@ -136,6 +136,11 @@ const CanonicalOperationTools = lazyPanel(() =>
     (x) => x.CanonicalOperationTools,
   ),
 );
+const CanonicalMetadataTools = lazyPanel(() =>
+  import("../features/organizations/canonical-metadata-tools").then(
+    (x) => x.CanonicalMetadataTools,
+  ),
+);
 const AdvancedSearchTools = lazyPanel(() =>
   import("../features/search/advanced-search-tools").then(
     (m) => m.AdvancedSearchTools,
@@ -2620,6 +2625,14 @@ function Overview() {
         ].includes(user.role) && (
           <CanonicalOperationTools
             key={"canonical-operations:" + user.id}
+            role={user.role}
+            api={api}
+          />
+        )}
+      {user?.isDemo &&
+        ["patient", "pharmacist", "lab_technician"].includes(user.role) && (
+          <CanonicalMetadataTools
+            key={"canonical-metadata:" + user.id}
             role={user.role}
             api={api}
           />

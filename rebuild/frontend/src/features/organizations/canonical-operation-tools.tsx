@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocale, dateLocale } from "../../i18n/locale-tools";
+import { operationText } from "../../i18n/operation-locale";
 import "../patients/owner-list-explorer.css";
 type Api = <T>(
   path: string,
@@ -45,7 +46,8 @@ export function CanonicalOperationTools({
   api: Api;
   role: string;
 }) {
-  const { t, language } = useLocale();
+  const { t: baseT, language } = useLocale();
+  const t = (key: string) => operationText(language, key, baseT);
   const choices: Kind[] =
     role === "patient"
       ? ["queues", "invoices", "refunds", "payments"]
@@ -134,7 +136,12 @@ export function CanonicalOperationTools({
     }
   }
   return (
-    <section className="panel ole-panel" aria-label="Scoped operation lists">
+    <section
+      className="panel ole-panel"
+      aria-label={t("Scoped operation lists")}
+      aria-busy={busy}
+      style={{ minWidth: 0, overflowWrap: "anywhere" }}
+    >
       <h2>{t("Scoped operation lists")}</h2>
       <p>
         {t(
@@ -175,7 +182,7 @@ export function CanonicalOperationTools({
               value={org}
               onChange={(e) => change(() => setOrg(e.target.value))}
             >
-              <option value="">Choose hospital</option>
+              <option value="">{t("Choose hospital")}</option>
               {orgs.map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.name}
@@ -250,12 +257,19 @@ export function CanonicalOperationTools({
                   </span>
                   {x.illustrativeAmountPaise !== undefined && (
                     <small>
-                      Illustrative INR{" "}
-                      {(x.illustrativeAmountPaise / 100).toFixed(2)}
+                      {t("Illustrative INR")}{" "}
+                      {new Intl.NumberFormat(dateLocale(language), {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      }).format(x.illustrativeAmountPaise / 100)}
                     </small>
                   )}
                   {x.branchLabel && <small>{x.branchLabel}</small>}
-                  {x.rowCount !== undefined && <small>{x.rowCount} rows</small>}
+                  {x.rowCount !== undefined && (
+                    <small>
+                      {x.rowCount} {t("rows")}
+                    </small>
+                  )}
                 </article>
               ))}
             </div>
