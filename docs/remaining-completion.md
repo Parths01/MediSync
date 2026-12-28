@@ -156,3 +156,8 @@ This is a persistent, tested synthetic education/portfolio application with a re
 - Add one composite measurement source/time index, scoped by patient and source, with guarded migration replay; no private response caching.
 - Expand the isolated CI load fixture by 240 basic patient-entered measurements and an excluded clinician-source row. New 300-GET workload checks exact first/deep metadata pagination, timestamp order, redaction and no-store; no claim of production capacity. Prior 240-GET measurements are a different workload.
 - Exact CI needed; partial A160 only.
+
+## P31 candidate: bounded account and search localization
+
+- Hindi, Marathi and Gujarati translations cover the main global-search dialog's accessible names, categories, results status, errors with known keys, paging, and account profile form labels/help/success. Search values, provider names, user-entered text and clinical content remain untouched.
+- Added actual browser localization assertions on public search and signed-in profile; the original English layout, data routes and account permissions remain unchanged. Partial A113 only; exact CI pending.

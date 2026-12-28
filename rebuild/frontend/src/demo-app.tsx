@@ -916,7 +916,7 @@ function Home({ publicDemo }: { publicDemo: boolean }) {
                   {t("Explore MediSync")}
                 </a>
                 <a href="#landing-ai" className="button outline large">
-                  Ask MediSync AI
+                  {t("Ask MediSync AI")}
                 </a>
               </div>
               <p className="small-note">
@@ -1220,7 +1220,7 @@ function Login({ register = false }: { register?: boolean }) {
               disabled={busy}
             >
               {busy
-                ? "Please wait…"
+                ? t("Please wait…")
                 : register
                   ? t("Create patient account")
                   : t("Sign in")}
@@ -3340,6 +3340,7 @@ function DemoProfessionalProfilePage() {
   );
 }
 function ProfilePage() {
+  const { t } = useLocale();
   const auth = useContext(Auth);
   const l = useLoad<Profile>("/patients/profile"),
     [draft, setDraft] = useState<Profile>({
@@ -3383,23 +3384,28 @@ function ProfilePage() {
     <>
       <div className="page-heading">
         <div>
-          <span className="kicker">Account settings</span>
-          <h1>Your profile.</h1>
-          <p>Manage the information you share with MediSync.</p>
+          <span className="kicker">{t("Account settings")}</span>
+          <h1>{t("Your profile.")}</h1>
+          <p>{t("Manage the information you share with MediSync.")}</p>
         </div>
       </div>
       <section className="panel narrow">
         <p>
-          <strong>Account reference:</strong> {auth.user?.id}. Share it only
-          with a provider when you have explicitly granted access.
+          <strong>{t("Account reference:")}</strong> {auth.user?.id}.{" "}
+          {t(
+            "Share it only with a provider when you have explicitly granted access.",
+          )}
         </p>
-        <Feedback error={error || l.error} success={success} />
+        <Feedback
+          error={error || l.error}
+          success={success ? t(success) : undefined}
+        />
         {l.loading ? (
           <Waiting />
         ) : (
           <form className="form" onSubmit={submit}>
             <label>
-              Phone number
+              {t("Phone number")}
               <input
                 type="tel"
                 value={draft.phone}
@@ -3408,7 +3414,7 @@ function ProfilePage() {
               />
             </label>
             <label>
-              City
+              {t("City")}
               <input
                 value={draft.city}
                 autoComplete="address-level2"
@@ -3416,7 +3422,7 @@ function ProfilePage() {
               />
             </label>
             <label>
-              Preferred language
+              {t("Preferred language")}
               <select
                 value={draft.preferredLanguage}
                 onChange={(e) =>
@@ -3429,15 +3435,16 @@ function ProfilePage() {
                 <option value="gu">Gujarati</option>
               </select>
               <small>
-                This saves your preference; translated interface availability
-                may vary.
+                {t(
+                  "This saves your preference; translated interface availability may vary.",
+                )}
               </small>
             </label>
             <button
               className="button primary"
               disabled={busy || Boolean(l.error)}
             >
-              {busy ? "Saving…" : "Save changes"}
+              {busy ? t("Saving…") : t("Save changes")}
             </button>
           </form>
         )}
