@@ -41,7 +41,34 @@ const workload = [
     private: true,
     valid: (d) => page(d, 1, 25),
   },
+  {
+    key: "own_long_list_first",
+    path: "/api/v1/demo-owner-lists?kind=records&q=Demo%20load%20row&sort=title&page=1&limit=10",
+    private: true,
+    valid: (d) => longList(d, 1, "Demo load row 001"),
+  },
+  {
+    key: "own_long_list_deep",
+    path: "/api/v1/demo-owner-lists?kind=records&q=Demo%20load%20row&sort=title&page=19&limit=10",
+    private: true,
+    valid: (d) => longList(d, 19, "Demo load row 181"),
+  },
 ];
+function longList(d, expectedPage, firstTitle) {
+  return (
+    d?.kind === "records" &&
+    d.meta?.page === expectedPage &&
+    d.meta?.limit === 10 &&
+    d.meta?.total === 240 &&
+    d.meta?.hasMore === true &&
+    Array.isArray(d.items) &&
+    d.items.length === 10 &&
+    d.items[0]?.title === firstTitle &&
+    d.items.every(
+      (x) => x.status === "patient_note" && !Object.hasOwn(x, "content"),
+    )
+  );
+}
 function page(d, p, l) {
   return (
     d?.page === p &&
