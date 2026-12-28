@@ -1,0 +1,43 @@
+.ptd-panel {
+  margin-block: 1rem;
+  min-width: 0;
+  max-width: 100%;
+}
+.ptd-panel > .button {
+  margin-block: 0.6rem;
+}
+.ptd-panel .ptd-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  align-items: end;
+  gap: 0.7rem;
+  margin: 0.75rem 0;
+}
+.ptd-filters label {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+.ptd-filters input,
+.ptd-filters select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.ptd-results {
+  min-width: 0;
+}
+.ptd-results .doctor-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ptd-panel .button {
+  white-space: normal;
+  max-width: 100%;
+}
+.ptd-actions {
+  display: flex;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  margin-top: 0.8rem;
+}
