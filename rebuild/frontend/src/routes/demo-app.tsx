@@ -121,6 +121,21 @@ import { applyMetadata } from "../platform/metadata";
 import { takeActionToken } from "../platform/action-fragment";
 
 import { lazyPanel } from "../components/lazy-panel";
+const TheatreRehearsalTools = lazyPanel(() =>
+  import("../features/organizations/theatre-rehearsal-tools").then(
+    (x) => x.TheatreRehearsalTools,
+  ),
+);
+const DemoCouponTools = lazyPanel(() =>
+  import("../features/organizations/demo-coupon-tools").then(
+    (x) => x.DemoCouponTools,
+  ),
+);
+const CanonicalOperationTools = lazyPanel(() =>
+  import("../features/organizations/canonical-operation-tools").then(
+    (x) => x.CanonicalOperationTools,
+  ),
+);
 const AdvancedSearchTools = lazyPanel(() =>
   import("../features/search/advanced-search-tools").then(
     (m) => m.AdvancedSearchTools,
@@ -2595,6 +2610,20 @@ function Overview() {
       {patient && user?.isDemo && (
         <OwnerListExplorer key={"owner-list:" + user.id} api={api} />
       )}
+      {user?.isDemo &&
+        [
+          "patient",
+          "doctor",
+          "hospital_admin",
+          "receptionist",
+          "super_admin",
+        ].includes(user.role) && (
+          <CanonicalOperationTools
+            key={"canonical-operations:" + user.id}
+            role={user.role}
+            api={api}
+          />
+        )}
       <section className="panel service-status">
         <h2>{t("Service availability")}</h2>
         <p>
@@ -6312,6 +6341,7 @@ function HospitalIntake() {
         <>
           <HospitalOperationsTools api={api} />
           <HospitalAdministrationTools api={api} />
+          <TheatreRehearsalTools api={api} />
           <OrganizationBranchReportTools
             api={api}
             download={downloadTrainingReport}
@@ -9904,6 +9934,7 @@ function IntegrationStatus() {
             download={downloadTrainingReport}
             onChanged={records.reload}
           />
+          <DemoCouponTools api={api} />
         </>
       )}
     </>

@@ -1,3 +1,5 @@
+import { demoTheatreRehearsal } from "./organizations/demo-theatre-rehearsal.js";
+import { demoCouponExercises } from "./organizations/demo-coupon-exercises.js";
 import {
   canonicalDepartments,
   canonicalQueues,
@@ -537,6 +539,8 @@ export function createApp(
   app.use("/api/v1/admin/operations", adminOperations);
   app.use("/api/v1/support", supportExtended);
   app.use("/api/v1/support", support);
+  app.use("/api/v1/demo-theatre-rehearsal", demoTheatreRehearsal);
+  app.use("/api/v1/demo-coupon-exercises", demoCouponExercises);
   app.use("/api/v1/departments", canonicalDepartments);
   app.use("/api/v1/queues", canonicalQueues);
   app.use("/api/v1/invoices", canonicalInvoices);

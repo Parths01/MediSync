@@ -63,7 +63,18 @@ canonicalDepartments.get("/", async (req, res) => {
   const u = current(req, "hospital_admin");
   demo(u);
   const q = listQuery
-    .extend({ hospitalId: id, branchId: id.optional(), type: z.enum(["administration","outpatient_training","lab_training","facility"]).optional() })
+    .extend({
+      hospitalId: id,
+      branchId: id.optional(),
+      type: z
+        .enum([
+          "administration",
+          "outpatient_training",
+          "lab_training",
+          "facility",
+        ])
+        .optional(),
+    })
     .strict()
     .parse(req.query);
   allowed(q, ["ACTIVE", "ARCHIVED"]);
