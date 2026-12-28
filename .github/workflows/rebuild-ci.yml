@@ -359,6 +359,8 @@ jobs:
         run: bash scripts/dataset-import-ci-start.sh
       - name: Validate transactional demo import (separate disposable database)
         run: node --env-file=.env --test backend/tests/dataset-import.integration.mjs
+      - name: Validate mapped fictional legacy availability against actual import
+        run: node --env-file=.env --import tsx --test backend/tests/legacy-synthetic-availability.integration.mjs
       - name: Validate expanded fictional dataset and receipt replay
         run: node --env-file=.env --test backend/tests/expanded-dataset.integration.mjs
       - name: Remove only disposable dataset CI resources

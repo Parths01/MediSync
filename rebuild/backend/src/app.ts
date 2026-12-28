@@ -16,6 +16,7 @@ import {
   canonicalDataImports,
 } from "./organizations/canonical-operation-lists.js";
 import { legacyApiNotice } from "./http/legacy-compatibility.js";
+import { legacySyntheticAvailability } from "./http/legacy-synthetic-availability.js";
 import { demoProviderFeeExercises } from "./providers/demo-provider-fee-exercises.js";
 import { demoOwnerLists } from "./owner-lists/demo-owner-lists.js";
 import { demoPatientDemographics } from "./patients/demo-patient-demographics.js";
@@ -549,6 +550,7 @@ export function createApp(
   app.use("/api/v1/cart", canonicalCart);
   app.use("/api/v1/lab-reports", canonicalLabReports);
   app.use("/api/v1/consents", consents);
+  app.use(legacySyntheticAvailability);
   app.use(legacyApiNotice);
   app.use((_req, _res, next) => {
     try {
