@@ -1,3 +1,9 @@
+import {
+  legacyRouteMappings,
+  retiredLegacyRoutes,
+  safeWorkspaceReturn,
+  type LegacyRoute,
+} from "./legacy-routes";
 import { BookingReviewReceipt } from "./booking-review-tools";
 import { DemoBookingReview } from "./booking-review-tools";
 import { AdvancedSearchTools } from "./advanced-search-tools";
@@ -602,20 +608,48 @@ function AuthProvider({ children }: { children: ReactNode }) {
   );
 }
 function LogoHero() {
+  const { t } = useLocale();
   return (
     <div className="hero-art" aria-hidden="true">
       <div className="orbit orbit-one" />
       <div className="orbit orbit-two" />
-      <div className="heart-illustration">
-        <HeartPulse strokeWidth={1.3} />
+      <div className="hero-art-glow" />
+      <div className="hero-medical-object">
+        <img
+          className="hero-heart-render"
+          src="/assets/brand/heart-glass-640.webp"
+          srcSet="/assets/brand/heart-glass-640.webp 640w, /assets/brand/heart-glass-1000.webp 1000w"
+          sizes="(max-width: 760px) 65vw, (max-width: 1050px) 35vw, 410px"
+          width={640}
+          height={640}
+          alt=""
+          fetchPriority="high"
+          decoding="async"
+        />
       </div>
+      <svg
+        className="hero-ecg"
+        viewBox="0 0 560 100"
+        preserveAspectRatio="none"
+        focusable="false"
+      >
+        <path
+          className="hero-ecg-base"
+          d="M0 50H105L126 36L149 50H192L216 80L242 10L265 69L289 50H338L363 42L385 50H560"
+        />
+        <path
+          className="hero-ecg-pulse"
+          pathLength="100"
+          d="M0 50H105L126 36L149 50H192L216 80L242 10L265 69L289 50H338L363 42L385 50H560"
+        />
+      </svg>
       <div className="hero-float float-top">
         <div className="glyph">
           <CalendarDays />
         </div>
         <div>
-          <strong>Appointments</strong>
-          <small>Choose a time that works</small>
+          <strong>{t("Appointments")}</strong>
+          <small>{t("Choose a time that works")}</small>
         </div>
       </div>
       <div className="hero-float float-right">
@@ -623,8 +657,8 @@ function LogoHero() {
           <ShieldCheck />
         </div>
         <div>
-          <strong>Your privacy</strong>
-          <small>Control how you share</small>
+          <strong>{t("Your privacy")}</strong>
+          <small>{t("Control how you share")}</small>
         </div>
       </div>
       <div className="hero-float float-bottom">
@@ -632,8 +666,8 @@ function LogoHero() {
           <Activity />
         </div>
         <div>
-          <strong>Your daily wellbeing</strong>
-          <small>Track your own health readings</small>
+          <strong>{t("Your daily wellbeing")}</strong>
+          <small>{t("Track your own health readings")}</small>
         </div>
       </div>
     </div>
@@ -833,6 +867,7 @@ function Home({ publicDemo }: { publicDemo: boolean }) {
         <main id="main-content" tabIndex={-1}>
           <section
             className="hero container landing-hero"
+            data-enter="true"
             data-landing-section="hero"
           >
             <div className="hero-copy">
@@ -1033,9 +1068,14 @@ function Login({ register = false }: { register?: boolean }) {
             : {}),
       });
       await auth.refresh();
-      navigate((location.state as any)?.from || "/dashboard", {
-        replace: true,
-      });
+      navigate(
+        safeWorkspaceReturn(
+          (location.state as { from?: unknown } | null)?.from,
+        ),
+        {
+          replace: true,
+        },
+      );
     } catch (e) {
       if (
         !register &&
@@ -1053,7 +1093,15 @@ function Login({ register = false }: { register?: boolean }) {
       setBusy(false);
     }
   };
-  if (auth.user) return <Navigate to="/dashboard" replace />;
+  if (auth.user)
+    return (
+      <Navigate
+        to={safeWorkspaceReturn(
+          (location.state as { from?: unknown } | null)?.from,
+        )}
+        replace
+      />
+    );
   return (
     <>
       <Header />
@@ -1072,8 +1120,14 @@ function Login({ register = false }: { register?: boolean }) {
               "Find care, organize information and keep track of your everyday wellbeing.",
             )}
           </p>
-          <div className="auth-art">
-            <HeartPulse strokeWidth={1.2} />
+          <div className="auth-art" aria-hidden="true">
+            <img
+              src="/assets/brand/heart-glass-640.webp"
+              alt=""
+              width={640}
+              height={640}
+              decoding="async"
+            />
           </div>
         </aside>
         <section className="auth-card">
@@ -10516,6 +10570,44 @@ function MfaPage() {
     </>
   );
 }
+function LegacyRouteBridge({ route }: { route: LegacyRoute }) {
+  const { user, loading } = useContext(Auth);
+  if (route.scope === "public") return <Navigate to={route.target} replace />;
+  if (loading) return <Waiting />;
+  if (!user)
+    return <Navigate to="/login" state={{ from: route.path }} replace />;
+  if (
+    (route.scope === "patient" && user.role.toLowerCase() !== "patient") ||
+    (route.scope === "admin" &&
+      (user.role.toLowerCase() !== "super_admin" || !user.isDemo))
+  )
+    return <LegacyUnavailable />;
+  return <Navigate to={route.target} replace />;
+}
+function LegacyUnavailable() {
+  const { t } = useLocale();
+  return (
+    <>
+      <Header />
+      <main className="container public-page" id="main-content" tabIndex={-1}>
+        <Empty
+          title={t("Legacy service unavailable")}
+          body={t(
+            "This older page is not available in the current workspace. No previous clinical or administrative access is transferred.",
+          )}
+        >
+          <Link to="/help" className="button primary">
+            {t("View platform help")}
+          </Link>
+          <Link to="/dashboard" className="button outline">
+            {t("Open your workspace")}
+          </Link>
+        </Empty>
+      </main>
+      <Footer />
+    </>
+  );
+}
 function RouteMetadata({ publicDemo }: { publicDemo: boolean }) {
   const location = useLocation();
   useEffect(() => {
@@ -10560,6 +10652,17 @@ export default function DemoApp({ publicDemo }: { publicDemo: boolean }) {
           />
           <Route path="/register" element={<Login register />} />
           <Route path="/dashboard/*" element={<DashboardShell />} />
+          {legacyRouteMappings.map((route) => (
+            <Route
+              key={route.path}
+              path={route.path}
+              element={<LegacyRouteBridge route={route} />}
+            />
+          ))}
+          {retiredLegacyRoutes.map((path) => (
+            <Route key={path} path={path} element={<LegacyUnavailable />} />
+          ))}
+
           <Route
             path="*"
             element={

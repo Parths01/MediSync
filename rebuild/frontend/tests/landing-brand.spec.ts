@@ -59,6 +59,17 @@ test("all 23 educational landing sections, actual public counts, city selection,
       level: 1,
     }),
   ).toBeVisible();
+  const heart = page.locator(".hero-heart-render");
+  await expect(heart).toBeVisible();
+  await expect
+    .poll(() =>
+      heart.evaluate(
+        (img: HTMLImageElement) => img.complete && img.naturalWidth > 0,
+      ),
+    )
+    .toBe(true);
+  await expect(heart).toHaveAttribute("alt", "");
+  await expect(page.locator(".hero-ecg")).toBeVisible();
   expect(
     await page
       .locator("[data-landing-section]")

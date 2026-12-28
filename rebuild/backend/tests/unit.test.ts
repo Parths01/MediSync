@@ -405,3 +405,23 @@ test("query instrumentation preserves resolved values and original rejection", a
     (e) => e === failure,
   );
 });
+
+import {
+  parseOwnerListQuery,
+  literalSearch,
+} from "../src/owner-lists/query.js";
+test("owner list service validation rejects unknown filters, invalid domain status and partial ranges", () => {
+  assert.equal(
+    parseOwnerListQuery({ kind: "vaccinations", status: "RECORDED" }).limit,
+    20,
+  );
+  assert.throws(() =>
+    parseOwnerListQuery({ kind: "policies", status: "RECORDED" }),
+  );
+  assert.throws(() => parseOwnerListQuery({ kind: "claims", ownerId: "2" }));
+  assert.throws(() =>
+    parseOwnerListQuery({ kind: "records", from: "2026-12-27" }),
+  );
+  assert.throws(() => parseOwnerListQuery({ kind: "records", page: "101" }));
+  assert.equal(literalSearch("literal %_!"), "%literal !%!_!!%");
+});
