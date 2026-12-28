@@ -184,6 +184,9 @@ const sdpProblems: readonly (readonly [string, string])[] = [
   ["a=extmap:", "SDP_EXTMAP_UNSUPPORTED"],
   ["a=rtcp-fb:", "SDP_RTCP_FB_UNSUPPORTED"],
   ["a=rtcp:", "SDP_RTCP_UNSUPPORTED"],
+  ["a=rtcp-xr", "SDP_RTCP_XR_UNSUPPORTED"],
+  ["a=x-google-flag", "SDP_CONFERENCE_FLAG_UNSUPPORTED"],
+  ["a=remote-net-estimate", "SDP_REMOTE_ESTIMATE_UNSUPPORTED"],
   ["a=rtpmap:", "SDP_CODEC_UNSUPPORTED"],
   ["a=fmtp:", "SDP_FMTP_UNSUPPORTED"],
   ["a=msid-semantic:", "SDP_MSID_SEMANTIC_UNSUPPORTED"],
@@ -304,6 +307,14 @@ export function localVideoSdpProblem(value: string): string | null {
       /^a=rtcp:9 IN (?:IP4 (?:0\.0\.0\.0|127\.0\.0\.1)|IP6 (?:::|::1))$/.test(
         line,
       )
+    )
+      continue;
+    // Exact optional video feedback literals emitted by Chromium's RTP
+    // serializer immediately after rtcp-rsize. No parameter variants.
+    if (
+      line === "a=rtcp-xr:rcvr-rtt=all" ||
+      line === "a=x-google-flag:conference" ||
+      line === "a=remote-net-estimate"
     )
       continue;
     const extension =
