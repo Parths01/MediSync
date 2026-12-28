@@ -368,7 +368,12 @@ type Appt = {
   hasReviewReceipt?: boolean | number;
 };
 type Row = Record<string, unknown>;
-type Profile = { phone: string; city: string; preferredLanguage: string };
+type Profile = {
+  displayName: string;
+  phone: string;
+  city: string;
+  preferredLanguage: string;
+};
 class ApiError extends Error {
   constructor(
     message: string,
@@ -3344,6 +3349,7 @@ function ProfilePage() {
   const auth = useContext(Auth);
   const l = useLoad<Profile>("/patients/profile"),
     [draft, setDraft] = useState<Profile>({
+      displayName: "",
       phone: "",
       city: "",
       preferredLanguage: "en",
@@ -3354,6 +3360,7 @@ function ProfilePage() {
   useEffect(() => {
     if (l.data)
       setDraft({
+        displayName: l.data.displayName || "",
         phone: l.data.phone || "",
         city: l.data.city || "",
         preferredLanguage: l.data.preferredLanguage || "en",
@@ -3370,6 +3377,7 @@ function ProfilePage() {
         phone: draft.phone.trim() || null,
         city: draft.city.trim() || null,
       });
+      await auth.refresh();
       setSuccess("Profile saved.");
       if (auth.user?.isDemo)
         window.dispatchEvent(new Event("medisync:patient-preferences-changed"));
@@ -3405,13 +3413,33 @@ function ProfilePage() {
         ) : (
           <form className="form" onSubmit={submit}>
             <label>
+              {t("Display name")}
+              <input
+                value={draft.displayName}
+                onChange={(e) =>
+                  setDraft({ ...draft, displayName: e.target.value })
+                }
+                autoComplete="name"
+                required
+                minLength={2}
+                maxLength={120}
+              />
+              <small>{t("Your display name is not verified identity.")}</small>
+            </label>
+            <label>
               {t("Phone number")}
               <input
                 type="tel"
                 value={draft.phone}
                 onChange={(e) => setDraft({ ...draft, phone: e.target.value })}
                 autoComplete="tel"
+                maxLength={20}
               />
+              <small>
+                {t(
+                  "Enter 7 to 15 phone digits. This does not verify your phone.",
+                )}
+              </small>
             </label>
             <label>
               {t("City")}

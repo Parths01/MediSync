@@ -2,7 +2,7 @@
   "info": {
     "name": "MediSync — offline contract collection",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Read-only offline generation from exact checked-in API contracts. No live host, authentication data, clinical data or request execution. All base/origin variables intentionally blank. Configure only approved targets, use manually, and do not run state-changing operations in bulk. Cookie authentication uses the private local cookie jar; do not share/export cookies.\n\nopenapi.json: SHA-256 e9b589b4513e8e21d904a5689008480902c08bba616ebedc9ef3951e65a21d89\nopenapi.production.json: SHA-256 7014cf386638dcabc46a4522aa8b45efa92df3fa6b8aab2c3960b39899fabb3e\nopenapi.scheduling.json: SHA-256 bd106e7efb1372e1b45abe5478f321ff401b34a6a6dd93f94d084926ffdaf936"
+    "description": "Read-only offline generation from exact checked-in API contracts. No live host, authentication data, clinical data or request execution. All base/origin variables intentionally blank. Configure only approved targets, use manually, and do not run state-changing operations in bulk. Cookie authentication uses the private local cookie jar; do not share/export cookies.\n\nopenapi.json: SHA-256 08bf1337618c481bb97b6a4aadb4e7f8c9a5729e8188ec5cedf2ebea182e6d46\nopenapi.production.json: SHA-256 7014cf386638dcabc46a4522aa8b45efa92df3fa6b8aab2c3960b39899fabb3e\nopenapi.scheduling.json: SHA-256 bd106e7efb1372e1b45abe5478f321ff401b34a6a6dd93f94d084926ffdaf936"
   },
   "variable": [
     {
@@ -1686,7 +1686,7 @@
                   "query": [],
                   "variable": []
                 },
-                "description": "Source: openapi.json — PATCH /api/v1/patients/profile\n\nPATCH /patients/profile\n\nPatient, owner For demo patient, language synchronizes UI preference en/hi/mr/gu.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: header Origin (required) — string\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\nphone (required) — schema-defined\ncity (required) — schema-defined\npreferredLanguage (required) — string; allowed: en, hi, gu, mr",
+                "description": "Source: openapi.json — PATCH /api/v1/patients/profile\n\nPATCH /patients/profile\n\nPatient, owner For demo patient, language synchronizes UI preference en/hi/mr/gu.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: header Origin (required) — string\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\nphone (required) — schema-defined\ncity (required) — schema-defined\npreferredLanguage (required) — string; allowed: en, hi, gu, mr\ndisplayName (optional) — string; Self-managed display name, not legal identity verification. Control characters rejected.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"phone\": null,\n  \"city\": null,\n  \"preferredLanguage\": null\n}",

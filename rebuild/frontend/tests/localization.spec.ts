@@ -229,7 +229,10 @@ test("Gujarati selected interface labels, anonymous and account preferences, and
     await expect(
       page.getByRole("heading", { name: "તમારી પ્રોફાઇલ.", exact: true }),
     ).toBeVisible();
-    await expect(page.getByLabel("ફોન નંબર", { exact: true })).toBeVisible();
+    await expect(page.getByLabel("ફોન નંબર", { exact: false })).toBeVisible();
+    await expect(
+      page.getByLabel("દર્શાવવાનું નામ", { exact: false }),
+    ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "ફેરફારો સાચવો", exact: true }),
     ).toBeVisible();

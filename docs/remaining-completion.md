@@ -161,3 +161,8 @@ This is a persistent, tested synthetic education/portfolio application with a re
 
 - Hindi, Marathi and Gujarati translations cover the main global-search dialog's accessible names, categories, results status, errors with known keys, paging, and account profile form labels/help/success. Search values, provider names, user-entered text and clinical content remain untouched.
 - Added actual browser localization assertions on public search and signed-in profile; the original English layout, data routes and account permissions remain unchanged. Partial A113 only; exact CI pending.
+
+## P32 candidate: self-managed patient display name
+
+- Owner-only patient profile accepts an optional self-managed display name and validates phone digit count, with backward-compatible old payloads, persisted transactional account/profile updates, and live auth/profile refresh. Display name is not verified identity, and phone is not OTP-verified.
+- Actual MySQL test covers own update, cross-owner isolation, forbidden role, invalid payloads and old-client compatibility; localized profile controls remain covered by browser suite. Partial A032/A113 only; no real photo/clinical-data authority added.

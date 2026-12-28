@@ -22,6 +22,17 @@ const getPublic = (): Locale => {
   }
 };
 const dictionary: Record<string, [string, string, string]> = {
+  "Display name": ["प्रदर्शित नाम", "दर्शनी नाव", "દર્શાવવાનું નામ"],
+  "Your display name is not verified identity.": [
+    "आपका प्रदर्शित नाम सत्यापित पहचान नहीं है।",
+    "तुमचे दर्शनी नाव सत्यापित ओळख नाही.",
+    "તમારું દર્શાવવાનું નામ ચકાસેલી ઓળખ નથી.",
+  ],
+  "Enter 7 to 15 phone digits. This does not verify your phone.": [
+    "फ़ोन के 7 से 15 अंक दर्ज करें। इससे आपका फ़ोन सत्यापित नहीं होता।",
+    "फोनचे ७ ते १५ अंक प्रविष्ट करा. यामुळे फोन सत्यापित होत नाही.",
+    "ફોનના 7 થી 15 અંક દાખલ કરો. આનાથી ફોન ચકાસાતો નથી.",
+  ],
   "Account settings": ["खाता सेटिंग्स", "खाते सेटिंग्ज", "ખાતા સેટિંગ્સ"],
   "Your profile.": ["आपकी प्रोफ़ाइल।", "तुमची प्रोफाइल.", "તમારી પ્રોફાઇલ."],
   "Manage the information you share with MediSync.": [

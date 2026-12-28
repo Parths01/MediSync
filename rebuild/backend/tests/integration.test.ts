@@ -570,6 +570,67 @@ test("non-demo accounts cannot create synthetic service requests", async () => {
     });
   assert.equal(result.status, 403);
 });
+test("self-managed patient display name and phone format are owner scoped", async () => {
+  const patient = request.agent(app);
+  const created = await patient
+    .post("/api/v1/auth/register")
+    .set("Origin", origin)
+    .send({
+      displayName: "Profile fixture before",
+      email: uid + "-profile-edit@example.test",
+      password: pw,
+    });
+  assert.equal(created.status, 201);
+  const root = "/api/v1/patients/profile";
+  const initial = await patient.get(root);
+  assert.equal(initial.body.data.displayName, "Profile fixture before");
+  const other = await a.get(root);
+  const payload = {
+    displayName: "Profile fixture after",
+    phone: "+91 98765 43210",
+    city: "Pune",
+    preferredLanguage: "en",
+  };
+  const updated = await patient.patch(root).set("Origin", origin).send(payload);
+  assert.equal(updated.status, 200);
+  assert.deepEqual(updated.body.data, payload);
+  assert.deepEqual((await patient.get(root)).body.data, payload);
+  assert.equal(
+    (await patient.get("/api/v1/auth/me")).body.data.displayName,
+    payload.displayName,
+  );
+  assert.deepEqual((await a.get(root)).body.data, other.body.data);
+  for (const change of [
+    { phone: "-------" },
+    { phone: "1234567890123456" },
+    { displayName: "A" },
+    { displayName: "A\nB" },
+    { userId: 1 },
+  ]) {
+    assert.equal(
+      (
+        await patient
+          .patch(root)
+          .set("Origin", origin)
+          .send({ ...payload, ...change })
+      ).status,
+      400,
+    );
+  }
+  assert.equal(
+    (await doc.patch(root).set("Origin", origin).send(payload)).status,
+    403,
+  );
+  const { displayName: _, ...oldClient } = payload;
+  void _;
+  const compatible = await patient
+    .patch(root)
+    .set("Origin", origin)
+    .send({ ...oldClient, phone: null });
+  assert.equal(compatible.status, 200);
+  assert.equal(compatible.body.data.displayName, payload.displayName);
+  assert.equal(compatible.body.data.phone, null);
+});
 test("same-provider reschedule preserves old slot on failure, records success", async () => {
   const [existing] = await rows<{
     id: number;
