@@ -97,6 +97,30 @@ test("all ten synthetic roles have scoped dashboard, profile, security, notifica
         await expect(
           sidebar.locator('a[href="' + specific + '"]'),
         ).toBeVisible();
+        if (role === "patient") {
+          await page
+            .getByRole("button", {
+              name: "Collapse workspace sidebar",
+              exact: true,
+            })
+            .click();
+          await expect(page.locator(".app-shell")).toHaveClass(
+            /sidebar-condensed/,
+          );
+          await expect(
+            sidebar.getByRole("link", { name: "Appointments", exact: true }),
+          ).toBeVisible();
+          await page
+            .getByRole("button", {
+              name: "Expand workspace sidebar",
+              exact: true,
+            })
+            .click();
+          await expect(page.locator(".app-shell")).not.toHaveClass(
+            /sidebar-condensed/,
+          );
+        }
+
         if (role !== "super_admin")
           await expect(
             sidebar.locator('a[href="/dashboard/audit"]'),
@@ -121,12 +145,56 @@ test("all ten synthetic roles have scoped dashboard, profile, security, notifica
           ).toBeVisible();
           await page.goto(base + "/dashboard/" + path);
           await expect(
-            page.getByRole("heading", { name: path === "profile" && role === "patient" ? "Your profile." : heading, exact: true }),
+            page.getByRole("heading", {
+              name:
+                path === "profile" && role === "patient"
+                  ? "Your profile."
+                  : heading,
+              exact: true,
+            }),
           ).toBeVisible();
         }
         await page.goto(base + "/dashboard");
         await expect(panel).toBeVisible();
         await page.setViewportSize({ width: 390, height: 844 });
+        const bottom = page.getByRole("navigation", {
+          name: "Mobile quick navigation",
+          exact: true,
+        });
+        await expect(bottom).toBeVisible();
+        await expect(bottom.getByRole("link")).toHaveCount(4);
+        await expect(bottom.locator('a[href="/dashboard"]')).toHaveAttribute(
+          "aria-current",
+          "page",
+        );
+        const work =
+          role === "patient" || role === "doctor"
+            ? "/dashboard/appointments"
+            : specific;
+        await expect(bottom.locator('a[href="' + work + '"]')).toBeVisible();
+        const hrefs = await bottom
+          .getByRole("link")
+          .evaluateAll((items) => items.map((x) => x.getAttribute("href")));
+        for (const href of hrefs)
+          await expect(sidebar.locator('a[href="' + href + '"]')).toHaveCount(
+            1,
+          );
+        if (role === "patient") {
+          await bottom
+            .getByRole("link", { name: "Notifications", exact: true })
+            .click();
+          await expect(
+            page.getByRole("heading", { name: "Notifications.", exact: true }),
+          ).toBeVisible();
+          await expect(
+            bottom.locator('a[href="/dashboard/notifications"]'),
+          ).toHaveAttribute("aria-current", "page");
+          await bottom
+            .getByRole("link", { name: "Overview", exact: true })
+            .click();
+          await expect(panel).toBeVisible();
+        }
+
         await page.evaluate(
           () =>
             new Promise<void>((r) =>

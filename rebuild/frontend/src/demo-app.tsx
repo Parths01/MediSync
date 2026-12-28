@@ -1706,6 +1706,7 @@ function DashboardShell() {
     loc = useLocation(),
     navigate = useNavigate();
   const [open, setOpen] = useState(false),
+    [condensed, setCondensed] = useState(false),
     [error, setError] = useState("");
   const menuToggle = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -1892,8 +1893,55 @@ function DashboardShell() {
       ),
     },
   ];
+  const quickWork =
+    patient || isDoctor
+      ? "/dashboard/appointments"
+      : hospitalStaff
+        ? "/dashboard/intake"
+        : pharmacist
+          ? "/dashboard/orders"
+          : labTech
+            ? "/dashboard/lab-bookings"
+            : insuranceManager
+              ? "/dashboard/insurance"
+              : ambulanceOperator
+                ? "/dashboard/emergency-training"
+                : supportWorker
+                  ? "/dashboard/support-queue"
+                  : superAdmin
+                    ? "/dashboard/audit"
+                    : "/dashboard/support";
+  const shortcuts = [
+    { path: "/dashboard", short: "Overview" },
+    {
+      path: quickWork,
+      short:
+        patient || isDoctor
+          ? "Appointments"
+          : hospitalStaff
+            ? "Intake"
+            : pharmacist
+              ? "Pharmacy"
+              : labTech
+                ? "Lab"
+                : insuranceManager
+                  ? "Insurance"
+                  : ambulanceOperator
+                    ? "Emergency info"
+                    : supportWorker
+                      ? "Support"
+                      : superAdmin
+                        ? "Audit"
+                        : "Support",
+    },
+    { path: "/dashboard/notifications", short: "Notifications" },
+    { path: "/dashboard/account", short: "Account" },
+  ].flatMap(({ path, short }) => {
+    const item = nav.find((n) => n.to === path);
+    return item ? [{ ...item, short }] : [];
+  });
   return (
-    <div className="app-shell">
+    <div className={condensed ? "app-shell sidebar-condensed" : "app-shell"}>
       {patient && user.isDemo && (
         <PatientAccessibilityController
           key={"preferences:" + user.id}
@@ -1918,6 +1966,19 @@ function DashboardShell() {
         <div className="side-brand">
           <Logo />
           <button
+            className="icon-button desktop-sidebar-toggle"
+            aria-label={t(
+              condensed
+                ? "Expand workspace sidebar"
+                : "Collapse workspace sidebar",
+            )}
+            aria-expanded={!condensed}
+            aria-controls="workspace-sidebar"
+            onClick={() => setCondensed((v) => !v)}
+          >
+            <Menu size={19} />
+          </button>
+          <button
             className="icon-button mobile-menu"
             onClick={() => setOpen(false)}
             aria-label={t("Close menu")}
@@ -1941,8 +2002,8 @@ function DashboardShell() {
                     end={to === "/dashboard"}
                     onClick={() => setOpen(false)}
                   >
-                    <Icon size={19} />
-                    {t(name)}
+                    <Icon size={19} aria-hidden="true" />
+                    <span className="side-nav-label">{t(name)}</span>
                   </NavLink>
                 ))}
               </div>
@@ -1967,7 +2028,8 @@ function DashboardShell() {
             }}
             className="side-logout"
           >
-            <LogOut size={18} /> {t("Sign out")}
+            <LogOut size={18} aria-hidden="true" />{" "}
+            <span className="side-nav-label">{t("Sign out")}</span>
           </button>
           <Feedback error={error} />
         </div>
@@ -2241,6 +2303,23 @@ function DashboardShell() {
             <Route path="*" element={<Unavailable />} />
           </Routes>
         </main>
+        <nav
+          className="mobile-workspace-nav"
+          aria-label={t("Mobile quick navigation")}
+        >
+          {shortcuts.map(({ name, short, to, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={to === "/dashboard"}
+              aria-label={t(name)}
+              onClick={() => setOpen(false)}
+            >
+              <Icon size={20} aria-hidden="true" />
+              <span>{t(short)}</span>
+            </NavLink>
+          ))}
+        </nav>
       </div>
     </div>
   );
