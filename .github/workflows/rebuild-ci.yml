@@ -99,7 +99,7 @@ jobs:
             sleep 1
           done
           REDISCLI_AUTH="$redis_password" docker exec --env REDISCLI_AUTH "$redis_name" redis-cli ping | grep -qx PONG
-          ENABLE_DEMO_QUEUE=true DEMO_QUEUE_ROLE=worker DEMO_QUEUE_TOPOLOGY=loopback DEMO_QUEUE_REDIS_PASSWORD="$redis_password" DEMO_QUEUE_REDIS_PORT=6387 node --env-file=.env --import tsx --test backend/tests/demo-queue.integration.test.ts
+          ENABLE_DEMO_QUEUE=true DEMO_QUEUE_ROLE=worker DEMO_QUEUE_TOPOLOGY=loopback DEMO_QUEUE_REDIS_PASSWORD="$redis_password" DEMO_QUEUE_REDIS_PORT=6387 node --env-file=.env --import tsx --test --test-concurrency=1 backend/tests/demo-queue.integration.test.ts backend/tests/public-taxonomy-redis.integration.test.ts
       - run: npx playwright install --with-deps chromium
       - run: npm run build
       - name: Browser, accessibility, PWA and measured production-bundle Lighthouse checks

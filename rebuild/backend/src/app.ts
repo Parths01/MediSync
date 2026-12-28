@@ -1,3 +1,4 @@
+import { canonicalAi } from "./integrations/canonical-ai.js";
 import { canonicalEmergencyMetadata } from "./organizations/canonical-emergency-metadata.js";
 import { demoOwnerMetadata } from "./patients/demo-owner-metadata.js";
 import {
@@ -431,6 +432,7 @@ export function createApp(
     });
   app.use("/api/v1/favorites", favorites);
   app.use("/api/v1/integrations", integrations);
+  app.use("/api/v1/ai", canonicalAi);
   app.use("/api/v1/appointment-waitlist", waitlist);
   app.use("/api/v1/appointment-queue", queue);
   app.use("/api/v1/admin/audit/summary", auditSummary);
