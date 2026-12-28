@@ -83,7 +83,9 @@ test("fictional demographic presets require confirmation, persist, clear and lea
     const otherOriginal = await read(other);
     await expect(save).toBeDisabled();
     for (const [label, value] of options)
-      await form.getByLabel(label, { exact: true }).selectOption(value);
+      await form
+        .getByRole("combobox", { name: label, exact: true })
+        .selectOption(value);
     await expect(
       form.getByText("Leaf avatar preview", { exact: true }),
     ).toBeVisible();
@@ -111,7 +113,9 @@ test("fictional demographic presets require confirmation, persist, clear and lea
     ).toBeVisible();
     await page.reload();
     for (const [label, value] of options)
-      await expect(form.getByLabel(label, { exact: true })).toHaveValue(value);
+      await expect(
+        form.getByRole("combobox", { name: label, exact: true }),
+      ).toHaveValue(value);
     expect((await read(other)).profile).toEqual(otherOriginal.profile);
     expect((await read(other)).linked).toEqual(otherOriginal.linked);
     const invalid = await page.request.patch(base + root, {
@@ -138,7 +142,9 @@ test("fictional demographic presets require confirmation, persist, clear and lea
     expect(clearedData.linked).toEqual(original.linked);
     await page.reload();
     for (const [label] of options)
-      await expect(form.getByLabel(label, { exact: true })).toHaveValue("");
+      await expect(
+        form.getByRole("combobox", { name: label, exact: true }),
+      ).toHaveValue("");
     for (const width of [320, 390, 768, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await page.evaluate(

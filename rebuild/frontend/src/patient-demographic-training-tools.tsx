@@ -189,6 +189,7 @@ export function PatientDemographicTrainingTools({ api }: { api: Api }) {
                 <label key={key}>
                   {label}
                   <select
+                    aria-label={label}
                     value={draft[key] ?? ""}
                     disabled={busy}
                     onChange={(e) => {
