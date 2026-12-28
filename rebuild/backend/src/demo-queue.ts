@@ -1,3 +1,4 @@
+import { runAutomaticEventBatch } from "./demo-event-delivery.js";
 import { Queue, Worker, UnrecoverableError, type Job } from "bullmq";
 import { Redis } from "ioredis";
 import { Router } from "express";
@@ -13,7 +14,11 @@ import {
 } from "./demo-local-job-controls.js";
 import { deliverDueReminders } from "./inapp-delivery.js";
 import { publishDueArticles } from "./editorial-extended.js";
-const jobs = ["reminder_delivery", "article_publication"] as const;
+const jobs = [
+  "reminder_delivery",
+  "article_publication",
+  "event_delivery",
+] as const;
 const queueName = "local-demo-jobs";
 const prefix = config.DB_NAME + "-queue";
 const heartbeatKey = prefix + "-worker-heartbeat";
@@ -144,6 +149,7 @@ type JobResult = {
 type LocalWork = (name: LocalJob) => Promise<JobResult>;
 let cursor = 0;
 async function actualWork(name: LocalJob): Promise<JobResult> {
+  if (name === "event_delivery") return runAutomaticEventBatch();
   if (name === "article_publication")
     return { ...noEffects(), ...(await publishDueArticles()) };
   const batch = await rows<{ id: number }>(
@@ -182,7 +188,7 @@ async function enqueue(q: Queue, minute: number) {
     throw Error("Invalid local queue minute");
   // Every producer uses the same lock on a dedicated DB connection; the
   // worker may move items between states, but never creates additional jobs.
-  // Reserve the entire pair before adding, even when a minute is deduplicated.
+  // Reserve the entire set before adding, even when a minute is deduplicated.
   const lockName = config.DB_NAME + "_queue_schedule";
   const connection = await pool.getConnection();
   let lockResultKnown = false,

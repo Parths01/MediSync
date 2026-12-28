@@ -2010,4 +2010,16 @@ CREATE TABLE demo_booking_reviews (
 
 Owner navigation stores only fixed topic and response version; related hashes bind current exact reviewed public educational metadata, no raw question or generated medical content. Booking review stores exact administrative snapshot, single actor-owned confirmed appointment, expiry and current grant revalidation; revoked or expired delegate family name hidden in receipt/export. No real appointment, attachment upload, payment or clinical records.
 
+## Migration `054_demo_automatic_events.sql`
+
+Exact ALTER-only source declarations:
+
+```sql
+ALTER TABLE demo_event_delivery_preferences ADD COLUMN automatic_enabled BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE demo_local_job_runs MODIFY job ENUM('reminder_delivery','article_publication','event_delivery') NOT NULL;
+ALTER TABLE demo_event_outbox MODIFY event_type ENUM('ACCOUNT_VERIFIED','ACCOUNT_RECOVERY','INVOICE_CREATED','PAYMENT_EXERCISE','REFUND_EXERCISE','CLAIM_CREATED','CLAIM_STATUS','HOSPITAL_JOURNEY','EMERGENCY_EXERCISE','WAITLIST_STATUS','QUEUE_STATUS','PASSWORD_CHANGED') NOT NULL;
+```
+
+Independent automatic local event preference and fixed third local queue job, four additional explicit synthetic domain triggers. No new table. In-memory WebRTC signaling has no database row, export, log or backup payload.
+
 **Application tables declared: 154.** The migration runner also maintains the separate `schema_migrations` ledger (not patient data): `version VARCHAR(100) PRIMARY KEY`, `checksum CHAR(64) NOT NULL`, and `applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`. See the migration SQL for exact definition and rollback/backup instructions.

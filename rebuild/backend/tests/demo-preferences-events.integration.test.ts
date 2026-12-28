@@ -199,3 +199,105 @@ test("actual invoice event outbox, own consent, bounded idempotent local retry/f
   assert.equal((await other.get(events)).body.data.items.length, 0);
   assert.ok(uid !== otherId);
 });
+
+test("additional real synthetic transition catalogue remains private and never dispatches", async () => {
+  const set = await owner
+    .patch(events + "/preference")
+    .set("Origin", origin)
+    .send({ enabled: true, automatic: false });
+  assert.equal(set.status, 200);
+  const unavailable = await owner
+    .patch(events + "/preference")
+    .set("Origin", origin)
+    .send({ enabled: true, automatic: true });
+  assert.equal(unavailable.status, 409);
+  const payment = await owner
+    .post("/api/v1/integrations/payments/demo")
+    .set("Origin", origin)
+    .send({ confirmDemo: true });
+  assert.equal(payment.status, 201);
+  const [organization] = await rows<{ id: number }>(
+    pool,
+    "SELECT id FROM organizations WHERE type='ambulance' AND is_demo=TRUE ORDER BY id LIMIT 1",
+  );
+  assert.ok(organization);
+  const exercise = await owner
+    .post("/api/v1/emergency/exercises")
+    .set("Origin", origin)
+    .send({
+      organizationId: organization.id,
+      scenario: "practice_checklist",
+      trainingOnly: true,
+    });
+  assert.equal(exercise.status, 201);
+  const closed = await owner
+    .patch("/api/v1/emergency/exercises/" + exercise.body.data.id + "/status")
+    .set("Origin", origin)
+    .send({ status: "CANCELLED" });
+  assert.equal(closed.status, 200);
+  const [doctor] = await rows<{ id: number }>(
+    pool,
+    "SELECT id FROM doctors WHERE is_demo=TRUE ORDER BY id LIMIT 1",
+  );
+  assert.ok(doctor);
+  const date = new Date(Date.now() + 19800000 + 86400000)
+    .toISOString()
+    .slice(0, 10);
+  const wait = await owner
+    .post("/api/v1/appointment-waitlist")
+    .set("Origin", origin)
+    .send({ doctorId: doctor.id, requestedDate: date });
+  assert.equal(wait.status, 201);
+  assert.equal(
+    (
+      await owner
+        .patch("/api/v1/appointment-waitlist/" + wait.body.data.id + "/status")
+        .set("Origin", origin)
+        .send({ status: "CANCELLED" })
+    ).status,
+    200,
+  );
+  const [u] = await rows<{ email: string }>(
+    pool,
+    "SELECT email FROM users WHERE id=?",
+    [uid],
+  );
+  assert.ok(u);
+  const next = "synthetic-only-preferences-new-password!";
+  const pw = await owner
+    .post("/api/v1/auth/password/change")
+    .set("Origin", origin)
+    .send({
+      currentPassword: "synthetic-only-preferences-regression!",
+      newPassword: next,
+    });
+  assert.equal(pw.status, 200);
+  assert.equal(
+    (
+      await owner
+        .post("/api/v1/auth/login")
+        .set("Origin", origin)
+        .send({ email: u.email, password: next })
+    ).status,
+    200,
+  );
+  const all = (await owner.get(events)).body.data.items;
+  for (const type of [
+    "PAYMENT_EXERCISE",
+    "EMERGENCY_EXERCISE",
+    "WAITLIST_STATUS",
+    "PASSWORD_CHANGED",
+  ])
+    assert.ok(
+      all.some(
+        (x: { event: string; status: string }) =>
+          x.event === type && x.status === "PENDING",
+      ),
+      type,
+    );
+  assert.equal((await other.get(events)).body.data.items.length, 0);
+  await owner
+    .patch(events + "/preference")
+    .set("Origin", origin)
+    .send({ enabled: false });
+});

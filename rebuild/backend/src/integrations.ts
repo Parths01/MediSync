@@ -1,3 +1,4 @@
+import { enqueueDemoEvent } from "./demo-event-delivery.js";
 import { Router } from "express";
 import { randomBytes, randomInt } from "node:crypto";
 import { rateLimit } from "express-rate-limit";
@@ -135,6 +136,12 @@ integrations.post("/payments/demo", async (req, res) => {
       tx,
       "INSERT INTO audit_logs(actor_id,action,resource_type,resource_id) VALUES(?,'simulate','demo_payment',?)",
       [u.id, String(r.insertId)],
+    );
+    await enqueueDemoEvent(
+      tx,
+      u.id,
+      "PAYMENT_EXERCISE",
+      "simulation:" + r.insertId,
     );
     const [created] = await rows<PaymentRow>(
       tx,

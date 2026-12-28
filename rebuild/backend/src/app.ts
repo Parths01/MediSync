@@ -1,3 +1,4 @@
+import { demoWebrtc } from "./demo-webrtc.js";
 import { demoNavigationHelp } from "./demo-navigation-help.js";
 import { demoBookingReview } from "./demo-booking-review.js";
 import { demoHospitalJourney } from "./demo-hospital-journey.js";
@@ -448,6 +449,7 @@ export function createApp(
   app.use("/api/v1/demo-hospital-journey", demoHospitalJourney);
   app.use("/api/v1/demo-booking-review", demoBookingReview);
   app.use("/api/v1/demo-navigation-help", demoNavigationHelp);
+  app.use("/api/v1/demo-webrtc", demoWebrtc);
   app.use("/api/v1/admin/demo-event-status", demoEventStatus);
   app.use("/api/v1/demo-readiness", demoReadiness);
   app.use("/api/v1/demo-record-tools", demoRecordTools);

@@ -8,7 +8,7 @@ type Controls = {
   articlePublicationEnabled: boolean;
   updatedAt: string | null;
 };
-type JobName = "reminder_delivery" | "article_publication";
+type JobName = "reminder_delivery" | "article_publication" | "event_delivery";
 type Job = { job: JobName; manualEnabled: boolean; automaticEnabled: boolean };
 type Run = {
   id: number;
@@ -47,6 +47,7 @@ const root = "/admin/operations-control";
 const jobNames: Record<JobName, string> = {
   reminder_delivery: "Local reminder delivery checks",
   article_publication: "Local reviewed article publication",
+  event_delivery: "Local fictional event delivery",
 };
 const time = (s: string) =>
   new Date(s).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
@@ -75,7 +76,9 @@ function JobControl({
         {job.manualEnabled ? "Enabled" : "Blocked by local demo controls"}
       </p>
       <p>
-        Scheduled execution: {job.automaticEnabled ? "Enabled" : "Disabled"}
+        Scheduled execution configured:{" "}
+        {job.automaticEnabled ? "Enabled" : "Disabled"} (not a worker-health
+        check)
       </p>
       <form
         className="oc-form"
@@ -207,11 +210,12 @@ export function AdminOperationsControlTools({ api }: { api: Api }) {
         </button>
       </div>
       <p>
-        Controls apply only to two bounded local demo jobs: opted-in reminder
-        delivery checks and reviewed due help-article publication. They do not
-        place the website into maintenance mode, change production service, send
-        external messages, run live backups or affect real healthcare. Saved
-        receipt counts represent only actual synthetic job results.
+        Controls apply only to bounded local demo jobs: opted-in reminder
+        delivery checks, reviewed due help-article publication and opted-in
+        local event delivery. They do not place the website into maintenance
+        mode, change production service, send external messages, run live
+        backups or affect real healthcare. Saved receipt counts represent only
+        actual synthetic job results.
       </p>
       {error && (
         <p role="alert" className="oc-error">
@@ -239,7 +243,7 @@ export function AdminOperationsControlTools({ api }: { api: Api }) {
             </p>
             <p>
               {data.controls.maintenancePaused
-                ? "The two demo jobs are paused."
+                ? "Local demo jobs are paused."
                 : "Local maintenance pause is off."}
             </p>
             <form
@@ -256,7 +260,7 @@ export function AdminOperationsControlTools({ api }: { api: Api }) {
                   }
                   disabled={busy}
                 />
-                Pause both local demo jobs (maintenance)
+                Pause all local demo jobs (maintenance)
               </label>
               <label className="oc-check">
                 <input

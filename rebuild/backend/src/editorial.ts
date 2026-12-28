@@ -1,3 +1,4 @@
+import { enqueueDemoEvent } from "./demo-event-delivery.js";
 import { validateStructuredArticle } from "./structured-article.js";
 import { articleContentHash } from "./editorial-extended.js";
 import { Router } from "express";
@@ -464,6 +465,12 @@ emergency.post("/exercises", async (req, res) => {
       [u.id, b.organizationId, b.scenario],
     );
     await audit(tx, u, "create", "demo_emergency_exercise", r.insertId);
+    await enqueueDemoEvent(
+      tx,
+      u.id,
+      "EMERGENCY_EXERCISE",
+      r.insertId + ":RECORDED",
+    );
     return r;
   });
   send(
@@ -518,6 +525,12 @@ emergency.patch("/exercises/:id/status", async (req, res) => {
       [next, rid],
     );
     await audit(tx, u, next.toLowerCase(), "demo_emergency_exercise", rid);
+    await enqueueDemoEvent(
+      tx,
+      Number(r.patientId),
+      "EMERGENCY_EXERCISE",
+      rid + ":" + next,
+    );
   });
   send(res, null, "Training log updated only. NO alert, response or dispatch.");
 });

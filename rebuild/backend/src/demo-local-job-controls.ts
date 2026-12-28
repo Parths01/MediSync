@@ -2,7 +2,8 @@ import { config } from "./config.js";
 import { transaction, rows, execute, pool, type Sql } from "./database.js";
 import { fail } from "./errors.js";
 
-export type LocalJob = "reminder_delivery" | "article_publication";
+export type LocalJob =
+  "reminder_delivery" | "article_publication" | "event_delivery";
 export type Trigger = "MANUAL" | "SCHEDULED";
 type CountResult = {
   processedCount: number;
@@ -86,7 +87,9 @@ export async function localJobAllowed(tx: Sql, job: LocalJob) {
     !c.maintenancePaused &&
     (job === "reminder_delivery"
       ? c.reminderChecksEnabled
-      : c.articlePublicationEnabled)
+      : job === "article_publication"
+        ? c.articlePublicationEnabled
+        : config.ENABLE_DEMO_QUEUE)
   );
 }
 const zeros: CountResult = {

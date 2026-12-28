@@ -1,7 +1,7 @@
 name: MediSync rebuild checks
 on:
   push:
-    branches: [rival/medisync-rebuild, rival/medisync-production-candidate, rival/medisync-scheduling-candidate, rival/medisync-operations-candidate, rival/medisync-sample-candidate, rival/medisync-completion-p1, rival/medisync-completion-p2, rival/medisync-completion-p3, rival/medisync-completion-p4, rival/medisync-completion-p5, rival/medisync-completion-p6, rival/medisync-completion-p7, rival/medisync-completion-p8, rival/medisync-completion-p9, rival/medisync-completion-p10, rival/medisync-completion-p11, rival/medisync-completion-p12, rival/medisync-completion-p13, rival/medisync-completion-p14, rival/medisync-completion-p15, rival/medisync-completion-p16, main]
+    branches: [rival/medisync-rebuild, rival/medisync-production-candidate, rival/medisync-scheduling-candidate, rival/medisync-operations-candidate, rival/medisync-sample-candidate, rival/medisync-completion-p1, rival/medisync-completion-p2, rival/medisync-completion-p3, rival/medisync-completion-p4, rival/medisync-completion-p5, rival/medisync-completion-p6, rival/medisync-completion-p7, rival/medisync-completion-p8, rival/medisync-completion-p9, rival/medisync-completion-p10, rival/medisync-completion-p11, rival/medisync-completion-p12, rival/medisync-completion-p13, rival/medisync-completion-p14, rival/medisync-completion-p15, rival/medisync-completion-p16, rival/medisync-completion-p17, main]
     paths: ["rebuild/**", ".github/workflows/rebuild-ci.yml", "docs/**"]
   workflow_dispatch:
 permissions:
@@ -70,6 +70,7 @@ jobs:
           ENABLE_DEMO_DATA=true
           ENABLE_DEMO_TOTP=true
           ENABLE_DEMO_REALTIME=true
+          ENABLE_DEMO_WEBRTC=true
           DEMO_TOTP_KEY=$(openssl rand -hex 32)
           DEMO_PASSWORD=$(openssl rand -hex 16)
           ENV
@@ -406,3 +407,74 @@ jobs:
       - name: Remove only this isolated sample fixture
         if: always()
         run: bash scripts/sample-demo-ci-cleanup.sh
+
+  native-webrtc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: rebuild
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-only-root
+          MYSQL_DATABASE: medisync_rebuild_test
+          MYSQL_USER: medisync_ci
+          MYSQL_PASSWORD: ci-only-user
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-only-root --silent"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: rebuild/package-lock.json
+      - run: npm ci
+      - name: Fresh isolated TLS MySQL fixture for native peers
+        shell: bash
+        run: |
+          umask 077
+          docker cp "${{ job.services.mysql.id }}:/var/lib/mysql/ca.pem" "$RUNNER_TEMP/medisync-native-mysql-ca.pem"
+          test -s "$RUNNER_TEMP/medisync-native-mysql-ca.pem"
+          cat > .env <<ENV
+          NODE_ENV=test
+          DB_HOST=127.0.0.1
+          DB_PORT=3306
+          DB_USER=medisync_ci
+          DB_TLS_CA_PATH=$RUNNER_TEMP/medisync-native-mysql-ca.pem
+          DB_PASSWORD=ci-only-user
+          DB_NAME=medisync_rebuild_test
+          CLIENT_URL=http://localhost:5173
+          JWT_ACCESS_SECRET=$(openssl rand -hex 32)
+          JWT_REFRESH_SECRET=$(openssl rand -hex 32)
+          ENABLE_DEMO_DATA=true
+          ENABLE_DEMO_REALTIME=true
+          ENABLE_DEMO_WEBRTC=true
+          DEMO_PASSWORD=$(openssl rand -hex 16)
+          ENV
+          npm run db:migrate
+          npm run db:seed:demo
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Actual dual-consent native generated-video and revocation rehearsal
+        shell: bash
+        run: |
+          set -a
+          source .env
+          set +a
+          node --env-file=.env backend/dist/server.js > /tmp/medisync-native-api.log 2>&1 &
+          api_pid=$!
+          (cd frontend && exec node ../node_modules/vite/bin/vite.js --host 127.0.0.1 --strictPort) > /tmp/medisync-native-web.log 2>&1 &
+          web_pid=$!
+          trap 'kill "$api_pid" "$web_pid" 2>/dev/null || true; wait "$api_pid" "$web_pid" 2>/dev/null || true' EXIT
+          for i in {1..40}; do
+            if curl -fsS http://localhost:5000/health/ready >/dev/null && curl -fsS http://localhost:5173 >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://localhost:5000/health/ready >/dev/null
+          curl -fsS http://localhost:5173 >/dev/null
+          npx playwright test frontend/tests/synthetic-media-rehearsal.spec.ts --workers=1

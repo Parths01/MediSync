@@ -243,7 +243,7 @@ async function revoke(tx: Sql, uid: number) {
       [uid, uid],
     ],
     [
-      "UPDATE demo_event_delivery_preferences SET enabled=FALSE WHERE user_id=?",
+      "UPDATE demo_event_delivery_preferences SET enabled=FALSE,automatic_enabled=FALSE WHERE user_id=?",
       [uid],
     ],
     [
