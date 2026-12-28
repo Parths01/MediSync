@@ -30,6 +30,7 @@ let oneId: number,
   twoId: number,
   outsideLabId: number,
   pharmId: number,
+  outsidePharmId: number,
   patientId: number,
   labOrg: number,
   pharmOrg: number,
@@ -58,6 +59,7 @@ before(async () => {
     if (i === 2) twoId = u.insertId;
     if (i === 3) outsideLabId = u.insertId;
     if (i === 4) pharmId = u.insertId;
+    if (i === 5) outsidePharmId = u.insertId;
     if (i === 6) patientId = u.insertId;
     assert.equal(
       (
@@ -444,4 +446,194 @@ test("actual scoped supplier and repeated purchase exercise receives stock once 
   assert.equal(list.status, 200);
   assert.equal(list.body.data.suppliers[0].label, "DEMO-SUPPLIER-A");
   assert.equal(list.body.data.purchases.length, 2);
+});
+test("purchase pages count scoped filtered records and escape literal wildcards", async () => {
+  const path = supply + "/purchases";
+  const otherOrg = (
+    await execute(
+      pool,
+      "INSERT INTO organizations(name,type,city,is_demo) VALUES(?,'pharmacy','Pune',TRUE)",
+      [`Demo pharmacy page outside ${tag}`],
+    )
+  ).insertId;
+  await execute(
+    pool,
+    "INSERT INTO organization_members(organization_id,user_id) VALUES(?,?)",
+    [otherOrg, outsidePharmId],
+  );
+  await execute(
+    pool,
+    "INSERT INTO pharmacy_catalog(pharmacy_id,medicine_id) VALUES(?,?)",
+    [otherOrg, medicineId],
+  );
+  const otherBatch = (
+    await execute(
+      pool,
+      "INSERT INTO demo_pharmacy_batches(pharmacy_id,medicine_id,batch_label,quantity,expiry_date) VALUES(?,?,?,5,?)",
+      [otherOrg, medicineId, "DEMO-OUTSIDE-" + tag, soon],
+    )
+  ).insertId;
+  const otherSupplier = await post(outsidePharmacy, supply + "/suppliers", {
+    organizationId: otherOrg,
+    label: "DEMO-SUPPLIER-A",
+  });
+  assert.equal(otherSupplier.status, 201);
+  assert.equal(
+    (
+      await post(outsidePharmacy, path, {
+        organizationId: otherOrg,
+        supplierId: otherSupplier.body.data.id,
+        batchId: otherBatch,
+        quantity: 1,
+      })
+    ).status,
+    201,
+  );
+  const outsidePage = await outsidePharmacy
+    .get(path)
+    .query({ organizationId: otherOrg });
+  assert.equal(outsidePage.status, 200);
+  assert.equal(outsidePage.body.data.total, 1);
+  const query = { organizationId: pharmOrg, pageSize: 1 };
+  const newest = await pharmacy.get(path).query(query);
+  assert.equal(newest.status, 200);
+  assert.equal(newest.body.data.total, 2);
+  assert.equal(newest.body.data.purchases.length, 1);
+  assert.equal(newest.body.data.purchases[0].status, "CANCELLED");
+  const second = await pharmacy.get(path).query({ ...query, page: 2 });
+  assert.equal(second.status, 200);
+  assert.equal(second.body.data.total, 2);
+  assert.equal(second.body.data.purchases[0].status, "RECEIVED");
+  const oldest = await pharmacy.get(path).query({ ...query, sort: "oldest" });
+  assert.equal(
+    oldest.body.data.purchases[0].id,
+    second.body.data.purchases[0].id,
+  );
+  const filtered = await pharmacy.get(path).query({
+    ...query,
+    status: "RECEIVED",
+    search: "DEMO-SUPPLIER-A",
+  });
+  assert.equal(filtered.status, 200);
+  assert.equal(filtered.body.data.total, 1);
+  const empty = await pharmacy.get(path).query({ ...query, page: 3 });
+  assert.equal(empty.body.data.total, 2);
+  assert.deepEqual(empty.body.data.purchases, []);
+  for (const search of ["%", "_", "!", "x' OR 1=1 --"]) {
+    const literal = await pharmacy.get(path).query({ ...query, search });
+    assert.equal(literal.status, 200);
+    assert.equal(literal.body.data.total, 0);
+  }
+  for (const invalid of [
+    { page: 0 },
+    { pageSize: 101 },
+    { status: "BAD" },
+    { sort: "random" },
+    { search: " " },
+    { extra: "bad" },
+  ])
+    assert.equal(
+      (await pharmacy.get(path).query({ ...query, ...invalid })).status,
+      400,
+    );
+  assert.equal((await outsidePharmacy.get(path).query(query)).status, 404);
+  assert.equal((await patient.get(path).query(query)).status, 403);
+  assert.equal((await request(app).get(path).query(query)).status, 401);
+});
+test("lab sample pages use scoped filtered totals and literal searches", async () => {
+  const [member] = await rows<{ userId: number }>(
+    pool,
+    "SELECT user_id AS userId FROM organization_members WHERE organization_id=?",
+    [labOrg],
+  );
+  const staff = Number(member.userId) === oneId ? one : two;
+  // Test-only fixture labels exercise literal wildcard characters in the
+  // underlying column, not just rejection of wildcard-like search terms.
+  const a = await requestFixture(),
+    b = await requestFixture(),
+    c = await requestFixture();
+  for (const [rid, ref, stage] of [
+    [a, `PAGE-${tag}-!%_`, "REGISTERED"],
+    [b, `PAGE-${tag}-!AB`, "REGISTERED"],
+    [c, `PAGE-${tag}-OTHER`, "RECEIVED"],
+  ]) {
+    await execute(
+      pool,
+      "INSERT INTO demo_lab_samples(request_id,sample_reference,stage) VALUES(?,?,?)",
+      [rid, ref, stage],
+    );
+  }
+  const otherOrg = (
+    await execute(
+      pool,
+      "INSERT INTO organizations(name,type,city,is_demo) VALUES(?,'laboratory','Pune',TRUE)",
+      [`Demo lab page outside ${tag}`],
+    )
+  ).insertId;
+  await execute(
+    pool,
+    "INSERT INTO organization_members(organization_id,user_id) VALUES(?,?)",
+    [otherOrg, outsideLabId],
+  );
+  await execute(pool, "INSERT INTO lab_catalog(lab_id,test_id) VALUES(?,?)", [
+    otherOrg,
+    testId,
+  ]);
+  const otherRequest = (
+    await execute(
+      pool,
+      "INSERT INTO lab_requests(patient_id,lab_id,test_id,requested_date,status) VALUES(?,?,?,?,'REVIEWED')",
+      [patientId, otherOrg, testId, today],
+    )
+  ).insertId;
+  await execute(
+    pool,
+    "INSERT INTO demo_lab_samples(request_id,sample_reference,stage) VALUES(?,?,'REGISTERED')",
+    [otherRequest, "PAGE-" + tag + "-OUTSIDE"],
+  );
+  const path = lab + "/samples";
+  const outsidePage = await outsideLab
+    .get(path)
+    .query({ organizationId: otherOrg, search: "PAGE-" + tag });
+  assert.equal(outsidePage.status, 200);
+  assert.equal(outsidePage.body.data.total, 1);
+  const query = { organizationId: labOrg, pageSize: 1, search: "PAGE-" + tag };
+  const filtered = await staff
+    .get(path)
+    .query({ ...query, stage: "REGISTERED" });
+  assert.equal(filtered.status, 200);
+  assert.equal(filtered.body.data.total, 2);
+  assert.equal(filtered.body.data.assignments[0].requestId, b);
+  const second = await staff
+    .get(path)
+    .query({ ...query, stage: "REGISTERED", page: 2 });
+  assert.equal(second.body.data.total, 2);
+  assert.equal(second.body.data.assignments[0].requestId, a);
+  const oldest = await staff.get(path).query({ ...query, sort: "oldest" });
+  assert.equal(oldest.body.data.total, 3);
+  assert.equal(oldest.body.data.assignments[0].requestId, a);
+  const literal = await staff.get(path).query({ ...query, search: "!%_" });
+  assert.equal(literal.status, 200);
+  assert.equal(literal.body.data.total, 1);
+  assert.equal(literal.body.data.assignments[0].requestId, a);
+  assert.equal(literal.body.data.assignments[0].assignment, "UNASSIGNED");
+  assert.ok(!JSON.stringify(literal.body).includes("patientId"));
+  const empty = await staff.get(path).query({ ...query, page: 4 });
+  assert.equal(empty.body.data.total, 3);
+  assert.deepEqual(empty.body.data.assignments, []);
+  for (const invalid of [
+    { page: -1 },
+    { pageSize: 101 },
+    { stage: "BAD" },
+    { sort: "random" },
+    { search: " " },
+    { extra: "bad" },
+  ])
+    assert.equal(
+      (await staff.get(path).query({ ...query, ...invalid })).status,
+      400,
+    );
+  assert.equal((await outsideLab.get(path).query(query)).status, 404);
+  assert.equal((await patient.get(path).query(query)).status, 403);
+  assert.equal((await request(app).get(path).query(query)).status, 401);
 });

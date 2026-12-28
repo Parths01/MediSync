@@ -1,3 +1,13 @@
+import { demoTheatreRehearsal } from "./organizations/demo-theatre-rehearsal.js";
+import { demoCouponExercises } from "./organizations/demo-coupon-exercises.js";
+import {
+  canonicalDepartments,
+  canonicalQueues,
+  canonicalInvoices,
+  canonicalRefunds,
+  canonicalPayments,
+  canonicalDataImports,
+} from "./organizations/canonical-operation-lists.js";
 import { legacyApiNotice } from "./http/legacy-compatibility.js";
 import { demoProviderFeeExercises } from "./providers/demo-provider-fee-exercises.js";
 import { demoOwnerLists } from "./owner-lists/demo-owner-lists.js";
@@ -529,6 +539,14 @@ export function createApp(
   app.use("/api/v1/admin/operations", adminOperations);
   app.use("/api/v1/support", supportExtended);
   app.use("/api/v1/support", support);
+  app.use("/api/v1/demo-theatre-rehearsal", demoTheatreRehearsal);
+  app.use("/api/v1/demo-coupon-exercises", demoCouponExercises);
+  app.use("/api/v1/departments", canonicalDepartments);
+  app.use("/api/v1/queues", canonicalQueues);
+  app.use("/api/v1/invoices", canonicalInvoices);
+  app.use("/api/v1/refunds", canonicalRefunds);
+  app.use("/api/v1/payments", canonicalPayments);
+  app.use("/api/v1/data-imports", canonicalDataImports);
   app.use("/api/v1/consents", consents);
   app.use(legacyApiNotice);
   app.use((_req, _res, next) => {

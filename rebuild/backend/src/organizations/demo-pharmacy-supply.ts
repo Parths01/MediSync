@@ -5,6 +5,10 @@ import { current, requireAuth, type User } from "../accounts/auth.js";
 import { execute, rows, transaction, type Sql } from "../db/database.js";
 import { fail, send } from "../http/errors.js";
 import { id } from "../http/validation.js";
+import {
+  literalContains,
+  organizationPage,
+} from "./organization-pagination.js";
 import { todayIST } from "../patients/patient-extended.js";
 
 export const demoPharmacySupply = Router();
@@ -152,6 +156,55 @@ demoPharmacySupply.get("/", async (req, res) => {
     return {
       organizationId: org,
       suppliers: suppliers.map((s) => ({ ...s, id: Number(s.id) })),
+      purchases: purchases.map(view),
+    };
+  });
+  send(res, data);
+});
+demoPharmacySupply.get("/purchases", async (req, res) => {
+  const u = current(req, "pharmacist");
+  demo(u);
+  const q = organizationPage
+    .extend({
+      status: z.enum(["REQUESTED", "RECEIVED", "CANCELLED"]).optional(),
+    })
+    .strict()
+    .parse(req.query);
+  const data = await transaction(async (tx) => {
+    await active(tx, u);
+    await scope(tx, u, q.organizationId);
+    let filter = " WHERE p.organization_id=?";
+    const values: (string | number)[] = [q.organizationId];
+    if (q.status) {
+      filter += " AND p.status=?";
+      values.push(q.status);
+    }
+    if (q.search) {
+      filter +=
+        " AND (s.label LIKE ? ESCAPE '!' OR b.batch_label LIKE ? ESCAPE '!' OR d.name LIKE ? ESCAPE '!')";
+      const term = literalContains(q.search);
+      values.push(term, term, term);
+    }
+    const [count] = await rows<{ total: number }>(
+      tx,
+      "SELECT COUNT(*) AS total" +
+        purchaseSelect.slice(purchaseSelect.indexOf(" FROM ")) +
+        filter,
+      values,
+    );
+    const purchases = await rows<Purchase>(
+      tx,
+      purchaseSelect +
+        filter +
+        (q.sort === "oldest" ? " ORDER BY p.id ASC" : " ORDER BY p.id DESC") +
+        " LIMIT ? OFFSET ?",
+      [...values, q.pageSize, (q.page - 1) * q.pageSize],
+    );
+    return {
+      organizationId: q.organizationId,
+      page: q.page,
+      pageSize: q.pageSize,
+      total: Number(count?.total ?? 0),
       purchases: purchases.map(view),
     };
   });

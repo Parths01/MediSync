@@ -218,3 +218,85 @@ test("all ten synthetic roles have scoped dashboard, profile, security, notifica
     });
   }
 });
+
+test("new synthetic canonical list, coupon exercise and theatre room UIs use actual scoped APIs", async ({
+  browser,
+}) => {
+  const p = await browser.newContext();
+  try {
+    const page = await p.newPage();
+    await login(page, "patient");
+    await page.goto(base + "/dashboard");
+    const list = page.getByRole("region", { name: "Scoped operation lists" });
+    await expect(list).toBeVisible();
+    await list.getByLabel("List", { exact: true }).selectOption("payments");
+    const payment = page.waitForResponse(
+      (r) => new URL(r.url()).pathname === "/api/v1/payments",
+    );
+    await list
+      .getByRole("button", { name: "Load scoped list", exact: true })
+      .click();
+    const data = (await (await payment).json()).data;
+    expect(data.simulationOnly).toBe(true);
+    expect(data.items.length).toBeLessThanOrEqual(10);
+    await page.goto(base + "/dashboard/integrations");
+    const coupon = page.getByRole("region", {
+      name: "Fictional coupon arithmetic",
+    });
+    await expect(coupon).toBeVisible();
+    await expect(
+      coupon.getByText("DEMO-LEARN10 · 10% illustration", { exact: true }),
+    ).toBeVisible();
+    await coupon
+      .getByRole("checkbox", {
+        name: "I understand this is an arithmetic-only exercise.",
+      })
+      .check();
+    const created = page.waitForResponse(
+      (r) =>
+        new URL(r.url()).pathname === "/api/v1/demo-coupon-exercises/claim" &&
+        r.request().method() === "POST",
+    );
+    await coupon
+      .getByRole("button", { name: "Claim fictional exercise", exact: true })
+      .first()
+      .click();
+    const claim = await created;
+    expect(claim.status()).toBe(201);
+    expect((await claim.json()).data.changesInvoice).toBe(false);
+  } finally {
+    await p.close();
+  }
+  const h = await browser.newContext();
+  try {
+    const page = await h.newPage();
+    await login(page, "hospital_admin");
+    await page.goto(base + "/dashboard/intake");
+    const panel = page.getByRole("region", {
+      name: "Fictional theatre rehearsal",
+    });
+    await expect(panel).toBeVisible();
+    const org = panel.getByLabel("Rehearsal training organization");
+    await expect.poll(() => org.locator("option").count()).toBeGreaterThan(1);
+    await org.selectOption({ index: 1 });
+    const form = panel.getByRole("form", { name: "Add fictional theatre" });
+    const code = "T" + String(Date.now() % 100000000).padStart(8, "0");
+    await form.getByLabel("Fictional theatre code").fill(code);
+    await form
+      .getByRole("checkbox", { name: "I confirm this resource is fictional." })
+      .check();
+    const created = page.waitForResponse(
+      (r) =>
+        new URL(r.url()).pathname.endsWith("/theatres") &&
+        r.request().method() === "POST",
+    );
+    await form
+      .getByRole("button", { name: "Add fictional theatre", exact: true })
+      .click();
+    const response = await created;
+    expect(response.status()).toBe(201);
+    expect((await response.json()).data.theatreCode).toBe(code);
+  } finally {
+    await h.close();
+  }
+});
