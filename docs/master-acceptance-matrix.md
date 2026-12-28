@@ -42,17 +42,23 @@ P13/P14 combined verified baseline: `6092a526f8df741f8a0fe20da364412c71c1d16a`, 
 
 P15 verified baseline: `9c91deb3676e57be6a6b494ebc95e18380dd30ea`, exact `2704652`; [rebuild CI 52189524814](https://github.com/Parths01/MediSync/actions/runs/52189524814) and [legacy CI 52189524835](https://github.com/Parths01/MediSync/actions/runs/52189524835) green. Actual mobile role dashboard captures complete outstanding brand/mockup evidence; synthetic exact OPD/admission/discharge workflow, preferences and eight opt-in manual event types. Two complete bounded outcomes verified. Full multilingual/profile fields and event coverage not yet complete.
 
-Current main reference: `b00d0d16e9b2bc30f372c0715ed7ad21aed98162`, exact P16 `1c91c43`; [rebuild CI 52189532869](https://github.com/Parths01/MediSync/actions/runs/52189532869) and [legacy CI 52189532809](https://github.com/Parths01/MediSync/actions/runs/52189532809) green. 94 core API declarations/87 Chromium, local load rehearsal 180/180 actual GET 200 responses, concurrency6, p50 4.94ms, p95 14.01ms, max40.22ms and logout revocation (isolated CI only), exact reviewed owner booking/family consent and safe fixed attachment, fixed-topic conversation-like private navigation with current reviewed public references and deletion, complete requested professional documentation index. Three complete bounded outcomes verified. No actual AI inference, production load certification or clinical documents. P17/P18 source not counted until exact green/main promotion.
+P16 verified baseline: `b00d0d16e9b2bc30f372c0715ed7ad21aed98162`, exact P16 `1c91c43`; [rebuild CI 52189532869](https://github.com/Parths01/MediSync/actions/runs/52189532869) and [legacy CI 52189532809](https://github.com/Parths01/MediSync/actions/runs/52189532809) green. 94 core API declarations/87 Chromium, local load rehearsal 180/180 actual GET 200 responses, concurrency6, p50 4.94ms, p95 14.01ms, max40.22ms and logout revocation (isolated CI only), exact reviewed owner booking/family consent and safe fixed attachment, fixed-topic conversation-like private navigation with current reviewed public references and deletion, complete requested professional documentation index. Three complete bounded outcomes verified. No actual AI inference, production load certification or clinical documents.
+
+P17 verified baseline: `8f21f4570f73cf824fc0fba7352225871a39f433`, exact candidate `3c730d6`; [rebuild CI 52194587873](https://github.com/Parths01/MediSync/actions/runs/52194587873) all seven jobs green and [legacy CI 52194588028](https://github.com/Parths01/MediSync/actions/runs/52194588028) green. Actual local two-way decoded generated canvas video, independent consent, leave/rejoin, current session/appointment revocation and client watchdog teardown on hung poll, no camera/mic or external ICE. Third local queue job and 12 explicit opted-in event types verified, not full original event catalogue. One additional bounded outcome verified; no actual telemedicine, source attestation or remote forced shutdown of arbitrary peer.
+
+P18 verified baseline: `78c49ac822283c01781f7a703e54669479af7509`, exact candidate `74963d7`; [rebuild CI 52194598129](https://github.com/Parths01/MediSync/actions/runs/52194598129) all seven green and [legacy CI 52194598324](https://github.com/Parths01/MediSync/actions/runs/52194598324) green. All ten synthetic role dashboard/settings/navigation/mobile scope, complete 15-section source-backed own patient bento, immutable approved fictional provider fee attribution and actual completed totals, 11 scope-safe owner metadata list domains with pagination/search/filter/sort. Three full bounded outcomes verified; no real clinical, financial or healthcare service.
+
+Current main reference: `0bff5d73271f19e04ca38f9773ccfe9ac33c9ebb`, exact P19 candidate `f07d387`; [rebuild CI 52194619079](https://github.com/Parths01/MediSync/actions/runs/52194619079) all seven green and [legacy CI 52194619142](https://github.com/Parths01/MediSync/actions/runs/52194619142) green. Exact own fixed fictional demographic preset and linked preference UI, locale preference isolation, dedicated actual 240-note metadata fixture and 240/240 HTTP200 load samples with concurrency6, p50 5.37ms/p95 14.27ms/max32.19ms and successful logout (exact candidate CI log, isolated local workload, not comparable to P16's 180-request workload). No full additional grouped outcome; A032/A113/A160 remain partial. No actual patient identity or clinical history, production load claim or locale authority. P20 source not scored until exact green/main promotion.
 
 | Status | Count | Share |
 |---|---:|---:|
-| verified | 117 | 66.1% |
+| verified | 121 | 68.4% |
 | implemented_unverified | 0 | 0.0% |
-| missing | 14 | 7.9% |
+| missing | 10 | 5.6% |
 | external_blocked | 46 | 26.0% |
 | Total | 177 | 100% |
 
-**Verified acceptance index: 117/177 = 66.1%.** Verified plus implemented-unverified = 117/177 = 66.1%, not a broader acceptance claim. First-party focus excluding current external blockers is 117/131 = 89.3% verified, explicitly not completion of the master. Same-denominator progress: 63/177 initial, P1 73/177, P2 verified subcriteria without complete-row increment, P3 76/177 (+3 complete rows). P3 and P4 verified other subcriteria without partial credit; P4 stayed 76/177. P5 reaches 81/177 (+5 full units), P6 84/177 (+3) and P7 88/177 (+4), P8 92/177 (+4), P9 95/177 (+3), P10 99/177 (+4), P11 104/177 (+5), P12 108/177 (+4), P13/P14 112/177 (+4), P15 114/177 (+2), P16 117/177 (+3).
+**Verified acceptance index: 121/177 = 68.4%.** Verified plus implemented-unverified = 121/177 = 68.4%, not a broader acceptance claim. First-party focus excluding current external blockers is 121/131 = 92.4% verified, explicitly not completion of the master. Same-denominator progress: 63/177 initial, P1 73/177, P2 verified subcriteria without complete-row increment, P3 76/177 (+3 complete rows). P3 and P4 verified other subcriteria without partial credit; P4 stayed 76/177. P5 reaches 81/177 (+5 full units), P6 84/177 (+3) and P7 88/177 (+4), P8 92/177 (+4), P9 95/177 (+3), P10 99/177 (+4), P11 104/177 (+5), P12 108/177 (+4), P13/P14 112/177 (+4), P15 114/177 (+2), P16 117/177 (+3), P17 118/177 (+1), P18 121/177 (+3), P19 121/177 (verified subcriteria only).
 
 ## Evidence map
 
@@ -82,7 +88,7 @@ The major outcomes below group closely coupled subrequirements that must pass to
 | A012 | 7 | Newsletter persisted consent and unsubscribe | verified | P10 I73/B60–B63: explicit private own local subscription consent timestamp/idempotent revoke, no external newsletter sent. |
 | A013 | 7 | Trusted real medical landing content verified stats and reviews | external_blocked | Requires verified provider/content sources |
 | A014 | 8–9 | Ten-role RBAC patient-only signup and no self-elevation | verified | I01 no escalation; role enum/seed and scoped integration tests; ten role dashboard acceptance separately incomplete |
-| A015 | 8 | Ten dedicated dashboards/sidebar/profile/security/activity experience | missing | P13 dedicated role dashboard scopes verified; complete per-role settings/activity/mobile interaction acceptance still pending P18 exact CI/main. |
+| A015 | 8 | Ten dedicated dashboards/sidebar/profile/security/activity experience | verified | P13 source-backed role dashboard scopes plus P18 exact all-ten role dashboard/profile/security/notification/activity and mobile interaction test; green 52194598129, role ownership and synthetic organization isolation retained. |
 | A016 | 8 | Organization/record-level isolation | verified | I05 I07 I08 I13 I16 I17 I18 |
 | A017 | 9 | Password login/logout/rotating cookies/persistence and timeout | verified | I01 I24, restricted CI |
 | A018 | 9 | Reviewed local provisioning and required initial rotation | verified | CI 52161459343 |
@@ -99,10 +105,10 @@ The major outcomes below group closely coupled subrequirements that must pass to
 | A029 | 9 | Own export and deactivation | verified | I14 |
 | A030 | 9 | Legal account deletion and retention/disposition policy | external_blocked | Independent governance |
 | A031 | 10 | Patient dashboard connected profile and existing workflow entrypoints | verified | B02/B03/B04/B13, not full reminder statistics |
-| A032 | 10 | Full patient profile and accessibility/timezone preference fields | missing | P4 contact/language and P15 real owner timezone/accessibility/fictional address preference verified; full profile fields still missing. |
+| A032 | 10 | Full patient profile and accessibility/timezone preference fields | missing | P4/P15 contact/language/timezone/accessibility/fictional address and P19 confirmed fixed fictional demographic/avatar/DOB/body/allergy/condition/history presets and linked owner metadata verified. Full actual photo/phone/identity/profile and private clinical history fields remain missing, real clinical authority separate. |
 | A033 | 10 | Vaccination management and overview | verified | P8 I68/B52–B55: own fictional marker planning, date amendment, due-only record/cancel and persisted overview counts, no actual vaccination proof or advice. |
 | A034 | 10 | Saved doctors/hospitals | verified | I26 |
-| A035 | 10 | Full bento overview all requested clinical/billing summaries | missing | Existing partial dashboard |
+| A035 | 10 | Full bento overview all requested clinical/billing summaries | verified | P18 I98/B89–B92 actual owner consistent bento: personalized welcome, explicit five-field profile completeness, future appointment, shared educational drafts/reports, pinned today reminders, descriptive measures/trends, vaccination, pending fictional billing, policy/claims, notifications, quick actions, fictional readiness and navigation help. Exact green 52194598129; no clinical interpretation. |
 | A036 | 11 | Expiring scoped passport QR/revocation/audit | verified | I12 B04 |
 | A037 | 11 | Printable downloadable fictional health card and unique local ID | verified | P5 I55/B40–B45: own stable non-bearer TRAINING identifier and downloadable printable redacted fictional readiness card PDF; no official credential. |
 | A038 | 11 | Actual passport with governed identification/medical information | external_blocked | Clinical data/consent/identity authority |
@@ -110,7 +116,7 @@ The major outcomes below group closely coupled subrequirements that must pass to
 | A040 | 12 | Doctor self profile/specialty/qualification/affiliation management | verified | P11 I77/B64–B68 own fictional profile revision proposals and membership-scoped specialty/qualification/affiliation metadata, exact independent approval before public canonical changes; actual verification unchanged. |
 | A041 | 12 | Verified professional qualification documents | external_blocked | Licensed professional authority/private storage |
 | A042 | 12–13 | Own date-range leave and conflict rejection | verified | I36 B18 |
-| A043 | 12–13 | Holiday, follow-up, referral, calendar views and full provider statistics | missing | P11 I78/B64–B68 actual own day/week/month, leave, explicit local follow-up/referral and owner booking, daily status trends, scoped queue/ratings. Full provider stats incomplete: fee/revenue attribution deliberately null; no attributable provider revenue computation. |
+| A043 | 12–13 | Holiday, follow-up, referral, calendar views and full provider statistics | verified | P11 calendar/day/week/month, leave, explicit follow-up/referral and owner booking, daily status trends, scoped queue/ratings plus P18 I100 actual immutable independently reviewed fictional fee attribution per completed own appointment, sum/count/unattributed separate; actual revenue remains null. Exact green 52194598129. |
 | A044 | 12 | Actual clinician documentation/certificate/payout | external_blocked | Licensed clinician and financial/signature authority |
 | A045 | 13 | Slot booking/cancel/reschedule and double-booking protection | verified | I02 I03 I11; scheduling CI |
 | A046 | 13 | Nonclinical provider listing review and private scheduling views | verified | CI 52159701044 |
@@ -166,7 +172,7 @@ The major outcomes below group closely coupled subrequirements that must pass to
 | A096 | 22 | Actual admissions/ICU/blood bank/treatment/billing | external_blocked | Authorized healthcare facility |
 | A097 | 23 | Persisted scoped appointment messages and support threads | verified | I16 I18 B06 B07 |
 | A098 | 23 | Authenticated real-time sockets/typing/receipts/presence and revocation | verified | P4 I53/I54 authenticated scoped metadata sockets, typing/receipts/revocation; P5 opposite active participant presence metadata, no identity disclosure, fail closed; exact CI 52177652634. |
-| A099 | 23 | Local WebRTC controls/waiting room/reconnect/media consent | missing | No working local call |
+| A099 | 23 | Local WebRTC controls/waiting room/reconnect/media consent | verified | P17 exact CI 52194587873 actual native two-context two-way decoded generated canvas video, room/independent consent, local-only strict video SDP/ICE, pause/leave/rejoin/revocation and six-second watchdog teardown, no device access/recording. No arbitrary peer guarantee or real telemedicine. |
 | A100 | 23 | Operational telemedicine/authorized TURN/STUN | external_blocked | Media/clinical/privacy review |
 | A101 | 24 | Verified India 112 link and educational fixed-choice training | verified | I22 B11 |
 | A102 | 24 | Emergency contact and nonclinical readiness/card | verified | P4 I52 private fictional contact metadata; P5 I55 stable readiness card/checklist PDF and local safety information. No GPS or real dispatch. |
@@ -180,7 +186,7 @@ The major outcomes below group closely coupled subrequirements that must pass to
 | A110 | 26 | Own policy tracking/validity/renewal and claim workflow | verified | P6 I61/B46–B48: own fictional policy dates/renewal/archival, one-active claim and scoped reviewer transitions, no coverage/settlement. |
 | A111 | 26 | Actual coverage/settlement/document review | external_blocked | Approved insurer |
 | A112 | 27 | IST/UTC, INR, India emergency and language preference | verified | I27 I36 B11 |
-| A113 | 27 | Full English Hindi Marathi Gujarati UI/address validation | missing | P4/P15 selected en/hi/mr/gu labels and fictional city/PIN prefix/address validation verified; not entire translated UI or full locality/PIN dataset. |
+| A113 | 27 | Full English Hindi Marathi Gujarati UI/address validation | missing | P4/P15 selected en/hi/mr/gu labels and fictional city/PIN prefix/address validation, P19 explicit locale preference verified; not entire translated UI or full locality/PIN dataset. |
 | A114 | 27 | Authorized govt directory/state-district-PIN sources | external_blocked | Licensing and authoritative data |
 | A115 | 27 | ABHA/ABDM sandbox/FHIR governed exchange | external_blocked | Authorized APIs and review |
 | A116 | 28 | Public directory facets and catalog queries | verified | B01 actual doctor directory, I07/I08 catalog validation |
@@ -188,7 +194,7 @@ The major outcomes below group closely coupled subrequirements that must pass to
 | A118 | 28 | Fulltext search/distance/advanced filters/sort/recent suggestions | verified | P12 I82–I83/B69–B72 actual indexed public FULLTEXT, deterministic bounded relevance, explicit fictional city-center geometry, advanced doctor facets/sorts/pagination, owner-selected recent public suggestions; prior keyboard typed search/private owner scope and specialty selector; actual mapped location separately blocked. |
 | A119 | 28 | Map provider and real location consent | external_blocked | Approved mapped datasets/permission |
 | A120 | 29 | In-app own notification list/read/mark all/display prefs | verified | I31 B15 |
-| A121 | 29 | Full event coverage/retries and worker monitoring | missing | P14 local Redis monitor plus P15 eight actual opt-in manual event types, retries/dedup verified; remaining full coverage and automatic owner event operation require further evidence. |
+| A121 | 29 | Full event coverage/retries and worker monitoring | missing | P14 local Redis monitor, P15 eight manual and P17 twelve actual opt-in domain events, independent automatic owner consent and third Redis job, retries/dedup verified; full original 19-event catalogue absent. |
 | A122 | 29 | Realtime notification delivery | verified | P12 I81/B69–B72 owner opt-in local authenticated inbox aggregate unread/latest ID metadata, actual change triggers authorized REST refetch/read, opt-out and logout revalidation. No external delivery or private body over socket. |
 | A123 | 30 | Super-admin onboarding and redacted audit summary | verified | I09 I32 B15 |
 | A124 | 30 | Comprehensive role/user/org and verification administration | verified | P13 I86–I88/B78 actual local synthetic account search/state/audit, scoped compatible role membership with optimistic revisions and independent org training review, no unrestricted clinical/privilege grant. Exact combined CI 52189508661. |
@@ -214,7 +220,7 @@ The major outcomes below group closely coupled subrequirements that must pass to
 | A144 | 35 | Complete logical entity coverage | missing | Missing domains |
 | A145 | 35/38 | Encrypted isolated backup/restore and integrity/rollback rehearsal | verified | P1 actual isolated TLS restore: 54 tables/672 rows identical, encrypted AES-GCM archive, integrity/rollback/corruption/no-overwrite tests; green 52168554207 |
 | A146 | 36 | Versioned REST/Zod/auth/ownership/errors implemented routes | verified | phase10 I01–I37; documentation source-match; not claim every path tested |
-| A147 | 36 | Remaining REST domain groups and comprehensive pagination/sorting | missing | Missing domain operations |
+| A147 | 36 | Remaining REST domain groups and comprehensive pagination/sorting | missing | P18 actual 11 private owner metadata domains with server-side paging/total/status/search/sort and strict scope; broader original complete domain groups and comprehensive list coverage remain partial. |
 | A148 | 36 | Source-derived OpenAPI demo and restricted profiles | verified | phase10 I28; account/scheduling specs |
 | A149 | 36 | Offline Postman collection matching three specs | verified | P1 exact Postman parity across 220 operations in three specs, two tests; green 52168554207 |
 | A150 | 37 | Responsive baseline and mobile nav public/patient | verified | B01 B14 |
@@ -227,7 +233,7 @@ The major outcomes below group closely coupled subrequirements that must pass to
 | A157 | 39 | Baseline semantic labels/focus/reduced motion and two-view axe | verified | B14 |
 | A158 | 39 | Manual screen reader and independent WCAG 2.2 AA assessment | external_blocked | Qualified independent review |
 | A159 | 40 | Route splitting lazy resources and measured Lighthouse targets | verified | P1 code split and actual measured Lighthouse desktop 100/100/96/100 mobile 98/100/96/100 performance/accessibility/best practices/SEO; green 52168554207 |
-| A160 | 40 | Production load/cache/long-list optimization | missing | P13 dynamic split and P16 isolated actual 180/180 GET with concurrency6, p50 4.94ms/p95 14.01ms/max40.22ms and logout revocation verified; full cache/virtualized long lists/slow-query monitoring and documented load gates still incomplete. |
+| A160 | 40 | Production load/cache/long-list optimization | missing | P13 dynamic split and P16 isolated 180/180 GET verified; P19 exact CI 240/240 GET200, concurrency6/p50 5.37ms/p95 14.27ms/max32.19ms/logout, including first/deep 240-note owner list. Different workload, not directly comparable; full cache/virtualized long lists/slow-query monitoring/production load still incomplete. |
 | A161 | 41 | Baseline public title/description/icon | verified | Source, verified build |
 | A162 | 41 | Public dynamic SEO/canonical/sitemap/robots/noindex private | verified | P3 exact green 52173369136: truthful public canonical sitemap, robots, website/page structured data, private metadata removal, restricted noindex/sitemap refusal; no clinical schema or actual indexed host claim. |
 | A163 | 42 | Validated secret-free environment, fail-closed optional flags | verified | config/unit and production tests |

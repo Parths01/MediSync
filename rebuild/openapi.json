@@ -7289,7 +7289,7 @@
           "Users"
         ],
         "summary": "GET /users/me/export",
-        "description": "Authenticated account. Bounded own-account snapshot only, no credential hashes, tokens or other patients' records; see limitedSections. Patient snapshots include own synthetic health goals, reminder snooze/refill metadata, opted-in local delivery preferences and receipt metadata. Each section is bounded to 1000 rows and names truncated sections in limitedSections. No delivery notification linkage, internal credential material or other owner data. Database UTC/date/time strings and DECIMAL values may differ in representation from interactive API endpoints. Includes only own article library, submitted reports, authored provider reply and support workflow metadata (no staff identity), and patient review revision. Own actor stock movement/sample-event metadata and own staff shift assignments only; check-in raw token, digest, security metadata never exported. Includes own synthetic thread read receipt metadata, own interface language and fictional contact preferences. No other participant read receipt, presence or socket credential. Own fictional non-bearer readiness card metadata only; no other patient card or actual emergency credential. Includes own self-authored note revisions, own synthetic policy/claim tracking and own authored educational draft history only; no another-owner or patient access to private provider history. New revision/policy/claim sections use existing 1000-row per-section cap and limitedSections reporting. Includes own staff placement metadata only. Own fixed navigation topic/version history and completed booking review metadata only; no raw questions, source hashes, review UUID or expired/revoked delegate family name. Own doctor-only fictional fee attribution metadata, no patient identity or real financial data. Own fixed fictional demographic presets only; no other owner or actual clinical identities.",
+        "description": "Authenticated account. Bounded own-account snapshot only, no credential hashes, tokens or other patients' records; see limitedSections. Patient snapshots include own synthetic health goals, reminder snooze/refill metadata, opted-in local delivery preferences and receipt metadata. Each section is bounded to 1000 rows and names truncated sections in limitedSections. No delivery notification linkage, internal credential material or other owner data. Database UTC/date/time strings and DECIMAL values may differ in representation from interactive API endpoints. Includes only own article library, submitted reports, authored provider reply and support workflow metadata (no staff identity), and patient review revision. Own actor stock movement/sample-event metadata and own staff shift assignments only; check-in raw token, digest, security metadata never exported. Includes own synthetic thread read receipt metadata, own interface language and fictional contact preferences. No other participant read receipt, presence or socket credential. Own fictional non-bearer readiness card metadata only; no other patient card or actual emergency credential. Includes own self-authored note revisions, own synthetic policy/claim tracking and own authored educational draft history only; no another-owner or patient access to private provider history. New revision/policy/claim sections use existing 1000-row per-section cap and limitedSections reporting. Includes own staff placement metadata only. Own fixed navigation topic/version history and completed booking review metadata only; no raw questions, source hashes, review UUID or expired/revoked delegate family name. Own doctor-only fictional fee attribution metadata, no patient identity or real financial data. Own fixed fictional demographic presets only; no other owner or actual clinical identities. Own appointment reminder flag and saved provider subscriptions; internal due source links/hashes never exported.",
         "security": [
           {
             "SessionCookie": []
@@ -10267,11 +10267,26 @@
                                     ]
                                   }
                                 ]
+                              },
+                              "appointmentReminders": {
+                                "oneOf": [
+                                  {
+                                    "type": "boolean"
+                                  },
+                                  {
+                                    "type": "integer",
+                                    "enum": [
+                                      0,
+                                      1
+                                    ]
+                                  }
+                                ]
                               }
                             },
                             "required": [
                               "enabled",
-                              "automatic"
+                              "automatic",
+                              "appointmentReminders"
                             ],
                             "additionalProperties": false
                           },
@@ -10296,7 +10311,18 @@
                                   "EMERGENCY_EXERCISE",
                                   "WAITLIST_STATUS",
                                   "QUEUE_STATUS",
-                                  "PASSWORD_CHANGED"
+                                  "PASSWORD_CHANGED",
+                                  "APPOINTMENT_CONFIRMED",
+                                  "APPOINTMENT_RESCHEDULED",
+                                  "APPOINTMENT_CANCELLED",
+                                  "APPOINTMENT_REMINDER",
+                                  "PROVIDER_AVAILABILITY_CHANGED",
+                                  "PRESCRIPTION_SHARED",
+                                  "LAB_REPORT_SHARED",
+                                  "PHARMACY_REQUEST_UPDATED",
+                                  "NEW_MESSAGE",
+                                  "SECURITY_ALERT",
+                                  "SUPPORT_TICKET_UPDATED"
                                 ]
                               },
                               "status": {
@@ -10740,6 +10766,28 @@
                             "additionalProperties": false
                           },
                           "maxItems": 1000
+                        },
+                        "ownFictionalProviderAvailabilitySubscriptions": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "doctorId": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              },
+                              "createdAt": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "doctorId",
+                              "createdAt"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 1000
                         }
                       },
                       "required": [
@@ -10787,7 +10835,8 @@
                         "ownNavigationHelpHistory",
                         "ownBookingReviewReceipts",
                         "ownFictionalProviderFeeExercises",
-                        "ownFictionalDemographics"
+                        "ownFictionalDemographics",
+                        "ownFictionalProviderAvailabilitySubscriptions"
                       ],
                       "additionalProperties": false
                     }
@@ -53805,7 +53854,7 @@
           "Synthetic Local Event Outbox"
         ],
         "summary": "GET /api/v1/demo-event-delivery",
-        "description": "Synthetic demo only; unavailable in either restricted production profile. Own newest100 event metadata/status/attempts, opt-in default false and twelve fixed event types. No raw key, message content, actual medical data or other user information. Automatic opt-in and configured queue availability returned separately; no actual external transport.",
+        "description": "Synthetic demo only; unavailable in either restricted production profile. Own newest100 event metadata/status/attempts, opt-in default false and 23 fixed event types. No raw key, message content, actual medical data or other user information. Automatic opt-in and configured queue availability returned separately; no actual external transport. Additional actual transitions and due sources have no raw identifiers in history.",
         "security": [
           {
             "SessionCookie": []
@@ -54045,7 +54094,7 @@
           "Synthetic Local Event Outbox"
         ],
         "summary": "POST /api/v1/demo-event-delivery/check",
-        "description": "Synthetic demo only; unavailable in either restricted production profile. Explicit manual local owner check of at most20 due eligible events; recheck active/opt-in/quiet hours and persisted maintenance pause in each transaction. Generic in-app body, atomic notification+receipt; at most3 attempts total with exponential backoff, FAILED terminal, no external transport ; optional separate automatic queue job with independent opt-in.",
+        "description": "Synthetic demo only; unavailable in either restricted production profile. Explicit manual local owner check of at most20 due eligible events; recheck active/opt-in/quiet hours and persisted maintenance pause in each transaction. Generic in-app body, atomic notification+receipt; at most3 attempts total with exponential backoff, FAILED terminal, no external transport ; optional separate automatic queue job with independent opt-in. Current opted-in appointment reminders select confirmed next24 hours; scan up to100 and enqueue at most20 unseen exact appointment/slot/latest reschedule versions. For at most20 explicitly subscribed saved active fictional providers, discover earliest unseen free next7-day slot per provider. Recheck current active/slot/favorite/subscription/hospital gate/leave and latest reschedule before delivery/retry; stale cancelled. No broadcast or fabricated service availability.",
         "security": [
           {
             "SessionCookie": []
@@ -58256,6 +58305,399 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/demo-event-delivery/due-preferences": {
+      "get": {
+        "operationId": "get_api_v1_demo_event_delivery_due_preferences",
+        "tags": [
+          "Synthetic Local Event Delivery"
+        ],
+        "summary": "GET /api/v1/demo-event-delivery/due-preferences",
+        "description": "Active synthetic owner patient only; unavailable in restricted production. Strict empty query; explicit independent appointment reminder opt-in and at most100 current active synthetic saved providers sorted by doctor ID, hasMore. Default reminder disabled; no raw source details.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DemoDuePreferences"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or not owned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "patch_api_v1_demo_event_delivery_due_preferences",
+        "tags": [
+          "Synthetic Local Event Delivery"
+        ],
+        "summary": "PATCH /api/v1/demo-event-delivery/due-preferences",
+        "description": "Active synthetic owner patient only; unavailable in restricted production. Explicit appointment reminder opt-in, default false; disable cancels pending/retry reminder events, no retroactive replay. Overall event opt-in separately required.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DemoDuePreferences"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or not owned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "appointmentReminders": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "appointmentReminders"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/demo-event-delivery/provider-subscriptions/{doctorId}": {
+      "patch": {
+        "operationId": "patch_api_v1_demo_event_delivery_provider_subscriptions_doctorId",
+        "tags": [
+          "Synthetic Local Event Delivery"
+        ],
+        "summary": "PATCH /api/v1/demo-event-delivery/provider-subscriptions/{doctorId}",
+        "description": "Active synthetic owner patient only; unavailable in restricted production. Explicit saved-provider opt-in requires current active synthetic favorite; 20 subscription max, 409 cap, 404 unavailable on enable. Disable own is idempotent and cancels pending/retry for provider. No broadcast; favorite removal cascades subscription.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "doctorId": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "enabled": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "doctorId",
+                        "enabled"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or not owned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Invalid role/status transition, stale revision or active workflow conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "enabled"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "doctorId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                }
+              ]
+            }
+          }
+        ]
       }
     }
   },
@@ -69926,7 +70368,18 @@
                     "EMERGENCY_EXERCISE",
                     "WAITLIST_STATUS",
                     "QUEUE_STATUS",
-                    "PASSWORD_CHANGED"
+                    "PASSWORD_CHANGED",
+                    "APPOINTMENT_CONFIRMED",
+                    "APPOINTMENT_RESCHEDULED",
+                    "APPOINTMENT_CANCELLED",
+                    "APPOINTMENT_REMINDER",
+                    "PROVIDER_AVAILABILITY_CHANGED",
+                    "PRESCRIPTION_SHARED",
+                    "LAB_REPORT_SHARED",
+                    "PHARMACY_REQUEST_UPDATED",
+                    "NEW_MESSAGE",
+                    "SECURITY_ALERT",
+                    "SUPPORT_TICKET_UPDATED"
                   ]
                 },
                 "status": {
@@ -69981,10 +70434,21 @@
                 "EMERGENCY_EXERCISE",
                 "WAITLIST_STATUS",
                 "QUEUE_STATUS",
-                "PASSWORD_CHANGED"
+                "PASSWORD_CHANGED",
+                "APPOINTMENT_CONFIRMED",
+                "APPOINTMENT_RESCHEDULED",
+                "APPOINTMENT_CANCELLED",
+                "APPOINTMENT_REMINDER",
+                "PROVIDER_AVAILABILITY_CHANGED",
+                "PRESCRIPTION_SHARED",
+                "LAB_REPORT_SHARED",
+                "PHARMACY_REQUEST_UPDATED",
+                "NEW_MESSAGE",
+                "SECURITY_ALERT",
+                "SUPPORT_TICKET_UPDATED"
               ]
             },
-            "maxItems": 12
+            "maxItems": 23
           },
           "automatic": {
             "type": "boolean"
@@ -71454,6 +71918,45 @@
           "profile",
           "linked",
           "notice"
+        ],
+        "additionalProperties": false
+      },
+      "DemoDuePreferences": {
+        "type": "object",
+        "properties": {
+          "appointmentReminders": {
+            "type": "boolean"
+          },
+          "savedProviders": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "doctorId": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "enabled": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "doctorId",
+                "enabled"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 100
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "appointmentReminders",
+          "savedProviders",
+          "hasMore"
         ],
         "additionalProperties": false
       }

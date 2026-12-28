@@ -186,7 +186,7 @@ export function accountActions(fixture?: SandboxMail) {
           nextHash,
           guess.userId,
         ]);
-        await clearDemoLoginLock(tx, guess.userId, true, true);
+        await clearDemoLoginLock(tx, guess.userId, true, true, t.id);
         await execute(
           tx,
           "UPDATE sessions SET revoked_at=COALESCE(revoked_at,UTC_TIMESTAMP()) WHERE user_id=?",
@@ -198,14 +198,15 @@ export function accountActions(fixture?: SandboxMail) {
           [guess.userId],
         );
       }
-      await enqueueDemoEvent(
-        tx,
-        Number(guess.userId),
-        purpose === "EMAIL_VERIFICATION"
-          ? "ACCOUNT_VERIFIED"
-          : "ACCOUNT_RECOVERY",
-        String(t.id),
-      );
+      if (purpose === "EMAIL_VERIFICATION")
+        await enqueueDemoEvent(
+          tx,
+          Number(guess.userId),
+          "ACCOUNT_VERIFIED",
+          String(t.id),
+        );
+      // Recovery's generic inbox notice is emitted once by securityAlert using
+      // this same immutable action ID; its immediate private security row remains.
       await execute(
         tx,
         "UPDATE account_action_tokens SET revoked_at=UTC_TIMESTAMP() WHERE user_id=? AND purpose=? AND id<>? AND consumed_at IS NULL AND revoked_at IS NULL",

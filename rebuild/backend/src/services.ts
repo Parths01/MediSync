@@ -1,3 +1,4 @@
+import { notifyDemoEventOrLegacy } from "./demo-event-delivery.js";
 import { Router } from "express";
 import { z } from "zod";
 import { pool, rows, execute, transaction, type Sql } from "./database.js";
@@ -198,12 +199,23 @@ async function changeServiceStatus(
       resourceId,
     ]);
     await audit(tx, u.id, next.toLowerCase(), def.resource, resourceId);
-    await notify(
-      tx,
-      r.patientId,
-      "Demo request updated",
-      "The educational request status changed. No clinical or commercial action was performed.",
-    );
+    if (kind === "pharmacy") {
+      await notifyDemoEventOrLegacy(
+        tx,
+        r.patientId,
+        "PHARMACY_REQUEST_UPDATED",
+        "request:" + resourceId + ":" + next,
+        "Demo request updated",
+        "The educational request status changed. No clinical or commercial action was performed.",
+      );
+    } else {
+      await notify(
+        tx,
+        r.patientId,
+        "Demo request updated",
+        "The educational request status changed. No clinical or commercial action was performed.",
+      );
+    }
   });
 }
 orders.get("/", async (req, res) => {
@@ -246,9 +258,11 @@ orders.post("/", async (req, res) => {
       [u.id, b.pharmacyId, b.medicineId, b.quantity],
     );
     await audit(tx, u.id, "create", "pharmacy_request", r.insertId);
-    await notify(
+    await notifyDemoEventOrLegacy(
       tx,
       u.id,
+      "PHARMACY_REQUEST_UPDATED",
+      "request:" + r.insertId + ":created",
       "Demo pharmacy request created",
       "Educational request only; no medication purchase, dispensing or delivery.",
     );

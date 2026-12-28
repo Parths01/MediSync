@@ -41,6 +41,18 @@ const names: Record<string, string> = {
   WAITLIST_STATUS: "Fictional waitlist update",
   QUEUE_STATUS: "Fictional queue update",
   PASSWORD_CHANGED: "Synthetic password change",
+  APPOINTMENT_CONFIRMED: "Fictional appointment confirmation",
+  APPOINTMENT_RESCHEDULED: "Fictional appointment time update",
+  APPOINTMENT_CANCELLED: "Fictional appointment cancellation",
+  APPOINTMENT_REMINDER: "Fictional appointment reminder",
+  PROVIDER_AVAILABILITY_CHANGED:
+    "Saved fictional provider available-time alert",
+  PRESCRIPTION_SHARED: "Fictional educational prescription draft shared",
+  LAB_REPORT_SHARED: "Fictional laboratory metadata shared",
+  PHARMACY_REQUEST_UPDATED: "Fictional pharmacy request update",
+  NEW_MESSAGE: "Synthetic private conversation update",
+  SECURITY_ALERT: "Synthetic account security panel update",
+  SUPPORT_TICKET_UPDATED: "Synthetic support ticket update",
 };
 const human = (value: string) =>
   value

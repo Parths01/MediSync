@@ -24,8 +24,9 @@ export async function securityAlert(
   uid: number,
   kind: "REPEATED_FAILED_SIGNIN" | "NEW_BROWSER_CATEGORY" | "PASSWORD_RECOVERY",
   label: string | null = null,
+  recoveryEventId?: number,
 ) {
-  await execute(
+  const alert = await execute(
     tx,
     "INSERT INTO demo_security_alerts(user_id,kind,device_label) VALUES(?,?,?)",
     [uid, kind, label === null ? null : device(label)],
@@ -36,15 +37,28 @@ export async function securityAlert(
       : kind === "NEW_BROWSER_CATEGORY"
         ? "Demo sign-in browser category changed"
         : "Repeated demo sign-in failures";
-  await execute(
-    tx,
-    "INSERT INTO notification_events(user_id,title,body) VALUES(?,?,?)",
-    [
+  const { notifyDemoEventOrLegacy } = await import("./demo-event-delivery.js");
+  const body =
+    "Review your private account security panel. This does not identify a real device or location.";
+  if (kind === "PASSWORD_RECOVERY" && recoveryEventId !== undefined) {
+    await notifyDemoEventOrLegacy(
+      tx,
       uid,
+      "ACCOUNT_RECOVERY",
+      String(recoveryEventId),
       title,
-      "Review your private account security panel. This does not identify a real device or location.",
-    ],
-  );
+      body,
+    );
+  } else {
+    await notifyDemoEventOrLegacy(
+      tx,
+      uid,
+      "SECURITY_ALERT",
+      String(alert.insertId),
+      title,
+      body,
+    );
+  }
 }
 export async function recordDemoFailure(uid: number, expectedHash: string) {
   if (!demoSecurityEnabled(true)) return;
@@ -117,6 +131,7 @@ export async function clearDemoLoginLock(
   uid: number,
   isDemo: boolean,
   recovery = false,
+  recoveryEventId?: number,
 ) {
   if (!demoSecurityEnabled(isDemo)) return;
   await execute(
@@ -124,5 +139,6 @@ export async function clearDemoLoginLock(
     "UPDATE demo_security_login_state SET failed_count=0,window_started_at=NULL,locked_until=NULL WHERE user_id=?",
     [uid],
   );
-  if (recovery) await securityAlert(tx, uid, "PASSWORD_RECOVERY");
+  if (recovery)
+    await securityAlert(tx, uid, "PASSWORD_RECOVERY", null, recoveryEventId);
 }

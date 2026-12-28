@@ -1,3 +1,4 @@
+import { notifyDemoEventOrLegacy } from "./demo-event-delivery.js";
 import { assertDemoHospitalGate } from "./demo-hospital-policy.js";
 import { Router } from "express";
 import { createHmac } from "node:crypto";
@@ -285,10 +286,13 @@ appointments.patch("/:id/cancel", async (req, res) => {
       "UPDATE demo_appointment_queue SET status='CANCELLED' WHERE appointment_id=? AND status IN ('WAITING','CALLED')",
       [appointment],
     );
-    await execute(
+    await notifyDemoEventOrLegacy(
       tx,
-      "INSERT INTO notification_events(user_id,title,body) VALUES(?,'Appointment cancelled','Your appointment was cancelled')",
-      [u.id],
+      u.id,
+      "APPOINTMENT_CANCELLED",
+      String(appointment),
+      "Appointment cancelled",
+      "Your appointment was cancelled",
     );
   });
   send(res, null, "Appointment cancelled");
@@ -393,15 +397,26 @@ appointments.patch("/:id/reschedule", async (req, res) => {
         "UPDATE demo_checkin_tokens SET revoked_at=COALESCE(revoked_at,UTC_TIMESTAMP()) WHERE appointment_id=? AND consumed_at IS NULL",
         [appointment],
       );
-    await execute(
+    const revision = await execute(
       tx,
       "INSERT INTO appointment_reschedules(appointment_id,patient_id,previous_slot_id,new_slot_id) VALUES(?,?,?,?)",
       [appointment, u.id, existing.slotId, b.slotId],
     );
-    await execute(
+    await notifyDemoEventOrLegacy(
       tx,
-      "INSERT INTO notification_events(user_id,title,body) VALUES(?,'Appointment reschedule requested','Review your new appointment time'),(?,'Appointment reschedule requested','Review the updated request')",
-      [u.id, slot.doctorOwner],
+      u.id,
+      "APPOINTMENT_RESCHEDULED",
+      String(revision.insertId),
+      "Appointment reschedule requested",
+      "Review your new appointment time",
+    );
+    await notifyDemoEventOrLegacy(
+      tx,
+      slot.doctorOwner,
+      "APPOINTMENT_RESCHEDULED",
+      String(revision.insertId),
+      "Appointment reschedule requested",
+      "Review the updated request",
     );
   });
   send(res, null, "Appointment rescheduled; provider confirmation pending");
@@ -444,11 +459,36 @@ appointments.patch("/:id/status", async (req, res) => {
         "UPDATE demo_appointment_queue SET status='CANCELLED' WHERE appointment_id=? AND status IN ('WAITING','CALLED')",
         [appointment],
       );
-    await execute(
-      tx,
-      "INSERT INTO notification_events(user_id,title,body) VALUES(?,'Appointment updated','Your appointment status has changed')",
-      [a.patientId],
-    );
+    if (next === "CONFIRMED") {
+      const [revision] = await rows<{ id: number }>(
+        tx,
+        "SELECT id FROM appointment_reschedules WHERE appointment_id=? ORDER BY id DESC LIMIT 1 FOR SHARE",
+        [appointment],
+      );
+      await notifyDemoEventOrLegacy(
+        tx,
+        a.patientId,
+        "APPOINTMENT_CONFIRMED",
+        appointment + ":" + (revision?.id ?? "original"),
+        "Appointment updated",
+        "Your appointment status has changed",
+      );
+    } else if (next === "CANCELLED") {
+      await notifyDemoEventOrLegacy(
+        tx,
+        a.patientId,
+        "APPOINTMENT_CANCELLED",
+        String(appointment),
+        "Appointment updated",
+        "Your appointment status has changed",
+      );
+    } else {
+      await execute(
+        tx,
+        "INSERT INTO notification_events(user_id,title,body) VALUES(?,'Appointment updated','Your appointment status has changed')",
+        [a.patientId],
+      );
+    }
   });
   send(res, null, "Appointment status updated");
 });
