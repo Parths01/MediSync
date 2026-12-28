@@ -10,3 +10,20 @@ Reconciliation plan: source export in a restricted encrypted location; run mappi
 ## Migration 006 recovery
 
 Migration 006 changes the sessions table before adding login_history, favorite_doctors and favorite_hospitals. MySQL DDL implicitly commits: if interrupted between statements, the checksum journal will not mark 006 applied even if its initial ALTER succeeded. Do not modify an applied migration or manually insert a journal entry. Check schema_migrations and information_schema.columns for device_label, last_seen_at, generation; compare the three new tables/constraints to 006. On an isolated disposable synthetic DB, recreate the DB and reapply all migrations and synthetic seed; for non-disposable databases restore a verified pre-migration encrypted backup in a separate authorized recovery environment, validate data/counts and constraints before retry. Do not blindly rerun partially applied ALTER or drop live tables. No actual legacy or live data has been migrated.
+
+## P22 legacy browser route inventory (candidate, not yet CI-scored)
+
+Historical Next.js public routes `/`, `/doctors`, `/login`, `/register` and `/dashboard` already exist in the rebuilt demo. Fixed legacy aliases in educational/development mode:
+
+| Historical path | Rebuilt destination | Scope |
+|---|---|---|
+| /profile | /dashboard/profile | authenticated patient |
+| /history | /dashboard/records | patient's own educational notes; no historic diagnoses imported |
+| /appointments/new | /dashboard/doctors | authenticated patient; select actual demo directory slot |
+| /contact | /help | public platform help; no submission by redirect |
+| /admin | /dashboard | synthetic super-admin only |
+| /admin/reports, /admin/insights | /dashboard/audit | synthetic super-admin, aggregates not old report objects |
+
+`/symptoms`, `/ai-assistant`, `/admin/ai`, `/admin/doctors`, `/admin/appointments`, and `/admin/feedback` explicitly display unavailable instead of simulating legacy medical functionality, data or authority. Old IDs, parameters, fragments and session tokens are never forwarded. Protected bookmarked routes retain only a fixed internal destination through login. Restricted production portal remains separate and unchanged.
+
+Legacy FastAPI contract inventory: `/api/v1/auth/*`, `/doctors[/{id}]` and photo endpoints, `/patient/profile`, `/patient/appointments` and cancel, `/patient/history`, contact/feedback, symptom-check, `/conversations`, `/chat`, `/chat/stream`, and `/admin/{dashboard,appointments,reports,feedback,insights,ai-analytics}`. Existing newer endpoints are versioned under `/api/v1` but payloads, legacy IDs, role and consent models differ. Do not silently alias those legacy mutations, expose old private data, or claim wire compatibility. Exact authoritative historical data extraction and compatibility for actual clients remains pending separate authorization and mapping review.

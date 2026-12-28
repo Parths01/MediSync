@@ -203,6 +203,18 @@ test("Gujarati selected interface labels, anonymous and account preferences, and
       }),
     ).toBeVisible();
     expect(await readLanguage(page)).toBe("gu");
+    const list = page.getByRole("region", { name: "ખાનગી કાલ્પનિક યાદી" });
+    await expect(
+      list.getByRole("button", { name: "ખાનગી યાદી લોડ કરો" }),
+    ).toBeVisible();
+    await list
+      .getByRole("combobox", { name: "ખાનગી યાદી" })
+      .selectOption("vaccinations");
+    await list.getByRole("button", { name: "ખાનગી યાદી લોડ કરો" }).click();
+    await expect(list.getByRole("status").first()).toContainText(
+      "મેળ ખાતા રેકોર્ડ",
+    );
+
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("lang", "gu");
     await expect(selector(page)).toHaveValue("gu");

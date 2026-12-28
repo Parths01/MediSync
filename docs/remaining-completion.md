@@ -115,3 +115,8 @@ This is a persistent, tested synthetic education/portfolio application with a re
 - Process-local rolling observation of up to 256 SQL wrapper call latencies and failures, exposed only through the existing authorized synthetic aggregate report. Includes threshold count and p95; no SQL text, bind values, identity, paths, errors, or row content. Not a distributed monitor or production SLA.
 - Three further domains use actual owner-scoped metadata pagination: fictional vaccination, policy tracking, and claim exercises; cross-owner and non-demo access remain denied.
 - Unit tests exercise ring eviction, error preservation and empty results; integration and browser checks cover report fields, cancellation and actual list paging. This is bounded progress on A147 and A160; it does not close the grouped outcome or alter the frozen 177-unit denominator.
+
+## P22 candidate (not scored until full exact CI and main promotion)
+- Fixed allowlisted legacy browser bookmarks, scoped private login return and explicit retirement of unsupported historical clinical/admin pages; inventory and migration caveats in [database migration](database-migration.md).
+- Hindi, Marathi and Gujarati labels, controls, result statuses and locale-aware timestamp formatting in the private 14-domain list explorer; original data/title content unchanged. Browser tests use actual authenticated results and locale preference; no claims of all-interface translation.
+- Meaningful partial delivery on A003 and A113 only. Original 177 outcomes remain frozen until full row criteria have verified evidence.

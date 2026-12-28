@@ -1,3 +1,9 @@
+import {
+  legacyRouteMappings,
+  retiredLegacyRoutes,
+  safeWorkspaceReturn,
+  type LegacyRoute,
+} from "./legacy-routes";
 import { BookingReviewReceipt } from "./booking-review-tools";
 import { DemoBookingReview } from "./booking-review-tools";
 import { AdvancedSearchTools } from "./advanced-search-tools";
@@ -1033,9 +1039,14 @@ function Login({ register = false }: { register?: boolean }) {
             : {}),
       });
       await auth.refresh();
-      navigate((location.state as any)?.from || "/dashboard", {
-        replace: true,
-      });
+      navigate(
+        safeWorkspaceReturn(
+          (location.state as { from?: unknown } | null)?.from,
+        ),
+        {
+          replace: true,
+        },
+      );
     } catch (e) {
       if (
         !register &&
@@ -1053,7 +1064,15 @@ function Login({ register = false }: { register?: boolean }) {
       setBusy(false);
     }
   };
-  if (auth.user) return <Navigate to="/dashboard" replace />;
+  if (auth.user)
+    return (
+      <Navigate
+        to={safeWorkspaceReturn(
+          (location.state as { from?: unknown } | null)?.from,
+        )}
+        replace
+      />
+    );
   return (
     <>
       <Header />
@@ -10516,6 +10535,44 @@ function MfaPage() {
     </>
   );
 }
+function LegacyRouteBridge({ route }: { route: LegacyRoute }) {
+  const { user, loading } = useContext(Auth);
+  if (route.scope === "public") return <Navigate to={route.target} replace />;
+  if (loading) return <Waiting />;
+  if (!user)
+    return <Navigate to="/login" state={{ from: route.path }} replace />;
+  if (
+    (route.scope === "patient" && user.role.toLowerCase() !== "patient") ||
+    (route.scope === "admin" &&
+      (user.role.toLowerCase() !== "super_admin" || !user.isDemo))
+  )
+    return <LegacyUnavailable />;
+  return <Navigate to={route.target} replace />;
+}
+function LegacyUnavailable() {
+  const { t } = useLocale();
+  return (
+    <>
+      <Header />
+      <main className="container public-page" id="main-content" tabIndex={-1}>
+        <Empty
+          title={t("Legacy service unavailable")}
+          body={t(
+            "This older page is not available in the current workspace. No previous clinical or administrative access is transferred.",
+          )}
+        >
+          <Link to="/help" className="button primary">
+            {t("View platform help")}
+          </Link>
+          <Link to="/dashboard" className="button outline">
+            {t("Open your workspace")}
+          </Link>
+        </Empty>
+      </main>
+      <Footer />
+    </>
+  );
+}
 function RouteMetadata({ publicDemo }: { publicDemo: boolean }) {
   const location = useLocation();
   useEffect(() => {
@@ -10560,6 +10617,17 @@ export default function DemoApp({ publicDemo }: { publicDemo: boolean }) {
           />
           <Route path="/register" element={<Login register />} />
           <Route path="/dashboard/*" element={<DashboardShell />} />
+          {legacyRouteMappings.map((route) => (
+            <Route
+              key={route.path}
+              path={route.path}
+              element={<LegacyRouteBridge route={route} />}
+            />
+          ))}
+          {retiredLegacyRoutes.map((path) => (
+            <Route key={path} path={path} element={<LegacyUnavailable />} />
+          ))}
+
           <Route
             path="*"
             element={

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import "./owner-list-explorer.css";
+import { useLocale, dateLocale } from "./locale-tools";
 type Api = <T>(
   path: string,
   method?: string,
@@ -36,6 +37,7 @@ type Result = {
   notice: string;
 };
 export function OwnerListExplorer({ api }: { api: Api }) {
+  const { t, language } = useLocale();
   const [kind, setKind] = useState<Kind>("records"),
     [q, setQ] = useState(""),
     [status, setStatus] = useState("all"),
@@ -98,7 +100,9 @@ export function OwnerListExplorer({ api }: { api: Api }) {
       }
     } catch (e) {
       if (n === seq.current)
-        setError(e instanceof Error ? e.message : "Private list unavailable.");
+        setError(
+          e instanceof Error ? t(e.message) : t("Private list unavailable."),
+        );
     } finally {
       if (n === seq.current) setBusy(false);
     }
@@ -106,25 +110,26 @@ export function OwnerListExplorer({ api }: { api: Api }) {
   return (
     <section
       className="panel ole-panel"
-      aria-label="Private fictional list explorer"
+      aria-label={t("Private fictional list explorer")}
     >
-      <h2>Browse your own records and workflows</h2>
+      <h2>{t("Browse your own records and workflows")}</h2>
       <p>
-        Choose a bounded private list. Only titles and status metadata are
-        shown; no clinical content, message body or actual charge.
+        {t(
+          "Choose a bounded private list. Only titles and status metadata are shown; no clinical content, message body or actual charge.",
+        )}
       </p>
       <form
         className="ole-form"
-        aria-label="Own list filters"
+        aria-label={t("Own list filters")}
         onSubmit={(e) => {
           e.preventDefault();
           void load();
         }}
       >
         <label>
-          List
+          {t("List")}
           <select
-            aria-label="Private list"
+            aria-label={t("Private list")}
             value={kind}
             onChange={(e) =>
               change(() => {
@@ -137,13 +142,13 @@ export function OwnerListExplorer({ api }: { api: Api }) {
           >
             {Object.entries(kinds).map(([k, v]) => (
               <option key={k} value={k}>
-                {v}
+                {t(v)}
               </option>
             ))}
           </select>
         </label>
         <label>
-          Literal title search
+          {t("Literal title search")}
           <input
             type="search"
             value={q}
@@ -152,63 +157,63 @@ export function OwnerListExplorer({ api }: { api: Api }) {
           />
         </label>
         <label>
-          Status
+          {t("Status")}
           <select
-            aria-label="Private list status"
+            aria-label={t("Private list status")}
             value={status}
             onChange={(e) => change(() => setStatus(e.target.value))}
           >
             {statuses.map((s) => (
               <option key={s} value={s}>
-                {s === "all" ? "All statuses" : s.replaceAll("_", " ")}
+                {s === "all" ? t("All statuses") : t(s.replaceAll("_", " "))}
               </option>
             ))}
           </select>
         </label>
         <label>
-          Sort
+          {t("Sort")}
           <select
-            aria-label="Private list sort"
+            aria-label={t("Private list sort")}
             value={sort}
             onChange={(e) => change(() => setSort(e.target.value))}
           >
-            <option value="recent">Newest first</option>
-            <option value="oldest">Oldest first</option>
-            <option value="title">Title</option>
+            <option value="recent">{t("Newest first")}</option>
+            <option value="oldest">{t("Oldest first")}</option>
+            <option value="title">{t("Title")}</option>
           </select>
         </label>
         <label>
-          From (IST)
+          {t("From (IST)")}
           <input
-            aria-label="Private list from date"
+            aria-label={t("Private list from date")}
             type="date"
             value={from}
             onChange={(e) => change(() => setFrom(e.target.value))}
           />
         </label>
         <label>
-          To (IST)
+          {t("To (IST)")}
           <input
-            aria-label="Private list to date"
+            aria-label={t("Private list to date")}
             type="date"
             value={to}
             onChange={(e) => change(() => setTo(e.target.value))}
           />
         </label>
         <label>
-          Page size
+          {t("Page size")}
           <select
-            aria-label="Private list page size"
+            aria-label={t("Private list page size")}
             value={limit}
             onChange={(e) => change(() => setLimit(e.target.value))}
           >
-            <option value="10">10 records</option>
-            <option value="20">20 records</option>
-            <option value="50">50 records</option>
+            <option value="10">{t("10 records")}</option>
+            <option value="20">{t("20 records")}</option>
+            <option value="50">{t("50 records")}</option>
           </select>
         </label>
         <button className="button primary" disabled={busy}>
-          {busy ? "Loading…" : "Load private list"}
+          {busy ? t("Loading…") : t("Load private list")}
         </button>
         {busy && (
           <button
@@ -216,7 +221,7 @@ export function OwnerListExplorer({ api }: { api: Api }) {
             className="button outline"
             onClick={() => change(() => {})}
           >
-            Cancel list request
+            {t("Cancel list request")}
           </button>
         )}
       </form>
@@ -224,7 +229,7 @@ export function OwnerListExplorer({ api }: { api: Api }) {
       {result && (
         <>
           <p role="status">
-            {result.meta.total} matching metadata records · Page{" "}
+            {result.meta.total} {t("matching metadata records · Page")}{" "}
             {result.meta.page}
           </p>
           {result.items.length ? (
@@ -233,8 +238,8 @@ export function OwnerListExplorer({ api }: { api: Api }) {
                 <article key={String(x.id)}>
                   <strong>{x.title}</strong>
                   <span>
-                    {x.status.replaceAll("_", " ")} ·{" "}
-                    {new Intl.DateTimeFormat("en-IN", {
+                    {t(x.status.replaceAll("_", " "))} ·{" "}
+                    {new Intl.DateTimeFormat(dateLocale(language), {
                       dateStyle: "medium",
                       timeStyle: "short",
                       timeZone: "Asia/Kolkata",
@@ -245,12 +250,13 @@ export function OwnerListExplorer({ api }: { api: Api }) {
               ))}
             </div>
           ) : (
-            <p>No matching own records.</p>
+            <p>{t("No matching own records.")}</p>
           )}
           {result.meta.hasMore && result.meta.page >= 100 && (
             <p role="status">
-              Page limit reached. Narrow the date or title filter to see more
-              records.
+              {t(
+                "Page limit reached. Narrow the date or title filter to see more records.",
+              )}
             </p>
           )}
           <div className="ole-actions">
@@ -259,14 +265,14 @@ export function OwnerListExplorer({ api }: { api: Api }) {
               disabled={busy || result.meta.page <= 1}
               onClick={() => void load(result.meta.page - 1)}
             >
-              Previous private page
+              {t("Previous private page")}
             </button>
             <button
               className="button outline"
               disabled={busy || !result.meta.hasMore || result.meta.page >= 100}
               onClick={() => void load(result.meta.page + 1)}
             >
-              Next private page
+              {t("Next private page")}
             </button>
           </div>
         </>

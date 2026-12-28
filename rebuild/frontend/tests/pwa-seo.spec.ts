@@ -361,3 +361,45 @@ test("restricted production SEO is nonindexable and exposes no educational sitem
     await context.close();
   }
 });
+
+test("legacy routes preserve authenticated navigation and never grant old clinical or admin access", async ({
+  page,
+}) => {
+  const pw = process.env.DEMO_PASSWORD;
+  if (!pw) throw Error("Synthetic fixture only");
+  await page.goto(
+    base + "/history?patientId=999&return=https://invalid.example#old",
+  );
+  await expect(page).toHaveURL(base + "/login");
+  await page
+    .getByLabel("Email address", { exact: true })
+    .fill("patient@demo.invalid");
+  await page.getByLabel("Password", { exact: true }).fill(pw);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL(base + "/dashboard/records");
+  await expect(
+    page.getByRole("navigation", { name: "Workspace navigation" }),
+  ).toBeVisible();
+  await page.goto(base + "/profile?userId=999");
+  await expect(page).toHaveURL(base + "/dashboard/profile");
+  await page.goto(base + "/appointments/new?doctor_id=999");
+  await expect(page).toHaveURL(base + "/dashboard/doctors");
+  await page.goto(base + "/admin/reports");
+  await expect(
+    page.getByRole("heading", { name: "Legacy service unavailable" }),
+  ).toBeVisible();
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+    "content",
+    "noindex,nofollow,noarchive",
+  );
+  await page.goto(base + "/symptoms");
+  await expect(
+    page.getByRole("heading", { name: "Legacy service unavailable" }),
+  ).toBeVisible();
+  await page.goto(base + "/ai-assistant");
+  await expect(
+    page.getByRole("heading", { name: "Legacy service unavailable" }),
+  ).toBeVisible();
+  await page.goto(base + "/contact");
+  await expect(page).toHaveURL(base + "/help");
+});
