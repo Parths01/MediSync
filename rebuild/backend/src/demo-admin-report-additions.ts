@@ -1,6 +1,7 @@
 // Actual redacted synthetic counts and current local system observations. No
 // clinical values, individual identities, financial settlement or revenue.
 import { rows, type Sql } from "./database.js";
+import { queryObservationSnapshot } from "./query-observation.js";
 import { fail } from "./errors.js";
 import { readLocalControls } from "./demo-local-job-controls.js";
 import type { ReportRows } from "./report-exports.js";
@@ -114,6 +115,7 @@ export async function reportAdditions(tx: Sql, r: Range) {
     checkedAt: m.checkedAt,
     localMode: "DEMO_ONLY",
     migrationCount: safe(m.n),
+    queryObservation: queryObservationSnapshot(),
     maintenancePaused: controls.maintenancePaused,
     reminderChecksEnabled: controls.reminderChecksEnabled,
     articlePublicationEnabled: controls.articlePublicationEnabled,
@@ -166,5 +168,7 @@ export function additionRows(
     ["systemHealth", "latestJobStatus", h.latestRun?.status ?? null],
     ["systemHealth", "latestJobFinishedAt", h.latestRun?.finishedAt ?? null],
   );
+  for (const [k, v] of Object.entries(h.queryObservation))
+    out.push(["queryObservation", k, v]);
   return out;
 }

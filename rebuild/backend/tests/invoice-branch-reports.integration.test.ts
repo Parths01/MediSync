@@ -253,6 +253,21 @@ test("actual fictional invoice durable line, single randomized attempt, refund i
   );
   assert.equal(data.systemHealth.database, "REACHABLE");
   assert.ok(data.systemHealth.migrationCount >= 43);
+  const observed = data.systemHealth.queryObservation;
+  assert.ok(
+    observed.sampleCount > 0 && observed.sampleCount <= observed.windowCapacity,
+  );
+  assert.ok(observed.slowCount <= observed.sampleCount);
+  assert.ok(observed.failedCount <= observed.sampleCount);
+  assert.ok(observed.p95Ms >= 0);
+  assert.deepEqual(Object.keys(observed).sort(), [
+    "failedCount",
+    "p95Ms",
+    "sampleCount",
+    "slowCount",
+    "slowThresholdMs",
+    "windowCapacity",
+  ]);
   assert.ok(!JSON.stringify(data).includes("confidential"));
   assert.equal((await owner.get(report).query(cohortDate)).status, 403);
   const rcsv = await admin

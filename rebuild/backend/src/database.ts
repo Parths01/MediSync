@@ -6,6 +6,7 @@ import mysql, {
   type PoolConnection,
 } from "mysql2/promise";
 import { config } from "./config.js";
+import { observeQuery } from "./query-observation.js";
 export type Sql = Pool | PoolConnection;
 function trustedCa(path: string) {
   try {
@@ -45,11 +46,15 @@ export async function rows<T>(
   query: string,
   params: any[] = [],
 ): Promise<T[]> {
-  const [result] = await sql.execute<RowDataPacket[]>(query, params);
+  const [result] = await observeQuery(() =>
+    sql.execute<RowDataPacket[]>(query, params),
+  );
   return result as T[];
 }
 export async function execute(sql: Sql, query: string, params: any[] = []) {
-  const [r] = await sql.execute<ResultSetHeader>(query, params);
+  const [r] = await observeQuery(() =>
+    sql.execute<ResultSetHeader>(query, params),
+  );
   return r;
 }
 export async function transaction<T>(

@@ -376,3 +376,32 @@ test("optional scheduling profile preserves account-only defaults and exact scop
     false,
   );
 });
+
+import { QueryObservation, observeQuery } from "../src/query-observation.js";
+test("query timing uses a bounded rotating sample without any identifying metadata", () => {
+  const observation = new QueryObservation(3, 250);
+  assert.equal(observation.snapshot().p95Ms, null);
+  observation.record(1000, true);
+  observation.record(10, false);
+  observation.record(300, false);
+  observation.record(25, true);
+  observation.record(NaN, false);
+  assert.deepEqual(observation.snapshot(), {
+    sampleCount: 3,
+    windowCapacity: 3,
+    slowThresholdMs: 250,
+    slowCount: 1,
+    failedCount: 1,
+    p95Ms: 300,
+  });
+});
+test("query instrumentation preserves resolved values and original rejection", async () => {
+  assert.equal(await observeQuery(async () => 42), 42);
+  const failure = new Error("private fixture");
+  await assert.rejects(
+    observeQuery(async () => {
+      throw failure;
+    }),
+    (e) => e === failure,
+  );
+});

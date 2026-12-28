@@ -57142,7 +57142,10 @@
                             "laboratory",
                             "insurance",
                             "intake",
-                            "journey"
+                            "journey",
+                            "vaccinations",
+                            "policies",
+                            "claims"
                           ]
                         },
                         "items": {
@@ -57255,7 +57258,10 @@
                 "laboratory",
                 "insurance",
                 "intake",
-                "journey"
+                "journey",
+                "vaccinations",
+                "policies",
+                "claims"
               ]
             }
           },
@@ -65098,6 +65104,51 @@
                     "type": "null"
                   }
                 ]
+              },
+              "queryObservation": {
+                "type": "object",
+                "properties": {
+                  "sampleCount": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "windowCapacity": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "slowThresholdMs": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "slowCount": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "failedCount": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "p95Ms": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "sampleCount",
+                  "windowCapacity",
+                  "slowThresholdMs",
+                  "slowCount",
+                  "failedCount",
+                  "p95Ms"
+                ],
+                "additionalProperties": false
               }
             },
             "required": [
@@ -65108,7 +65159,8 @@
               "maintenancePaused",
               "reminderChecksEnabled",
               "articlePublicationEnabled",
-              "latestRun"
+              "latestRun",
+              "queryObservation"
             ],
             "additionalProperties": false
           }
