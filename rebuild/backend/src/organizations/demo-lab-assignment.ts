@@ -4,6 +4,10 @@ import { config } from "../config/config.js";
 import { current, requireAuth, type User } from "../accounts/auth.js";
 import { transaction, rows, execute, type Sql } from "../db/database.js";
 import { fail, send } from "../http/errors.js";
+import {
+  literalContains,
+  organizationPage,
+} from "./organization-pagination.js";
 import { id } from "../http/validation.js";
 
 export const demoLabAssignment = Router();
@@ -185,6 +189,67 @@ demoLabAssignment.get("/", async (req, res) => {
   });
   send(res, data);
 });
+demoLabAssignment.get("/samples", async (req, res) => {
+  const u = current(req, "lab_technician");
+  demo(u);
+  const q = organizationPage
+    .extend({
+      stage: z
+        .enum([
+          "REGISTERED",
+          "RECEIVED",
+          "PROCESSING",
+          "COMPLETED",
+          "CANCELLED",
+        ])
+        .optional(),
+    })
+    .strict()
+    .parse(req.query);
+  const data = await transaction(async (tx) => {
+    await active(tx, u);
+    await scope(tx, u, q.organizationId);
+    let filter = " WHERE r.lab_id=?";
+    const values: (string | number)[] = [q.organizationId];
+    if (q.stage) {
+      filter += " AND s.stage=?";
+      values.push(q.stage);
+    }
+    if (q.search) {
+      filter +=
+        " AND (s.sample_reference LIKE ? ESCAPE '!' OR CAST(s.request_id AS CHAR) LIKE ? ESCAPE '!')";
+      const term = literalContains(q.search);
+      values.push(term, term);
+    }
+    const [count] = await rows<{ total: number }>(
+      tx,
+      "SELECT COUNT(*) AS total" +
+        select.slice(select.indexOf(" FROM ")) +
+        filter,
+      values,
+    );
+    const samples = await rows<Sample>(
+      tx,
+      select +
+        filter +
+        (q.sort === "oldest"
+          ? " ORDER BY s.request_id ASC"
+          : " ORDER BY s.request_id DESC") +
+        " LIMIT ? OFFSET ?",
+      [...values, q.pageSize, (q.page - 1) * q.pageSize],
+    );
+    const assignments = [];
+    for (const s of samples) assignments.push(await metadata(tx, u, s));
+    return {
+      organizationId: q.organizationId,
+      page: q.page,
+      pageSize: q.pageSize,
+      total: Number(count?.total ?? 0),
+      assignments,
+    };
+  });
+  send(res, data);
+});
 demoLabAssignment.patch("/samples/:id", async (req, res) => {
   const u = current(req, "lab_technician");
   demo(u);
@@ -250,17 +315,13 @@ demoLabAssignment.get("/samples/:id/history", async (req, res) => {
       "SELECT action,previous_technician_id AS previousTechnicianId,next_technician_id AS nextTechnicianId,CONCAT(DATE_FORMAT(created_at,'%Y-%m-%dT%H:%i:%s'),'Z') AS createdAt FROM demo_lab_assignment_events WHERE request_id=? ORDER BY id DESC LIMIT 100",
       [rid],
     );
-    return found
-      .reverse()
-      .map((e) => ({
-        ...e,
-        previousTechnicianId:
-          e.previousTechnicianId === null
-            ? null
-            : Number(e.previousTechnicianId),
-        nextTechnicianId:
-          e.nextTechnicianId === null ? null : Number(e.nextTechnicianId),
-      }));
+    return found.reverse().map((e) => ({
+      ...e,
+      previousTechnicianId:
+        e.previousTechnicianId === null ? null : Number(e.previousTechnicianId),
+      nextTechnicianId:
+        e.nextTechnicianId === null ? null : Number(e.nextTechnicianId),
+    }));
   });
   send(res, data);
 });
