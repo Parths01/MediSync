@@ -120,3 +120,7 @@ This is a persistent, tested synthetic education/portfolio application with a re
 - Fixed allowlisted legacy browser bookmarks, scoped private login return and explicit retirement of unsupported historical clinical/admin pages; inventory and migration caveats in [database migration](database-migration.md).
 - Hindi, Marathi and Gujarati labels, controls, result statuses and locale-aware timestamp formatting in the private 14-domain list explorer; original data/title content unchanged. Browser tests use actual authenticated results and locale preference; no claims of all-interface translation.
 - Meaningful partial delivery on A003 and A113 only. Original 177 outcomes remain frozen until full row criteria have verified evidence.
+
+## P23 candidate (not scored until exact CI/main promotion)
+- Actual isolated loopback HTTP fetch for the deterministic expanded fictional source; bounded transient retry, response type/size/deadline/redirect guards, exact reference-date and provenance validation, atomic private snapshot and redacted result.
+- Actual local HTTP test passes synthetic success, transient retry, invalid data, redirect refusal, oversize refusal, wrong reference date and no-clobber/isolation. A142 remains partial: no licensed real external sources or operational production scheduling authorized.
