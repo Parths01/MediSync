@@ -1,9 +1,14 @@
 import { enqueueDemoEvent } from "../messaging/demo-event-delivery.js";
-import { Router } from "express";
+import { Router, type RequestHandler } from "express";
 import { randomBytes, randomInt } from "node:crypto";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
-import { current, requireAuth, type User, type AuthRequest } from "../accounts/auth.js";
+import {
+  current,
+  requireAuth,
+  type User,
+  type AuthRequest,
+} from "../accounts/auth.js";
 import { config } from "../config/config.js";
 import { fail, send } from "../http/errors.js";
 import { pool, rows, execute, transaction } from "../db/database.js";
@@ -46,42 +51,44 @@ integrations.get("/status", async (req, res) => {
     },
   });
 });
-integrations.post(
-  "/ai/help-preview",
-  rateLimit({
-    windowMs: 60_000,
-    limit: 3,
-    keyGenerator: (req) => String(current(req).id),
-    standardHeaders: "draft-8",
-    legacyHeaders: false,
-    message: { success: false, message: "Gemini preview rate limit reached" },
-  }),
-  async (req: AuthRequest, res) => {
-    const u = current(req, "super_admin");
-    const b = z
-      .object({ topic: helpTopic, confirmProviderRequest: z.literal(true) })
-      .strict()
-      .parse(req.body);
-    if (!geminiAvailable(u))
-      fail(503, "Gemini platform-help integration is disabled or unavailable");
-    if (
-      !(
-        await rows(
-          pool,
-          "SELECT s.id FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id=? AND s.user_id=? AND s.revoked_at IS NULL AND s.expiry>UTC_TIMESTAMP() AND u.is_active=TRUE AND u.is_demo=TRUE AND u.role='super_admin'",
-          [req.sid, u.id],
-        )
-      ).length
-    )
-      fail(401, "Authentication required");
-    // The configured API key is server-side and never returned/logged.
-    const result = await geminiHelpPreview(b.topic, {
-      apiKey: config.GEMINI_API_KEY!,
-      model: config.GEMINI_MODEL!,
-    });
-    send(res, result, "Approved platform-help selection received");
-  },
-);
+// Both the original and canonical route share one per-account rate budget.
+export const platformHelpLimiter = rateLimit({
+  windowMs: 60_000,
+  limit: 3,
+  keyGenerator: (req) => String(current(req).id),
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { success: false, message: "Gemini preview rate limit reached" },
+});
+export const platformHelpHandler: RequestHandler = async (
+  req: AuthRequest,
+  res,
+) => {
+  const u = current(req, "super_admin");
+  const b = z
+    .object({ topic: helpTopic, confirmProviderRequest: z.literal(true) })
+    .strict()
+    .parse(req.body);
+  if (!geminiAvailable(u))
+    fail(503, "Gemini platform-help integration is disabled or unavailable");
+  if (
+    !(
+      await rows(
+        pool,
+        "SELECT s.id FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id=? AND s.user_id=? AND s.revoked_at IS NULL AND s.expiry>UTC_TIMESTAMP() AND u.is_active=TRUE AND u.is_demo=TRUE AND u.role='super_admin'",
+        [req.sid, u.id],
+      )
+    ).length
+  )
+    fail(401, "Authentication required");
+  // The configured API key is server-side and never returned/logged.
+  const result = await geminiHelpPreview(b.topic, {
+    apiKey: config.GEMINI_API_KEY!,
+    model: config.GEMINI_MODEL!,
+  });
+  send(res, result, "Approved platform-help selection received");
+};
+integrations.post("/ai/help-preview", platformHelpLimiter, platformHelpHandler);
 type PaymentRow = {
   id: number;
   reference: string;
