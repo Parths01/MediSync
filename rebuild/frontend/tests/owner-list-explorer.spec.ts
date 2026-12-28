@@ -111,6 +111,40 @@ test("actual patient metadata list explorer literal filter and server total", as
   await expect(
     panel.getByText("2 matching metadata records · Page 1", { exact: true }),
   ).toBeVisible();
+  const added = await page.request.post(
+    base + "/api/v1/demo-descriptive-health/measurements",
+    {
+      headers,
+      data: {
+        metric: "steps",
+        value: 313,
+        measuredAt: new Date(Date.now() - 60000).toISOString(),
+        confirmFictional: true,
+      },
+    },
+  );
+  expect(added.status()).toBe(201);
+  await panel
+    .getByLabel("Private list", { exact: true })
+    .selectOption("measurements");
+  const measurementReceipt = page.waitForResponse(
+    (r) => new URL(r.url()).pathname === "/api/v1/demo-owner-lists",
+  );
+  await panel.getByRole("button", { name: "Load private list" }).click();
+  const measurement = (await (await measurementReceipt).json()).data;
+  expect(measurement.kind).toBe("measurements");
+  expect(measurement.meta.total).toBeGreaterThan(0);
+  await expect(
+    panel
+      .getByText("Fictional patient-entered measurement", { exact: true })
+      .first(),
+  ).toBeVisible();
+  expect(
+    measurement.items.every(
+      (i: Record<string, unknown>) =>
+        Object.keys(i).sort().join(",") === "id,observedAt,status,title",
+    ),
+  ).toBeTruthy();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth))

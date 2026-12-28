@@ -288,6 +288,17 @@ auth.post("/register", async (req, res) => {
     await execute(tx, "INSERT INTO patient_profiles(user_id) VALUES(?)", [
       r.insertId,
     ]);
+    // Persist the owner-only registration receipt in the same transaction.
+    // This is an account notice, not a synthetic event or an external email.
+    await execute(
+      tx,
+      "INSERT INTO notification_events(user_id,title,body) VALUES(?,?,?)",
+      [
+        r.insertId,
+        "Account registration completed",
+        "Your patient account was created. Email verification is not configured.",
+      ],
+    );
     return r.insertId;
   });
   await issueSession(res, req, uid, passwordHash);

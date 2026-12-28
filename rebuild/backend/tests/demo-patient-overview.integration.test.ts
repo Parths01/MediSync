@@ -206,3 +206,77 @@ test("owner list explorer server pagination total sort status literal wildcard a
   assert.ok(!JSON.stringify(one.body.data).includes("Fictional test metadata"));
   assert.ok(uid !== oid);
 });
+
+test("four new owner list domains return only scoped metadata; clinical-source measurements stay excluded", async () => {
+  const a = request.agent(app),
+    b = request.agent(app);
+  const uid = await account(a, "patient"),
+    oid = await account(b, "patient");
+  const day = todayIST();
+  await execute(
+    pool,
+    "INSERT INTO demo_health_goals(patient_id,metric,target,unit,direction,start_date,end_date,status) VALUES(?,'steps',1234,'steps','track_only',?,?,'ACTIVE'),(?,'steps',4321,'steps','track_only',?,?,'ARCHIVED')",
+    [uid, day, day, oid, day, day],
+  );
+  await execute(
+    pool,
+    "INSERT INTO demo_descriptive_goals(patient_id,metric,target,direction,start_date,end_date,status) VALUES(?,'steps',987,'at_least',?,?,'ARCHIVED'),(?,'steps',789,'at_least',?,?,'ACTIVE')",
+    [uid, day, day, oid, day, day],
+  );
+  await execute(
+    pool,
+    "INSERT INTO demo_measurement_reminders(patient_id,metric,reminder_time,start_date,end_date,enabled) VALUES(?,'steps','00:00:00',?,?,TRUE),(?,'steps','01:00:00',?,?,FALSE)",
+    [uid, day, day, oid, day, day],
+  );
+  await execute(
+    pool,
+    "INSERT INTO health_measurements(patient_id,metric,value,unit,measured_at,source) VALUES(?,'steps',381,'steps',UTC_TIMESTAMP(),'patient_entered'),(?,'steps',987,'steps',UTC_TIMESTAMP(),'clinician_verified'),(?,'steps',789,'steps',UTC_TIMESTAMP(),'patient_entered')",
+    [uid, uid, oid],
+  );
+  const root = "/api/v1/demo-owner-lists";
+  for (const [kind, ownStatus, otherStatus, title] of [
+    ["healthgoals", "ACTIVE", "ARCHIVED", "Fictional health goal"],
+    ["descriptivegoals", "ARCHIVED", "ACTIVE", "Fictional descriptive goal"],
+    [
+      "measurementreminders",
+      "ENABLED",
+      "DISABLED",
+      "Fictional measurement reminder",
+    ],
+    [
+      "measurements",
+      "RECORDED",
+      "RECORDED",
+      "Fictional patient-entered measurement",
+    ],
+  ]) {
+    const query = {
+      kind,
+      status: ownStatus,
+      q: title,
+      limit: 1,
+      sort: "oldest",
+      from: day,
+      to: day,
+    };
+    const one = await a.get(root).query(query);
+    assert.equal(one.status, 200, JSON.stringify(one.body));
+    assert.equal(one.body.data.meta.total, 1);
+    assert.equal(one.body.data.items[0].title, title);
+    assert.equal(one.body.data.items[0].status, ownStatus);
+    assert.deepEqual(Object.keys(one.body.data.items[0]).sort(), [
+      "id",
+      "observedAt",
+      "status",
+      "title",
+    ]);
+    const foreign = await b.get(root).query({ ...query, status: otherStatus });
+    assert.equal(foreign.body.data.meta.total, 1);
+    assert.notEqual(foreign.body.data.items[0].id, one.body.data.items[0].id);
+    assert.equal(
+      (await a.get(root).query({ kind, status: "REVIEWED" })).status,
+      400,
+    );
+    assert.equal((await doctor.get(root).query({ kind })).status, 403);
+  }
+});

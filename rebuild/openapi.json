@@ -57145,7 +57145,11 @@
                             "journey",
                             "vaccinations",
                             "policies",
-                            "claims"
+                            "claims",
+                            "healthgoals",
+                            "descriptivegoals",
+                            "measurementreminders",
+                            "measurements"
                           ]
                         },
                         "items": {
@@ -57261,7 +57265,11 @@
                 "journey",
                 "vaccinations",
                 "policies",
-                "claims"
+                "claims",
+                "healthgoals",
+                "descriptivegoals",
+                "measurementreminders",
+                "measurements"
               ]
             }
           },

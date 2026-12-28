@@ -80,6 +80,26 @@ export const domains = {
       "SELECT c.id,'Fictional claim exercise' AS title,c.status,c.created_at AS observed_at FROM demo_insurance_claims c JOIN demo_insurance_policies p ON p.id=c.policy_id JOIN organizations o ON o.id=p.insurer_id AND o.type='insurer' AND o.is_demo=TRUE WHERE p.patient_id=?",
     statuses: ["REQUESTED", "REVIEWED", "NEEDS_INFORMATION", "CANCELLED"],
   },
+  healthgoals: {
+    source:
+      "SELECT id,'Fictional health goal' AS title,status,created_at AS observed_at FROM demo_health_goals WHERE patient_id=?",
+    statuses: ["ACTIVE", "ARCHIVED"],
+  },
+  descriptivegoals: {
+    source:
+      "SELECT id,'Fictional descriptive goal' AS title,status,created_at AS observed_at FROM demo_descriptive_goals WHERE patient_id=?",
+    statuses: ["ACTIVE", "ARCHIVED"],
+  },
+  measurementreminders: {
+    source:
+      "SELECT id,'Fictional measurement reminder' AS title,CASE WHEN enabled THEN 'ENABLED' ELSE 'DISABLED' END AS status,created_at AS observed_at FROM demo_measurement_reminders WHERE patient_id=?",
+    statuses: ["ENABLED", "DISABLED"],
+  },
+  measurements: {
+    source:
+      "SELECT id,'Fictional patient-entered measurement' AS title,'RECORDED' AS status,measured_at AS observed_at FROM health_measurements WHERE patient_id=? AND source='patient_entered'",
+    statuses: ["RECORDED"],
+  },
   journey: {
     source:
       "SELECT id,'Fictional hospital journey' AS title,status,created_at AS observed_at FROM demo_hospital_journeys WHERE patient_id=?",

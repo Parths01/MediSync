@@ -522,6 +522,44 @@ test("non-demo accounts cannot create synthetic service requests", async () => {
       password: pw,
     });
   assert.equal(r.status, 201);
+  const receipt = await nonDemo.get("/api/v1/notifications");
+  assert.equal(receipt.status, 200);
+  const registrations = receipt.body.data.filter(
+    (item: { title: string }) =>
+      item.title === "Account registration completed",
+  );
+  assert.equal(registrations.length, 1);
+  assert.equal(registrations[0].readAt, null);
+  const foreign = await a.get("/api/v1/notifications");
+  assert.ok(
+    !foreign.body.data.some(
+      (item: { id: number }) => item.id === registrations[0].id,
+    ),
+  );
+  assert.equal(
+    (
+      await a
+        .patch("/api/v1/notifications/" + registrations[0].id + "/read")
+        .set("Origin", origin)
+    ).status,
+    404,
+  );
+  const retry = await nonDemo
+    .post("/api/v1/auth/register")
+    .set("Origin", origin)
+    .send({
+      displayName: "Synthetic normal registration test",
+      email: uid + "-normal@example.test",
+      password: pw,
+    });
+  assert.notEqual(retry.status, 201);
+  assert.equal(
+    (await nonDemo.get("/api/v1/notifications")).body.data.filter(
+      (item: { title: string }) =>
+        item.title === "Account registration completed",
+    ).length,
+    1,
+  );
   const result = await nonDemo
     .post("/api/v1/insurance")
     .set("Origin", origin)

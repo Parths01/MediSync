@@ -143,3 +143,10 @@ This is a persistent, tested synthetic education/portfolio application with a re
 7. Integrate approved sandbox external services for payment, OAuth, email, notifications, AI, WebRTC, ABDM and maps only with proper credentials and consent.
 8. Safe data collection source registry, attribution and idempotent imports; do not scrape private or unlicensed data.
 9. Accessibility, responsive Playwright, security testing, independent privacy/regulatory review, operational backup/recovery and deployment readiness.
+
+## P29 candidate: owner metadata coverage
+
+- Four additional actual owner-scoped domains cover health goals, descriptive goals, measurement reminders and patient-entered basic measurements (18 total). Generic titles omit values, metric names and other sensitive material; clinician-verified records are excluded from the measurement list. No changes to data permissions or restricted production profiles.
+- The query-kind validator derives its vocabulary from the typed SQL catalog; OpenAPI, offline Postman and English/Hindi/Marathi/Gujarati list labels follow the expanded contract.
+- Actual non-production, non-demo account registration writes a single owner-only in-app account notice atomically with account/profile creation. Duplicate signup cannot create another receipt; cross-owner read is denied. No synthetic event, email or production signup activation.
+- Unit, real MySQL owner-isolation and real-browser exercise coverage added; exact CI and normal main promotion required. Partial A006/A113/A121/A147 progress only; frozen outcomes unchanged.
