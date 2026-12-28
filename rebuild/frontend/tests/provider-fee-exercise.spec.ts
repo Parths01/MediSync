@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page, type Request } from "@playwright/test";
 const base = process.env.MEDISYNC_TEST_URL || "http://localhost:5173",
   headers = { Origin: new URL(base).origin },
   root = "/api/v1/demo-provider-fee-exercises";
@@ -64,6 +64,61 @@ test("actual reviewed provider amount records immutable fictional exercise and m
     await expect(
       row.getByText("Unattributed (no estimate)", { exact: true }),
     ).toBeVisible();
+    // Invalid client ranges must not issue a scoped API query or expose stale consent.
+    const dates = panel.getByRole("form", {
+      name: "Fictional fee exercise dates",
+    });
+    const from = dates.getByLabel("Fee exercise from (IST)", { exact: true });
+    const to = dates.getByLabel("Fee exercise to (IST)", { exact: true });
+    const show = dates.getByRole("button", {
+      name: "Show fictional fee exercises",
+      exact: true,
+    });
+    let invalidRequests = 0;
+    const observeRange = (request: Request) => {
+      if (
+        request.method() === "GET" &&
+        new URL(request.url()).pathname === root
+      )
+        invalidRequests++;
+    };
+    page.on("request", observeRange);
+    for (const [a, b] of [
+      [day(), day(-1)],
+      [day(-31), day()],
+      [day(-6), day(1)],
+      ["", day()],
+    ]) {
+      await from.fill(a);
+      await to.fill(b);
+      await show.click();
+      await expect(
+        panel.getByRole("alert").filter({
+          hasText:
+            "Choose an inclusive date range of 1–31 days through today (IST).",
+        }),
+      ).toBeVisible();
+    }
+    await expect(from).toHaveAttribute("aria-invalid", "true");
+    expect(invalidRequests).toBe(0);
+    page.off("request", observeRange);
+    await from.fill(day(-6));
+    await to.fill(day());
+    const validRange = page.waitForResponse((r) => {
+      const url = new URL(r.url());
+      return (
+        url.pathname === root &&
+        url.searchParams.get("from") === day(-6) &&
+        url.searchParams.get("to") === day() &&
+        r.request().method() === "GET"
+      );
+    });
+    await show.click();
+    expect((await validRange).ok()).toBeTruthy();
+    await expect(panel.locator("#pfe-range-error")).toHaveCount(0);
+    await expect(
+      row.getByText("Unattributed (no estimate)", { exact: true }),
+    ).toBeVisible();
     await row
       .getByRole("button", {
         name: "Review fictional fee attribution",
@@ -84,6 +139,18 @@ test("actual reviewed provider amount records immutable fictional exercise and m
       exact: true,
     });
     await expect(save).toBeDisabled();
+    await review.getByRole("checkbox").check();
+    await review
+      .getByRole("button", { name: "Cancel review", exact: true })
+      .click();
+    await row
+      .getByRole("button", {
+        name: "Review fictional fee attribution",
+        exact: true,
+      })
+      .click();
+    await expect(save).toBeDisabled();
+    await expect(review.getByRole("checkbox")).not.toBeChecked();
     await review.getByRole("checkbox").check();
     const pending = page.waitForResponse(
       (r) =>
@@ -152,14 +219,12 @@ test("actual reviewed provider amount records immutable fictional exercise and m
     const appointmentDay = new Date(Date.parse(item.startsAt) + 19800000)
       .toISOString()
       .slice(0, 10);
-    const calendar = page
-      .locator("section.provider-training")
-      .filter({
-        has: page.getByRole("heading", {
-          name: "Provider training calendar and statistics",
-          exact: true,
-        }),
-      });
+    const calendar = page.locator("section.provider-training").filter({
+      has: page.getByRole("heading", {
+        name: "Provider training calendar and statistics",
+        exact: true,
+      }),
+    });
     await calendar
       .getByLabel("Training calendar view", { exact: true })
       .selectOption("day");
