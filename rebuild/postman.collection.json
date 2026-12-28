@@ -2,7 +2,7 @@
   "info": {
     "name": "MediSync — offline contract collection",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Read-only offline generation from exact checked-in API contracts. No live host, authentication data, clinical data or request execution. All base/origin variables intentionally blank. Configure only approved targets, use manually, and do not run state-changing operations in bulk. Cookie authentication uses the private local cookie jar; do not share/export cookies.\n\nopenapi.json: SHA-256 b6a3a662d76297f504c3c97b1b9b18b687b9a8d0f78f7ca57fdaa7d23713d4e4\nopenapi.production.json: SHA-256 7014cf386638dcabc46a4522aa8b45efa92df3fa6b8aab2c3960b39899fabb3e\nopenapi.scheduling.json: SHA-256 bd106e7efb1372e1b45abe5478f321ff401b34a6a6dd93f94d084926ffdaf936"
+    "description": "Read-only offline generation from exact checked-in API contracts. No live host, authentication data, clinical data or request execution. All base/origin variables intentionally blank. Configure only approved targets, use manually, and do not run state-changing operations in bulk. Cookie authentication uses the private local cookie jar; do not share/export cookies.\n\nopenapi.json: SHA-256 80fee474822e80d3bfa418fd14582a5fe64b444f1964e0408dc55d296f3b9e00\nopenapi.production.json: SHA-256 7014cf386638dcabc46a4522aa8b45efa92df3fa6b8aab2c3960b39899fabb3e\nopenapi.scheduling.json: SHA-256 bd106e7efb1372e1b45abe5478f321ff401b34a6a6dd93f94d084926ffdaf936"
   },
   "variable": [
     {
@@ -4459,7 +4459,7 @@
                   "query": [],
                   "variable": []
                 },
-                "description": "Source: openapi.json — GET /api/v1/users/me/export\n\nGET /users/me/export\n\nAuthenticated account. Bounded own-account snapshot only, no credential hashes, tokens or other patients' records; see limitedSections. Patient snapshots include own synthetic health goals, reminder snooze/refill metadata, opted-in local delivery preferences and receipt metadata. Each section is bounded to 1000 rows and names truncated sections in limitedSections. No delivery notification linkage, internal credential material or other owner data. Database UTC/date/time strings and DECIMAL values may differ in representation from interactive API endpoints. Includes only own article library, submitted reports, authored provider reply and support workflow metadata (no staff identity), and patient review revision. Own actor stock movement/sample-event metadata and own staff shift assignments only; check-in raw token, digest, security metadata never exported. Includes own synthetic thread read receipt metadata, own interface language and fictional contact preferences. No other participant read receipt, presence or socket credential. Own fictional non-bearer readiness card metadata only; no other patient card or actual emergency credential. Includes own self-authored note revisions, own synthetic policy/claim tracking and own authored educational draft history only; no another-owner or patient access to private provider history. New revision/policy/claim sections use existing 1000-row per-section cap and limitedSections reporting. Includes own staff placement metadata only. Own fixed navigation topic/version history and completed booking review metadata only; no raw questions, source hashes, review UUID or expired/revoked delegate family name.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here."
+                "description": "Source: openapi.json — GET /api/v1/users/me/export\n\nGET /users/me/export\n\nAuthenticated account. Bounded own-account snapshot only, no credential hashes, tokens or other patients' records; see limitedSections. Patient snapshots include own synthetic health goals, reminder snooze/refill metadata, opted-in local delivery preferences and receipt metadata. Each section is bounded to 1000 rows and names truncated sections in limitedSections. No delivery notification linkage, internal credential material or other owner data. Database UTC/date/time strings and DECIMAL values may differ in representation from interactive API endpoints. Includes only own article library, submitted reports, authored provider reply and support workflow metadata (no staff identity), and patient review revision. Own actor stock movement/sample-event metadata and own staff shift assignments only; check-in raw token, digest, security metadata never exported. Includes own synthetic thread read receipt metadata, own interface language and fictional contact preferences. No other participant read receipt, presence or socket credential. Own fictional non-bearer readiness card metadata only; no other patient card or actual emergency credential. Includes own self-authored note revisions, own synthetic policy/claim tracking and own authored educational draft history only; no another-owner or patient access to private provider history. New revision/policy/claim sections use existing 1000-row per-section cap and limitedSections reporting. Includes own staff placement metadata only. Own fixed navigation topic/version history and completed booking review metadata only; no raw questions, source hashes, review UUID or expired/revoked delegate family name. Own doctor-only fictional fee attribution metadata, no patient identity or real financial data.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here."
               },
               "response": []
             },
@@ -14524,7 +14524,7 @@
                   ],
                   "variable": []
                 },
-                "description": "Source: openapi.json — GET /api/v1/demo-provider-tools/calendar\n\nGET /api/v1/demo-provider-tools/calendar\n\nSynthetic demo only; unavailable in either restricted production profile. IST day/week/month (anchored +/-366 days), max1000 own slots, daily zero-filled aggregates and leave dates, lifecycle/queue/follow-up/referral counts and moderated eligible fictional rating. No patient details; completed fee attribution null.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: query view (required) — string; allowed: day, week, month\nquery date (required) — string"
+                "description": "Source: openapi.json — GET /api/v1/demo-provider-tools/calendar\n\nGET /api/v1/demo-provider-tools/calendar\n\nSynthetic demo only; unavailable in either restricted production profile. IST day/week/month (anchored +/-366 days), max1000 own slots, daily zero-filled aggregates and leave dates, lifecycle/queue/follow-up/referral counts and moderated eligible fictional rating. No patient details; completed fee attribution null. Actual explicit immutable fictional fee exercises sum and count; real/completed attribution remains null, unattributed count separate.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: query view (required) — string; allowed: day, week, month\nquery date (required) — string"
               },
               "response": []
             },
@@ -17026,6 +17026,230 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"rehearsalId\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Synthetic Patient Overview",
+          "item": [
+            {
+              "name": "GET /api/v1/demo-owner-lists",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-owner-lists?kind=",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-owner-lists"
+                  ],
+                  "query": [
+                    {
+                      "key": "kind",
+                      "value": "",
+                      "disabled": false,
+                      "description": "Required.  string; allowed: appointments, records, notifications, reminders, support, invoices, pharmacy, laboratory, insurance, intake, journey"
+                    },
+                    {
+                      "key": "q",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string"
+                    },
+                    {
+                      "key": "status",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string; allowed: recent, oldest, title"
+                    },
+                    {
+                      "key": "page",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  integer"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  integer"
+                    },
+                    {
+                      "key": "from",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string"
+                    },
+                    {
+                      "key": "to",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string"
+                    }
+                  ],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — GET /api/v1/demo-owner-lists\n\nGET /api/v1/demo-owner-lists\n\nSynthetic demo only; unavailable in either restricted production profile. Active own fictional patient, strict list kind and optional literal escaped title query; status must belong to selected kind or all. Sort stable recent/oldest/title; paired inclusive IST dates at most367 days. SQL total and page actual own metadata only, no attachment/body/clinical data.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: query kind (required) — string; allowed: appointments, records, notifications, reminders, support, invoices, pharmacy, laboratory, insurance, intake, journey\nquery q (optional) — string\nquery status (optional) — string\nquery sort (optional) — string; allowed: recent, oldest, title\nquery page (optional) — integer\nquery limit (optional) — integer\nquery from (optional) — string\nquery to (optional) — string"
+              },
+              "response": []
+            },
+            {
+              "name": "GET /api/v1/demo-patient-overview",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-patient-overview",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-patient-overview"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — GET /api/v1/demo-patient-overview\n\nGET /api/v1/demo-patient-overview\n\nSynthetic demo only; unavailable in either restricted production profile. Active synthetic own patient, strict empty query; one consistent actual owner snapshot, five explicit profile completion fields (not full profile), active future appointment, count shared educational drafts/lab report metadata, latest non-cycle own measurements, seven IST days descriptive averages, reminders from pinned now, elapsed adherence unavailable over100 schedules (null). Also fictional vaccination, family current grants, invoice/payment scenarios, policy/claims, requests, unread, own audit eight, emergency readiness and navigation history. No clinical interpretation/real money/advice.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Synthetic Provider Fee Exercise",
+          "item": [
+            {
+              "name": "GET /api/v1/demo-provider-fee-exercises",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-provider-fee-exercises?from=&to=",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-provider-fee-exercises"
+                  ],
+                  "query": [
+                    {
+                      "key": "from",
+                      "value": "",
+                      "disabled": false,
+                      "description": "Required.  string"
+                    },
+                    {
+                      "key": "to",
+                      "value": "",
+                      "disabled": false,
+                      "description": "Required.  string"
+                    },
+                    {
+                      "key": "page",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  integer"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  integer"
+                    }
+                  ],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — GET /api/v1/demo-provider-fee-exercises\n\nGET /api/v1/demo-provider-fee-exercises\n\nSynthetic demo only; unavailable in either restricted production profile. Active own synthetic doctor, inclusive IST max31 days through current date, completed own appointments. Current independently approved exact fee revision/current affiliation or null; historical inactive patient aggregates included, no recording for inactive patient. Actual immutable attributed training sum and separate unattributed count; no estimates, charges, billing, actual provider revenue.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: query from (required) — string\nquery to (required) — string\nquery page (optional) — integer\nquery limit (optional) — integer"
+              },
+              "response": []
+            },
+            {
+              "name": "POST /api/v1/demo-provider-fee-exercises/{id}",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-provider-fee-exercises/:id",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-provider-fee-exercises",
+                    ":id"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "Required; fill a synthetic or explicitly authorized reference. schema-defined"
+                    }
+                  ]
+                },
+                "description": "Source: openapi.json — POST /api/v1/demo-provider-fee-exercises/{id}\n\nPOST /api/v1/demo-provider-fee-exercises/{id}\n\nSynthetic demo only; unavailable in either restricted production profile. Current active own synthetic doctor and active own completed patient appointment. Explicit confirmation exact approved profile fee/revision/current affiliation; one immutable attribution. 201 create, 200 exact replay even if approved profile changed; conflicting replay/stale/invalid status 409, foreign/inactive patient 404. No charge, actual revenue or payout.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: path id (required) — schema-defined\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\nexpectedProfileRevision (required) — integer\nexpectedFeePaise (required) — integer\nconfirmedTraining (required) — schema-defined",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"expectedProfileRevision\": null,\n  \"expectedFeePaise\": null,\n  \"confirmedTraining\": null\n}",
                   "options": {
                     "raw": {
                       "language": "json"

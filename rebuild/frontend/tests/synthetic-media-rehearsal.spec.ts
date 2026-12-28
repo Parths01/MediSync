@@ -9,21 +9,52 @@ const base = process.env.MEDISYNC_TEST_URL || "http://localhost:5173",
   password = process.env.DEMO_PASSWORD,
   headers = { Origin: new URL(base).origin };
 const root = "/api/v1/demo-webrtc";
-test.use({ trace: "off", video: "off", screenshot: "off" });
+// Use Chromium's native loopback host ICE candidates in this isolated
+// local browser test. No STUN/TURN or raw LAN candidate is enabled by this.
+test.use({
+  trace: "off",
+  video: "off",
+  screenshot: "off",
+  launchOptions: {
+    args: [
+      "--allow-loopback-in-peer-connection",
+      "--enable-features=WebRtcHideLocalIpsWithMdns",
+    ],
+  },
+});
 async function guardDevices(context: BrowserContext) {
   await context.addInitScript(() => {
     const w = window as Window & {
       __deviceCaptureAttempts: number;
       __actualPeers: RTCPeerConnection[];
+      __candidateKinds: {
+        host: number;
+        mdns: number;
+        loopback: number;
+        other: number;
+      };
     };
     w.__deviceCaptureAttempts = 0;
     w.__actualPeers = [];
+    w.__candidateKinds = { host: 0, mdns: 0, loopback: 0, other: 0 };
     const NativePeer = window.RTCPeerConnection;
     // Observe actual native peer lifecycle. No mock transport or connection result.
     window.RTCPeerConnection = class ObservedPeer extends NativePeer {
       constructor(configuration?: RTCConfiguration) {
         super(configuration);
         w.__actualPeers.push(this);
+        this.addEventListener("icecandidate", (event) => {
+          const candidate = event.candidate?.candidate;
+          if (!candidate) return;
+          const fields = candidate.split(/\s+/),
+            address = fields[4] || "";
+          if (fields[6] === "typ" && fields[7] === "host")
+            w.__candidateKinds.host++;
+          if (/\.local$/i.test(address)) w.__candidateKinds.mdns++;
+          else if (address === "127.0.0.1" || address === "::1")
+            w.__candidateKinds.loopback++;
+          else w.__candidateKinds.other++;
+        });
       }
     };
     if (navigator.mediaDevices) {
@@ -223,6 +254,58 @@ async function ended(page: Page) {
     }),
   ).toBe(true);
 }
+function observeSignals(page: Page) {
+  const events: { action: string; status: number; kind?: string }[] = [];
+  page.on("response", (response) => {
+    const pathname = new URL(response.url()).pathname;
+    if (!pathname.startsWith(root + "/")) return;
+    const action = pathname.split("/").at(-1) || "";
+    if (!["join", "poll", "signal", "leave"].includes(action)) return;
+    let kind: string | undefined;
+    if (action === "signal") {
+      try {
+        const v = response.request().postDataJSON()?.signal?.kind;
+        if (["offer", "answer", "ice"].includes(v)) kind = v;
+      } catch {}
+    }
+    if (events.length < 200)
+      events.push({
+        action,
+        status: response.status(),
+        ...(kind ? { kind } : {}),
+      });
+  });
+  return events;
+}
+async function diagnostics(
+  page: Page,
+  events: ReturnType<typeof observeSignals>,
+) {
+  const native = await page
+    .evaluate(() => {
+      const w = window as Window & {
+        __actualPeers?: RTCPeerConnection[];
+        __candidateKinds?: object;
+      };
+      return {
+        peers: (w.__actualPeers || []).map((p) => ({
+          connection: p.connectionState,
+          ice: p.iceConnectionState,
+          signaling: p.signalingState,
+          gathering: p.iceGatheringState,
+        })),
+        candidateKinds: w.__candidateKinds ?? {},
+        local: !!document.querySelector<HTMLVideoElement>(
+          '[data-testid="rehearsal-local-video"]',
+        )?.srcObject,
+        remote: !!document.querySelector<HTMLVideoElement>(
+          '[data-testid="rehearsal-remote-video"]',
+        )?.srcObject,
+      };
+    })
+    .catch(() => ({ unavailable: true }));
+  return { events, native };
+}
 test("two authorized real Chromium peers exchange only moving generated video, leave, reconsent, and revoke", async ({
   browser,
 }) => {
@@ -230,13 +313,18 @@ test("two authorized real Chromium peers exchange only moving generated video, l
   const pc = await browser.newContext(),
     dc = await browser.newContext(),
     other = await browser.newContext();
+  let patient: Page | undefined, doctor: Page | undefined;
+  let patientSignals: ReturnType<typeof observeSignals> = [],
+    doctorSignals: ReturnType<typeof observeSignals> = [];
   try {
     await guardDevices(pc);
     await guardDevices(dc);
     await guardDevices(other);
-    const patient = await pc.newPage(),
-      doctor = await dc.newPage(),
-      outsider = await other.newPage();
+    patient = await pc.newPage();
+    doctor = await dc.newPage();
+    const outsider = await other.newPage();
+    patientSignals = observeSignals(patient);
+    doctorSignals = observeSignals(doctor);
     await login(patient, "patient@demo.invalid");
     await login(doctor, "doctor@demo.invalid");
     await login(outsider, "verification_patient@demo.invalid");
@@ -363,6 +451,17 @@ test("two authorized real Chromium peers exchange only moving generated video, l
               .__deviceCaptureAttempts,
         ),
       ).toBe(0);
+  } catch (error) {
+    // No SDP, ICE address, credentials, room IDs or raw response bodies.
+    if (patient && doctor)
+      console.log(
+        "Sanitized native rehearsal diagnostics",
+        JSON.stringify({
+          patient: await diagnostics(patient, patientSignals),
+          doctor: await diagnostics(doctor, doctorSignals),
+        }),
+      );
+    throw error;
   } finally {
     await Promise.all([
       pc.close().catch(() => {}),
