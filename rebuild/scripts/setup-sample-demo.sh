@@ -77,4 +77,4 @@ done
 env -i PATH="$PATH" HOME="$HOME" node --env-file="$state/runtime.env" scripts/migrate.mjs
 env -i PATH="$PATH" HOME="$HOME" node --env-file="$state/runtime.env" scripts/seed-demo.mjs
 env -i PATH="$PATH" HOME="$HOME" DEMO_DATASET_APPLY_ACK=IMPORT_SYNTHETIC_DEMO_DATASET DEMO_DATASET_MAINTENANCE_ACK=API_STOPPED_EXCLUSIVE_MAINTENANCE node --env-file="$state/runtime.env" scripts/import-demo-dataset.mjs database/examples/fictional-demo-dataset.json --apply
-printf '\nPrivate sample MySQL and 267 fictional rows are ready. Use the two loopback run commands in rebuild/README.md. Demo credential is generated in .sample-local/runtime.env; keep it private.\n'
+printf '\nPrivate sample MySQL and 267 fictional rows are ready. Use the API and frontend commands in the repository README.md. Demo credential is generated in .sample-local/runtime.env; keep it private.\n'

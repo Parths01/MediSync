@@ -7,9 +7,9 @@ import bcrypt from "bcryptjs";
 import request from "supertest";
 import { io, type Socket } from "socket.io-client";
 import { createApp } from "../src/app.js";
-import { config } from "../src/config.js";
-import { pool, rows, execute } from "../src/database.js";
-import { attachDemoRealtime } from "../src/demo-realtime.js";
+import { config } from "../src/config/config.js";
+import { pool, rows, execute } from "../src/db/database.js";
+import { attachDemoRealtime } from "../src/messaging/demo-realtime.js";
 
 if (
   config.NODE_ENV !== "test" ||

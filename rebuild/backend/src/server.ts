@@ -1,16 +1,16 @@
 import { createServer as createHttpServer } from "node:http";
-import { attachDemoRealtime } from "./demo-realtime.js";
-import { startDemoArticlePublication } from "./editorial-extended.js";
-import { startDemoReminderDelivery } from "./inapp-delivery.js";
+import { attachDemoRealtime } from "./messaging/demo-realtime.js";
+import { startDemoArticlePublication } from "./content/editorial-extended.js";
+import { startDemoReminderDelivery } from "./messaging/inapp-delivery.js";
 import { createServer } from "node:https";
 import { createApp } from "./app.js";
-import { config } from "./config.js";
-import { pool } from "./database.js";
+import { config } from "./config/config.js";
+import { pool } from "./db/database.js";
 import {
   productionHttpsOptions,
   verifyProductionDatabase,
   ProductionGateError,
-} from "./production-preflight.js";
+} from "./production/production-preflight.js";
 
 async function start() {
   if (config.DEMO_QUEUE_ROLE === "worker")

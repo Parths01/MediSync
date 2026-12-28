@@ -1,19 +1,19 @@
-import { runOwnerEventCheck } from "../src/demo-event-delivery.js";
+import { runOwnerEventCheck } from "../src/messaging/demo-event-delivery.js";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
 import request from "supertest";
-import { config } from "../src/config.js";
+import { config } from "../src/config/config.js";
 import { createApp } from "../src/app.js";
-import { pool, rows, execute } from "../src/database.js";
-import { startDemoQueueWorker, demoQueueStatus } from "../src/demo-queue.js";
+import { pool, rows, execute } from "../src/db/database.js";
+import { startDemoQueueWorker, demoQueueStatus } from "../src/jobs/demo-queue.js";
 import {
   runTrackedLocalJob,
   noEffects,
-} from "../src/demo-local-job-controls.js";
-import { todayIST } from "../src/patient-extended.js";
-import { articleContentHash } from "../src/editorial-extended.js";
+} from "../src/jobs/demo-local-job-controls.js";
+import { todayIST } from "../src/patients/patient-extended.js";
+import { articleContentHash } from "../src/content/editorial-extended.js";
 if (
   config.NODE_ENV !== "test" ||
   config.DB_NAME !== "medisync_rebuild_test" ||

@@ -5,11 +5,11 @@ import bcrypt from "bcryptjs";
 import { randomUUID } from "node:crypto";
 import { PDFDocument } from "pdf-lib";
 import { createApp } from "../src/app.js";
-import { config } from "../src/config.js";
-import { pool, execute } from "../src/database.js";
-import { todayIST, occurrenceStatus } from "../src/patient-extended.js";
-import { deliverDueReminders, quietAt } from "../src/inapp-delivery.js";
-import { escapedSearch } from "../src/search.js";
+import { config } from "../src/config/config.js";
+import { pool, execute } from "../src/db/database.js";
+import { todayIST, occurrenceStatus } from "../src/patients/patient-extended.js";
+import { deliverDueReminders, quietAt } from "../src/messaging/inapp-delivery.js";
+import { escapedSearch } from "../src/search/search.js";
 if (
   config.NODE_ENV !== "test" ||
   config.DB_NAME !== "medisync_rebuild_test" ||

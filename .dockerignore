@@ -1,8 +1,8 @@
 .git
 .github
-.env
-.env.*
-!.env.example
+**/.env
+**/.env.*
+!**/.env.example
 **/.venv
 **/__pycache__
 **/.pytest_cache
@@ -10,5 +10,5 @@
 **/.next
 **/tsconfig.tsbuildinfo
 backend/ml/models
-uploads/doctors/*
-!uploads/doctors/.gitkeep
+rebuild/
+uploads/

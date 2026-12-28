@@ -17,7 +17,7 @@ test("compiled public landing defers dashboard feature chunks until authenticate
     "realtime-tools", "profile-extended-tools", "calendar-checkin-tools", "operational-extended-tools",
     "inapp-delivery-tools", "patient-extended-tools"
   ];
-  const findSource = (name: string) => Object.keys(manifest).find(k => k === "src/" + name + ".tsx")!;
+  const findSource = (name: string) => Object.keys(manifest).find(key => manifest[key].name === name)!;
   const entryKey = Object.keys(manifest).find(key => manifest[key].isEntry)!;
   const demoKey = Object.keys(manifest).find(key => manifest[key].name === "demo-app" && manifest[key].isDynamicEntry)!;
   expect(manifest[entryKey]?.isEntry).toBe(true);

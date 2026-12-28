@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  agentRules: false,
   // The Docker image consumes Next's standalone server output. Vercel builds
   // its own Next runtime, so keep standalone output off only on Vercel.
   ...(process.env.VERCEL ? {} : { output: "standalone" as const }),

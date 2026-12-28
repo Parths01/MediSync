@@ -1,6 +1,6 @@
-import { config } from "../config.js";
-import { fail } from "../errors.js";
-import type { User } from "../auth.js";
+import { config } from "../config/config.js";
+import { fail } from "../http/errors.js";
+import type { User } from "../accounts/auth.js";
 import { parseOwnerListQuery } from "./query.js";
 import { readOwnMetadata } from "./repository.js";
 export async function getPrivateOwnerList(user: User, raw: unknown) {

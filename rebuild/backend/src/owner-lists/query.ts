@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { date } from "../validation.js";
+import { date } from "../http/validation.js";
 import { domains } from "./catalog.js";
-import { fail } from "../errors.js";
+import { fail } from "../http/errors.js";
 export const ownerListQuery = z
   .object({
     kind: z.enum([

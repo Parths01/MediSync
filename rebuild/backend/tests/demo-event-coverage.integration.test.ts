@@ -4,12 +4,12 @@ import { randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
 import request from "supertest";
 import { createApp } from "../src/app.js";
-import { config } from "../src/config.js";
-import { pool, rows, execute, transaction } from "../src/database.js";
+import { config } from "../src/config/config.js";
+import { pool, rows, execute, transaction } from "../src/db/database.js";
 import {
   notifyDemoEventOrLegacy,
   runOwnerEventCheck,
-} from "../src/demo-event-delivery.js";
+} from "../src/messaging/demo-event-delivery.js";
 if (
   config.NODE_ENV !== "test" ||
   config.DB_NAME !== "medisync_rebuild_test" ||

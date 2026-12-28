@@ -5,8 +5,8 @@ import bcrypt from "bcryptjs";
 import { randomUUID } from "node:crypto";
 import { PDFDocument } from "pdf-lib";
 import { createApp } from "../src/app.js";
-import { config } from "../src/config.js";
-import { pool, execute } from "../src/database.js";
+import { config } from "../src/config/config.js";
+import { pool, execute } from "../src/db/database.js";
 if (
   config.NODE_ENV !== "test" ||
   config.DB_NAME !== "medisync_rebuild_test" ||

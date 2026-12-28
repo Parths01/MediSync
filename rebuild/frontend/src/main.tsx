@@ -8,14 +8,14 @@ import {
 } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
-import { loadCapabilities, type Capabilities } from "./capabilities";
-import { configurePublicPwa } from "./pwa-registration";
-import { PwaUpdateNotice } from "./pwa-update";
-import { applyMetadata } from "./metadata";
-import { discardActionToken } from "./action-fragment";
-const DemoApp = lazy(() => import("./demo-app"));
+import { loadCapabilities, type Capabilities } from "./platform/capabilities";
+import { configurePublicPwa } from "./pwa/pwa-registration";
+import { PwaUpdateNotice } from "./pwa/pwa-update";
+import { applyMetadata } from "./platform/metadata";
+import { discardActionToken } from "./platform/action-fragment";
+const DemoApp = lazy(() => import("./routes/demo-app"));
 const RestrictedAccountPortal = lazy(() =>
-  import("./production-account").then((m) => ({
+  import("./features/production/production-account").then((m) => ({
     default: m.RestrictedAccountPortal,
   })),
 );

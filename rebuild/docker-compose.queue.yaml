@@ -78,9 +78,9 @@ services:
       - db_ca:/run/medisync-db-ca:ro
     networks: [database, queue_private]
     tmpfs: ["/tmp"]
-    command: ["node","backend/dist/demo-queue-worker.js"]
+    command: ["node","backend/dist/jobs/demo-queue-worker.js"]
     healthcheck:
-      test: ["CMD","node","--input-type=module","-e","const {demoQueueStatus}=await import('./backend/dist/demo-queue.js'); const {pool}=await import('./backend/dist/database.js'); const s=await demoQueueStatus(); await pool.end(); process.exit(s.dbReachable&&s.redisReachable&&s.workerHeartbeat?0:1);"]
+      test: ["CMD","node","--input-type=module","-e","const {demoQueueStatus}=await import('./backend/dist/jobs/demo-queue.js'); const {pool}=await import('./backend/dist/db/database.js'); const s=await demoQueueStatus(); await pool.end(); process.exit(s.dbReachable&&s.redisReachable&&s.workerHeartbeat?0:1);"]
       interval: 15s
       timeout: 8s
       retries: 5

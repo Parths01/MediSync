@@ -2,7 +2,7 @@ name: MediSync rebuild checks
 on:
   push:
     branches: [rival/medisync-rebuild, rival/medisync-production-candidate, rival/medisync-scheduling-candidate, rival/medisync-operations-candidate, rival/medisync-sample-candidate, rival/medisync-completion-p1, rival/medisync-completion-p2, rival/medisync-completion-p3, rival/medisync-completion-p4, rival/medisync-completion-p5, rival/medisync-completion-p6, rival/medisync-completion-p7, rival/medisync-completion-p8, rival/medisync-completion-p9, rival/medisync-completion-p10, rival/medisync-completion-p11, rival/medisync-completion-p12, rival/medisync-completion-p13, rival/medisync-completion-p14, rival/medisync-completion-p15, rival/medisync-completion-p16, rival/medisync-completion-p17, rival/medisync-completion-p18, rival/medisync-completion-p19, rival/medisync-completion-p20, main]
-    paths: ["rebuild/**", ".github/workflows/rebuild-ci.yml", "docs/**"]
+    paths: ["rebuild/**", ".github/workflows/rebuild-ci.yml", "README.md", "rebuild.mk"]
   workflow_dispatch:
 permissions:
   contents: read

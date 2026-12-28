@@ -16,7 +16,6 @@
 /frontend/.env.local
 /frontend/.env.*.local
 
-/uploads/doctors/*
-!/uploads/doctors/.gitkeep
+/uploads/
 .neon
 node_modules/

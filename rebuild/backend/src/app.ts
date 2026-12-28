@@ -1,80 +1,80 @@
-import { demoProviderFeeExercises } from "./demo-provider-fee-exercises.js";
-import { demoOwnerLists } from "./demo-owner-lists.js";
-import { demoPatientDemographics } from "./demo-patient-demographics.js";
-import { demoPatientOverview } from "./demo-patient-overview.js";
-import { demoWebrtc } from "./demo-webrtc.js";
-import { demoNavigationHelp } from "./demo-navigation-help.js";
-import { demoBookingReview } from "./demo-booking-review.js";
-import { demoHospitalJourney } from "./demo-hospital-journey.js";
-import { demoEventDelivery, demoEventStatus } from "./demo-event-delivery.js";
-import { demoPatientPreferences } from "./demo-patient-preferences.js";
-import { demoQueueStatusRouter } from "./demo-queue.js";
-import { demoRoleDashboard } from "./demo-role-dashboard.js";
-import { demoAdminOversight } from "./demo-admin-oversight.js";
+import { demoProviderFeeExercises } from "./providers/demo-provider-fee-exercises.js";
+import { demoOwnerLists } from "./owner-lists/demo-owner-lists.js";
+import { demoPatientDemographics } from "./patients/demo-patient-demographics.js";
+import { demoPatientOverview } from "./patients/demo-patient-overview.js";
+import { demoWebrtc } from "./messaging/demo-webrtc.js";
+import { demoNavigationHelp } from "./search/demo-navigation-help.js";
+import { demoBookingReview } from "./scheduling/demo-booking-review.js";
+import { demoHospitalJourney } from "./organizations/demo-hospital-journey.js";
+import { demoEventDelivery, demoEventStatus } from "./messaging/demo-event-delivery.js";
+import { demoPatientPreferences } from "./patients/demo-patient-preferences.js";
+import { demoQueueStatusRouter } from "./jobs/demo-queue.js";
+import { demoRoleDashboard } from "./admin/demo-role-dashboard.js";
+import { demoAdminOversight } from "./admin/demo-admin-oversight.js";
 import {
   demoAdvancedSearch,
   demoPublicOverview,
-} from "./demo-advanced-search.js";
-import { demoTrainingInvoices } from "./demo-training-invoices.js";
-import { demoHospitalBranchReports } from "./demo-hospital-branch-reports.js";
-import { demoProviderTools } from "./demo-provider-tools.js";
-import { demoOperationsControl } from "./demo-operations-control.js";
-import { demoNewsletter } from "./demo-newsletter.js";
-import { demoServiceFeedback } from "./demo-service-feedback.js";
-import { demoFamilySchedule } from "./demo-family-schedule.js";
-import { demoReminderCompletion } from "./demo-reminder-completion.js";
-import { demoDescriptiveHealth } from "./demo-descriptive-health.js";
-import { demoPharmacyShopping } from "./demo-pharmacy-shopping.js";
-import { demoLabPackages } from "./demo-lab-packages.js";
-import { demoSecurity, demoVaccination } from "./demo-security-vaccination.js";
-import { demoHospitalAdmin } from "./demo-hospital-admin.js";
-import { demoLabAssignment } from "./demo-lab-assignment.js";
-import { demoPharmacySupply } from "./demo-pharmacy-supply.js";
-import { demoRecordTools } from "./demo-record-tools.js";
-import { demoDraftHistory } from "./demo-draft-history.js";
+} from "./search/demo-advanced-search.js";
+import { demoTrainingInvoices } from "./organizations/demo-training-invoices.js";
+import { demoHospitalBranchReports } from "./organizations/demo-hospital-branch-reports.js";
+import { demoProviderTools } from "./providers/demo-provider-tools.js";
+import { demoOperationsControl } from "./admin/demo-operations-control.js";
+import { demoNewsletter } from "./content/demo-newsletter.js";
+import { demoServiceFeedback } from "./content/demo-service-feedback.js";
+import { demoFamilySchedule } from "./scheduling/demo-family-schedule.js";
+import { demoReminderCompletion } from "./patients/demo-reminder-completion.js";
+import { demoDescriptiveHealth } from "./patients/demo-descriptive-health.js";
+import { demoPharmacyShopping } from "./organizations/demo-pharmacy-shopping.js";
+import { demoLabPackages } from "./organizations/demo-lab-packages.js";
+import { demoSecurity, demoVaccination } from "./patients/demo-security-vaccination.js";
+import { demoHospitalAdmin } from "./organizations/demo-hospital-admin.js";
+import { demoLabAssignment } from "./organizations/demo-lab-assignment.js";
+import { demoPharmacySupply } from "./organizations/demo-pharmacy-supply.js";
+import { demoRecordTools } from "./patients/demo-record-tools.js";
+import { demoDraftHistory } from "./patients/demo-draft-history.js";
 import {
   insurancePolicies,
   insuranceClaims,
-} from "./demo-insurance-tracking.js";
-import { adminReports, supportWorkflowAnalytics } from "./admin-reports.js";
-import { demoReadiness, demoBilling } from "./demo-readiness-billing.js";
+} from "./organizations/demo-insurance-tracking.js";
+import { adminReports, supportWorkflowAnalytics } from "./admin/admin-reports.js";
+import { demoReadiness, demoBilling } from "./organizations/demo-readiness-billing.js";
 import {
   demoDirectoryMatch,
   demoQueueEstimates,
-} from "./demo-matching-queue.js";
+} from "./scheduling/demo-matching-queue.js";
 import {
   demoRealtimeStatus,
   demoRealtimeNotificationPreference,
-} from "./demo-realtime.js";
-import { uiPreferences, profileTools } from "./profile-tools.js";
-import { providerCalendar, demoCheckin } from "./calendar-checkin.js";
-import { operationalTools } from "./operational-tools.js";
-import { supportWorkflow, adminOperations } from "./support-workflow.js";
+} from "./messaging/demo-realtime.js";
+import { uiPreferences, profileTools } from "./accounts/profile-tools.js";
+import { providerCalendar, demoCheckin } from "./scheduling/calendar-checkin.js";
+import { operationalTools } from "./organizations/operational-tools.js";
+import { supportWorkflow, adminOperations } from "./messaging/support-workflow.js";
 import {
   articleLibrary,
   articleSchedules,
   reviewTools,
-} from "./editorial-extended.js";
-import { search } from "./search.js";
-import { notificationDelivery } from "./inapp-delivery.js";
-import { healthExtended, remindersExtended } from "./patient-extended.js";
-import { productionScheduling } from "./production-scheduling.js";
+} from "./content/editorial-extended.js";
+import { search } from "./search/search.js";
+import { notificationDelivery } from "./messaging/inapp-delivery.js";
+import { healthExtended, remindersExtended } from "./patients/patient-extended.js";
+import { productionScheduling } from "./production/production-scheduling.js";
 import express from "express";
 import { fileURLToPath } from "node:url";
-import { productionAccount } from "./production-account.js";
-import { productionApiAllowed, isApiLike } from "./production-policy.js";
-import { mfaRouter } from "./mfa-router.js";
-import { accountActions, type SandboxMail } from "./account-actions.js";
-import { integrations } from "./integrations.js";
+import { productionAccount } from "./production/production-account.js";
+import { productionApiAllowed, isApiLike } from "./production/production-policy.js";
+import { mfaRouter } from "./accounts/mfa-router.js";
+import { accountActions, type SandboxMail } from "./accounts/account-actions.js";
+import { integrations } from "./integrations/integrations.js";
 import { readFile } from "node:fs/promises";
-import { favorites } from "./favorites.js";
-import { waitlist, queue, auditSummary } from "./administration.js";
+import { favorites } from "./search/favorites.js";
+import { waitlist, queue, auditSummary } from "./admin/administration.js";
 import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import { rateLimit } from "express-rate-limit";
-import { auth } from "./auth.js";
-import { doctors, appointments, availability } from "./appointments.js";
+import { auth } from "./accounts/auth.js";
+import { doctors, appointments, availability } from "./scheduling/appointments.js";
 import {
   patients,
   health,
@@ -83,8 +83,8 @@ import {
   notifications,
   support,
   consents,
-} from "./patient.js";
-import { pool, rows } from "./database.js";
+} from "./patients/patient.js";
+import { pool, rows } from "./db/database.js";
 import {
   serviceCatalog,
   orders,
@@ -92,16 +92,16 @@ import {
   insurance,
   organizationApplications,
   workspace,
-} from "./services.js";
-import { config } from "./config.js";
-import { ApiError, fail, send, errorHandler } from "./errors.js";
+} from "./organizations/services.js";
+import { config } from "./config/config.js";
+import { ApiError, fail, send, errorHandler } from "./http/errors.js";
 import {
   articles,
   adminArticles,
   reviews,
   adminReviews,
   emergency,
-} from "./editorial.js";
+} from "./content/editorial.js";
 import {
   appointmentMessages,
   consultationNotes,
@@ -109,14 +109,14 @@ import {
   labReports,
   supportExtended,
   recordAttachments,
-} from "./collaboration.js";
+} from "./messaging/collaboration.js";
 import {
   family,
   passport,
   selfAccount,
   hospitalBeds,
   hospitalIntake,
-} from "./private-workspace.js";
+} from "./patients/private-workspace.js";
 export function createApp(
   testLimits?: {
     general: number;

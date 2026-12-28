@@ -4,9 +4,9 @@ import { randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
 import request from "supertest";
 import { createApp } from "../src/app.js";
-import { config } from "../src/config.js";
-import { pool, rows, execute } from "../src/database.js";
-import { todayIST } from "../src/patient-extended.js";
+import { config } from "../src/config/config.js";
+import { pool, rows, execute } from "../src/db/database.js";
+import { todayIST } from "../src/patients/patient-extended.js";
 if (
   config.NODE_ENV !== "test" ||
   config.DB_NAME !== "medisync_rebuild_test" ||

@@ -2,8 +2,8 @@ import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import request from "supertest";
 import { createApp } from "../src/app.js";
-import { config } from "../src/config.js";
-import { pool, rows, execute } from "../src/database.js";
+import { config } from "../src/config/config.js";
+import { pool, rows, execute } from "../src/db/database.js";
 import { randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
 if (

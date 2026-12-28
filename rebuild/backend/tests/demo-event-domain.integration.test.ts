@@ -4,10 +4,10 @@ import request from "supertest";
 import bcrypt from "bcryptjs";
 import { randomUUID } from "node:crypto";
 import { createApp } from "../src/app.js";
-import { config } from "../src/config.js";
-import { execute, pool, rows } from "../src/database.js";
-import { runOwnerEventCheck } from "../src/demo-event-delivery.js";
-import { todayIST } from "../src/patient-extended.js";
+import { config } from "../src/config/config.js";
+import { execute, pool, rows } from "../src/db/database.js";
+import { runOwnerEventCheck } from "../src/messaging/demo-event-delivery.js";
+import { todayIST } from "../src/patients/patient-extended.js";
 if (
   config.NODE_ENV !== "test" ||
   config.DB_NAME !== "medisync_rebuild_test" ||

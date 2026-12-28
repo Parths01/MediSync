@@ -1,5 +1,5 @@
-import { rows, transaction } from "../database.js";
-import { fail } from "../errors.js";
+import { rows, transaction } from "../db/database.js";
+import { fail } from "../http/errors.js";
 import { domains } from "./catalog.js";
 import { literalSearch, type OwnerListQuery } from "./query.js";
 export async function readOwnMetadata(ownerId: number, b: OwnerListQuery) {

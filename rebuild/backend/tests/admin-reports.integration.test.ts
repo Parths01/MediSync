@@ -6,9 +6,9 @@ import { randomUUID } from "node:crypto";
 import { crc32 } from "node:zlib";
 import { PDFDocument } from "pdf-lib";
 import { createApp } from "../src/app.js";
-import { config } from "../src/config.js";
-import { pool, rows, execute } from "../src/database.js";
-import { reportCsv, reportXlsx } from "../src/report-exports.js";
+import { config } from "../src/config/config.js";
+import { pool, rows, execute } from "../src/db/database.js";
+import { reportCsv, reportXlsx } from "../src/admin/report-exports.js";
 if (
   config.NODE_ENV !== "test" ||
   config.DB_NAME !== "medisync_rebuild_test" ||

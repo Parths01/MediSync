@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { canTransition, timestamp, id, unitFor } from "../src/validation.js";
+import { canTransition, timestamp, id, unitFor } from "../src/http/validation.js";
 test("appointment transitions prevent reopening closed statuses", () => {
   assert.equal(canTransition("PENDING", "CONFIRMED"), true);
   assert.equal(canTransition("COMPLETED", "CONFIRMED"), false);
@@ -24,7 +24,7 @@ test("measurement units are explicit", () => {
   assert.equal(unitFor.systolic_bp, "mmHg");
 });
 
-import { canReviewRequest } from "../src/validation.js";
+import { canReviewRequest } from "../src/http/validation.js";
 test("service request review cannot imply fulfillment or reopen a completed request", () => {
   assert.equal(canReviewRequest("REQUESTED", "REVIEWED", "reviewer"), true);
   assert.equal(canReviewRequest("REQUESTED", "REVIEWED", "patient"), false);
@@ -33,7 +33,7 @@ test("service request review cannot imply fulfillment or reopen a completed requ
   assert.equal(canReviewRequest("DECLINED", "REVIEWED", "reviewer"), false);
 });
 
-import { canIntakeTransition } from "../src/validation.js";
+import { canIntakeTransition } from "../src/http/validation.js";
 test("demo hospital reserved bed only released by reviewer and request never admits patient", () => {
   assert.equal(canIntakeTransition("REQUESTED", "RESERVED", true), true);
   assert.equal(canIntakeTransition("REQUESTED", "RESERVED", false), false);
@@ -43,7 +43,7 @@ test("demo hospital reserved bed only released by reviewer and request never adm
   assert.equal(canIntakeTransition("RELEASED", "RESERVED", true), false);
 });
 
-import { geminiHelpPreview, validGeminiModel } from "../src/gemini-help.js";
+import { geminiHelpPreview, validGeminiModel } from "../src/integrations/gemini-help.js";
 const fixtureSettings = {
   apiKey: "fixture-not-a-real-api-key",
   model: "gemini-fixture",
@@ -135,7 +135,7 @@ import {
   openSecret,
   sealSecret,
   totp,
-} from "../src/mfa-crypto.js";
+} from "../src/accounts/mfa-crypto.js";
 test("MFA encrypted secret is authenticated and bound to account, never interchangeable", () => {
   const seed = newSecret(),
     key = Buffer.alloc(32, 7).toString("hex");
@@ -175,12 +175,12 @@ test("TOTP replay window and account-specific hashed backup codes", () => {
   assert.ok(backupDigest(first, key, 1) !== backupDigest(first, key, 2));
 });
 
-import { configuration, privateSecretFile } from "../src/configuration.js";
+import { configuration, privateSecretFile } from "../src/config/configuration.js";
 import {
   isApiLike,
   productionApiAllowed,
   validateRuntimeGrants,
-} from "../src/production-policy.js";
+} from "../src/production/production-policy.js";
 import { mkdtempSync, writeFileSync, chmodSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -377,7 +377,7 @@ test("optional scheduling profile preserves account-only defaults and exact scop
   );
 });
 
-import { QueryObservation, observeQuery } from "../src/query-observation.js";
+import { QueryObservation, observeQuery } from "../src/db/query-observation.js";
 test("query timing uses a bounded rotating sample without any identifying metadata", () => {
   const observation = new QueryObservation(3, 250);
   assert.equal(observation.snapshot().p95Ms, null);
