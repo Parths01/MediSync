@@ -166,3 +166,8 @@ This is a persistent, tested synthetic education/portfolio application with a re
 
 - Owner-only patient profile accepts an optional self-managed display name and validates phone digit count, with backward-compatible old payloads, persisted transactional account/profile updates, and live auth/profile refresh. Display name is not verified identity, and phone is not OTP-verified.
 - Actual MySQL test covers own update, cross-owner isolation, forbidden role, invalid payloads and old-client compatibility; localized profile controls remain covered by browser suite. Partial A032/A113 only; no real photo/clinical-data authority added.
+
+## P33 candidate: browser fixture correction
+
+- P30 exact CI verified 300/300 HTTP 200 load samples, concurrency six (p50 6.26 ms, p95 12.95 ms, max 40.5 ms, logout successful). Six other rebuild jobs and the MySQL integration step passed; overall candidate failed only the browser test's incorrect measurement creation endpoint.
+- Browser creates the basic steps fixture through the actual health-tracking endpoint (correct unit) and checks that the exact new ID appears in the redacted owner list. No validation or business rule weakened. Exact rerun required.
