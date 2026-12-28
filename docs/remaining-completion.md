@@ -106,3 +106,12 @@ These are not suppressed from the denominator and cannot be satisfied by fake su
 4. Any actual legacy migration requires authorized source access, encrypted backup and tested rollback; any deployment requires explicit environment approvals, safe domain/TLS/monitoring and appropriate governance. Verified CI is not an authorization to activate real healthcare services.
 
 This is a persistent, tested synthetic education/portfolio application with a restricted production account/coordination foundation, not an operational clinical product or legal certification.
+
+
+## P21 candidate (not scored until exact CI and main promotion)
+
+- Browser GET cancellation on superseded filters/reloads and unmount; explicit cancellation for the private list, with sequence guards retained. Auth refresh remains single-flight and cancellation does not cancel another caller's refresh.
+- Server-bounded 10/20/50 page size and visible page-limit guidance. No private caching, persistence, or claims of cancelled database work.
+- Process-local rolling observation of up to 256 SQL wrapper call latencies and failures, exposed only through the existing authorized synthetic aggregate report. Includes threshold count and p95; no SQL text, bind values, identity, paths, errors, or row content. Not a distributed monitor or production SLA.
+- Three further domains use actual owner-scoped metadata pagination: fictional vaccination, policy tracking, and claim exercises; cross-owner and non-demo access remain denied.
+- Unit tests exercise ring eviction, error preservation and empty results; integration and browser checks cover report fields, cancellation and actual list paging. This is bounded progress on A147 and A160; it does not close the grouped outcome or alter the frozen 177-unit denominator.

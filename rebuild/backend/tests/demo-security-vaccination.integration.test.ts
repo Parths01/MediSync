@@ -173,25 +173,19 @@ test("fictional vaccination marker planning, owner isolation and due-only record
   assert.equal((await doctor.get(path)).status, 403);
   assert.equal(
     (
-      await owner
-        .post(path)
-        .set("Origin", origin)
-        .send({
-          label: "real-vaccine",
-          plannedDate: today(),
-          confirmFictional: true,
-        })
+      await owner.post(path).set("Origin", origin).send({
+        label: "real-vaccine",
+        plannedDate: today(),
+        confirmFictional: true,
+      })
     ).status,
     400,
   );
-  const created = await owner
-    .post(path)
-    .set("Origin", origin)
-    .send({
-      label: "demo_primary",
-      plannedDate: today(),
-      confirmFictional: true,
-    });
+  const created = await owner.post(path).set("Origin", origin).send({
+    label: "demo_primary",
+    plannedDate: today(),
+    confirmFictional: true,
+  });
   assert.equal(created.status, 201);
   const first = created.body.data.id;
   assert.equal(
@@ -258,4 +252,19 @@ test("fictional vaccination marker planning, owner isolation and due-only record
     today(),
   );
   assert.equal((await other.get(path)).body.data.items.length, 0);
+  // The actual persisted owner list must not expose planned or recorded dates.
+  const list = base + "/demo-owner-lists?kind=vaccinations";
+  const result = await owner.get(list + "&status=RECORDED&limit=1");
+  assert.equal(result.status, 200);
+  assert.equal(result.body.data.meta.total, 1);
+  assert.equal(result.body.data.items[0].title, "Fictional vaccination plan");
+  assert.deepEqual(Object.keys(result.body.data.items[0]).sort(), [
+    "id",
+    "observedAt",
+    "status",
+    "title",
+  ]);
+  assert.equal((await other.get(list)).body.data.meta.total, 0);
+  assert.equal((await doctor.get(list)).status, 403);
+  assert.equal((await ordinary.get(list)).status, 403);
 });

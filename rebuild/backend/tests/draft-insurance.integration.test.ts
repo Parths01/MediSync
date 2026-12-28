@@ -167,14 +167,11 @@ test("owner and author educational draft versions, exact share revision and meta
   const rid = created.body.data.id;
   const h = base + "/demo-draft-history/consultation/" + aid + "/" + rid;
   const concurrent = await Promise.all([
-    d
-      .patch(h)
-      .set("Origin", origin)
-      .send({
-        expectedRevision: 1,
-        label: "Demo revised race",
-        text: "Demo revised training text",
-      }),
+    d.patch(h).set("Origin", origin).send({
+      expectedRevision: 1,
+      label: "Demo revised race",
+      text: "Demo revised training text",
+    }),
     d
       .patch(path + "/" + rid + "/share")
       .set("Origin", origin)
@@ -292,6 +289,30 @@ test("fictional policy period, owner-only tracking, scoped administrative claim 
     (await p.delete(policies + "/" + pid).set("Origin", origin)).status,
     200,
   );
+  const pl = await p.get(
+    base + "/demo-owner-lists?kind=policies&status=ARCHIVED&q=Fictional",
+  );
+  assert.equal(pl.status, 200);
+  assert.ok(pl.body.data.items.some((x: { id: number }) => x.id === pid));
+  const cl = await p.get(base + "/demo-owner-lists?kind=claims");
+  assert.equal(cl.status, 200);
+  assert.ok(cl.body.data.items.some((x: { id: number }) => x.id === cid));
+  assert.deepEqual(Object.keys(cl.body.data.items[0]).sort(), [
+    "id",
+    "observedAt",
+    "status",
+    "title",
+  ]);
+  assert.ok(
+    !(
+      await other.get(base + "/demo-owner-lists?kind=claims")
+    ).body.data.items.some((x: { id: number }) => x.id === cid),
+  );
+  assert.equal(
+    (await insurer.get(base + "/demo-owner-lists?kind=policies")).status,
+    403,
+  );
+
   assert.equal(
     (await p.get(policies)).body.data.find((r: { id: number }) => r.id === pid)
       .status,
@@ -334,14 +355,11 @@ test("fictional policy period, owner-only tracking, scoped administrative claim 
     .set("Origin", origin)
     .send({ ...period, insurerId: org.id });
   assert.equal(policy2.status, 201);
-  const c2 = await own
-    .post(claims)
-    .set("Origin", origin)
-    .send({
-      policyId: policy2.body.data.id,
-      scenario: "status_training",
-      confirmTraining: true,
-    });
+  const c2 = await own.post(claims).set("Origin", origin).send({
+    policyId: policy2.body.data.id,
+    scenario: "status_training",
+    confirmTraining: true,
+  });
   assert.equal(c2.status, 201);
   assert.equal(
     (

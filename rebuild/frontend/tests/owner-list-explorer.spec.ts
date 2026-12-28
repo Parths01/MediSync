@@ -65,6 +65,52 @@ test("actual patient metadata list explorer literal filter and server total", as
   await expect(
     panel.getByText("2 matching metadata records · Page 1", { exact: true }),
   ).toBeVisible();
+  // Preserve actual server-backed pagination; the selected page size is sent.
+  await panel.getByLabel("Private list page size").selectOption("20");
+  const largerPage = page.waitForResponse(
+    (r) => new URL(r.url()).pathname === "/api/v1/demo-owner-lists",
+  );
+  await panel.getByRole("button", { name: "Load private list" }).click();
+  const larger = (await (await largerPage).json()).data;
+  expect(larger.meta.limit).toBe(20);
+  expect(larger.meta.total).toBe(2);
+  await expect(
+    panel.getByText("2 matching metadata records · Page 1", { exact: true }),
+  ).toBeVisible();
+  // Hold a browser GET at the transport boundary, then cancel it. No fake
+  // list response is supplied; the next request uses the real server.
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const pattern = "**/api/v1/demo-owner-lists?*";
+  await page.route(pattern, async (route) => {
+    await gate;
+    await route.continue().catch(() => {});
+  });
+  const started = page.waitForRequest(
+    (r) => new URL(r.url()).pathname === "/api/v1/demo-owner-lists",
+  );
+  await panel.getByRole("button", { name: "Load private list" }).click();
+  const req = await started;
+  try {
+    const aborted = page.waitForEvent("requestfailed", {
+      predicate: (r) => r === req,
+    });
+    await panel.getByRole("button", { name: "Cancel list request" }).click();
+    await aborted;
+    await expect(panel.getByRole("alert")).toHaveCount(0);
+    await expect(
+      panel.getByRole("button", { name: "Load private list" }),
+    ).toBeEnabled();
+  } finally {
+    release();
+    await page.unroute(pattern);
+  }
+  await panel.getByRole("button", { name: "Load private list" }).click();
+  await expect(
+    panel.getByText("2 matching metadata records · Page 1", { exact: true }),
+  ).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth))

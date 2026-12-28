@@ -375,9 +375,11 @@ async function rawApi<T>(
   path: string,
   method = "GET",
   data?: unknown,
+  signal?: AbortSignal,
 ): Promise<T> {
   const opts: RequestInit = {
     method,
+    signal,
     credentials: "include",
     headers: {
       Accept: "application/json",
@@ -389,6 +391,7 @@ async function rawApi<T>(
   try {
     response = await fetch("/api/v1" + path, opts);
   } catch {
+    signal?.throwIfAborted();
     throw new ApiError(
       "Could not connect to MediSync. Check your connection and try again.",
       0,
@@ -398,6 +401,7 @@ async function rawApi<T>(
   try {
     result = await response.json();
   } catch {
+    signal?.throwIfAborted();
     throw new ApiError(
       "MediSync is temporarily unavailable. Please try again.",
       response.status,
@@ -423,10 +427,12 @@ async function api<T>(
   path: string,
   method = "GET",
   data?: unknown,
+  signal?: AbortSignal,
 ): Promise<T> {
   try {
-    return await rawApi<T>(path, method, data);
+    return await rawApi<T>(path, method, data, signal);
   } catch (e) {
+    signal?.throwIfAborted();
     if (
       e instanceof ApiError &&
       e.status === 401 &&
@@ -438,7 +444,8 @@ async function api<T>(
             path.startsWith("/auth/sessions/"))))
     ) {
       await refreshSession();
-      return rawApi<T>(path, method, data);
+      signal?.throwIfAborted();
+      return rawApi<T>(path, method, data, signal);
     }
     throw e;
   }
@@ -460,6 +467,7 @@ async function reauthApi(path: string, data: unknown) {
 }
 function useLoad<T>(path: string | null) {
   const seq = useRef(0);
+  const pending = useRef<AbortController | null>(null);
   const [state, setState] = useState<{
     path: string | null;
     data: T | null;
@@ -468,13 +476,16 @@ function useLoad<T>(path: string | null) {
   }>({ path, data: null, loading: Boolean(path), error: "" });
   const reload = useCallback(async () => {
     const run = ++seq.current;
+    pending.current?.abort();
+    const controller = new AbortController();
+    pending.current = controller;
     if (!path) {
       setState({ path, data: null, loading: false, error: "" });
       return;
     }
     setState({ path, data: null, loading: true, error: "" });
     try {
-      const data = await api<T>(path);
+      const data = await api<T>(path, "GET", undefined, controller.signal);
       if (run === seq.current)
         setState({ path, data, loading: false, error: "" });
     } catch (e) {
@@ -486,6 +497,7 @@ function useLoad<T>(path: string | null) {
     void reload();
     return () => {
       seq.current++;
+      pending.current?.abort();
     };
   }, [reload]);
   return {

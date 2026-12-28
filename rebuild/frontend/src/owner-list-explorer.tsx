@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import "./owner-list-explorer.css";
-type Api = <T>(path: string, method?: string, data?: unknown) => Promise<T>;
+type Api = <T>(
+  path: string,
+  method?: string,
+  data?: unknown,
+  signal?: AbortSignal,
+) => Promise<T>;
 const kinds = {
   appointments: "Appointments",
   records: "Personal records",
@@ -13,6 +18,9 @@ const kinds = {
   insurance: "Insurance requests",
   intake: "Hospital intake",
   journey: "Hospital journeys",
+  vaccinations: "Fictional vaccination plans",
+  policies: "Fictional policy tracking",
+  claims: "Fictional claim exercises",
 } as const;
 type Kind = keyof typeof kinds;
 type Result = {
@@ -32,6 +40,7 @@ export function OwnerListExplorer({ api }: { api: Api }) {
     [q, setQ] = useState(""),
     [status, setStatus] = useState("all"),
     [sort, setSort] = useState("recent"),
+    [limit, setLimit] = useState("10"),
     [from, setFrom] = useState(""),
     [to, setTo] = useState(""),
     [result, setResult] = useState<Result | null>(null),
@@ -39,14 +48,17 @@ export function OwnerListExplorer({ api }: { api: Api }) {
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const seq = useRef(0);
+  const pending = useRef<AbortController | null>(null);
   useEffect(
     () => () => {
       seq.current++;
+      pending.current?.abort();
     },
     [],
   );
   const change = (action: () => void) => {
     seq.current++;
+    pending.current?.abort();
     setBusy(false);
     setResult(null);
     setError("");
@@ -54,6 +66,9 @@ export function OwnerListExplorer({ api }: { api: Api }) {
   };
   async function load(page = 1) {
     const n = ++seq.current;
+    pending.current?.abort();
+    const controller = new AbortController();
+    pending.current = controller;
     setBusy(true);
     setError("");
     setResult(null);
@@ -63,7 +78,7 @@ export function OwnerListExplorer({ api }: { api: Api }) {
         status,
         sort,
         page: String(page),
-        limit: "10",
+        limit,
       });
       if (q.trim()) p.set("q", q.trim());
       if (from || to) {
@@ -71,7 +86,12 @@ export function OwnerListExplorer({ api }: { api: Api }) {
         p.set("from", from);
         p.set("to", to);
       }
-      const r = await api<Result>("/demo-owner-lists?" + p);
+      const r = await api<Result>(
+        "/demo-owner-lists?" + p,
+        "GET",
+        undefined,
+        controller.signal,
+      );
       if (n === seq.current && r.kind === kind) {
         setResult(r);
         setStatuses(r.statuses);
@@ -175,9 +195,30 @@ export function OwnerListExplorer({ api }: { api: Api }) {
             onChange={(e) => change(() => setTo(e.target.value))}
           />
         </label>
+        <label>
+          Page size
+          <select
+            aria-label="Private list page size"
+            value={limit}
+            onChange={(e) => change(() => setLimit(e.target.value))}
+          >
+            <option value="10">10 records</option>
+            <option value="20">20 records</option>
+            <option value="50">50 records</option>
+          </select>
+        </label>
         <button className="button primary" disabled={busy}>
           {busy ? "Loading…" : "Load private list"}
         </button>
+        {busy && (
+          <button
+            type="button"
+            className="button outline"
+            onClick={() => change(() => {})}
+          >
+            Cancel list request
+          </button>
+        )}
       </form>
       {error && <p role="alert">{error}</p>}
       {result && (
@@ -206,6 +247,12 @@ export function OwnerListExplorer({ api }: { api: Api }) {
           ) : (
             <p>No matching own records.</p>
           )}
+          {result.meta.hasMore && result.meta.page >= 100 && (
+            <p role="status">
+              Page limit reached. Narrow the date or title filter to see more
+              records.
+            </p>
+          )}
           <div className="ole-actions">
             <button
               className="button outline"
@@ -216,7 +263,7 @@ export function OwnerListExplorer({ api }: { api: Api }) {
             </button>
             <button
               className="button outline"
-              disabled={busy || !result.meta.hasMore}
+              disabled={busy || !result.meta.hasMore || result.meta.page >= 100}
               onClick={() => void load(result.meta.page + 1)}
             >
               Next private page

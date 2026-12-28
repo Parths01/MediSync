@@ -72,6 +72,21 @@ const domains = {
       "SELECT id,'Fictional intake request' AS title,status,created_at AS observed_at FROM hospital_intake_requests WHERE patient_id=? AND is_demo=TRUE",
     statuses: ["REQUESTED", "RESERVED", "DECLINED", "CANCELLED", "RELEASED"],
   },
+  vaccinations: {
+    source:
+      "SELECT id,'Fictional vaccination plan' AS title,status,created_at AS observed_at FROM demo_vaccination_plans WHERE patient_id=?",
+    statuses: ["PLANNED", "RECORDED", "CANCELLED"],
+  },
+  policies: {
+    source:
+      "SELECT p.id,'Fictional policy tracking' AS title,p.status,p.created_at AS observed_at FROM demo_insurance_policies p JOIN organizations o ON o.id=p.insurer_id AND o.type='insurer' AND o.is_demo=TRUE WHERE p.patient_id=?",
+    statuses: ["TRACKING", "ARCHIVED"],
+  },
+  claims: {
+    source:
+      "SELECT c.id,'Fictional claim exercise' AS title,c.status,c.created_at AS observed_at FROM demo_insurance_claims c JOIN demo_insurance_policies p ON p.id=c.policy_id JOIN organizations o ON o.id=p.insurer_id AND o.type='insurer' AND o.is_demo=TRUE WHERE p.patient_id=?",
+    statuses: ["REQUESTED", "REVIEWED", "NEEDS_INFORMATION", "CANCELLED"],
+  },
   journey: {
     source:
       "SELECT id,'Fictional hospital journey' AS title,status,created_at AS observed_at FROM demo_hospital_journeys WHERE patient_id=?",
@@ -103,6 +118,9 @@ const query = z
       "insurance",
       "intake",
       "journey",
+      "vaccinations",
+      "policies",
+      "claims",
     ]),
     q: z.string().trim().min(1).max(100).optional(),
     status: z.string().min(1).max(32).default("all"),
