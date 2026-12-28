@@ -182,6 +182,81 @@ serviceCatalog.get("/lab-tests", async (req, res) => {
     ),
   );
 });
+// Catalog pages only list administrative metadata linked to a synthetic
+// provider. EXISTS avoids counting the same item multiple times when several
+// providers record it. No dose, clinical result, availability, or pricing.
+const catalogProjection =
+  "x.id,x.title,x.status,CONCAT(DATE_FORMAT(x.observedAt,'%Y-%m-%dT%H:%i:%s'),'Z') AS observedAt,x.name,x.category,x.isDemo";
+type PublicCatalogRow = {
+  id: number;
+  title: string;
+  status: string;
+  observedAt: string;
+  name: string;
+  category: string;
+  isDemo: number;
+};
+async function catalogPage(reqQuery: unknown, kind: "medicine" | "test") {
+  if (config.NODE_ENV === "production" || !config.ENABLE_DEMO_DATA)
+    fail(404, "Synthetic catalog unavailable");
+  const q = (
+    kind === "medicine"
+      ? listQuery
+          .extend({
+            pharmacyId: id.optional(),
+            category: z.string().trim().min(1).max(80).optional(),
+          })
+          .strict()
+      : listQuery
+          .extend({
+            labId: id.optional(),
+            category: z.string().trim().min(1).max(80).optional(),
+          })
+          .strict()
+  ).parse(reqQuery);
+  if (q.status && !["all", "CATALOGUED"].includes(q.status))
+    fail(400, "Unsupported catalog status");
+  const providerId =
+    "pharmacyId" in q ? q.pharmacyId : "labId" in q ? q.labId : undefined;
+  const data = await transaction(async (tx) => {
+    let source =
+      kind === "medicine"
+        ? "SELECT m.id,m.name AS title,'CATALOGUED' AS status,m.created_at AS observedAt,m.name,m.category,m.is_demo AS isDemo FROM medicines m WHERE m.is_demo=TRUE AND m.prescription_required=FALSE AND EXISTS(SELECT 1 FROM pharmacy_catalog c JOIN organizations o ON o.id=c.pharmacy_id AND o.type='pharmacy' AND o.is_demo=TRUE WHERE c.medicine_id=m.id"
+        : "SELECT m.id,m.name AS title,'CATALOGUED' AS status,m.created_at AS observedAt,m.name,m.category,m.is_demo AS isDemo FROM lab_tests m WHERE m.is_demo=TRUE AND EXISTS(SELECT 1 FROM lab_catalog c JOIN organizations o ON o.id=c.lab_id AND o.type='laboratory' AND o.is_demo=TRUE WHERE c.test_id=m.id";
+    const args: unknown[] = [];
+    if (providerId !== undefined) {
+      source += " AND o.id=?";
+      args.push(providerId);
+    }
+    source += ")";
+    if (q.category) {
+      source += " AND m.category=?";
+      args.push(q.category);
+    }
+    const result = await scopedPage<PublicCatalogRow>(
+      tx,
+      source,
+      args,
+      q,
+      catalogProjection,
+    );
+    return {
+      ...result,
+      items: result.items.map((item) => ({
+        ...item,
+        id: Number(item.id),
+        isDemo: Boolean(item.isDemo),
+      })),
+    };
+  });
+  return data;
+}
+serviceCatalog.get("/medicines/page", async (req, res) =>
+  send(res, await catalogPage(req.query, "medicine")),
+);
+serviceCatalog.get("/lab-tests/page", async (req, res) =>
+  send(res, await catalogPage(req.query, "test")),
+);
 for (const router of [
   orders,
   labBookings,
