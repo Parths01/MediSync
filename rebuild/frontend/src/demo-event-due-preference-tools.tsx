@@ -134,6 +134,7 @@ export function DemoEventDuePreferenceTools({ api }: { api: Api }) {
         healthcare, appointment reservation, or clinical advice.
       </p>
       {loading && <p role="status">Loading due-event preferences…</p>}
+      {busy && <p role="status">Saving local consent preference…</p>}
       {error && <p role="alert">{error}</p>}
       {success && <p role="status">{success}</p>}
       {data && (

@@ -103,12 +103,21 @@ test("appointment and saved provider local alert preferences are explicit, persi
           new URL(r.url()).pathname === endpoint &&
           r.request().method() === "PATCH",
       );
-      await box.setChecked(enabled);
+      // This checkbox is controlled by the persisted server response. A click dispatches the
+      // consent request; it must not be reported checked optimistically before that receipt.
+      await box.click();
       const receipt = await pending;
       expect(
         receipt.ok(),
         "Local preference HTTP " + receipt.status(),
       ).toBeTruthy();
+      expect(receipt.request().postDataJSON()).toEqual(
+        endpoint === due ? { appointmentReminders: enabled } : { enabled },
+      );
+      const persisted = (await receipt.json()).data;
+      if (endpoint === due)
+        expect(persisted.appointmentReminders).toBe(enabled);
+      else expect(persisted).toMatchObject({ doctorId: id, enabled });
       if (enabled) await expect(box).toBeChecked();
       else await expect(box).not.toBeChecked();
     }
