@@ -5,6 +5,7 @@ import { config } from "../config/config.js";
 import { transaction, rows, execute, type Sql } from "../db/database.js";
 import { fail, send } from "../http/errors.js";
 import { id } from "../http/validation.js";
+import { listQuery, scopedPage } from "../http/scoped-pagination.js";
 
 export const supportWorkflow = Router(),
   adminOperations = Router();
@@ -117,6 +118,60 @@ supportWorkflow.get("/queue", async (req, res) => {
     );
     await audit(tx, u, "read_queue", 0);
     return found.map((t) => metadata(t, u));
+  });
+  send(res, data);
+});
+// Metadata-only scalable queue; ticket bodies and owner identity remain in the
+// separately authorized per-ticket workflow.
+supportWorkflow.get("/queue/page", async (req, res) => {
+  const u = current(req, "support_executive");
+  demo(u);
+  const q = listQuery
+    .extend({
+      priority: priority.optional(),
+      assignment: z.enum(["UNASSIGNED", "MINE", "OTHER"]).optional(),
+      escalation: escalation.optional(),
+    })
+    .strict()
+    .parse(req.query);
+  if (
+    q.status &&
+    !["all", "OPEN", "IN_PROGRESS", "RESOLVED"].includes(q.status)
+  )
+    fail(400, "Unsupported queue status");
+  const data = await transaction(async (tx) => {
+    await active(tx, u);
+    let source =
+      "SELECT t.id,CONCAT('Ticket #',t.id) AS title,t.status,GREATEST(t.updated_at,COALESCE(op.updated_at,t.updated_at)) AS observedAt,COALESCE(op.priority,'NORMAL') AS priority,op.escalation,CASE WHEN op.assigned_worker_id IS NULL THEN 'UNASSIGNED' WHEN op.assigned_worker_id=? THEN 'MINE' ELSE 'OTHER' END AS assignment" +
+      scoped +
+      " WHERE TRUE";
+    const args: unknown[] = [u.id];
+    if (q.priority) {
+      source += " AND COALESCE(op.priority,'NORMAL')=?";
+      args.push(q.priority);
+    }
+    if (q.assignment === "UNASSIGNED") {
+      source += " AND op.assigned_worker_id IS NULL";
+    } else if (q.assignment === "MINE") {
+      source += " AND op.assigned_worker_id=?";
+      args.push(u.id);
+    } else if (q.assignment === "OTHER") {
+      source += " AND op.assigned_worker_id<>?";
+      args.push(u.id);
+    }
+    if (q.escalation) {
+      source += " AND op.escalation=?";
+      args.push(q.escalation);
+    }
+    const page = await scopedPage(
+      tx,
+      source,
+      args,
+      q,
+      "x.id,x.title,x.status,CONCAT(DATE_FORMAT(x.observedAt,'%Y-%m-%dT%H:%i:%s'),'Z') AS observedAt,x.priority,x.escalation,x.assignment",
+    );
+    await audit(tx, u, "read_queue", 0);
+    return page;
   });
   send(res, data);
 });

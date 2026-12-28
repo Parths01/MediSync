@@ -1,3 +1,4 @@
+import { canonicalEmergencyMetadata } from "./organizations/canonical-emergency-metadata.js";
 import { demoOwnerMetadata } from "./patients/demo-owner-metadata.js";
 import {
   canonicalInventory,
@@ -559,6 +560,7 @@ export function createApp(
   app.use("/api/v1/settings/contact", profileTools);
   app.use("/api/v1/analytics", adminReports);
   app.use("/api/v1", demoOwnerMetadata);
+  app.use("/api/v1", canonicalEmergencyMetadata);
   app.use("/api/v1/inventory", canonicalInventory);
   app.use("/api/v1/cart", canonicalCart);
   app.use("/api/v1/lab-reports", canonicalLabReports);

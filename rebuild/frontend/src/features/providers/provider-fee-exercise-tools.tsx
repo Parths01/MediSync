@@ -1,4 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
+import {
+  feeConfirmationResolver,
+  feeRangeError,
+  feeRangeResolver,
+  feeTrainingDay,
+  type FeeExerciseConfirmation,
+  type FeeExerciseRange,
+} from "./provider-fee-exercise-form";
 import "./provider-fee-exercise-tools.css";
 type Api = <T>(path: string, method?: string, data?: unknown) => Promise<T>;
 type Snapshot = { revision: number; feePaise: number };
@@ -32,8 +41,6 @@ type Listing = {
 };
 type Receipt = Exercise & { appointmentId: number };
 const endpoint = "/demo-provider-fee-exercises";
-const day = (n = 0) =>
-  new Date(Date.now() + 19800000 + n * 86400000).toISOString().slice(0, 10);
 const money = (paise: number) =>
   new Intl.NumberFormat("en-IN", {
     style: "currency",
@@ -58,9 +65,33 @@ export function ProviderFeeExerciseTools({
   api: Api;
   onChanged?: () => void | Promise<void>;
 }) {
-  const [from, setFrom] = useState(day(-6)),
-    [to, setTo] = useState(day()),
-    [query, setQuery] = useState({ from: day(-6), to: day(), page: 1 }),
+  const {
+    register: registerRange,
+    handleSubmit: submitRange,
+    formState: { errors: rangeErrors },
+  } = useForm<FeeExerciseRange>({
+    defaultValues: { from: feeTrainingDay(-6), to: feeTrainingDay() },
+    resolver: feeRangeResolver,
+  });
+  const {
+    register: registerConfirmation,
+    handleSubmit: submitConfirmation,
+    control: confirmationControl,
+    reset: resetConfirmation,
+    formState: { errors: confirmationErrors, isSubmitting },
+  } = useForm<FeeExerciseConfirmation>({
+    defaultValues: { confirmedTraining: false },
+    resolver: feeConfirmationResolver,
+  });
+  const confirmed = useWatch({
+    control: confirmationControl,
+    name: "confirmedTraining",
+  });
+  const [query, setQuery] = useState({
+      from: feeTrainingDay(-6),
+      to: feeTrainingDay(),
+      page: 1,
+    }),
     [data, setData] = useState<Listing | null>(null),
     [loading, setLoading] = useState(true),
     [busy, setBusy] = useState(false),
@@ -68,20 +99,18 @@ export function ProviderFeeExerciseTools({
     [status, setStatus] = useState(""),
     [review, setReview] = useState<
       (Snapshot & { appointmentId: number; startsAt: string }) | null
-    >(null),
-    [confirmed, setConfirmed] = useState(false);
+    >(null);
   const seq = useRef(0);
-  const reset = () => {
+  const reset = useCallback(() => {
     setReview(null);
-    setConfirmed(false);
-  };
+    resetConfirmation({ confirmedTraining: false });
+  }, [resetConfirmation]);
   const reload = useCallback(async () => {
     const n = ++seq.current;
     setLoading(true);
     setData(null);
     setError("");
-    setReview(null);
-    setConfirmed(false);
+    reset();
     try {
       const next = await api<Listing>(
         endpoint +
@@ -99,25 +128,22 @@ export function ProviderFeeExerciseTools({
     } finally {
       if (seq.current === n) setLoading(false);
     }
-  }, [api, query]);
+  }, [api, query, reset]);
   useEffect(() => {
     void reload();
     return () => {
       seq.current++;
     };
   }, [reload]);
-  function range(e: React.FormEvent) {
-    e.preventDefault();
+  function range({ from, to }: FeeExerciseRange) {
     reset();
     setStatus("");
-    const span = (Date.parse(to) - Date.parse(from)) / 86400000 + 1;
-    if (!Number.isFinite(span) || span < 1 || span > 31 || to > day()) {
-      setError(
-        "Choose an inclusive date range of 1–31 days through today (IST).",
-      );
-      return;
-    }
     setQuery({ from, to, page: 1 });
+  }
+  function invalidRange() {
+    reset();
+    setStatus("");
+    setError("");
   }
   function pick(item: Item) {
     if (!data?.profile || !item.canRecord || item.exercise || busy || loading)
@@ -127,14 +153,14 @@ export function ProviderFeeExerciseTools({
       appointmentId: item.appointmentId,
       startsAt: item.startsAt,
     });
-    setConfirmed(false);
+    resetConfirmation({ confirmedTraining: false });
     setStatus("");
     setError("");
   }
-  async function record() {
+  async function record({ confirmedTraining }: FeeExerciseConfirmation) {
     if (
       !review ||
-      !confirmed ||
+      !confirmedTraining ||
       busy ||
       loading ||
       !data?.profile ||
@@ -146,7 +172,7 @@ export function ProviderFeeExerciseTools({
     setBusy(true);
     setError("");
     setStatus("");
-    setConfirmed(false);
+    resetConfirmation({ confirmedTraining: false });
     try {
       const result = await api<Receipt>(
         endpoint + "/" + exact.appointmentId,
@@ -192,34 +218,31 @@ export function ProviderFeeExerciseTools({
       <form
         className="pfe-filter"
         aria-label="Fictional fee exercise dates"
-        onSubmit={range}
+        onSubmit={submitRange(range, invalidRange)}
+        noValidate
       >
         <label>
           Fee exercise from (IST)
           <input
             type="date"
-            value={from}
-            max={day()}
+            max={feeTrainingDay()}
             required
             disabled={busy}
-            onChange={(e) => {
-              setFrom(e.target.value);
-              reset();
-            }}
+            aria-invalid={Boolean(rangeErrors.from)}
+            aria-describedby={rangeErrors.from ? "pfe-range-error" : undefined}
+            {...registerRange("from", { onChange: reset })}
           />
         </label>
         <label>
           Fee exercise to (IST)
           <input
             type="date"
-            value={to}
-            max={day()}
+            max={feeTrainingDay()}
             required
             disabled={busy}
-            onChange={(e) => {
-              setTo(e.target.value);
-              reset();
-            }}
+            aria-invalid={Boolean(rangeErrors.to)}
+            aria-describedby={rangeErrors.to ? "pfe-range-error" : undefined}
+            {...registerRange("to", { onChange: reset })}
           />
         </label>
         <button className="button primary" disabled={busy || loading}>
@@ -234,6 +257,11 @@ export function ProviderFeeExerciseTools({
           Refresh fictional fee exercises
         </button>
       </form>
+      {(rangeErrors.from || rangeErrors.to) && (
+        <p id="pfe-range-error" role="alert">
+          {feeRangeError}
+        </p>
+      )}
       {loading && <p role="status">Loading own fictional fee exercises…</p>}
       {error && <p role="alert">{error}</p>}
       {status && <p role="status">{status}</p>}
@@ -314,10 +342,8 @@ export function ProviderFeeExerciseTools({
                     <form
                       className="pfe-review"
                       aria-label="Confirm exact fictional fee attribution"
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        void record();
-                      }}
+                      noValidate
+                      onSubmit={submitConfirmation(record)}
                     >
                       <h4>Confirm immutable fictional attribution</h4>
                       <dl>
@@ -339,17 +365,29 @@ export function ProviderFeeExerciseTools({
                       <label className="pfe-check">
                         <input
                           type="checkbox"
-                          checked={confirmed}
-                          disabled={busy}
-                          onChange={(e) => setConfirmed(e.target.checked)}
+                          disabled={busy || isSubmitting}
+                          aria-invalid={Boolean(
+                            confirmationErrors.confirmedTraining,
+                          )}
+                          aria-describedby={
+                            confirmationErrors.confirmedTraining
+                              ? "pfe-confirmation-error"
+                              : undefined
+                          }
+                          {...registerConfirmation("confirmedTraining")}
                         />
                         I confirm only this exact fictional fee exercise, not a
                         real charge, balance or payment.
                       </label>
+                      {confirmationErrors.confirmedTraining && (
+                        <p id="pfe-confirmation-error" role="alert">
+                          {confirmationErrors.confirmedTraining.message}
+                        </p>
+                      )}
                       <div className="pfe-actions">
                         <button
                           className="button primary"
-                          disabled={busy || !confirmed}
+                          disabled={busy || isSubmitting || !confirmed}
                         >
                           Record exact fictional fee
                         </button>

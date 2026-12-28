@@ -7,7 +7,8 @@ import { execute, rows, transaction, pool, type Sql } from "../db/database.js";
 import { fail, send } from "../http/errors.js";
 import { quietAt } from "./inapp-delivery.js";
 import { readLocalControls } from "../jobs/demo-local-job-controls.js";
-import { id } from "../http/validation.js";
+import { id, date } from "../http/validation.js";
+import { listQuery, scopedPage } from "../http/scoped-pagination.js";
 const messages = {
   ACCOUNT_VERIFIED: "Synthetic account verification recorded",
   ACCOUNT_RECOVERY: "Synthetic account recovery recorded",
@@ -163,6 +164,40 @@ async function history(uid: number) {
 demoEventDelivery.get("/", async (req, res) =>
   send(res, await history(actor(req).id)),
 );
+const eventNames = Object.keys(messages) as [DemoEvent, ...DemoEvent[]];
+const eventStatuses = [
+  "PENDING",
+  "RETRY",
+  "DELIVERED",
+  "FAILED",
+  "CANCELLED",
+] as const;
+demoEventDelivery.get("/history", async (req, res) => {
+  const u = actor(req);
+  const q = listQuery
+    .pick({ page: true, limit: true })
+    .extend({
+      sort: z.enum(["recent", "oldest"]).default("recent"),
+      status: z.enum(["all", ...eventStatuses]).default("all"),
+      event: z.enum(eventNames).optional(),
+    })
+    .strict()
+    .parse(req.query);
+  const data = await transaction(async (tx) => {
+    await lock(tx, u.id);
+    const source =
+      "SELECT id,event_type AS event,event_type AS title,status,attempts,created_at AS observedAt,updated_at AS updatedAt,next_attempt_at AS nextAttemptAt FROM demo_event_outbox WHERE user_id=?" +
+      (q.event ? " AND event_type=?" : "");
+    return scopedPage(
+      tx,
+      source,
+      [u.id, ...(q.event ? [q.event] : [])],
+      q,
+      "x.id,x.event,x.status,x.attempts,CONCAT(DATE_FORMAT(x.observedAt,'%Y-%m-%dT%H:%i:%s'),'Z') AS createdAt,CONCAT(DATE_FORMAT(x.updatedAt,'%Y-%m-%dT%H:%i:%s'),'Z') AS updatedAt,CASE WHEN x.status IN ('PENDING','RETRY') THEN CONCAT(DATE_FORMAT(x.nextAttemptAt,'%Y-%m-%dT%H:%i:%s'),'Z') ELSE NULL END AS nextAttemptAt",
+    );
+  });
+  send(res, data);
+});
 demoEventDelivery.patch("/preference", async (req, res) => {
   const u = actor(req),
     b = z
@@ -621,6 +656,53 @@ demoEventStatus.get("/", async (req, res) => {
     notice:
       "Local queue availability only; automatic delivery requires explicit owner opt-in and running worker, no external transport or live service",
   });
+});
+
+// Actual aggregate and last recorded job evidence; never infer live worker health.
+demoEventStatus.get("/breakdown", async (req, res) => {
+  const u = actor(req, true);
+  const q = z.object({ from: date, to: date }).strict().parse(req.query);
+  if (
+    q.from < "1000-01-01" ||
+    q.to > "9998-12-30" ||
+    q.from > q.to ||
+    Date.parse(q.to) - Date.parse(q.from) > 30 * 86400000
+  )
+    fail(400, "Choose an inclusive UTC window of at most 31 days");
+  const data = await transaction(async (tx) => {
+    await lock(tx, u.id);
+    const groups = await rows<{
+      event: string;
+      status: string;
+      count: number;
+      dueCount: number;
+      attempts: number;
+    }>(
+      tx,
+      "SELECT e.event_type AS event,e.status,COUNT(*) AS count,SUM(CASE WHEN e.status IN ('PENDING','RETRY') AND e.next_attempt_at<=UTC_TIMESTAMP() THEN 1 ELSE 0 END) AS dueCount,SUM(e.attempts) AS attempts FROM demo_event_outbox e JOIN users owner ON owner.id=e.user_id AND owner.is_demo=TRUE WHERE e.created_at>=? AND e.created_at<DATE_ADD(?,INTERVAL 1 DAY) GROUP BY e.event_type,e.status ORDER BY e.event_type,e.status",
+      [q.from, q.to],
+    );
+    const [lastRun] = await rows(
+      tx,
+      "SELECT status,trigger_kind AS triggerKind,CONCAT(DATE_FORMAT(started_at,'%Y-%m-%dT%H:%i:%s'),'Z') AS startedAt,CONCAT(DATE_FORMAT(finished_at,'%Y-%m-%dT%H:%i:%s'),'Z') AS finishedAt,processed_count AS processedCount,created_count AS createdCount FROM demo_local_job_runs WHERE job='event_delivery' AND trigger_kind='SCHEDULED' ORDER BY id DESC LIMIT 1",
+    );
+    return {
+      from: q.from,
+      to: q.to,
+      timezone: "UTC",
+      groups: groups.map((g) => ({
+        ...g,
+        count: Number(g.count),
+        dueCount: Number(g.dueCount),
+        attempts: Number(g.attempts),
+      })),
+      lastRun: lastRun ?? null,
+      automaticConfigured: config.ENABLE_DEMO_QUEUE,
+      liveWorkerHealthVerified: false,
+      simulationOnly: true,
+    };
+  });
+  send(res, data);
 });
 
 let eventCursor = 0;

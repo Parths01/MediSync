@@ -141,6 +141,11 @@ const CanonicalMetadataTools = lazyPanel(() =>
     (x) => x.CanonicalMetadataTools,
   ),
 );
+const BloodBankRehearsalTools = lazyPanel(() =>
+  import("../features/organizations/blood-bank-rehearsal-tools").then(
+    (x) => x.BloodBankRehearsalTools,
+  ),
+);
 const AdvancedSearchTools = lazyPanel(() =>
   import("../features/search/advanced-search-tools").then(
     (m) => m.AdvancedSearchTools,
@@ -2630,7 +2635,15 @@ function Overview() {
           />
         )}
       {user?.isDemo &&
-        ["patient", "pharmacist", "lab_technician"].includes(user.role) && (
+        [
+          "patient",
+          "pharmacist",
+          "lab_technician",
+          "doctor",
+          "hospital_admin",
+          "ambulance_operator",
+          "support_executive",
+        ].includes(user.role) && (
           <CanonicalMetadataTools
             key={"canonical-metadata:" + user.id}
             role={user.role}
@@ -6355,6 +6368,7 @@ function HospitalIntake() {
           <HospitalOperationsTools api={api} />
           <HospitalAdministrationTools api={api} />
           <TheatreRehearsalTools api={api} />
+          <BloodBankRehearsalTools api={api} />
           <OrganizationBranchReportTools
             api={api}
             download={downloadTrainingReport}
@@ -8346,7 +8360,11 @@ function EmergencyTraining() {
             <Waiting />
           ) : (
             (list.data || []).map((row) => (
-              <div className="record-row" key={row.id}>
+              <div
+                className="record-row"
+                key={row.id}
+                data-testid={"emergency-exercise-" + row.id}
+              >
                 <span className="glyph">
                   <AlertTriangle />
                 </span>

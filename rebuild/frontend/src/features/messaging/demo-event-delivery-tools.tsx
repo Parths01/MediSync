@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import "./demo-event-delivery-tools.css";
+import {
+  EventHistoryBrowser,
+  EventBreakdownTools,
+} from "./event-history-tools";
 type Api = <T>(path: string, method?: string, data?: unknown) => Promise<T>;
 type EventItem = {
   id: number;
@@ -294,6 +298,12 @@ export function DemoEventDeliveryTools({
             </div>
           )}
           <h3>Recent own event history</h3>
+          <EventHistoryBrowser
+            api={api}
+            events={q.data.availableEvents}
+            onRefreshKey={q.data}
+          />
+
           {q.data.items.length === 0 ? (
             <p>No recorded local events.</p>
           ) : (
@@ -347,6 +357,8 @@ export function DemoEventStatusTools({ api }: { api: Api }) {
         establish worker health.
       </p>
       {q.loading && <p role="status">Loading event status…</p>}
+      <EventBreakdownTools api={api} />
+
       {q.error && <p role="alert">{q.error}</p>}
       {q.data && (
         <>

@@ -1,10 +1,16 @@
 import { Router } from "express";
 import { z } from "zod";
 import { config } from "../config/config.js";
-import { current, requireAuth, type AuthRequest, type User } from "../accounts/auth.js";
+import {
+  current,
+  requireAuth,
+  type AuthRequest,
+  type User,
+} from "../accounts/auth.js";
 import { transaction, rows, execute, type Sql } from "../db/database.js";
 import { fail, send } from "../http/errors.js";
 import { date, id } from "../http/validation.js";
+import { listQuery, scopedPage } from "../http/scoped-pagination.js";
 export const demoHospitalAdmin = Router();
 demoHospitalAdmin.use(requireAuth);
 function actor(req: AuthRequest) {
@@ -112,6 +118,57 @@ demoHospitalAdmin.get("/organizations", async (req, res) => {
       ),
     ),
   );
+});
+// A separate bounded view preserves the original dashboard response while
+// letting admins retrieve the entire scoped synthetic staff roster.
+demoHospitalAdmin.get("/:hospitalId/staff", async (req, res) => {
+  const u = actor(req),
+    hid = id.parse(req.params.hospitalId);
+  const q = listQuery
+    .extend({
+      role: z.enum(["doctor", "receptionist", "hospital_admin"]).optional(),
+      branchId: id.optional(),
+    })
+    .strict()
+    .parse(req.query);
+  if (
+    q.status &&
+    !["all", "ACTIVE", "RELEASED", "UNASSIGNED"].includes(q.status)
+  )
+    fail(400, "Unsupported staff assignment status");
+  const data = await transaction(async (tx) => {
+    await scope(tx, u, hid);
+    if (
+      q.branchId !== undefined &&
+      !(
+        await rows(
+          tx,
+          "SELECT id FROM demo_hospital_branches WHERE id=? AND hospital_id=? FOR SHARE",
+          [q.branchId, hid],
+        )
+      ).length
+    )
+      fail(404, "Scoped synthetic branch unavailable");
+    let source =
+      "SELECT s.id,s.display_name AS title,CASE WHEN b.id IS NULL OR d.id IS NULL THEN 'UNASSIGNED' ELSE a.status END AS status,GREATEST(s.updated_at,COALESCE(a.updated_at,s.updated_at)) AS observedAt,s.role,CASE WHEN d.id IS NOT NULL THEN b.id ELSE NULL END AS branchId,CASE WHEN d.id IS NOT NULL THEN b.label ELSE NULL END AS branchLabel,d.id AS departmentId,d.label AS departmentLabel FROM organization_members m JOIN users s ON s.id=m.user_id AND s.is_demo=TRUE AND s.is_active=TRUE AND s.role IN ('doctor','receptionist','hospital_admin') LEFT JOIN demo_hospital_staff_assignments a ON a.hospital_id=m.organization_id AND a.staff_id=s.id LEFT JOIN demo_hospital_branches b ON b.id=a.branch_id AND b.hospital_id=m.organization_id LEFT JOIN demo_hospital_departments d ON d.id=a.department_id AND d.branch_id=b.id WHERE m.organization_id=?";
+    const args: unknown[] = [hid];
+    if (q.role) {
+      source += " AND s.role=?";
+      args.push(q.role);
+    }
+    if (q.branchId !== undefined) {
+      source += " AND b.id=? AND d.id IS NOT NULL";
+      args.push(q.branchId);
+    }
+    return scopedPage(
+      tx,
+      source,
+      args,
+      q,
+      "x.id,x.title,x.status,CONCAT(DATE_FORMAT(x.observedAt,'%Y-%m-%dT%H:%i:%s'),'Z') AS observedAt,x.role,x.branchId,x.branchLabel,x.departmentId,x.departmentLabel",
+    );
+  });
+  send(res, data);
 });
 demoHospitalAdmin.get("/:hospitalId", async (req, res) => {
   const u = actor(req),

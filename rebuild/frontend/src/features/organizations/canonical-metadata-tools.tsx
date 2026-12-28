@@ -16,7 +16,11 @@ type Kind =
   | "messages"
   | "inventory"
   | "cart"
-  | "lab-reports";
+  | "lab-reports"
+  | "ambulances"
+  | "telemedicine"
+  | "support"
+  | "staff";
 const choices: Record<string, Kind[]> = {
   patient: [
     "consultations",
@@ -25,9 +29,15 @@ const choices: Record<string, Kind[]> = {
     "messages",
     "cart",
     "lab-reports",
+    "ambulances",
+    "telemedicine",
   ],
   pharmacist: ["inventory"],
   lab_technician: ["lab-reports"],
+  doctor: ["telemedicine"],
+  ambulance_operator: ["ambulances"],
+  support_executive: ["support"],
+  hospital_admin: ["staff"],
 };
 const labels: Record<Kind, string> = {
   consultations: "Shared consultation training metadata",
@@ -37,6 +47,10 @@ const labels: Record<Kind, string> = {
   inventory: "Fictional inventory",
   cart: "Fictional cart",
   "lab-reports": "Fictional report metadata",
+  ambulances: "Fictional ambulance exercise metadata",
+  telemedicine: "Online appointment rehearsal metadata",
+  support: "Scoped support queue metadata",
+  staff: "Scoped hospital staff metadata",
 };
 type Entry = {
   id: string | number;
@@ -48,6 +62,10 @@ type Entry = {
   quantity?: number;
   sizeBytes?: number;
   kind?: string;
+  scenario?: string;
+  assignment?: string;
+  role?: string;
+  branchLabel?: string | null;
 };
 type Page = {
   items: Entry[];
@@ -59,6 +77,8 @@ const statuses: Partial<Record<Kind, string[]>> = {
   inventory: ["UNKNOWN_EXPIRY", "EXPIRED", "IN_STOCK", "OUT_OF_STOCK"],
   cart: ["IN_CART"],
   "lab-reports": ["DRAFT", "SHARED"],
+  support: ["OPEN", "IN_PROGRESS", "RESOLVED"],
+  staff: ["ACTIVE", "RELEASED", "UNASSIGNED"],
 };
 export function CanonicalMetadataTools({
   api,
@@ -82,7 +102,10 @@ export function CanonicalMetadataTools({
     [error, setError] = useState("");
   const ctrl = useRef<AbortController | null>(null),
     seq = useRef(0);
-  const needsOrg = role === "pharmacist" || role === "lab_technician";
+  const needsOrg =
+    role === "pharmacist" ||
+    role === "lab_technician" ||
+    role === "hospital_admin";
   useEffect(
     () => () => {
       seq.current++;
@@ -103,7 +126,12 @@ export function CanonicalMetadataTools({
         if (!signal.signal.aborted) {
           const v = x.organizations.filter(
             (o) =>
-              o.type === (role === "pharmacist" ? "pharmacy" : "laboratory"),
+              o.type ===
+              (role === "pharmacist"
+                ? "pharmacy"
+                : role === "hospital_admin"
+                  ? "hospital"
+                  : "laboratory"),
           );
           setOrgs(v);
           setOrg(v[0] ? String(v[0].id) : "");
@@ -131,7 +159,7 @@ export function CanonicalMetadataTools({
     setError("");
     setPage(null);
     const p = new URLSearchParams({ page: String(n), limit: "10", sort });
-    if (needsOrg) p.set("organizationId", org);
+    if (needsOrg && kind !== "staff") p.set("organizationId", org);
     if (kind === "messages") p.set("kind", thread);
     if (statuses[kind]) {
       p.set("status", status);
@@ -139,7 +167,13 @@ export function CanonicalMetadataTools({
     }
     try {
       const result = await api<Page>(
-        "/" + kind + "?" + p,
+        (kind === "staff"
+          ? "/demo-hospital-admin/" + org + "/staff"
+          : kind === "support"
+            ? "/support-workflow/queue/page"
+            : "/" + kind) +
+          "?" +
+          p,
         "GET",
         undefined,
         c.signal,
@@ -290,6 +324,12 @@ export function CanonicalMetadataTools({
                         : ""}{" "}
                     {x.kind ? t(x.kind) : ""}
                   </span>
+                  {x.scenario && (
+                    <span>{t(x.scenario.replaceAll("_", " "))}</span>
+                  )}
+                  {x.assignment && <span>{t(x.assignment)}</span>}
+                  {x.role && <span>{t(x.role.replaceAll("_", " "))}</span>}
+                  {x.branchLabel && <span>{x.branchLabel}</span>}
                   {x.quantity !== undefined && (
                     <span>
                       {t("Quantity")}: {x.quantity}

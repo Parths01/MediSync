@@ -1252,8 +1252,13 @@ test("emergency information is real 112 link only, training exercise is syntheti
     name: "Demo training organization",
     exact: true,
   });
-  await expect(organization.locator("option").nth(1)).toBeAttached();
-  await organization.selectOption({ index: 1 });
+  // Integration tests may add other synthetic organizations before the
+  // seeded operator's organization in alphabetical order. The patient must
+  // choose the actual seeded operator's membership, not the first option.
+  await expect(
+    organization.locator("option").filter({ hasText: "Demo Transit Agency" }),
+  ).toBeAttached();
+  await organization.selectOption({ label: "Demo Transit Agency" });
   await page
     .getByRole("combobox", { name: "Fixed practice scenario", exact: true })
     .selectOption("practice_checklist");
@@ -1265,7 +1270,16 @@ test("emergency information is real 112 link only, training exercise is syntheti
   await page
     .getByRole("checkbox", { name: /I understand this is synthetic training/i })
     .check();
+  const creation = page.waitForResponse(
+    (r) =>
+      new URL(r.url()).pathname === "/api/v1/emergency/exercises" &&
+      r.request().method() === "POST",
+  );
   await button.click();
+  const created = await creation;
+  expect(created.status()).toBe(201);
+  const exerciseId = (await created.json()).data.id;
+  expect(exerciseId).toBeTruthy();
   await expect(
     page.getByText(
       "Synthetic exercise recorded. No emergency service was contacted.",
@@ -1287,20 +1301,25 @@ test("emergency information is real 112 link only, training exercise is syntheti
       .getByRole("navigation", { name: "Workspace navigation" })
       .getByRole("link", { name: "Emergency training", exact: true })
       .click();
-    const row = operator
-      .locator(".record-row")
-      .filter({ hasText: "Practice checklist" })
-      .first();
+    const row = operator.getByTestId("emergency-exercise-" + exerciseId);
+    await expect(
+      row.getByText("Practice checklist", { exact: true }),
+    ).toBeVisible();
+    const review = operator.waitForResponse(
+      (r) =>
+        new URL(r.url()).pathname ===
+          "/api/v1/emergency/exercises/" + exerciseId + "/status" &&
+        r.request().method() === "PATCH",
+    );
     await row
       .getByRole("button", { name: "Mark training reviewed", exact: true })
       .click();
+    expect((await review).status()).toBe(200);
     await expect(row.getByText("Reviewed", { exact: true })).toBeVisible();
     await page.reload();
     await expect(
       page
-        .locator(".record-row")
-        .filter({ hasText: "Practice checklist" })
-        .first()
+        .getByTestId("emergency-exercise-" + exerciseId)
         .getByText("Reviewed", { exact: true }),
     ).toBeVisible();
   } finally {

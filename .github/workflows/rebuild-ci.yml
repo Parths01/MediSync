@@ -82,7 +82,7 @@ jobs:
           npm run data:verify > /tmp/medisync-second.txt
           diff /tmp/medisync-first.txt /tmp/medisync-second.txt
       - name: Offline dataset validation regression
-        run: node --test backend/tests/dataset-validation.test.mjs backend/tests/legacy-demo-rehearsal.test.mjs backend/tests/expanded-dataset.test.mjs
+        run: node --test backend/tests/dataset-validation.test.mjs backend/tests/legacy-demo-rehearsal.test.mjs backend/tests/expanded-dataset.test.mjs backend/tests/fixture-source-import.test.mjs
       - run: npm run test:integration
       - name: Actual bounded local Redis worker with isolated authenticated Redis
         shell: bash

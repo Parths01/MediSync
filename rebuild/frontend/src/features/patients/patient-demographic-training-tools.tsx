@@ -1,3 +1,5 @@
+import { useLocale, dateLocale } from "../../i18n/locale-tools";
+import { patientSettingsText } from "../../i18n/patient-settings-locale";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Sun, Moon, Leaf, Waves, UserRound } from "lucide-react";
 import "./patient-demographic-training-tools.css";
@@ -72,6 +74,8 @@ const human = (s: string) =>
 const lang = { en: "English", hi: "Hindi", mr: "Marathi", gu: "Gujarati" };
 const yes = (b: boolean) => (b ? "Recorded" : "Not recorded");
 export function PatientDemographicTrainingTools({ api }: { api: Api }) {
+  const { language, t: baseT } = useLocale();
+  const t = (key: string) => patientSettingsText(language, key, baseT);
   const [data, setData] = useState<Data | null>(null),
     [draft, setDraft] = useState<Profile>(empty),
     [confirmed, setConfirmed] = useState(false),
@@ -139,35 +143,39 @@ export function PatientDemographicTrainingTools({ api }: { api: Api }) {
   const Avatar = draft.avatar ? avatars[draft.avatar] : UserRound;
   const linked = data?.linked;
   return (
-    <section className="panel pdt-panel" aria-labelledby="pdt-title">
+    <section
+      className="panel pdt-panel"
+      aria-labelledby="pdt-title"
+      aria-busy={busy || loading}
+      style={{ minWidth: 0, overflowWrap: "anywhere" }}
+    >
       <header className="pdt-head">
         <div>
-          <span className="kicker">Fictional profile exercise</span>
-          <h2 id="pdt-title">Fictional demographic training presets</h2>
+          <span className="kicker">{t("Fictional profile exercise")}</span>
+          <h2 id="pdt-title">{t("Fictional demographic training presets")}</h2>
         </div>
         <button
           className="button outline"
           disabled={loading || busy}
           onClick={() => void refresh()}
         >
-          Refresh fictional demographic presets
+          {t("Refresh fictional demographic presets")}
         </button>
       </header>
       <p>
-        Use only these fixed illustrative choices. Never enter a real identity,
-        medical history, allergy, blood group or body measurement. These values
-        are not clinical records and provide no medical advice, diagnosis or
-        identity verification.
+        {t(
+          "Use only these fixed illustrative choices. Never enter a real identity, medical history, allergy, blood group or body measurement. These values are not clinical records and provide no medical advice, diagnosis or identity verification.",
+        )}
       </p>
-      {loading && <p role="status">Loading fictional presets…</p>}
-      {error && <p role="alert">{error}</p>}
-      {success && <p role="status">{success}</p>}
+      {loading && <p role="status">{t("Loading fictional presets…")}</p>}
+      {error && <p role="alert">{t(error)}</p>}
+      {success && <p role="status">{t(success)}</p>}
       {data && (
         <>
-          <p>{data.notice}</p>
+          <p>{t(data.notice)}</p>
           <form
             className="pdt-form"
-            aria-label="Edit fictional demographic training presets"
+            aria-label={t("Edit fictional demographic training presets")}
             onSubmit={(e) => {
               e.preventDefault();
               void save();
@@ -175,21 +183,21 @@ export function PatientDemographicTrainingTools({ api }: { api: Api }) {
           >
             <div
               className="pdt-avatar"
-              aria-label="Illustrative avatar preview"
+              aria-label={t("Illustrative avatar preview")}
             >
               <Avatar size={38} aria-hidden="true" />
               <p>
                 {draft.avatar
-                  ? human(draft.avatar) + " avatar preview"
-                  : "No avatar selected"}
+                  ? t(human(draft.avatar)) + " " + t("avatar preview")
+                  : t("No avatar selected")}
               </p>
             </div>
             <div className="pdt-grid">
               {fields.map(({ key, label }) => (
                 <label key={key}>
-                  {label}
+                  {t(label)}
                   <select
-                    aria-label={label}
+                    aria-label={t(label)}
                     value={draft[key] ?? ""}
                     disabled={busy}
                     onChange={(e) => {
@@ -204,14 +212,23 @@ export function PatientDemographicTrainingTools({ api }: { api: Api }) {
                       setConfirmed(false);
                     }}
                   >
-                    <option value="">Not set</option>
+                    <option value="">{t("Not set")}</option>
                     {fixedOptions[key].map((v) => (
                       <option key={v} value={v}>
                         {key === "avatar" ||
                         key === "gender" ||
                         key.endsWith("Label")
-                          ? human(String(v))
-                          : v}
+                          ? t(human(String(v)))
+                          : key === "trainingDob" && language !== "en"
+                            ? new Intl.DateTimeFormat(dateLocale(language), {
+                                dateStyle: "medium",
+                                timeZone: "UTC",
+                              }).format(new Date(String(v) + "T00:00:00Z"))
+                            : typeof v === "number"
+                              ? new Intl.NumberFormat(
+                                  dateLocale(language),
+                                ).format(v)
+                              : v}
                       </option>
                     ))}
                   </select>
@@ -227,11 +244,12 @@ export function PatientDemographicTrainingTools({ api }: { api: Api }) {
                 setConfirmed(false);
               }}
             >
-              Clear all preset selections
+              {t("Clear all preset selections")}
             </button>
             <p>
-              Clear sets all nine presets to “Not set”; confirm and save to
-              persist. Linked settings below are unchanged.
+              {t(
+                "Clear sets all nine presets to “Not set”; confirm and save to persist. Linked settings below are unchanged.",
+              )}
             </p>
             <label className="pdt-check">
               <input
@@ -240,30 +258,35 @@ export function PatientDemographicTrainingTools({ api }: { api: Api }) {
                 checked={confirmed}
                 onChange={(e) => setConfirmed(e.target.checked)}
               />
-              I confirm these are fictional training choices only.
+              {t("I confirm these are fictional training choices only.")}
             </label>
             <button className="button primary" disabled={!confirmed || busy}>
-              Save fictional demographic presets
+              {t("Save fictional demographic presets")}
             </button>
           </form>
           <p>
             {data.profile.updatedAt
-              ? "Last saved: " +
-                new Date(data.profile.updatedAt).toLocaleString("en-IN", {
-                  timeZone: "Asia/Kolkata",
-                }) +
+              ? t("Last saved:") +
+                " " +
+                new Date(data.profile.updatedAt).toLocaleString(
+                  dateLocale(language),
+                  {
+                    timeZone: "Asia/Kolkata",
+                  },
+                ) +
                 " IST"
-              : "No fictional demographic preset save recorded."}
+              : t("No fictional demographic preset save recorded.")}
           </p>
           {linked && (
             <section
               className="pdt-linked"
-              aria-label="Linked read-only workspace summaries"
+              aria-label={t("Linked read-only workspace summaries")}
             >
-              <h3>Linked workspace summaries</h3>
+              <h3>{t("Linked workspace summaries")}</h3>
               <p>
-                Read-only existing settings, managed separately. Contact and
-                address values are not shown.
+                {t(
+                  "Read-only existing settings, managed separately. Contact and address values are not shown.",
+                )}
               </p>
               <dl>
                 {(
@@ -290,8 +313,14 @@ export function PatientDemographicTrainingTools({ api }: { api: Api }) {
                   ] as const
                 ).map(([label, value]) => (
                   <div key={label}>
-                    <dt>{label}</dt>
-                    <dd>{value}</dd>
+                    <dt>{t(label)}</dt>
+                    <dd>
+                      {typeof value === "number"
+                        ? new Intl.NumberFormat(dateLocale(language)).format(
+                            value,
+                          )
+                        : t(value)}
+                    </dd>
                   </div>
                 ))}
               </dl>
