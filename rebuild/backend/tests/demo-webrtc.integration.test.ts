@@ -130,6 +130,10 @@ const sdp = (setup: string) =>
     "a=mid:0",
     "a=sendrecv",
     "a=rtcp-mux",
+    "a=rtcp-rsize",
+    "a=rtcp-xr:rcvr-rtt=all",
+    "a=x-google-flag:conference",
+    "a=remote-net-estimate",
     "a=extmap:11 https://aomediacodec.github.io/av1-rtp-spec/#dependency-descriptor-rtp-header-extension",
     "a=rtcp-fb:* ack ccfb",
     "a=rtpmap:96 VP8/90000",
@@ -144,6 +148,32 @@ const ice = {
 };
 test("strict SDP and ICE reject audio/data channels, external addresses and remote relay", () => {
   assert.ok(validLocalVideoSdp(sdp("actpass")));
+  for (const [allowed, altered, problem] of [
+    [
+      "a=rtcp-xr:rcvr-rtt=all",
+      "a=rtcp-xr:rcvr-rtt=sender",
+      "SDP_RTCP_XR_UNSUPPORTED",
+    ],
+    [
+      "a=x-google-flag:conference",
+      "a=x-google-flag:other",
+      "SDP_CONFERENCE_FLAG_UNSUPPORTED",
+    ],
+    [
+      "a=remote-net-estimate",
+      "a=remote-net-estimate:other",
+      "SDP_REMOTE_ESTIMATE_UNSUPPORTED",
+    ],
+  ])
+    assert.equal(
+      localVideoSdpProblem(sdp("actpass").replace(allowed, altered)),
+      problem,
+    );
+  assert.equal(
+    localVideoSdpProblem(sdp("actpass") + "a=sframe\r\n"),
+    "SDP_ATTRIBUTE_UNSUPPORTED",
+  );
+
   assert.equal(
     localVideoSdpProblem(
       sdp("actpass").replace(

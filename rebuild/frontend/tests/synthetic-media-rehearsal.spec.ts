@@ -297,6 +297,12 @@ function describeRejectedSdp(value: unknown) {
     else if (line.startsWith("a=")) {
       const attr = line.slice(2).split(":", 1)[0];
       category = knownAttrs.has(attr) ? attr : "unknown-attribute";
+      // Exact fixed attributes documented in the Chromium video SDP serializer.
+      if (line === "a=rtcp-xr:rcvr-rtt=all") category = "rtcp-xr-fixed";
+      if (line === "a=remote-net-estimate")
+        category = "remote-net-estimate-fixed";
+      if (line === "a=x-google-flag:conference")
+        category = "conference-flag-fixed";
       if (attr === "extmap") {
         if (
           line.includes(
