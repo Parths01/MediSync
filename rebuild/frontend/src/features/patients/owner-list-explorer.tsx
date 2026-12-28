@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import "./owner-list-explorer.css";
 import { useLocale, dateLocale } from "../../i18n/locale-tools";
+import { OwnerListViewport } from "./owner-list-viewport";
 type Api = <T>(
   path: string,
   method?: string,
@@ -54,6 +55,7 @@ export function OwnerListExplorer({ api }: { api: Api }) {
     [from, setFrom] = useState(""),
     [to, setTo] = useState(""),
     [result, setResult] = useState<Result | null>(null),
+    [fullPage, setFullPage] = useState(false),
     [statuses, setStatuses] = useState<string[]>(["all"]),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -241,9 +243,13 @@ export function OwnerListExplorer({ api }: { api: Api }) {
             {result.meta.page}
           </p>
           {result.items.length ? (
-            <div className="ole-results">
-              {result.items.map((x) => (
-                <article key={String(x.id)}>
+            <OwnerListViewport
+              items={result.items}
+              language={language}
+              fullPage={fullPage}
+              onFullPageChange={setFullPage}
+              renderRow={(x) => (
+                <article>
                   <strong>
                     {[
                       "healthgoals",
@@ -268,8 +274,8 @@ export function OwnerListExplorer({ api }: { api: Api }) {
                     IST
                   </span>
                 </article>
-              ))}
-            </div>
+              )}
+            />
           ) : (
             <p>{t("No matching own records.")}</p>
           )}

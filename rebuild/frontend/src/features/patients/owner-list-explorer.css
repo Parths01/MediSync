@@ -25,7 +25,8 @@
   display: grid;
   gap: 0.5rem;
 }
-.ole-results article {
+.ole-results article,
+.ole-virtual-results article {
   padding: 0.8rem;
   border: 1px solid var(--line, #dde3e5);
   border-radius: 10px;
@@ -33,7 +34,8 @@
   gap: 0.2rem;
   overflow-wrap: anywhere;
 }
-.ole-results article span {
+.ole-results article span,
+.ole-virtual-results article span {
   font-size: 0.9rem;
 }
 .ole-actions {
@@ -55,4 +57,53 @@
     content-visibility: auto;
     contain-intrinsic-size: auto 76px;
   }
+}
+
+/* Only the larger scroll window mounts a viewport-sized subset of
+   records. The full-page fallback keeps every current-page record rendered. */
+.ole-page-results,
+.ole-view-controls {
+  min-width: 0;
+}
+.ole-view-controls {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+.ole-view-controls p {
+  margin: 0;
+  max-width: 58ch;
+  font-size: 0.875rem;
+}
+.ole-scroll-window {
+  height: min(22rem, 50vh);
+  overflow: auto;
+  overflow-anchor: none;
+  scrollbar-gutter: stable;
+  border: 1px solid var(--line, #dde3e5);
+  border-radius: 10px;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+.ole-scroll-window:focus-visible {
+  outline: 2px solid var(--primary, #0f766e);
+  outline-offset: 2px;
+}
+.ole-virtual-results {
+  position: relative;
+  min-width: 0;
+}
+.ole-virtual-row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  min-width: 0;
+}
+.ole-results.ole-full-results article {
+  content-visibility: visible;
+  contain-intrinsic-size: none;
 }
