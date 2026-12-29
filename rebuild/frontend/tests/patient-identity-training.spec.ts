@@ -63,6 +63,36 @@ test("fictional identity profile persists after reload and clear requires fresh 
     await expect(form.getByLabel("Fictional history event")).toHaveValue(
       "TRAINING_REVIEW",
     );
+    const selector = page.locator("#medisync-ui-language");
+    for (const [language, formLabel, aliasLabel, eventLabel] of [
+      [
+        "hi",
+        "काल्पनिक पहचान संपादित करें",
+        "प्रशिक्षण उपनाम",
+        "काल्पनिक इतिहास की घटना",
+      ],
+      [
+        "mr",
+        "काल्पनिक ओळख संपादित करा",
+        "प्रशिक्षण टोपणनाव",
+        "काल्पनिक इतिहासातील घटना",
+      ],
+      ["gu", "કાલ્પનિક ઓળખ સુધારો", "તાલીમ ઉપનામ", "કાલ્પનિક ઇતિહાસની ઘટના"],
+    ]) {
+      await expect(selector).toBeEnabled();
+      await selector.selectOption(language);
+      await expect(page.locator("html")).toHaveAttribute("lang", language);
+      const translated = page.getByRole("form", { name: formLabel });
+      await expect(translated.getByLabel(aliasLabel)).toHaveValue(
+        "Demo Patient T41",
+      );
+      await expect(translated.getByLabel(eventLabel)).toHaveValue(
+        "TRAINING_REVIEW",
+      );
+    }
+    await expect(selector).toBeEnabled();
+    await selector.selectOption("en");
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(save).toBeDisabled();
     await form
       .getByRole("button", { name: "Clear fictional identity" })
@@ -77,6 +107,10 @@ test("fictional identity profile persists after reload and clear requires fresh 
     await page.reload();
     await expect(form.getByLabel("Training alias")).toHaveValue("");
   } finally {
+    await page.request.patch(base + "/api/v1/ui-preferences", {
+      headers: { Origin: new URL(base).origin },
+      data: { language: "en" },
+    });
     const restored = await page.request.patch(base + path, {
       headers: { Origin: new URL(base).origin },
       data: { ...profile, confirmedTraining: true },

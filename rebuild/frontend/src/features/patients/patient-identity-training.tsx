@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { useLocale } from "../../i18n/locale-tools";
+import { identityText } from "../../i18n/patient-identity-locale";
 type Api = <T>(path: string, method?: string, data?: unknown) => Promise<T>;
 type Portrait = "coral" | "ocean" | "forest";
 type Profile = {
@@ -24,6 +26,8 @@ const palette = {
   forest: ["#D1FAE5", "#065F46"],
 };
 export function PatientIdentityTraining({ api }: { api: Api }) {
+  const { language } = useLocale();
+  const t = (key: string) => identityText(language, key);
   const [draft, setDraft] = useState<Profile>(empty);
   const [confirmed, setConfirmed] = useState(false),
     [busy, setBusy] = useState(false),
@@ -89,16 +93,19 @@ export function PatientIdentityTraining({ api }: { api: Api }) {
   const [bg, ink] = palette[draft.portrait ?? "ocean"];
   return (
     <section aria-labelledby="identity-heading" className="pdt-linked">
-      <h3 id="identity-heading">Private fictional patient identity exercise</h3>
+      <h3 id="identity-heading">
+        {t("Private fictional patient identity exercise")}
+      </h3>
       <p>
-        Use a made-up training alias, date, non-dialable contact token and
-        illustrative portrait only. Never supply actual names, photos, contact
-        numbers or medical history. No contact or clinical services are
-        triggered.
+        {t(
+          "Use a made-up training alias, date, non-dialable contact token and illustrative portrait only. Never supply actual names, photos, contact numbers or medical history. No contact or clinical services are triggered.",
+        )}
       </p>
-      {status && <p role="status">{status}</p>}
-      {error && <p role="alert">{error}</p>}
-      {!ready && !error && <p role="status">Loading fictional identity…</p>}
+      {status && <p role="status">{t(status)}</p>}
+      {error && <p role="alert">{t(error)}</p>}
+      {!ready && !error && (
+        <p role="status">{t("Loading fictional identity\u2026")}</p>
+      )}
       {ready && (
         <form
           className="pdt-form"
@@ -106,13 +113,15 @@ export function PatientIdentityTraining({ api }: { api: Api }) {
             event.preventDefault();
             void save();
           }}
-          aria-label="Edit fictional identity"
+          aria-label={t("Edit fictional identity")}
         >
           <div className="pdt-avatar">
             {draft.portrait ? (
               <svg
                 role="img"
-                aria-label={draft.portrait + " fictional illustrated portrait"}
+                aria-label={t(
+                  draft.portrait + " fictional illustrated portrait",
+                )}
                 width="88"
                 height="88"
                 viewBox="0 0 88 88"
@@ -134,13 +143,13 @@ export function PatientIdentityTraining({ api }: { api: Api }) {
                 />
               </svg>
             ) : (
-              <p>No fictional illustrated portrait selected</p>
+              <p>{t("No fictional illustrated portrait selected")}</p>
             )}
           </div>
           <fieldset disabled={busy} className="pdt-grid">
-            <legend>Fictional identity details</legend>
+            <legend>{t("Fictional identity details")}</legend>
             <label>
-              Training alias
+              {t("Training alias")}
               <input
                 value={draft.alias ?? ""}
                 pattern="Demo Patient [A-Z0-9]{1,12}"
@@ -150,7 +159,7 @@ export function PatientIdentityTraining({ api }: { api: Api }) {
               />
             </label>
             <label>
-              Training birth date
+              {t("Training birth date")}
               <input
                 type="date"
                 min="1900-01-01"
@@ -160,7 +169,7 @@ export function PatientIdentityTraining({ api }: { api: Api }) {
               />
             </label>
             <label>
-              Non-dialable training contact
+              {t("Non-dialable training contact")}
               <input
                 value={draft.phone ?? ""}
                 pattern="DEMO-000-[0-9]{4}"
@@ -170,7 +179,7 @@ export function PatientIdentityTraining({ api }: { api: Api }) {
               />
             </label>
             <label>
-              Illustrated training portrait
+              {t("Illustrated training portrait")}
               <select
                 value={draft.portrait ?? ""}
                 onChange={(e) =>
@@ -180,26 +189,28 @@ export function PatientIdentityTraining({ api }: { api: Api }) {
                   )
                 }
               >
-                <option value="">Not set</option>
-                <option value="coral">Coral</option>
-                <option value="ocean">Ocean</option>
-                <option value="forest">Forest</option>
+                <option value="">{t("Not set")}</option>
+                <option value="coral">{t("Coral")}</option>
+                <option value="ocean">{t("Ocean")}</option>
+                <option value="forest">{t("Forest")}</option>
               </select>
             </label>
             <label>
-              Fictional history event
+              {t("Fictional history event")}
               <select
                 value={draft.historyEvent ?? ""}
                 onChange={(e) => change("historyEvent", e.target.value || null)}
               >
-                <option value="">Not set</option>
-                <option value="TRAINING_VISIT">Training visit</option>
-                <option value="TRAINING_PROCEDURE">Training procedure</option>
-                <option value="TRAINING_REVIEW">Training review</option>
+                <option value="">{t("Not set")}</option>
+                <option value="TRAINING_VISIT">{t("Training visit")}</option>
+                <option value="TRAINING_PROCEDURE">
+                  {t("Training procedure")}
+                </option>
+                <option value="TRAINING_REVIEW">{t("Training review")}</option>
               </select>
             </label>
             <label>
-              Fictional history date
+              {t("Fictional history date")}
               <input
                 type="date"
                 min={draft.birthDate ?? "1900-01-01"}
@@ -220,7 +231,7 @@ export function PatientIdentityTraining({ api }: { api: Api }) {
               setStatus("");
             }}
           >
-            Clear fictional identity
+            {t("Clear fictional identity")}
           </button>
           <label className="pdt-check">
             <input
@@ -229,10 +240,10 @@ export function PatientIdentityTraining({ api }: { api: Api }) {
               checked={confirmed}
               onChange={(e) => setConfirmed(e.target.checked)}
             />
-            I confirm these are fictional identity details only.
+            {t("I confirm these are fictional identity details only.")}
           </label>
           <button className="button primary" disabled={!confirmed || busy}>
-            Save fictional identity
+            {t("Save fictional identity")}
           </button>
         </form>
       )}
