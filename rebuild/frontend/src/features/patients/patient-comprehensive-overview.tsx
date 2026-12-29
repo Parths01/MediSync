@@ -15,6 +15,12 @@ import {
   Bell,
   Activity,
 } from "lucide-react";
+import { useLocale, dateLocale } from "../../i18n/locale-tools";
+import {
+  overviewText,
+  overviewOpen,
+  overviewFields,
+} from "../../i18n/patient-overview-locale";
 import "./patient-comprehensive-overview.css";
 type Api = <T>(path: string, method?: string, data?: unknown) => Promise<T>;
 type Measurement = {
@@ -97,14 +103,14 @@ const human = (s: string) =>
     .replace(/_/g, " ")
     .toLowerCase()
     .replace(/^./, (c) => c.toUpperCase());
-const date = (s: string) =>
-  new Date(s).toLocaleString("en-IN", {
+const date = (s: string, locale: string) =>
+  new Date(s).toLocaleString(locale, {
     timeZone: "Asia/Kolkata",
     dateStyle: "medium",
     timeStyle: "short",
   });
-const amount = (n: number) =>
-  new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(
+const amount = (n: number, locale: string) =>
+  new Intl.NumberFormat(locale, { style: "currency", currency: "INR" }).format(
     n / 100,
   );
 function Card({
@@ -120,19 +126,21 @@ function Card({
   wide?: boolean;
   icon?: ReactNode;
 }) {
+  const { language } = useLocale();
+  const t = (key: string) => overviewText(language, key);
   return (
     <article
       className={"pco-card" + (wide ? " pco-wide" : "")}
-      aria-label={title}
+      aria-label={t(title)}
     >
       <h3>
         {icon}
-        {title}
+        {t(title)}
       </h3>
       {children}
       {href && (
         <Link to={href}>
-          Open {title}
+          {overviewOpen(language, t(title))}
           <ArrowUpRight size={16} aria-hidden="true" />
         </Link>
       )}
@@ -140,18 +148,23 @@ function Card({
   );
 }
 function Facts({ rows }: { rows: [string, string | number][] }) {
+  const { language } = useLocale();
+  const t = (key: string) => overviewText(language, key);
   return (
     <dl className="pco-facts">
       {rows.map(([label, value]) => (
         <div key={label}>
-          <dt>{label}</dt>
-          <dd>{value}</dd>
+          <dt>{t(label)}</dt>
+          <dd>{typeof value === "string" ? t(value) : value}</dd>
         </div>
       ))}
     </dl>
   );
 }
 export function PatientComprehensiveOverview({ api }: { api: Api }) {
+  const { language } = useLocale();
+  const t = (key: string) => overviewText(language, key);
+  const locale = dateLocale(language);
   const [data, setData] = useState<Data | null>(null),
     [loading, setLoading] = useState(true),
     [error, setError] = useState("");
@@ -185,39 +198,45 @@ export function PatientComprehensiveOverview({ api }: { api: Api }) {
     <section className="panel pco-panel" aria-labelledby="pco-title">
       <header className="pco-head">
         <div>
-          <span className="kicker">Personal fictional workspace</span>
-          <h2 id="pco-title">My complete patient overview</h2>
+          <span className="kicker">{t("Personal fictional workspace")}</span>
+          <h2 id="pco-title">{t("My complete patient overview")}</h2>
         </div>
         <button
           className="button outline"
           disabled={loading}
           onClick={() => void refresh()}
         >
-          Refresh complete overview
+          {t("Refresh complete overview")}
         </button>
       </header>
-      {loading && <p role="status">Loading own patient summaries…</p>}
-      {error && <p role="alert">{error}</p>}
-      {!loading && !data && !error && <p>No patient summary is available.</p>}
+      {loading && <p role="status">{t("Loading own patient summaries…")}</p>}
+      {error && <p role="alert">{t(error)}</p>}
+      {!loading && !data && !error && (
+        <p>{t("No patient summary is available.")}</p>
+      )}
       {data && (
         <>
-          <p>{data.notice}</p>
+          <p>{t(data.notice)}</p>
           <div className="pco-grid">
             <Card title="Profile completeness" href="/dashboard/profile">
               <strong className="pco-number">{data.profile.percent}%</strong>
               <progress
                 value={data.profile.completed}
                 max={data.profile.total}
-                aria-label="Completed profile fields"
+                aria-label={t("Completed profile fields")}
               />
               <p>
-                {data.profile.completed} of {data.profile.total} profile fields
-                recorded.
+                {overviewFields(
+                  language,
+                  data.profile.completed,
+                  data.profile.total,
+                )}
               </p>
               <ul className="pco-list">
                 {data.profile.fields.map((f) => (
                   <li key={f.key}>
-                    {human(f.key)}: {f.completed ? "Recorded" : "Not recorded"}
+                    {t(human(f.key))}:{" "}
+                    {t(f.completed ? "Recorded" : "Not recorded")}
                   </li>
                 ))}
               </ul>
@@ -234,11 +253,11 @@ export function PatientComprehensiveOverview({ api }: { api: Api }) {
               />
               {data.appointments.next ? (
                 <p>
-                  Next: {date(data.appointments.next.startsAt)} IST ·{" "}
-                  {human(data.appointments.next.status)}
+                  {t("Next:")} {date(data.appointments.next.startsAt, locale)}{" "}
+                  IST · {t(human(data.appointments.next.status))}
                 </p>
               ) : (
-                <p>No upcoming appointment.</p>
+                <p>{t("No upcoming appointment.")}</p>
               )}
             </Card>
             <Card title="Educational drafts" href="/dashboard/appointments">
@@ -250,7 +269,7 @@ export function PatientComprehensiveOverview({ api }: { api: Api }) {
                   ],
                 ]}
               />
-              <p>Not a valid prescription or treatment instruction.</p>
+              <p>{t("Not a valid prescription or treatment instruction.")}</p>
             </Card>
             <Card
               title="Shared laboratory reports"
@@ -262,12 +281,14 @@ export function PatientComprehensiveOverview({ api }: { api: Api }) {
                   {data.reports.recent.map((r, i) => (
                     <li key={i}>
                       {r.title}
-                      {r.sharedAt && <small>{date(r.sharedAt)} IST</small>}
+                      {r.sharedAt && (
+                        <small>{date(r.sharedAt, locale)} IST</small>
+                      )}
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p>No shared fictional report metadata.</p>
+                <p>{t("No shared fictional report metadata.")}</p>
               )}
             </Card>
             <Card
@@ -280,18 +301,18 @@ export function PatientComprehensiveOverview({ api }: { api: Api }) {
                 <ul className="pco-values">
                   {data.measurements.map((m) => (
                     <li key={m.metric + ":" + m.unit}>
-                      <strong>{human(m.metric)}</strong>
+                      <strong>{t(human(m.metric))}</strong>
                       <span>
                         {m.value} {m.unit}
                       </span>
-                      <small>{date(m.measuredAt)} IST</small>
+                      <small>{date(m.measuredAt, locale)} IST</small>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p>No patient-entered measurements.</p>
+                <p>{t("No patient-entered measurements.")}</p>
               )}
-              <p>Recorded values only, no clinical interpretation.</p>
+              <p>{t("Recorded values only, no clinical interpretation.")}</p>
             </Card>
             <Card
               title="Recorded measurement trends"
@@ -299,25 +320,27 @@ export function PatientComprehensiveOverview({ api }: { api: Api }) {
               wide
             >
               <p>
-                {data.trends.from} to {data.trends.to} (IST). Daily recorded
-                averages only; absent days are not estimated.
+                {data.trends.from} {t("to")} {data.trends.to} (IST).{" "}
+                {t(
+                  "Daily recorded averages only; absent days are not estimated.",
+                )}
               </p>
               {data.trends.points.length ? (
                 <div className="pco-table">
                   <table>
-                    <caption>Seven-day recorded averages</caption>
+                    <caption>{t("Seven-day recorded averages")}</caption>
                     <thead>
                       <tr>
-                        <th scope="col">Date</th>
-                        <th scope="col">Metric</th>
-                        <th scope="col">Average</th>
+                        <th scope="col">{t("Date")}</th>
+                        <th scope="col">{t("Metric")}</th>
+                        <th scope="col">{t("Average")}</th>
                       </tr>
                     </thead>
                     <tbody>
                       {data.trends.points.map((p, i) => (
                         <tr key={i}>
                           <th scope="row">{p.date}</th>
-                          <td>{human(p.metric)}</td>
+                          <td>{t(human(p.metric))}</td>
                           <td>
                             {p.value} {p.unit}
                           </td>
@@ -327,7 +350,7 @@ export function PatientComprehensiveOverview({ api }: { api: Api }) {
                   </table>
                 </div>
               ) : (
-                <p>No trend measurements recorded in this period.</p>
+                <p>{t("No trend measurements recorded in this period.")}</p>
               )}
             </Card>
             <Card title="Reminder activity" href="/dashboard/reminders">
@@ -352,12 +375,14 @@ export function PatientComprehensiveOverview({ api }: { api: Api }) {
                 ]}
               />
               <p>
-                {data.reminders.from} to {data.reminders.to} (IST).{" "}
-                {data.reminders.basis}.
+                {data.reminders.from} {t("to")} {data.reminders.to} (IST).{" "}
+                {t(data.reminders.basis)}.
               </p>
               {!data.reminders.adherenceAvailable && (
                 <p>
-                  Adherence calculation unavailable for this schedule volume.
+                  {t(
+                    "Adherence calculation unavailable for this schedule volume.",
+                  )}
                 </p>
               )}
             </Card>
@@ -385,11 +410,11 @@ export function PatientComprehensiveOverview({ api }: { api: Api }) {
               />
               {data.vaccination.next ? (
                 <p>
-                  Next marker: {human(data.vaccination.next.label)} on{" "}
-                  {data.vaccination.next.plannedDate}
+                  {t("Next marker:")} {t(human(data.vaccination.next.label))}{" "}
+                  {t("on")} {data.vaccination.next.plannedDate}
                 </p>
               ) : (
-                <p>No upcoming fictional marker.</p>
+                <p>{t("No upcoming fictional marker.")}</p>
               )}
             </Card>
             <Card title="Family scheduling" href="/dashboard/family">
@@ -424,27 +449,27 @@ export function PatientComprehensiveOverview({ api }: { api: Api }) {
                   ["Refunded invoice exercises", data.billing.refundedCount],
                   [
                     "Pending illustrative invoice",
-                    amount(data.billing.pendingInvoicePaise),
+                    amount(data.billing.pendingInvoicePaise, locale),
                   ],
                   [
                     "Succeeded illustrative invoice",
-                    amount(data.billing.succeededInvoicePaise),
+                    amount(data.billing.succeededInvoicePaise, locale),
                   ],
                   [
                     "Declined illustrative invoice",
-                    amount(data.billing.declinedInvoicePaise),
+                    amount(data.billing.declinedInvoicePaise, locale),
                   ],
                   [
                     "Refunded illustrative invoice",
-                    amount(data.billing.refundedInvoicePaise),
+                    amount(data.billing.refundedInvoicePaise, locale),
                   ],
                   [
                     "Simulated successful payment",
-                    amount(data.billing.simulatedSuccessPaise),
+                    amount(data.billing.simulatedSuccessPaise, locale),
                   ],
                   [
                     "Simulated declined payment",
-                    amount(data.billing.simulatedDeclinedPaise),
+                    amount(data.billing.simulatedDeclinedPaise, locale),
                   ],
                   ["Tracked policy exercises", data.insurance.trackingCount],
                   ["Current policy exercises", data.insurance.currentCount],
@@ -452,10 +477,13 @@ export function PatientComprehensiveOverview({ api }: { api: Api }) {
                 ]}
               />
               <p>
-                Invoice and payment totals overlap; do not add them. No actual
-                charge, refund, coverage, tax invoice, or financial service.
+                {t(
+                  "Invoice and payment totals overlap; do not add them. No actual charge, refund, coverage, tax invoice, or financial service.",
+                )}
               </p>
-              <Link to="/dashboard/insurance">Open insurance exercises</Link>
+              <Link to="/dashboard/insurance">
+                {t("Open insurance exercises")}
+              </Link>
             </Card>
             <Card
               title="Saved providers and platform help"
@@ -470,7 +498,9 @@ export function PatientComprehensiveOverview({ api }: { api: Api }) {
                   ],
                 ]}
               />
-              <Link to="/dashboard/integrations">Open platform help</Link>
+              <Link to="/dashboard/integrations">
+                {t("Open platform help")}
+              </Link>
             </Card>
             <Card title="Requests and support" href="/dashboard/support" wide>
               <Facts
@@ -483,18 +513,18 @@ export function PatientComprehensiveOverview({ api }: { api: Api }) {
                 <ul className="pco-list">
                   {data.requests.map((r) => (
                     <li key={r.kind + ":" + r.status}>
-                      {r.label} · {human(r.status)}: {r.count}
+                      {t(r.label)} · {t(human(r.status))}: {r.count}
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p>No recorded fictional service requests.</p>
+                <p>{t("No recorded fictional service requests.")}</p>
               )}
               <div className="pco-links">
-                <Link to="/dashboard/orders">Pharmacy</Link>
-                <Link to="/dashboard/lab-bookings">Laboratory</Link>
-                <Link to="/dashboard/insurance">Insurance</Link>
-                <Link to="/dashboard/intake">Hospital intake</Link>
+                <Link to="/dashboard/orders">{t("Pharmacy")}</Link>
+                <Link to="/dashboard/lab-bookings">{t("Laboratory")}</Link>
+                <Link to="/dashboard/insurance">{t("Insurance")}</Link>
+                <Link to="/dashboard/intake">{t("Hospital intake")}</Link>
               </div>
             </Card>
             <Card
@@ -510,27 +540,28 @@ export function PatientComprehensiveOverview({ api }: { api: Api }) {
                   ],
                 ]}
               />
-              <p>No emergency dispatch or actual assistance.</p>
+              <p>{t("No emergency dispatch or actual assistance.")}</p>
             </Card>
           </div>
           <section
             className="pco-activity"
-            aria-label="Own recent activity from complete overview"
+            aria-label={t("Own recent activity from complete overview")}
           >
             <h3>
-              <Activity size={19} aria-hidden="true" /> Recent account activity
+              <Activity size={19} aria-hidden="true" />{" "}
+              {t("Recent account activity")}
             </h3>
             {data.activity.length ? (
               <ul className="pco-list">
                 {data.activity.map((a, i) => (
                   <li key={i}>
-                    {human(a.action)} · {human(a.resourceType)}
-                    <small>{date(a.createdAt)} IST</small>
+                    {t(human(a.action))} · {t(human(a.resourceType))}
+                    <small>{date(a.createdAt, locale)} IST</small>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p>No recent generic activity.</p>
+              <p>{t("No recent generic activity.")}</p>
             )}
           </section>
         </>
