@@ -62,6 +62,10 @@ test("owner-only actual Gujarati, accessibility, timezone and bounded fictional 
   };
   for (const bad of [
     { ...body, address: { ...body.address, pin: "411000" } },
+    { ...body, address: { ...body.address, pin: "४११०००" } },
+    { ...body, address: { ...body.address, pin: "૩૮૦૦૦A" } },
+    { ...body, address: { ...body.address, pin: "３８００００" } },
+    { ...body, address: { ...body.address, pin: "૦૮૦૦૦૦" } },
     { ...body, address: { ...body.address, state: "Maharashtra" } },
     { ...body, address: { ...body.address, street: "private" } },
     { ...body, timezone: "Other" },
@@ -70,6 +74,17 @@ test("owner-only actual Gujarati, accessibility, timezone and bounded fictional 
       (await owner.patch(prefs).set("Origin", origin).send(bad)).status,
       400,
     );
+  for (const pin of ["३८००००", "૩૮૦૦૦૦", "3८૦०૦0"]) {
+    const native = await owner
+      .patch(prefs)
+      .set("Origin", origin)
+      .send({
+        ...body,
+        address: { ...body.address, pin },
+      });
+    assert.equal(native.status, 200);
+    assert.equal(native.body.data.address.pin, "380000");
+  }
   const saved = await owner.patch(prefs).set("Origin", origin).send(body);
   assert.equal(saved.status, 200);
   assert.deepEqual((await owner.get(prefs)).body.data, {

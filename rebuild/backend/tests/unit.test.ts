@@ -567,3 +567,20 @@ test("isolated queue policy accepts only bounded, payload-free local job IDs", (
   ])
     assert.equal(validJob(job, now), false);
 });
+
+import { trainingPin } from "../src/patients/training-pin.js";
+test("localized synthetic PIN syntax normalizes canonical storage and rejects confusables", () => {
+  for (const pin of ["380000", "३८००००", "૩૮૦૦૦૦", "3८૦०૦0"]) {
+    assert.equal(trainingPin.parse(pin), "380000");
+  }
+  for (const pin of [
+    "૦૮૦૦૦૦",
+    "３８００００",
+    "૩૮૦૦૦A",
+    " 380000",
+    "3800000",
+    380000,
+  ]) {
+    assert.equal(trainingPin.safeParse(pin).success, false);
+  }
+});
