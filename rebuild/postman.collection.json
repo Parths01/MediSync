@@ -2,7 +2,7 @@
   "info": {
     "name": "MediSync — offline contract collection",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Read-only offline generation from exact checked-in API contracts. No live host, authentication data, clinical data or request execution. All base/origin variables intentionally blank. Configure only approved targets, use manually, and do not run state-changing operations in bulk. Cookie authentication uses the private local cookie jar; do not share/export cookies.\n\nopenapi.json: SHA-256 ebafa69e399ddca2addada2c16ea347f23fe1c5a9a4ffcc9e3e7c3397a28dd37\nopenapi.production.json: SHA-256 7014cf386638dcabc46a4522aa8b45efa92df3fa6b8aab2c3960b39899fabb3e\nopenapi.scheduling.json: SHA-256 bd106e7efb1372e1b45abe5478f321ff401b34a6a6dd93f94d084926ffdaf936"
+    "description": "Read-only offline generation from exact checked-in API contracts. No live host, authentication data, clinical data or request execution. All base/origin variables intentionally blank. Configure only approved targets, use manually, and do not run state-changing operations in bulk. Cookie authentication uses the private local cookie jar; do not share/export cookies.\n\nopenapi.json: SHA-256 204acd566b4f57563c9340f29bfe3c216f1c0b4a0b446d0920bb15bcaf1f40c7\nopenapi.production.json: SHA-256 7014cf386638dcabc46a4522aa8b45efa92df3fa6b8aab2c3960b39899fabb3e\nopenapi.scheduling.json: SHA-256 bd106e7efb1372e1b45abe5478f321ff401b34a6a6dd93f94d084926ffdaf936"
   },
   "variable": [
     {
@@ -17886,6 +17886,81 @@
                 }
               },
               "response": []
+            },
+            {
+              "name": "GET /api/v1/demo-patient-demographics/identity",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-patient-demographics/identity",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-patient-demographics",
+                    "identity"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — GET /api/v1/demo-patient-demographics/identity\n\nGET /api/v1/demo-patient-demographics/identity\n\nActive authenticated synthetic patient owner only; unavailable in production. Strict empty query. Private fictional alias, editable valid calendar birth date, non-dialable training contact, illustrative portrait choice and structured fictional history event/date. No real identity, uploaded image, clinical data, clinical authority or contact delivery. No-store response.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here."
+              },
+              "response": []
+            },
+            {
+              "name": "PATCH /api/v1/demo-patient-demographics/identity",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/demo-patient-demographics/identity",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "demo-patient-demographics",
+                    "identity"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — PATCH /api/v1/demo-patient-demographics/identity\n\nPATCH /api/v1/demo-patient-demographics/identity\n\nActive authenticated synthetic patient owner only; unavailable in production. Strict empty query. Private fictional alias, editable valid calendar birth date, non-dialable training contact, illustrative portrait choice and structured fictional history event/date. No real identity, uploaded image, clinical data, clinical authority or contact delivery. No-store response. Explicit confirmedTraining:true and full object replacement. Null clears fields; history date and event must both be present or both null, and history cannot precede birth date.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nRequired JSON fields have null placeholders; replace with contract-appropriate values before use. Optional fields are omitted. Do not run a mutation just because a body is present.\n\nBody schema fields:\nalias (required) — schema-defined\nbirthDate (required) — schema-defined\nphone (required) — schema-defined\nportrait (required) — schema-defined\nhistoryEvent (required) — schema-defined\nhistoryDate (required) — schema-defined\nconfirmedTraining (required) — schema-defined",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"alias\": null,\n  \"birthDate\": null,\n  \"phone\": null,\n  \"portrait\": null,\n  \"historyEvent\": null,\n  \"historyDate\": null,\n  \"confirmedTraining\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
             }
           ]
         },
@@ -18056,37 +18131,6 @@
                   "variable": []
                 },
                 "description": "Source: openapi.json — PATCH /api/v1/patient/profile\n\nRetired PATCH /api/v1/patient/profile\n\nDevelopment-only notice. No old ID, session, data, or write is forwarded. Successor: PATCH /api/v1/patients/profile.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: header Origin (required) — string"
-              },
-              "response": []
-            },
-            {
-              "name": "GET /api/v1/patient/appointments",
-              "request": {
-                "method": "GET",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "*/*"
-                  }
-                ],
-                "auth": {
-                  "type": "noauth"
-                },
-                "url": {
-                  "raw": "{{demoBaseUrl}}/api/v1/patient/appointments",
-                  "host": [
-                    "{{demoBaseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "v1",
-                    "patient",
-                    "appointments"
-                  ],
-                  "query": [],
-                  "variable": []
-                },
-                "description": "Source: openapi.json — GET /api/v1/patient/appointments\n\nRetired GET /api/v1/patient/appointments\n\nDevelopment-only notice. No old ID, session, data, or write is forwarded. Successor: GET /api/v1/appointments.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here."
               },
               "response": []
             },
@@ -18420,6 +18464,50 @@
         {
           "name": "Canonical operations",
           "item": [
+            {
+              "name": "GET /api/v1/patient/appointments",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/patient/appointments",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "patient",
+                    "appointments"
+                  ],
+                  "query": [
+                    {
+                      "key": "limit",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured). Maximum records; canonical positive decimal 1–100, default 50. string"
+                    },
+                    {
+                      "key": "offset",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured). Skip count; canonical decimal 0–999999, default 0. string"
+                    }
+                  ],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — GET /api/v1/patient/appointments\n\nGET /api/v1/patient/appointments\n\nRead-only compatibility limited to authenticated synthetic patient owners in development/test with ENABLE_DEMO_DATA, exact approved P4 import checksum and mapped source IDs. Never current database ID fallback, private reason/contact, real clinical data, or write. Unsupported query shapes receive a retired-route notice 410 before authentication. The current API remains the successor.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: query limit (optional) — string\nquery offset (optional) — string"
+              },
+              "response": []
+            },
             {
               "name": "GET /api/v1/departments",
               "request": {
@@ -20165,6 +20253,341 @@
                   "variable": []
                 },
                 "description": "Source: openapi.json — GET /api/v1/lab-tests/page\n\nGET /api/v1/lab-tests/page\n\nSynthetic catalogued lab-tests metadata only, excludes real providers/items and restricted medicines. No clinical advice, dosing, prices or actual availability.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: query page (optional) — integer\nquery limit (optional) — integer\nquery q (optional) — string\nquery status (optional) — string; allowed: all, CATALOGUED\nquery sort (optional) — string; allowed: recent, oldest, title\nquery category (optional) — string\nquery labId (optional) — integer"
+              },
+              "response": []
+            },
+            {
+              "name": "GET /api/v1/orders/page",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/orders/page",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "orders",
+                    "page"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  integer"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  integer"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string; allowed: recent, oldest, title"
+                    },
+                    {
+                      "key": "q",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string"
+                    },
+                    {
+                      "key": "status",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string; allowed: all, REQUESTED, REVIEWED, DECLINED, CANCELLED"
+                    },
+                    {
+                      "key": "organizationId",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  integer"
+                    }
+                  ],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — GET /api/v1/orders/page\n\nGET /api/v1/orders/page\n\nAuthenticated owner or pharmacy-member paginated synthetic request metadata; no real dispensing or payment.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: query page (optional) — integer\nquery limit (optional) — integer\nquery sort (optional) — string; allowed: recent, oldest, title\nquery q (optional) — string\nquery status (optional) — string; allowed: all, REQUESTED, REVIEWED, DECLINED, CANCELLED\nquery organizationId (optional) — integer"
+              },
+              "response": []
+            },
+            {
+              "name": "GET /api/v1/lab-bookings/page",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/lab-bookings/page",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "lab-bookings",
+                    "page"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  integer"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  integer"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string; allowed: recent, oldest, title"
+                    },
+                    {
+                      "key": "q",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string"
+                    },
+                    {
+                      "key": "status",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string; allowed: all, REQUESTED, REVIEWED, DECLINED, CANCELLED"
+                    },
+                    {
+                      "key": "organizationId",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  integer"
+                    }
+                  ],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — GET /api/v1/lab-bookings/page\n\nGET /api/v1/lab-bookings/page\n\nAuthenticated owner or laboratory-member paginated synthetic request metadata; no actual tests or clinical claims.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: query page (optional) — integer\nquery limit (optional) — integer\nquery sort (optional) — string; allowed: recent, oldest, title\nquery q (optional) — string\nquery status (optional) — string; allowed: all, REQUESTED, REVIEWED, DECLINED, CANCELLED\nquery organizationId (optional) — integer"
+              },
+              "response": []
+            },
+            {
+              "name": "GET /api/v1/insurance/page",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/insurance/page",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "insurance",
+                    "page"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  integer"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  integer"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string; allowed: recent, oldest, title"
+                    },
+                    {
+                      "key": "q",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string"
+                    },
+                    {
+                      "key": "status",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string; allowed: all, REQUESTED, REVIEWED, DECLINED, CANCELLED"
+                    },
+                    {
+                      "key": "organizationId",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  integer"
+                    }
+                  ],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — GET /api/v1/insurance/page\n\nGET /api/v1/insurance/page\n\nAuthenticated owner or insurer-member paginated synthetic request metadata; excludes private policy references and descriptions.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: query page (optional) — integer\nquery limit (optional) — integer\nquery sort (optional) — string; allowed: recent, oldest, title\nquery q (optional) — string\nquery status (optional) — string; allowed: all, REQUESTED, REVIEWED, DECLINED, CANCELLED\nquery organizationId (optional) — integer"
+              },
+              "response": []
+            },
+            {
+              "name": "GET /api/v1/orders/{id}/history",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/orders/:id/history",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "orders",
+                    ":id",
+                    "history"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  integer"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  integer"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string; allowed: recent, oldest, title"
+                    },
+                    {
+                      "key": "q",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string"
+                    },
+                    {
+                      "key": "status",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string; allowed: all, REQUESTED, REVIEWED, DECLINED, CANCELLED"
+                    }
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "",
+                      "description": "Required; fill a synthetic or explicitly authorized reference. integer"
+                    }
+                  ]
+                },
+                "description": "Source: openapi.json — GET /api/v1/orders/{id}/history\n\nGET /api/v1/orders/{id}/history\n\nOwner or pharmacy-member immutable synthetic request status receipts recorded since migration 065; historical events are never invented.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: path id (required) — integer\nquery page (optional) — integer\nquery limit (optional) — integer\nquery sort (optional) — string; allowed: recent, oldest, title\nquery q (optional) — string\nquery status (optional) — string; allowed: all, REQUESTED, REVIEWED, DECLINED, CANCELLED"
+              },
+              "response": []
+            },
+            {
+              "name": "GET /api/v1/data-imports/sources",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": {
+                  "raw": "{{demoBaseUrl}}/api/v1/data-imports/sources",
+                  "host": [
+                    "{{demoBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "data-imports",
+                    "sources"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  integer"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  integer"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string; allowed: recent, oldest, title"
+                    },
+                    {
+                      "key": "q",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string"
+                    },
+                    {
+                      "key": "status",
+                      "value": "",
+                      "disabled": true,
+                      "description": "Optional (disabled until configured).  string; allowed: all, LOCAL_FICTIONAL_GENERATOR"
+                    }
+                  ],
+                  "variable": []
+                },
+                "description": "Source: openapi.json — GET /api/v1/data-imports/sources\n\nGET /api/v1/data-imports/sources\n\nSynthetic administrator paginated local generator provenance and import counts; no external source or path.\n\nOffline reference only. Fill variables and body manually, authorize any state change, and never use real patient data. For cookie sessions, rely on Postman's local cookie jar; no tokens or passwords are saved here.\n\nParameters: query page (optional) — integer\nquery limit (optional) — integer\nquery sort (optional) — string; allowed: recent, oldest, title\nquery q (optional) — string\nquery status (optional) — string; allowed: all, LOCAL_FICTIONAL_GENERATOR"
               },
               "response": []
             }

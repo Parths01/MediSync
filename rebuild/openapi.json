@@ -59065,17 +59065,206 @@
     },
     "/api/v1/patient/appointments": {
       "get": {
-        "operationId": "get_api_v1_patient_appointments_retired",
+        "operationId": "get_api_v1_legacy_mapped_patient_appointments",
+        "summary": "GET /api/v1/patient/appointments",
         "tags": [
-          "Retired legacy routes"
+          "Canonical operations"
         ],
-        "summary": "Retired GET /api/v1/patient/appointments",
-        "description": "Development-only notice. No old ID, session, data, or write is forwarded. Successor: GET /api/v1/appointments.",
         "deprecated": true,
-        "security": [],
+        "description": "Read-only compatibility limited to authenticated synthetic patient owners in development/test with ENABLE_DEMO_DATA, exact approved P4 import checksum and mapped source IDs. Never current database ID fallback, private reason/contact, real clinical data, or write. Unsupported query shapes receive a retired-route notice 410 before authentication. The current API remains the successor.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Maximum records; canonical positive decimal 1–100, default 50.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:[1-9][0-9]?|100)$",
+              "default": "50"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "Skip count; canonical decimal 0–999999, default 0.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:0|[1-9][0-9]{0,5})$",
+              "default": "0"
+            }
+          }
+        ],
         "responses": {
+          "200": {
+            "description": "Raw historical-format synthetic owner list, descending appointment date then source ID, sliced by limit and offset; no real clinical activity.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "maxItems": 2,
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "appointment_id",
+                      "user_id",
+                      "doctor_id",
+                      "appointment_date",
+                      "description",
+                      "status",
+                      "assigned_by",
+                      "created_at",
+                      "doctor_name",
+                      "specialization",
+                      "doctor_contact",
+                      "patient_name"
+                    ],
+                    "properties": {
+                      "appointment_id": {
+                        "type": "integer",
+                        "enum": [
+                          1,
+                          2,
+                          3,
+                          4
+                        ],
+                        "description": "Legacy source appointment ID, never a current database ID."
+                      },
+                      "user_id": {
+                        "type": "integer",
+                        "enum": [
+                          1,
+                          2
+                        ],
+                        "description": "Authenticated owner’s legacy source patient ID."
+                      },
+                      "doctor_id": {
+                        "type": "integer",
+                        "enum": [
+                          1,
+                          2
+                        ],
+                        "description": "Exact mapped legacy source doctor ID."
+                      },
+                      "appointment_date": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "description": {
+                        "type": "null",
+                        "description": "Private reasons always redacted."
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "pending",
+                          "confirmed",
+                          "completed",
+                          "cancelled"
+                        ]
+                      },
+                      "assigned_by": {
+                        "type": "string",
+                        "enum": [
+                          "user",
+                          "admin"
+                        ],
+                        "description": "Assignment provenance from exact P4 source, not a current assignment or authorization."
+                      },
+                      "created_at": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "date-time",
+                        "description": "Current imported row creation timestamp; not historical source creation date."
+                      },
+                      "doctor_name": {
+                        "type": "string"
+                      },
+                      "specialization": {
+                        "type": "string"
+                      },
+                      "doctor_contact": {
+                        "const": "",
+                        "description": "Contact details are always omitted as an empty string."
+                      },
+                      "patient_name": {
+                        "type": "null",
+                        "description": "Patient name is always redacted."
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              }
+            },
+            "headers": {
+              "X-MediSync-Compatibility": {
+                "schema": {
+                  "const": "synthetic-import-only"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              },
+              "Link": {
+                "schema": {
+                  "const": "</api/v1/appointments>; rel=\"successor-version\""
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role or synthetic workspace denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Exact imported fictional owner mapping unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Imported mapping changed or current appointment status cannot be represented accurately in the old contract",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "410": {
-            "description": "Retired incompatible legacy API; no records or actions.",
+            "description": "Unsupported query shape, extra or repeated parameter, noncanonical numeric value, or parameter out of range; no records or actions.",
             "content": {
               "application/json": {
                 "schema": {
@@ -59089,11 +59278,16 @@
                 "schema": {
                   "type": "string"
                 }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
               }
             }
           },
-          "403": {
-            "description": "Origin or workflow denied",
+          "429": {
+            "description": "Rate limited",
             "content": {
               "application/json": {
                 "schema": {
@@ -59103,7 +59297,7 @@
             }
           },
           "503": {
-            "description": "Restricted production or unavailable",
+            "description": "Unavailable or restricted",
             "content": {
               "application/json": {
                 "schema": {
@@ -72279,6 +72473,527 @@
             }
           }
         ]
+      }
+    },
+    "/api/v1/demo-patient-demographics/identity": {
+      "get": {
+        "operationId": "get_api_v1_demo_patient_demographics_identity",
+        "tags": [
+          "Synthetic Patient Demographics"
+        ],
+        "summary": "GET /api/v1/demo-patient-demographics/identity",
+        "description": "Active authenticated synthetic patient owner only; unavailable in production. Strict empty query. Private fictional alias, editable valid calendar birth date, non-dialable training contact, illustrative portrait choice and structured fictional history event/date. No real identity, uploaded image, clinical data, clinical authority or contact delivery. No-store response.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "alias": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^Demo Patient [A-Z0-9]{1,12}$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "birthDate": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date",
+                              "description": "Valid calendar date from 1900-01-01 through current UTC date"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "phone": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^DEMO-000-[0-9]{4}$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "portrait": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "coral",
+                                "ocean",
+                                "forest"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "historyEvent": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "TRAINING_VISIT",
+                                "TRAINING_PROCEDURE",
+                                "TRAINING_REVIEW"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "historyDate": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date",
+                              "description": "Valid calendar date from 1900-01-01 through current UTC date"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "updatedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "alias",
+                        "birthDate",
+                        "phone",
+                        "portrait",
+                        "historyEvent",
+                        "historyDate",
+                        "updatedAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or not owned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "patch_api_v1_demo_patient_demographics_identity",
+        "tags": [
+          "Synthetic Patient Demographics"
+        ],
+        "summary": "PATCH /api/v1/demo-patient-demographics/identity",
+        "description": "Active authenticated synthetic patient owner only; unavailable in production. Strict empty query. Private fictional alias, editable valid calendar birth date, non-dialable training contact, illustrative portrait choice and structured fictional history event/date. No real identity, uploaded image, clinical data, clinical authority or contact delivery. No-store response. Explicit confirmedTraining:true and full object replacement. Null clears fields; history date and event must both be present or both null, and history cannot precede birth date.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "alias": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^Demo Patient [A-Z0-9]{1,12}$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "birthDate": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date",
+                              "description": "Valid calendar date from 1900-01-01 through current UTC date"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "phone": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^DEMO-000-[0-9]{4}$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "portrait": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "coral",
+                                "ocean",
+                                "forest"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "historyEvent": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "TRAINING_VISIT",
+                                "TRAINING_PROCEDURE",
+                                "TRAINING_REVIEW"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "historyDate": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date",
+                              "description": "Valid calendar date from 1900-01-01 through current UTC date"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "updatedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "alias",
+                        "birthDate",
+                        "phone",
+                        "portrait",
+                        "historyEvent",
+                        "historyDate",
+                        "updatedAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or supplied credentials invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin, role, or workflow gate denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found or not owned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable or required integration absent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "alias": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^Demo Patient [A-Z0-9]{1,12}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "birthDate": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date",
+                        "description": "Valid calendar date from 1900-01-01 through current UTC date"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "phone": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^DEMO-000-[0-9]{4}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "portrait": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "coral",
+                          "ocean",
+                          "forest"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "historyEvent": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "TRAINING_VISIT",
+                          "TRAINING_PROCEDURE",
+                          "TRAINING_REVIEW"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "historyDate": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date",
+                        "description": "Valid calendar date from 1900-01-01 through current UTC date"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "confirmedTraining": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "alias",
+                  "birthDate",
+                  "phone",
+                  "portrait",
+                  "historyEvent",
+                  "historyDate",
+                  "confirmedTraining"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
       }
     }
   },
