@@ -1,5 +1,4 @@
-import { runAutomaticEventBatch } from "../messaging/demo-event-delivery.js";
-import { Queue, Worker, UnrecoverableError, type Job } from "bullmq";
+import { Queue, Worker, UnrecoverableError } from "bullmq";
 import { Redis } from "ioredis";
 import { Router } from "express";
 import { z } from "zod";
@@ -8,22 +7,17 @@ import { pool, rows } from "../db/database.js";
 import { current, requireAuth } from "../accounts/auth.js";
 import { fail, send } from "../http/errors.js";
 import {
-  noEffects,
   runTrackedLocalJob,
   type LocalJob,
 } from "./demo-local-job-controls.js";
-import { deliverDueReminders } from "../messaging/inapp-delivery.js";
-import { publishDueArticles } from "../content/editorial-extended.js";
-const jobs = [
-  "reminder_delivery",
-  "article_publication",
-  "event_delivery",
-] as const;
+import {
+  createDemoQueueWork,
+  type LocalWork,
+} from "../workers/demo-queue-work.js";
+import { jobs, minuteNow, validJob } from "./local-job-policy.js";
 const queueName = "local-demo-jobs";
 const prefix = config.DB_NAME + "-queue";
 const heartbeatKey = prefix + "-worker-heartbeat";
-const minuteNow = () => Math.floor(Date.now() / 60000);
-const known = (name: string): name is LocalJob => jobs.some((x) => x === name);
 const opts = {
   attempts: 3,
   backoff: { type: "exponential", delay: 1000 },
@@ -140,45 +134,6 @@ demoQueueStatusRouter.get("/", async (req, res) => {
     "Local queue evidence; failed retention capped at 1000 with 24-hour lazy age pruning, no external delivery",
   );
 });
-type JobResult = {
-  processedCount: number;
-  createdCount: number;
-  publishedCount: number;
-  cancelledCount: number;
-};
-type LocalWork = (name: LocalJob) => Promise<JobResult>;
-let cursor = 0;
-async function actualWork(name: LocalJob): Promise<JobResult> {
-  if (name === "event_delivery") return runAutomaticEventBatch();
-  if (name === "article_publication")
-    return { ...noEffects(), ...(await publishDueArticles()) };
-  const batch = await rows<{ id: number }>(
-    pool,
-    "SELECT u.id FROM users u JOIN demo_notification_delivery_preferences p ON p.user_id=u.id WHERE u.id>? AND u.role='patient' AND u.is_demo=TRUE AND u.is_active=TRUE AND p.reminder_delivery=TRUE ORDER BY u.id LIMIT 100",
-    [cursor],
-  );
-  let createdCount = 0;
-  for (const u of batch) {
-    createdCount += await deliverDueReminders(Number(u.id));
-    cursor = Number(u.id);
-  }
-  if (batch.length < 100) cursor = 0;
-  return { ...noEffects(), processedCount: batch.length, createdCount };
-}
-function validJob(job: Job) {
-  if (
-    !known(job.name) ||
-    typeof job.id !== "string" ||
-    !z.object({}).strict().safeParse(job.data).success ||
-    !job.id.startsWith(job.name + "-")
-  )
-    return false;
-  const raw = job.id.slice(job.name.length + 1);
-  if (!/^\d{1,12}$/.test(raw)) return false;
-  const m = Number(raw),
-    now = minuteNow();
-  return m <= now && m >= now - 1440;
-}
 async function enqueue(q: Queue, minute: number) {
   if (
     !Number.isSafeInteger(minute) ||
@@ -254,7 +209,7 @@ export async function startDemoQueueWorker(testOptions?: {
       throw Error("Local demo queue preflight failed");
     q = new Queue(queueName, { connection: redis, prefix });
     q.on("error", () => {});
-    const work = testOptions?.work ?? actualWork;
+    const work = testOptions?.work ?? createDemoQueueWork();
     w = new Worker(
       queueName,
       async (job) => {

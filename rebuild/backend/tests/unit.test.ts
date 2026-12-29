@@ -539,3 +539,31 @@ test("database rejection and account-schema ineligibility never report ready", a
     "ineligible",
   );
 });
+
+import { validJob } from "../src/jobs/local-job-policy.js";
+test("isolated queue policy accepts only bounded, payload-free local job IDs", () => {
+  const now = 123456;
+  assert.equal(
+    validJob(
+      { name: "event_delivery", id: "event_delivery-123456", data: {} },
+      now,
+    ),
+    true,
+  );
+  assert.equal(
+    validJob(
+      { name: "reminder_delivery", id: "reminder_delivery-122016", data: {} },
+      now,
+    ),
+    true,
+  );
+  for (const job of [
+    { name: "event_delivery", id: "event_delivery-123457", data: {} },
+    { name: "reminder_delivery", id: "reminder_delivery-122015", data: {} },
+    { name: "event_delivery", id: "event_delivery-123456", data: { owner: 7 } },
+    { name: "event_delivery", id: "article_publication-123456", data: {} },
+    { name: "event_delivery", id: "event_delivery-01x", data: {} },
+    { name: "external_dispatch", id: "external_dispatch-123456", data: {} },
+  ])
+    assert.equal(validJob(job, now), false);
+});
