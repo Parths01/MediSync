@@ -2,6 +2,7 @@ node_modules/
 dist/
 .env
 .env.*
+!.env.client.example
 !.env.example
 !.env.production.example
 *.tsbuildinfo

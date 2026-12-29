@@ -2,6 +2,23 @@
 
 MediSync is a healthcare coordination portfolio app built with React, Vite, Express, TypeScript and MySQL. The local demo uses fictional patients, providers and appointments. The restricted deployment supports account access and opt-in nonclinical scheduling.
 
+## Client installation (non-demo)
+
+For an approved client environment, use the production image and `rebuild/compose.client.yaml`. This is a separate, non-demo application profile supporting reviewed user accounts and administrative appointment scheduling; the application refuses synthetic data and unapproved clinical integrations. It is not a certified medical platform.
+
+Before running the client configuration, the client operator must approve the deployment scope, provide an empty dedicated `medisync_production` MySQL schema, its certificate-matched DNS host and trusted CA, the least-privilege `medisync_schedule_app` principal, verified accounts, an exact HTTPS origin and TLS certificates, and private secret mounts. Follow the reviewed [database provisioning reference](https://github.com/Parths01/MediSync/blob/a0effebf21fc437be7fbe2d3d0947acc9e7424fa/docs/production-deployment.md), using the restricted scheduling profile and its exact grants; the application startup validates schema, ledger, TLS, grants and absence of demo accounts. Never seed the production schema.
+
+Copy `rebuild/.env.client.example` to a private configuration file outside the repository, supply the real client settings, and set `MEDISYNC_CLIENT_SCHEDULING_APPROVAL=APPROVED_NONCLINICAL_SCHEDULING` only after the client's independent operator review. Place the six required mounted files (`https-cert.pem`, `https-key.pem`, `mysql-ca.pem`, `db-password`, `access-secret`, `refresh-secret`) in the approved secret directory with appropriate owner permissions for runtime UID 1000. Do not include these files in Git or share them in chat.
+
+From `rebuild/`, validate the Compose template and build it on the approved host:
+
+```sh
+docker compose --env-file /approved/client.env -f compose.client.yaml config --quiet
+docker compose --env-file /approved/client.env -f compose.client.yaml up --build -d
+```
+
+It exposes HTTPS only on the host loopback port 5443. The client's approved ingress must preserve its reviewed HTTPS origin; do not expose the container or database publicly. Check `/health/ready` with the client CA and verify the capability status and reviewed accounts before allowing access. The starter configuration deliberately does not enable real payments, prescriptions, clinical records, laboratory reports, pharmacy dispensing, telemedicine or emergency dispatch. Those modules require separate engineering, provider credential verification, privacy, clinical and legal approvals, as well as authorized service credentials.
+
 ## Run the local demo
 
 Use Node.js 24, npm, Bash, OpenSSL and a local Docker daemon. From the repository root, initialize the demo once. Setup creates a private MySQL 8.4 database on loopback port 3308 and generates credentials in `rebuild/.sample-local/`.

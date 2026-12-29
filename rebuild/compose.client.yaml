@@ -1,0 +1,55 @@
+# Non-demo client deployment template. Requires an independently approved
+# external TLS MySQL server, real reviewed accounts, and mounted secrets.
+# No sample data, automatic seeding, or clinical service activation.
+services:
+  medisync-client:
+    image: medisync-client:reviewed
+    build:
+      context: .
+      dockerfile: docker/production.Dockerfile
+    user: '1000:1000'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: [/tmp]
+    ports:
+      - '127.0.0.1:5443:5443'
+    volumes:
+      - type: bind
+        source: ${MEDISYNC_CLIENT_SECRET_DIR:?Supply an approved private secret directory outside Git}
+        target: /run/medisync
+        read_only: true
+        bind:
+          create_host_path: false
+    environment:
+      NODE_ENV: production
+      PRODUCTION_PROFILE: restricted_scheduling
+      PRODUCTION_SCHEDULING_ACK: ${MEDISYNC_CLIENT_SCHEDULING_APPROVAL:?Client operator must approve nonclinical scheduling after privacy review}
+      PRODUCTION_SINGLE_INSTANCE: 'true'
+      PRODUCTION_PRIVATE_CONTAINER: 'true'
+      BIND_HOST: '0.0.0.0'
+      PORT: '5443'
+      CLIENT_URL: ${MEDISYNC_CLIENT_ORIGIN:?Supply the reviewed exact HTTPS origin}
+      HTTPS_CERT_PATH: /run/medisync/https-cert.pem
+      HTTPS_KEY_PATH: /run/medisync/https-key.pem
+      DB_HOST: ${MEDISYNC_CLIENT_DB_HOST:?Supply the certificate-matched approved MySQL DNS host}
+      DB_PORT: ${MEDISYNC_CLIENT_DB_PORT:-3306}
+      DB_NAME: medisync_production
+      DB_USER: medisync_schedule_app
+      DB_TLS_CA_PATH: /run/medisync/mysql-ca.pem
+      DB_PASSWORD_FILE: /run/medisync/db-password
+      JWT_ACCESS_SECRET_FILE: /run/medisync/access-secret
+      JWT_REFRESH_SECRET_FILE: /run/medisync/refresh-secret
+      ENABLE_DEMO_DATA: 'false'
+      ENABLE_DEMO_TOTP: 'false'
+      ENABLE_DEMO_SMTP: 'false'
+      ENABLE_DEMO_QUEUE: 'false'
+      ENABLE_DEMO_REALTIME: 'false'
+      ENABLE_DEMO_WEBRTC: 'false'
+      ENABLE_DEMO_LOCAL_REMINDER_DELIVERY: 'false'
+      ENABLE_DEMO_LOCAL_ARTICLE_PUBLICATION: 'false'
+      ENABLE_GEMINI_PLATFORM_HELP: 'false'
+      ENABLE_AI: 'false'
+      ENABLE_PAYMENTS: 'false'
+      ENABLE_SMS: 'false'
+      ENABLE_WHATSAPP: 'false'
