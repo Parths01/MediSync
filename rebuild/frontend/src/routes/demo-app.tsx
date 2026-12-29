@@ -141,6 +141,11 @@ const CanonicalMetadataTools = lazyPanel(() =>
     (x) => x.CanonicalMetadataTools,
   ),
 );
+const CanonicalWorkloadTools = lazyPanel(() =>
+  import("../features/organizations/canonical-workload-tools").then(
+    (x) => x.CanonicalWorkloadTools,
+  ),
+);
 const BloodBankRehearsalTools = lazyPanel(() =>
   import("../features/organizations/blood-bank-rehearsal-tools").then(
     (x) => x.BloodBankRehearsalTools,
@@ -2655,6 +2660,13 @@ function Overview() {
             api={api}
           />
         )}
+      {user?.isDemo && (
+        <CanonicalWorkloadTools
+          key={"canonical-workload:" + user.id}
+          role={user.role}
+          api={api}
+        />
+      )}
       <section className="panel service-status">
         <h2>{t("Service availability")}</h2>
         <p>
