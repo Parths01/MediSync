@@ -362,6 +362,11 @@ demoPharmacyShopping.post("/checkout", async (req, res) => {
         "INSERT INTO demo_pharmacy_checkout_items(checkout_id,request_id,illustrative_unit_paise) VALUES(?,?,?)",
         [c.insertId, r.insertId, UNIT],
       );
+      await execute(
+        tx,
+        "INSERT INTO demo_pharmacy_request_history(request_id,actor_id,status) VALUES(?,?,'REQUESTED')",
+        [r.insertId, u.id],
+      );
       await audit(tx, u, "create", "pharmacy_request", r.insertId);
     }
     await execute(tx, "DELETE FROM demo_pharmacy_cart WHERE patient_id=?", [

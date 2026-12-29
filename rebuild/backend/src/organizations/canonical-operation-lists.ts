@@ -216,3 +216,21 @@ canonicalDataImports.get("/", async (req, res) => {
   });
   send(res, data);
 });
+
+canonicalDataImports.get("/sources", async (req, res) => {
+  const u = current(req, "super_admin");
+  demo(u);
+  const q = listQuery.strict().parse(req.query);
+  allowed(q, ["LOCAL_FICTIONAL_GENERATOR"]);
+  const data = await transaction(async (tx) => {
+    await active(tx, u);
+    return scopedPage(
+      tx,
+      "SELECT s.source_id AS id,s.source_id AS title,s.source_kind AS status,s.registered_at AS observedAt,s.permission_scope AS permissionScope,(SELECT COUNT(*) FROM demo_expanded_dataset_runs r WHERE r.source_id=s.source_id) AS importCount FROM demo_local_dataset_sources s",
+      [],
+      q,
+      core + ",x.permissionScope,x.importCount",
+    );
+  });
+  send(res, data);
+});
