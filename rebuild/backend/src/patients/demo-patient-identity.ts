@@ -4,6 +4,12 @@ import { current, type AuthRequest } from "../accounts/auth.js";
 import { rows, execute, transaction, type Sql } from "../db/database.js";
 import { fail, send } from "../http/errors.js";
 import { Router } from "express";
+import {
+  portraitInput,
+  portraitImage,
+  recipeSchema,
+  type Recipe,
+} from "./demo-patient-portrait.js";
 
 const date = z
   .string()
@@ -132,6 +138,60 @@ router.patch("/", async (req, res) => {
       return view(tx, u.id);
     }),
     "Synthetic profile saved",
+  );
+});
+async function viewPortrait(tx: Sql, id: number) {
+  const [row] = await rows<{
+    theme: Recipe["theme"] | null;
+    style: Recipe["style"] | null;
+    accent: Recipe["accent"] | null;
+  }>(
+    tx,
+    "SELECT portrait_theme AS theme,portrait_style AS style,portrait_accent AS accent FROM demo_patient_identity WHERE patient_id=?",
+    [id],
+  );
+  const recipe = row?.theme ? recipeSchema.parse(row) : null;
+  return { recipe, imageDataUri: recipe ? portraitImage(recipe) : null };
+}
+router.get("/portrait", async (req, res) => {
+  const u = actor(req);
+  z.object({}).strict().parse(req.query);
+  res.set("Cache-Control", "no-store");
+  send(
+    res,
+    await transaction(async (tx) => {
+      await lock(tx, u.id, false);
+      return viewPortrait(tx, u.id);
+    }),
+  );
+});
+router.patch("/portrait", async (req, res) => {
+  const u = actor(req);
+  const { recipe } = portraitInput.parse(req.body);
+  z.object({}).strict().parse(req.query);
+  res.set("Cache-Control", "no-store");
+  send(
+    res,
+    await transaction(async (tx) => {
+      await lock(tx, u.id, true);
+      await execute(
+        tx,
+        "INSERT INTO demo_patient_identity(patient_id,portrait_theme,portrait_style,portrait_accent) VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE portrait_theme=VALUES(portrait_theme),portrait_style=VALUES(portrait_style),portrait_accent=VALUES(portrait_accent)",
+        [
+          u.id,
+          recipe?.theme ?? null,
+          recipe?.style ?? null,
+          recipe?.accent ?? null,
+        ],
+      );
+      await execute(
+        tx,
+        "INSERT INTO audit_logs(actor_id,action,resource_type,resource_id) VALUES(?,'update','demo_patient_portrait',?)",
+        [u.id, String(u.id)],
+      );
+      return viewPortrait(tx, u.id);
+    }),
+    "Synthetic portrait saved",
   );
 });
 export const demoPatientIdentity = router;

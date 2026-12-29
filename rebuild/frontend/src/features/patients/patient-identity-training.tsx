@@ -1,3 +1,4 @@
+import { PatientPortraitTraining } from "./patient-portrait-training";
 import { useEffect, useRef, useState } from "react";
 import { useLocale } from "../../i18n/locale-tools";
 import { identityText } from "../../i18n/patient-identity-locale";
@@ -247,6 +248,7 @@ export function PatientIdentityTraining({ api }: { api: Api }) {
           </button>
         </form>
       )}
+      <PatientPortraitTraining api={api} />
     </section>
   );
 }
