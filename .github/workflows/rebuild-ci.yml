@@ -163,6 +163,7 @@ jobs:
             frontend/tests/patient-demographic-training.spec.ts
             frontend/tests/patient-identity-training.spec.ts
             frontend/tests/patient-portrait-training.spec.ts
+            frontend/tests/patient-overview-localization.spec.ts
             frontend/tests/patient-extended.spec.ts
             frontend/tests/patient-preferences.spec.ts
             frontend/tests/profile-extended.spec.ts
@@ -405,11 +406,10 @@ jobs:
           set -a
           source .sample-local/runtime.env
           set +a
-          node --env-file=.sample-local/runtime.env --import tsx backend/src/server.ts > /tmp/medisync-sample-api.log 2>&1 &
-          api_pid=$!
-          (cd frontend && exec node ../node_modules/vite/bin/vite.js --host 127.0.0.1 --strictPort) > /tmp/medisync-sample-web.log 2>&1 &
-          web_pid=$!
-          trap 'kill "$api_pid" "$web_pid" 2>/dev/null || true; wait "$api_pid" "$web_pid" 2>/dev/null || true' EXIT
+          bash scripts/run-sample-demo.sh --check
+          bash scripts/run-sample-demo.sh > /tmp/medisync-sample-launcher.log 2>&1 &
+          launcher_pid=$!
+          trap 'kill "$launcher_pid" 2>/dev/null || true; wait "$launcher_pid" 2>/dev/null || true' EXIT
           for i in {1..40}; do
             if curl -fsS http://127.0.0.1:5000/health/ready >/dev/null && curl -fsS http://localhost:5173 >/dev/null; then break; fi
             sleep 1
