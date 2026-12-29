@@ -160,6 +160,7 @@ jobs:
             frontend/tests/public-training-directory.spec.ts
             frontend/tests/patient-comprehensive-overview.spec.ts
             frontend/tests/patient-demographic-training.spec.ts
+            frontend/tests/patient-identity-training.spec.ts
             frontend/tests/patient-extended.spec.ts
             frontend/tests/patient-preferences.spec.ts
             frontend/tests/profile-extended.spec.ts
