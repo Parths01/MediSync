@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
+import { trainingPin } from "./training-pin.js";
 import { config } from "../config/config.js";
 import { current, requireAuth, type AuthRequest } from "../accounts/auth.js";
 import { execute, rows, transaction, type Sql } from "../db/database.js";
@@ -26,7 +27,7 @@ const body = z
       .object({
         city: z.string().min(1).max(32),
         state: z.string().min(1).max(32),
-        pin: z.string().regex(/^[1-9][0-9]{5}$/),
+        pin: trainingPin,
       })
       .strict()
       .nullable(),

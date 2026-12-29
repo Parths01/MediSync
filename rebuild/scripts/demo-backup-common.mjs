@@ -24,6 +24,9 @@ import { parseDatasetJson } from "./dataset-schema.mjs";
 
 export const MAX_BYTES = 16 * 1024 * 1024;
 export const MAX_TOTAL_ROWS = 20_000;
+// P40 reviewed migrations contain 151 non-omitted base tables. Review this
+// bound explicitly when the schema grows; restore still verifies the exact schema.
+const MAX_MANIFEST_TABLES = 151;
 const MAX_TABLE_ROWS = 5_000;
 const MAX_CELL_BYTES = 131072;
 const MAGIC = Buffer.from("MEDISYNC-DEMO-BACKUP-V1\n");
@@ -226,7 +229,7 @@ export function validateManifest(p) {
       Object.keys(p.omitted).length <= 100 &&
       Array.isArray(p.tables) &&
       p.tables.length > 0 &&
-      p.tables.length <= 150,
+      p.tables.length <= MAX_MANIFEST_TABLES,
     "MANIFEST_SHAPE_INVALID",
   );
   const migrationNames = new Set();

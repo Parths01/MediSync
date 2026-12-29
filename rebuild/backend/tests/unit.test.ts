@@ -539,3 +539,48 @@ test("database rejection and account-schema ineligibility never report ready", a
     "ineligible",
   );
 });
+
+import { validJob } from "../src/jobs/local-job-policy.js";
+test("isolated queue policy accepts only bounded, payload-free local job IDs", () => {
+  const now = 123456;
+  assert.equal(
+    validJob(
+      { name: "event_delivery", id: "event_delivery-123456", data: {} },
+      now,
+    ),
+    true,
+  );
+  assert.equal(
+    validJob(
+      { name: "reminder_delivery", id: "reminder_delivery-122016", data: {} },
+      now,
+    ),
+    true,
+  );
+  for (const job of [
+    { name: "event_delivery", id: "event_delivery-123457", data: {} },
+    { name: "reminder_delivery", id: "reminder_delivery-122015", data: {} },
+    { name: "event_delivery", id: "event_delivery-123456", data: { owner: 7 } },
+    { name: "event_delivery", id: "article_publication-123456", data: {} },
+    { name: "event_delivery", id: "event_delivery-01x", data: {} },
+    { name: "external_dispatch", id: "external_dispatch-123456", data: {} },
+  ])
+    assert.equal(validJob(job, now), false);
+});
+
+import { trainingPin } from "../src/patients/training-pin.js";
+test("localized synthetic PIN syntax normalizes canonical storage and rejects confusables", () => {
+  for (const pin of ["380000", "३८००००", "૩૮૦૦૦૦", "3८૦०૦0"]) {
+    assert.equal(trainingPin.parse(pin), "380000");
+  }
+  for (const pin of [
+    "૦૮૦૦૦૦",
+    "３８００００",
+    "૩૮૦૦૦A",
+    " 380000",
+    "3800000",
+    380000,
+  ]) {
+    assert.equal(trainingPin.safeParse(pin).success, false);
+  }
+});

@@ -429,6 +429,11 @@ selfAccount.get("/me/export", async (req, res) => {
         [u.id],
       ],
       [
+        "ownFictionalIdentity",
+        "SELECT fictional_alias AS alias,fictional_birth_date AS birthDate,fictional_phone AS phone,portrait,history_event AS historyEvent,history_date AS historyDate,updated_at AS updatedAt FROM demo_patient_identity WHERE patient_id=?",
+        [u.id],
+      ],
+      [
         "ownFictionalProviderFeeExercises",
         "SELECT e.appointment_id AS appointmentId,e.profile_revision AS profileRevision,e.fee_paise AS feePaise,e.recorded_at AS recordedAt FROM demo_provider_fee_exercises e JOIN appointments a ON a.id=e.appointment_id JOIN doctors d ON d.id=e.doctor_id WHERE d.user_id=? ORDER BY e.recorded_at,e.appointment_id",
         [u.id],
@@ -764,6 +769,11 @@ selfAccount.get("/me/export", async (req, res) => {
         [
           "passportAccessEvents",
           "SELECT a.share_id AS shareId,a.accessed_at AS accessedAt FROM passport_access_events a JOIN passport_shares p ON p.id=a.share_id WHERE p.patient_id=? ORDER BY a.id",
+          [u.id],
+        ],
+        [
+          "demoPharmacyRequestHistory",
+          "SELECT h.request_id AS requestId,h.previous_status AS previousStatus,h.status,h.created_at AS createdAt FROM demo_pharmacy_request_history h JOIN pharmacy_requests r ON r.id=h.request_id WHERE r.patient_id=? AND r.is_demo=TRUE ORDER BY h.id",
           [u.id],
         ],
         [

@@ -1,3 +1,4 @@
+import { servicePage, pharmacyHistory } from "./demo-service-pages.js";
 import { notifyDemoEventOrLegacy } from "../messaging/demo-event-delivery.js";
 import { Router } from "express";
 import { z } from "zod";
@@ -334,6 +335,11 @@ async function changeServiceStatus(
     ]);
     await audit(tx, u.id, next.toLowerCase(), def.resource, resourceId);
     if (kind === "pharmacy") {
+      await execute(
+        tx,
+        "INSERT INTO demo_pharmacy_request_history(request_id,actor_id,previous_status,status) VALUES(?,?,?,?)",
+        [resourceId, u.id, r.status, next],
+      );
       await notifyDemoEventOrLegacy(
         tx,
         r.patientId,
@@ -352,6 +358,46 @@ async function changeServiceStatus(
     }
   });
 }
+orders.get("/page", async (req, res) =>
+  send(
+    res,
+    await servicePage(
+      current(req, "patient", "pharmacist"),
+      "pharmacy",
+      req.query,
+    ),
+  ),
+);
+orders.get("/:id/history", async (req, res) =>
+  send(
+    res,
+    await pharmacyHistory(
+      current(req, "patient", "pharmacist"),
+      id.parse(req.params.id),
+      req.query,
+    ),
+  ),
+);
+labBookings.get("/page", async (req, res) =>
+  send(
+    res,
+    await servicePage(
+      current(req, "patient", "lab_technician"),
+      "laboratory",
+      req.query,
+    ),
+  ),
+);
+insurance.get("/page", async (req, res) =>
+  send(
+    res,
+    await servicePage(
+      current(req, "patient", "insurance_manager"),
+      "insurer",
+      req.query,
+    ),
+  ),
+);
 orders.get("/", async (req, res) => {
   const u = current(req, "patient", "pharmacist");
   requireDemo(u);
@@ -390,6 +436,11 @@ orders.post("/", async (req, res) => {
       tx,
       "INSERT INTO pharmacy_requests(patient_id,pharmacy_id,medicine_id,quantity) VALUES(?,?,?,?)",
       [u.id, b.pharmacyId, b.medicineId, b.quantity],
+    );
+    await execute(
+      tx,
+      "INSERT INTO demo_pharmacy_request_history(request_id,actor_id,status) VALUES(?,?,'REQUESTED')",
+      [r.insertId, u.id],
     );
     await audit(tx, u.id, "create", "pharmacy_request", r.insertId);
     await notifyDemoEventOrLegacy(

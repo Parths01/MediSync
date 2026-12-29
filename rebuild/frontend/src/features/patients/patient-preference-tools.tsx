@@ -14,6 +14,12 @@ type Values = {
 type Preferences = Values & {
   cityOptions: { city: string; state: string; pinPrefix: string }[];
 };
+// Preserve canonical ASCII PIN values while allowing native-script keyboard input.
+function normalizeTrainingPin(value: string): string {
+  return value.replace(/[०-९૦-૯]/g, (digit) =>
+    String(digit.charCodeAt(0) - (digit >= "૦" ? 0x0ae6 : 0x0966)),
+  );
+}
 const path = "/demo-patient-preferences";
 const event = "medisync:patient-preferences-changed";
 const localeNames = {
@@ -308,7 +314,7 @@ export function PatientPreferencesTools({
                 </option>
                 {saved.cityOptions.map((c) => (
                   <option key={c.city} value={c.city}>
-                    {c.city}
+                    {t(c.city)}
                   </option>
                 ))}
               </select>
@@ -318,7 +324,7 @@ export function PatientPreferencesTools({
                 <label>
                   {t("Matching fictional state")}
                   <input
-                    value={draft.address.state}
+                    value={t(draft.address.state)}
                     readOnly
                     aria-label={t("Matching fictional state")}
                   />
@@ -334,18 +340,23 @@ export function PatientPreferencesTools({
                     onChange={(e) =>
                       setDraft({
                         ...draft,
-                        address: { ...draft.address!, pin: e.target.value },
+                        address: {
+                          ...draft.address!,
+                          pin: normalizeTrainingPin(e.target.value),
+                        },
                       })
                     }
                     disabled={busy}
                     aria-label={t("Training PIN format")}
+                    aria-describedby="pp-pin-hint"
                     placeholder={(selected?.pinPrefix || "000") + "000"}
                   />
                 </label>
-                <p>
+                <p id="pp-pin-hint">
                   {t(
                     "Six digits beginning with {prefix}. This is a fictional format exercise, not address verification.",
-                  ).replace("{prefix}", selected?.pinPrefix ?? "")}
+                  ).replace("{prefix}", selected?.pinPrefix ?? "")}{" "}
+                  {t("ASCII, Devanagari and Gujarati digits are accepted.")}
                 </p>
               </>
             )}
@@ -382,7 +393,7 @@ export function PatientPreferencesTools({
               <dt>{t("Fictional regional preference")}</dt>
               <dd>
                 {saved.address
-                  ? `${saved.address.city}, ${saved.address.state}, ${saved.address.pin}`
+                  ? `${t(saved.address.city)}, ${t(saved.address.state)}, ${saved.address.pin}`
                   : t("Not configured")}
               </dd>
             </dl>

@@ -129,3 +129,60 @@ test("old availability uses actual exact imported mappings without treating sour
       await execute(pool, "DELETE FROM appointment_slots WHERE id=?", [id]);
   }
 });
+
+test("old appointment list only exposes exact imported owner mappings, with source provenance and bounded paging", async () => {
+  const secondPatient = request.agent(app);
+  const login = await secondPatient
+    .post("/api/v1/auth/login")
+    .set("Origin", config.CLIENT_URL)
+    .send({
+      email: "demo_patient_700002@demo.invalid",
+      password: process.env.DEMO_PASSWORD,
+    });
+  assert.equal(login.status, 200);
+  const path = "/api/v1/patient/appointments";
+  assert.equal((await request(app).get(path)).status, 401);
+  assert.equal((await doctor.get(path)).status, 403);
+  const first = await patient.get(path);
+  assert.equal(first.status, 200, JSON.stringify(first.body));
+  assert.equal(first.headers["cache-control"], "no-store");
+  assert.deepEqual(
+    first.body.map((x) => [
+      x.appointment_id,
+      x.user_id,
+      x.doctor_id,
+      x.status,
+      x.assigned_by,
+    ]),
+    [
+      [2, 1, 2, "confirmed", "admin"],
+      [1, 1, 1, "completed", "user"],
+    ],
+  );
+  assert.ok(
+    first.body.every(
+      (x) =>
+        x.description === null &&
+        x.doctor_contact === "" &&
+        x.patient_name === null,
+    ),
+  );
+  const second = await secondPatient.get(path);
+  assert.equal(second.status, 200);
+  assert.deepEqual(
+    second.body.map((x) => [x.appointment_id, x.user_id]),
+    [
+      [3, 2],
+      [4, 2],
+    ],
+  );
+  assert.deepEqual((await patient.get(path + "?limit=1&offset=1")).body, [
+    first.body[1],
+  ]);
+  assert.deepEqual((await patient.get(path + "?offset=2")).body, []);
+  assert.equal((await patient.get(path + "?userId=2")).status, 410);
+  assert.equal((await patient.get(path + "?limit=101")).status, 410);
+  // No old mutation can update a current appointment ID.
+  assert.equal((await patient.post(path + "/2/cancel")).status, 410);
+  assert.equal((await patient.get(path)).body[0].status, "confirmed");
+});
