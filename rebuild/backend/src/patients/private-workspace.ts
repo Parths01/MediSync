@@ -772,6 +772,11 @@ selfAccount.get("/me/export", async (req, res) => {
           [u.id],
         ],
         [
+          "demoPharmacyRequestHistory",
+          "SELECT h.request_id AS requestId,h.previous_status AS previousStatus,h.status,h.created_at AS createdAt FROM demo_pharmacy_request_history h JOIN pharmacy_requests r ON r.id=h.request_id WHERE r.patient_id=? AND r.is_demo=TRUE ORDER BY h.id",
+          [u.id],
+        ],
+        [
           "demoPharmacyRequests",
           "SELECT id,medicine_id AS medicineId,pharmacy_id AS pharmacyId,quantity,status FROM pharmacy_requests WHERE patient_id=? ORDER BY id",
           [u.id],
