@@ -5,6 +5,7 @@ export type Capabilities = {
     | "educational_demo"
     | "development";
   schedulingEnabled?: boolean;
+  clientGeminiHelpEnabled?: boolean;
   production: boolean;
   clinicalEnabled: boolean;
   signupEnabled: boolean;
@@ -36,6 +37,13 @@ export async function loadCapabilities(): Promise<Capabilities> {
     typeof data.message !== "string"
   )
     throw Error("The service mode could not be verified.");
+  if (
+    data.clientGeminiHelpEnabled !== undefined &&
+    (data.clientGeminiHelpEnabled !== true ||
+      data.mode !== "restricted_scheduling" ||
+      !data.production)
+  )
+    throw Error("The configured help mode is inconsistent.");
   if (
     data.mode === "restricted_account" ||
     data.mode === "restricted_scheduling"

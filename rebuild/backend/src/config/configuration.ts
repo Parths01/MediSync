@@ -49,6 +49,11 @@ const schema = z.object({
     .enum(["true", "false"])
     .default("false")
     .transform((x) => x === "true"),
+  ENABLE_CLIENT_GEMINI_HELP: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((x) => x === "true"),
+  CLIENT_GEMINI_HELP_ACK: z.string().optional(),
   GEMINI_API_KEY: z.string().optional(),
   GEMINI_MODEL: z.string().optional(),
   ENABLE_DEMO_LOCAL_REMINDER_DELIVERY: z
@@ -109,6 +114,7 @@ export function configuration(input = process.env) {
     "JWT_ACCESS_SECRET",
     "JWT_REFRESH_SECRET",
     "DEMO_QUEUE_REDIS_PASSWORD",
+    "GEMINI_API_KEY",
   ] as const) {
     const path = input[name + "_FILE"];
     if (path) {
@@ -286,6 +292,21 @@ export function configuration(input = process.env) {
     throw new Error(
       "Local synthetic realtime requires isolated loopback development/test configuration",
     );
+  if (cfg.ENABLE_CLIENT_GEMINI_HELP) {
+    if (
+      cfg.NODE_ENV !== "production" ||
+      cfg.PRODUCTION_PROFILE !== "restricted_scheduling" ||
+      cfg.CLIENT_GEMINI_HELP_ACK !== "APPROVED_FIXED_PUBLIC_HELP" ||
+      !input.GEMINI_API_KEY_FILE ||
+      !cfg.GEMINI_API_KEY?.trim() ||
+      !/^gemini-[A-Za-z0-9][A-Za-z0-9._-]{0,95}$/.test(cfg.GEMINI_MODEL ?? "")
+    ) {
+      throw new Error(
+        "Client Gemini help requires reviewed nonclinical scope, a private mounted key and validated model",
+      );
+    }
+  } else if (cfg.CLIENT_GEMINI_HELP_ACK)
+    throw new Error("Client Gemini help approval requires explicit enablement");
   if (
     cfg.ENABLE_GEMINI_PLATFORM_HELP &&
     (cfg.NODE_ENV !== "development" ||

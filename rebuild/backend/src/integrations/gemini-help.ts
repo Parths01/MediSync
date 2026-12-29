@@ -30,6 +30,26 @@ const helpContent: Record<
 export function validGeminiModel(model: string): boolean {
   return /^gemini-[A-Za-z0-9][A-Za-z0-9._-]{0,95}$/.test(model);
 }
+const clientHelpContent: typeof helpContent = {
+  appointments: {
+    title: "Scheduling appointments",
+    body: "Open Scheduling, choose a reviewed provider and an available slot. View or manage your booking in your account. Scheduling coordinates appointments only; it does not deliver medical care.",
+    prompt:
+      "Which approved help ID explains scheduling a reviewed provider slot? Return appointments only.",
+  },
+  privacy: {
+    title: "Protecting your account",
+    body: "Use Account security to review active sessions, change your password, sign out or export your own account metadata. This help tool never receives account or patient records.",
+    prompt:
+      "Which approved help ID explains account session security? Return privacy only.",
+  },
+  navigation: {
+    title: "Finding portal features",
+    body: "Use Account security and Scheduling to access your role-specific tools. External clinical, payment and emergency services are not enabled.",
+    prompt:
+      "Which approved help ID explains portal navigation? Return navigation only.",
+  },
+};
 const responseSchema = z.object({
   candidates: z
     .array(
@@ -51,7 +71,7 @@ const responseSchema = z.object({
 });
 export async function geminiHelpPreview(
   topic: HelpTopic,
-  settings: { apiKey: string; model: string },
+  settings: { apiKey: string; model: string; client?: boolean },
   fetcher: typeof fetch = fetch,
 ) {
   const selected = helpTopic.parse(topic);
@@ -60,7 +80,7 @@ export async function geminiHelpPreview(
       503,
       "Gemini platform-help integration is not configured",
     );
-  const item = helpContent[selected];
+  const item = (settings.client ? clientHelpContent : helpContent)[selected];
   let data: unknown;
   try {
     const response = await fetcher(
@@ -82,7 +102,10 @@ export async function geminiHelpPreview(
               parts: [
                 {
                   text:
-                    "MediSync is a synthetic software demo. Do not return medical advice or free text. Select exactly one approved platform-help ID: appointments, privacy, navigation. " +
+                    (settings.client
+                      ? "MediSync is an administrative scheduling portal. "
+                      : "MediSync is a synthetic software demo. ") +
+                    "Do not return medical advice or free text. Select exactly one approved platform-help ID: appointments, privacy, navigation. " +
                     item.prompt,
                 },
               ],

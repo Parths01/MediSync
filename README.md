@@ -17,6 +17,8 @@ docker compose --env-file /approved/client.env -f compose.client.yaml config --q
 docker compose --env-file /approved/client.env -f compose.client.yaml up --build -d
 ```
 
+Optional Gemini help is limited to an administrator's fixed public navigation, scheduling and account-security topics. It sends no personal or patient records and displays reviewed local instructions, never generated medical advice. To enable it after operator review, place the supplied Gemini key in the private mounted directory as `gemini-api-key` (0400/0600, runtime UID 1000). In the private configuration set `MEDISYNC_CLIENT_GEMINI_ENABLED=true`, `MEDISYNC_CLIENT_GEMINI_APPROVAL=APPROVED_FIXED_PUBLIC_HELP`, `MEDISYNC_CLIENT_GEMINI_KEY_FILE=/run/medisync/gemini-api-key`, and select the server-side model. Do not paste credentials into repository files. All other external services remain disabled.
+
 It exposes HTTPS only on the host loopback port 5443. The client's approved ingress must preserve its reviewed HTTPS origin; do not expose the container or database publicly. Check `/health/ready` with the client CA and verify the capability status and reviewed accounts before allowing access. The starter configuration deliberately does not enable real payments, prescriptions, clinical records, laboratory reports, pharmacy dispensing, telemedicine or emergency dispatch. Those modules require separate engineering, provider credential verification, privacy, clinical and legal approvals, as well as authorized service credentials.
 
 ## Run the local demo

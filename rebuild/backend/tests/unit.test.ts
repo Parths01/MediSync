@@ -584,3 +584,71 @@ test("localized synthetic PIN syntax normalizes canonical storage and rejects co
     assert.equal(trainingPin.safeParse(pin).success, false);
   }
 });
+
+test("client Gemini help is opt-in, mounted secret only, and limited to its exact route", () => {
+  const dir = mkdtempSync(join(tmpdir(), "medisync-client-help-"));
+  try {
+    const file = join(dir, "fixture-key");
+    writeFileSync(file, "fixture-not-real", { mode: 0o600 });
+    const cfg = {
+      ...productionFixture,
+      PRODUCTION_PROFILE: "restricted_scheduling",
+      DB_USER: "medisync_schedule_app",
+      PRODUCTION_SCHEDULING_ACK: "APPROVED_NONCLINICAL_SCHEDULING",
+      ENABLE_CLIENT_GEMINI_HELP: "true",
+      CLIENT_GEMINI_HELP_ACK: "APPROVED_FIXED_PUBLIC_HELP",
+      GEMINI_MODEL: "gemini-fixture",
+      GEMINI_API_KEY_FILE: file,
+    };
+    assert.equal(configuration(cfg).ENABLE_CLIENT_GEMINI_HELP, true);
+    assert.throws(() =>
+      configuration({
+        ...cfg,
+        GEMINI_API_KEY_FILE: undefined,
+        GEMINI_API_KEY: "fixture-not-real",
+      }),
+    );
+    assert.throws(() =>
+      configuration({ ...cfg, CLIENT_GEMINI_HELP_ACK: undefined }),
+    );
+    assert.throws(() =>
+      configuration({ ...cfg, ENABLE_CLIENT_GEMINI_HELP: "false" }),
+    );
+    assert.throws(() =>
+      configuration({
+        ...cfg,
+        PRODUCTION_PROFILE: "restricted_account",
+        DB_USER: "medisync_account_app",
+        PRODUCTION_SCHEDULING_ACK: undefined,
+      }),
+    );
+    assert.throws(() => configuration({ ...cfg, GEMINI_MODEL: "../invalid" }));
+    const route = "/api/v1/platform-help/gemini";
+    assert.equal(productionApiAllowed("POST", route, true, true), true);
+    assert.equal(productionApiAllowed("POST", route, true), false);
+    assert.equal(productionApiAllowed("POST", route, false, true), false);
+    assert.equal(productionApiAllowed("GET", route, true, true), false);
+    assert.equal(productionApiAllowed("POST", route + "/", true, true), false);
+    assert.equal(
+      productionApiAllowed("POST", "/api/v1/ai/help-preview", true, true),
+      false,
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+test("client Gemini help requests contain only public instructions and render client-specific reviewed copy", async () => {
+  const result = await geminiHelpPreview(
+    "appointments",
+    { ...fixtureSettings, client: true },
+    async (input, init) => {
+      const text = JSON.parse(String(init?.body)).contents[0].parts[0].text;
+      assert.match(text, /administrative scheduling portal/);
+      assert.doesNotMatch(text, /synthetic software demo/);
+      assert.doesNotMatch(text, /fixture-not-a-real-api-key/);
+      return fixtureProvider("appointments")(input, init);
+    },
+  );
+  assert.match(result.body, /reviewed provider/);
+  assert.doesNotMatch(result.body, /demo/);
+});

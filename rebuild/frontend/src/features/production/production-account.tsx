@@ -69,6 +69,83 @@ async function request<T>(
   return result.data;
 }
 
+function ClientGeminiHelp() {
+  const [topic, setTopic] = useState("navigation");
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{ title: string; body: string } | null>(
+    null,
+  );
+  const [error, setError] = useState("");
+  async function run(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setResult(null);
+    setError("");
+    try {
+      const value = await request<{
+        title: string;
+        body: string;
+        provider: string;
+        topic: string;
+      }>("/platform-help/gemini", "POST", {
+        topic,
+        confirmProviderRequest: true,
+      });
+      if (
+        value.provider !== "gemini" ||
+        value.topic !== topic ||
+        typeof value.title !== "string" ||
+        typeof value.body !== "string"
+      )
+        throw Error("Unverified help response");
+      setResult(value);
+    } catch {
+      setError("Platform help is unavailable. Please try again later.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="restricted-card" aria-labelledby="client-help-title">
+      <h2 id="client-help-title">Gemini platform help</h2>
+      <p>
+        Choose a fixed help topic. No patient records, account information or
+        free text are sent to Gemini. Each request may consume the configured
+        provider quota.
+      </p>
+      <form className="restricted-form" onSubmit={run}>
+        <label>
+          Help topic
+          <select
+            value={topic}
+            disabled={busy}
+            onChange={(e) => {
+              setTopic(e.target.value);
+              setResult(null);
+              setError("");
+            }}
+          >
+            <option value="navigation">Portal navigation</option>
+            <option value="appointments">Appointment scheduling</option>
+            <option value="privacy">Account security</option>
+          </select>
+        </label>
+        <button type="submit" className="button primary" disabled={busy}>
+          {busy ? "Requesting help…" : "Request Gemini help"}
+        </button>
+      </form>
+      {error && <p role="alert">{error}</p>}
+      {result && (
+        <div role="status">
+          <h3>{result.title}</h3>
+          <p>{result.body}</p>
+          <p>Reviewed platform instructions, not medical advice.</p>
+        </div>
+      )}
+    </section>
+  );
+}
+
 type Account = {
   id: number;
   email: string;
@@ -387,6 +464,11 @@ export function RestrictedAccountPortal({
                 </button>
               </nav>
             )}
+            {scheduling &&
+              capabilities.clientGeminiHelpEnabled &&
+              account.role === "super_admin" && (
+                <ClientGeminiHelp key={account.id} />
+              )}
             {scheduling && area === "scheduling" ? (
               <SchedulingPortal
                 key={account.id}
@@ -428,9 +510,8 @@ export function RestrictedAccountPortal({
                         : "Restricted account access only"}
                     </strong>
                     <p>
-                      Account creation, clinical services, AI and payments are
-                      unavailable. This portal does not provide healthcare or
-                      emergency services.
+                      Account creation, clinical AI, healthcare delivery,
+                      emergency services and payments are unavailable.
                     </p>
                   </div>
                 </div>
@@ -502,7 +583,8 @@ export function RestrictedAccountPortal({
       <footer className="restricted-footer">
         MediSync · Restricted account portal{" "}
         <span>
-          Clinical services, public signup, AI and payments unavailable.
+          Clinical services, public signup, clinical AI and payments
+          unavailable.
         </span>
       </footer>
     </div>
@@ -1105,8 +1187,8 @@ function AccountSecurity({
         <div>
           <strong>Restricted production scope</strong>
           <p>
-            Public signup, clinical services, AI and payment workflows are
-            unavailable. No healthcare, emergency or clinical advice is
+            Public signup, clinical services, clinical AI and payment workflows
+            are unavailable. No healthcare, emergency or clinical advice is
             provided.
           </p>
         </div>

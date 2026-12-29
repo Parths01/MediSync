@@ -1,3 +1,4 @@
+import { productionHelp } from "./production/production-help.js";
 import { canonicalAi } from "./integrations/canonical-ai.js";
 import { canonicalEmergencyMetadata } from "./organizations/canonical-emergency-metadata.js";
 import { demoOwnerMetadata } from "./patients/demo-owner-metadata.js";
@@ -231,7 +232,12 @@ export function createApp(
     app.use((req, res, next) => {
       if (
         isApiLike(req.path) &&
-        !productionApiAllowed(req.method, req.path, scheduling)
+        !productionApiAllowed(
+          req.method,
+          req.path,
+          scheduling,
+          config.ENABLE_CLIENT_GEMINI_HELP,
+        )
       ) {
         res.set("Cache-Control", "no-store");
         return next(
@@ -340,11 +346,16 @@ export function createApp(
       production,
       clinicalEnabled: false,
       schedulingEnabled: scheduling,
+      ...(config.ENABLE_CLIENT_GEMINI_HELP
+        ? { clientGeminiHelpEnabled: true }
+        : {}),
       signupEnabled: !production,
       demoEnabled: config.ENABLE_DEMO_DATA,
       message: production
         ? scheduling
-          ? "Restricted scheduling coordination only. No medical advice, care, clinical records, payment, AI, signup or external integration."
+          ? config.ENABLE_CLIENT_GEMINI_HELP
+            ? "Administrative scheduling and optional administrator platform help only. No medical advice, care, clinical records, payments or signup."
+            : "Restricted scheduling coordination only. No medical advice, care, clinical records, payment, AI, signup or external integration."
           : "Restricted production account portal only. No clinical, appointment, payment, AI, signup or external integrations enabled."
         : "Development workspace; no real clinical service.",
     }),
@@ -388,6 +399,8 @@ export function createApp(
   if (production) {
     app.use("/api/v1/users/me", productionAccount);
     if (scheduling) app.use("/api/v1/scheduling", productionScheduling);
+    if (scheduling && config.ENABLE_CLIENT_GEMINI_HELP)
+      app.use("/api/v1/platform-help", productionHelp);
     const dist = fileURLToPath(
       new URL("../../frontend/dist/", import.meta.url),
     );
