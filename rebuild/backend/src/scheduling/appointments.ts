@@ -1,3 +1,4 @@
+import { canonicalPatientPage } from "../patients/canonical-patient-pages.js";
 import { notifyDemoEventOrLegacy } from "../messaging/demo-event-delivery.js";
 import { assertDemoHospitalGate } from "../organizations/demo-hospital-policy.js";
 import { Router } from "express";
@@ -82,6 +83,17 @@ doctors.get("/:id/slots", async (req, res) => {
 const listSql =
   "SELECT a.id,d.id AS doctorId,u.display_name AS doctorName,p.display_name AS patientName,CONCAT(DATE_FORMAT(sl.starts_at,'%Y-%m-%dT%H:%i:%s'),'Z') AS startsAt,CONCAT(DATE_FORMAT(sl.ends_at,'%Y-%m-%dT%H:%i:%s'),'Z') AS endsAt,a.status,a.consultation_type AS consultationType,a.reason FROM appointments a JOIN appointment_slots sl ON sl.id=a.slot_id JOIN doctors d ON d.id=sl.doctor_id JOIN users u ON u.id=d.user_id JOIN users p ON p.id=a.patient_id";
 appointments.use(requireAuth);
+appointments.get("/page", async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  send(
+    res,
+    await canonicalPatientPage(
+      current(req, "patient", "doctor"),
+      "appointments",
+      req.query,
+    ),
+  );
+});
 appointments.get("/", async (req, res) => {
   const u = current(req, "patient", "doctor");
   const data = await rows(

@@ -1,3 +1,4 @@
+import { canonicalPatientPage } from "../patients/canonical-patient-pages.js";
 import { Router } from "express";
 import { z } from "zod";
 import { pool, rows, execute, transaction } from "../db/database.js";
@@ -39,6 +40,13 @@ patients.patch("/profile", async (req, res) => {
     res,
     await updatePatientProfile(current(req, "patient"), req.body),
     "Profile updated",
+  );
+});
+health.get("/page", async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  send(
+    res,
+    await canonicalPatientPage(current(req, "patient"), "health", req.query),
   );
 });
 health.get("/", async (req, res) => {
@@ -132,6 +140,13 @@ health.post("/", async (req, res) => {
     );
   });
   send(res, { id: r.insertId }, "Patient-entered measurement saved", 201);
+});
+reminders.get("/page", async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  send(
+    res,
+    await canonicalPatientPage(current(req, "patient"), "reminders", req.query),
+  );
 });
 reminders.get("/", async (req, res) => {
   const u = current(req, "patient");
@@ -231,6 +246,13 @@ reminders.post("/:id/log", async (req, res) => {
   });
   send(res, null, "Medication log saved");
 });
+records.get("/page", async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  send(
+    res,
+    await canonicalPatientPage(current(req, "patient"), "records", req.query),
+  );
+});
 records.get("/", async (req, res) => {
   const u = current(req, "patient", "doctor");
   const patientId = u.role === "doctor" ? id.parse(req.query.patientId) : u.id;
@@ -287,6 +309,13 @@ records.post("/", async (req, res) => {
     { id: r.insertId },
     "Personal note saved; not a clinician record",
     201,
+  );
+});
+consents.get("/page", async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  send(
+    res,
+    await canonicalPatientPage(current(req, "patient"), "consents", req.query),
   );
 });
 consents.get("/", async (req, res) => {
