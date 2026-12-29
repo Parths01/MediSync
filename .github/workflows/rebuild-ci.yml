@@ -180,6 +180,7 @@ jobs:
             frontend/tests/supply-assignment.spec.ts
             frontend/tests/support-workflow.spec.ts
             frontend/tests/training-invoice-branch.spec.ts
+            frontend/tests/workflow-recovery.spec.ts
           )
           browser_failed=0
           for ((offset=0; offset<${#browser_specs[@]}; offset+=8)); do
