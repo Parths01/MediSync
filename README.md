@@ -12,19 +12,25 @@ npm ci
 MEDISYNC_SAMPLE_SETUP_ACK=CREATE_ISOLATED_SAMPLE_DEMO bash scripts/setup-sample-demo.sh
 ```
 
-Start the API from `rebuild/` using the generated environment.
+Then launch both services from the repository root in one terminal:
 
 ```bash
-env -i PATH="$PATH" HOME="$HOME" node --env-file=.sample-local/runtime.env --import tsx backend/src/server.ts
+make -f rebuild.mk sample-run
 ```
 
-In a second terminal, start the frontend from `rebuild/frontend/`.
+Or run `bash scripts/run-sample-demo.sh` from `rebuild/`. The launcher checks the private sample configuration, starts the API, waits for database readiness, and starts the frontend on loopback only. Press Ctrl+C to stop both app servers; the isolated MySQL database remains available. Run `bash scripts/run-sample-demo.sh --check` from `rebuild/` for a configuration-only check without starting services. If port 5000 or 5173 is occupied, stop the occupying process yourself before retrying.
 
-```bash
-npx vite --host 127.0.0.1 --strictPort
-```
+Open <http://localhost:5173>. Sign in as `patient@demo.invalid` or `doctor@demo.invalid` with the generated `DEMO_PASSWORD` from `rebuild/.sample-local/runtime.env`. Keep this file private. Setup never overwrites an existing sample. If the previously generated database is stopped, inspect its saved local Docker container name in `rebuild/.sample-local/container-name` and restart only that identified synthetic container; do not rerun setup over the existing state.
 
-Open <http://localhost:5173>. Sign in as `patient@demo.invalid` or `doctor@demo.invalid` with the generated `DEMO_PASSWORD` from `rebuild/.sample-local/runtime.env`.
+### Five-minute portfolio walkthrough
+
+1. Sign in as the fictional patient, visit Dashboard and Doctors, and explore the imported provider directory.
+2. Visit Appointments and Records; show appointment history and create a fictional personal note. Avoid real identity or clinical details.
+3. Open Profile to demonstrate synthetic identity, language and accessibility preferences.
+4. Sign out and sign in as the fictional doctor to show role-scoped appointment access.
+5. Use the repository GitHub Actions checks to discuss persistent MySQL, owner-scoped API authorization, recovery tests, and the encrypted sample backup/restore.
+
+This is a local synthetic demonstration, not a real clinical service. No payment, dispatch, external provider verification or clinical authority is implied.
 
 ## Repository layout
 
