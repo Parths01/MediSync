@@ -4,8 +4,10 @@ import { config } from "../config/config.js";
 import { current, requireAuth, type AuthRequest } from "../accounts/auth.js";
 import { rows, execute, transaction, type Sql } from "../db/database.js";
 import { fail, send } from "../http/errors.js";
+import { demoPatientIdentity } from "./demo-patient-identity.js";
 export const demoPatientDemographics = Router();
 demoPatientDemographics.use(requireAuth);
+demoPatientDemographics.use("/identity", demoPatientIdentity);
 const fields = z
   .object({
     avatar: z.enum(["sun", "moon", "leaf", "wave"]).nullable(),

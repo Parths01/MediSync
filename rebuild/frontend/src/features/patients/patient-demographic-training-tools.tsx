@@ -3,6 +3,7 @@ import { patientSettingsText } from "../../i18n/patient-settings-locale";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Sun, Moon, Leaf, Waves, UserRound } from "lucide-react";
 import "./patient-demographic-training-tools.css";
+import { PatientIdentityTraining } from "./patient-identity-training";
 type Api = <T>(path: string, method?: string, data?: unknown) => Promise<T>;
 type Profile = {
   avatar: "sun" | "moon" | "leaf" | "wave" | null;
@@ -328,6 +329,7 @@ export function PatientDemographicTrainingTools({ api }: { api: Api }) {
           )}
         </>
       )}
+      <PatientIdentityTraining api={api} />
     </section>
   );
 }
