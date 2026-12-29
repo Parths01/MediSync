@@ -2,6 +2,10 @@
 
 MediSync is a healthcare coordination portfolio app built with React, Vite, Express, TypeScript and MySQL. The local demo uses fictional patients, providers and appointments. The restricted deployment supports account access and opt-in nonclinical scheduling.
 
+## Approved flat 2D interface (V2)
+
+The approved MediSync V2 design supplies the cobalt, navy, coral and warm-white design system, responsive public and portfolio screens, and the non-demo patient and administrator overview. The latter uses only the existing scoped scheduling APIs: upcoming/past bookings, operator-reviewed listings and redacted aggregate audit counts. It never substitutes sample metrics, labels a past booking as clinical completion, or exposes individual patient appointments to the admin. Unavailable data is shown explicitly rather than as a fabricated zero. Gemini platform help remains an optional, reviewed fixed-topic service. The earlier synthetic modules remain explicitly educational and are not available as real clinical services.
+
 ## Client installation (non-demo)
 
 For an approved client environment, use the production image and `rebuild/compose.client.yaml`. This is a separate, non-demo application profile supporting reviewed user accounts and administrative appointment scheduling; the application refuses synthetic data and unapproved clinical integrations. It is not a certified medical platform.

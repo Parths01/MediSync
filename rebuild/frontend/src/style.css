@@ -8,12 +8,12 @@
   --text: #0f172a;
   --muted: #475569;
   --soft: #e2e8f0;
-  --primary: #0f766e;
-  --primary-bright: #0d9488;
-  --primary-text: #0f766e;
-  --mint: #ccfbf1;
-  --blue: #0284c7;
-  --accent: #38bdf8;
+  --primary: #2446d8;
+  --primary-bright: #2446d8;
+  --primary-text: #2446d8;
+  --mint: #e4eaff;
+  --blue: #243da3;
+  --accent: #7794ff;
   --shadow: 0 14px 48px rgba(15, 23, 42, 0.065);
   --panel-radius: 24px;
   --surface-raised: #ffffff;
@@ -27,10 +27,10 @@
   --text: #f1f5f9;
   --muted: #a9b8c9;
   --soft: #263449;
-  --mint: #143a39;
-  --primary: #0f766e;
-  --primary-bright: #5eead4;
-  --primary-text: #5eead4;
+  --mint: #293966;
+  --primary: #2446d8;
+  --primary-bright: #a8baff;
+  --primary-text: #a8baff;
   --shadow: 0 14px 40px rgba(0, 0, 0, 0.24);
   --surface-raised: #14223a;
   --hairline: #283b50;
@@ -78,7 +78,7 @@ a:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible {
-  outline: 3px solid #38bdf8;
+  outline: 3px solid #7794ff;
   outline-offset: 3px;
 }
 h1,
@@ -139,14 +139,14 @@ small {
   transform: translateY(-1px);
 }
 .button.primary {
-  background: #0f766e;
+  background: #2446d8;
   color: #fff;
   box-shadow:
-    0 6px 16px #0f766e26,
+    0 6px 16px #2446d826,
     inset 0 1px 0 #ffffff1a;
 }
 .button.primary:hover:not(:disabled) {
-  background: #115e59;
+  background: #1d35aa;
 }
 .button.outline {
   background: var(--surface);
@@ -158,7 +158,7 @@ small {
 }
 .button.pale {
   background: #fff;
-  color: #115e59;
+  color: #1d35aa;
 }
 .button.large {
   min-height: 52px;
@@ -258,7 +258,7 @@ small {
   align-items: center;
   gap: 8px;
   font-weight: 650;
-  border: 1px solid #0d948833;
+  border: 1px solid #2446d833;
   border-radius: 999px;
   padding: 7px 11px;
   color: var(--primary-text);
@@ -274,8 +274,8 @@ small {
   height: 8px;
   width: 8px;
   border-radius: 50%;
-  background: #0d9488;
-  box-shadow: 0 0 0 4px #0d948820;
+  background: #2446d8;
+  box-shadow: 0 0 0 4px #2446d820;
 }
 .hero {
   min-height: min(840px, calc(95svh - 104px));
@@ -391,8 +391,8 @@ main:has(> .landing-hero) {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(transparent 31px, #0f766e0b 32px),
-    linear-gradient(90deg, transparent 31px, #0f766e0b 32px);
+    linear-gradient(transparent 31px, #2446d80b 32px),
+    linear-gradient(90deg, transparent 31px, #2446d80b 32px);
   background-size: 32px 32px;
   mask-image: radial-gradient(circle, #000 20%, transparent 85%);
 }
@@ -402,7 +402,7 @@ main:has(> .landing-hero) {
   top: 48%;
   transform: translate(-50%, -50%);
   aspect-ratio: 1;
-  border: 1px solid #0f766e24;
+  border: 1px solid #2446d824;
   border-radius: 50%;
   pointer-events: none;
 }
@@ -414,7 +414,7 @@ main:has(> .landing-hero) {
   border-style: dashed;
 }
 :root[data-theme="dark"] .orbit {
-  border-color: #5eead448;
+  border-color: #a8baff48;
 }
 .hero-art-glow {
   position: absolute;
@@ -422,7 +422,7 @@ main:has(> .landing-hero) {
   right: 22%;
   bottom: 14%;
   height: 24%;
-  background: radial-gradient(ellipse, #0f766e3b, transparent 70%);
+  background: radial-gradient(ellipse, #2446d83b, transparent 70%);
   filter: blur(14px);
   pointer-events: none;
 }
@@ -464,16 +464,16 @@ main:has(> .landing-hero) {
   stroke-linejoin: round;
 }
 .hero-ecg-base {
-  stroke: #0f766e48;
+  stroke: #2446d848;
 }
 .hero-ecg-pulse {
-  stroke: #0f766e;
+  stroke: #2446d8;
   stroke-dasharray: 13 87;
   animation: hero-ecg 3.8s linear infinite;
-  filter: drop-shadow(0 0 6px #5eead4);
+  filter: drop-shadow(0 0 6px #a8baff);
 }
 :root[data-theme="dark"] .hero-ecg-base {
-  stroke: #5eead44d;
+  stroke: #a8baff4d;
 }
 :root[data-theme="dark"] .hero-ecg-pulse {
   stroke: #99f6e4;
@@ -518,7 +518,7 @@ main:has(> .landing-hero) {
   background: #ffffffed;
   border: 1px solid #ffffff;
   border-radius: 20px;
-  box-shadow: 0 12px 34px #0f766e1f;
+  box-shadow: 0 12px 34px #2446d81f;
   font-size: 0.88rem;
   color: #0f172a;
   backdrop-filter: blur(20px) saturate(150%);
@@ -565,8 +565,8 @@ main:has(> .landing-hero) {
   width: 45px;
   height: 45px;
   border-radius: 13px;
-  color: #0f766e;
-  background: #ccfbf1;
+  color: #2446d8;
+  background: #e4eaff;
 }
 .glyph svg {
   width: 23px;
@@ -641,8 +641,8 @@ main:has(> .landing-hero) {
 .care-band {
   margin-bottom: 64px;
   background:
-    radial-gradient(ellipse at 90% 10%, #0d9488 0, transparent 48%),
-    linear-gradient(120deg, #083f40, #115e59);
+    radial-gradient(ellipse at 90% 10%, #2446d8 0, transparent 48%),
+    linear-gradient(120deg, #1d2f7a, #1d35aa);
   border-radius: 28px;
   padding: 48px;
   display: flex;
@@ -809,7 +809,7 @@ main:has(> .landing-hero) {
 .slot.active {
   border-color: var(--primary-bright);
   background: var(--mint);
-  color: #0f766e;
+  color: #2446d8;
 }
 .slot input {
   width: auto !important;
@@ -824,8 +824,8 @@ main:has(> .landing-hero) {
 }
 .auth-aside {
   background:
-    radial-gradient(ellipse at 86% 10%, #0d9488 0, transparent 55%),
-    linear-gradient(140deg, #083f40, #115e59 65%, #164e63);
+    radial-gradient(ellipse at 86% 10%, #2446d8 0, transparent 55%),
+    linear-gradient(140deg, #1d2f7a, #1d35aa 65%, #1d2f7a);
   color: #fff;
   border-radius: 25px;
   padding: 48px;
@@ -1087,7 +1087,7 @@ main:has(> .landing-hero) {
 .sidebar nav a.active {
   background: var(--mint);
   box-shadow: inset 3px 0 0 var(--primary-bright);
-  color: #0f766e;
+  color: #2446d8;
   font-weight: 700;
 }
 :root[data-theme="dark"] .sidebar nav a.active {
@@ -1196,8 +1196,8 @@ main:has(> .landing-hero) {
   border-radius: 20px;
   padding: 26px;
   background:
-    radial-gradient(ellipse at 92% 10%, #0d9488 0, transparent 52%),
-    linear-gradient(125deg, #083f40, #115e59);
+    radial-gradient(ellipse at 92% 10%, #2446d8 0, transparent 52%),
+    linear-gradient(125deg, #1d2f7a, #1d35aa);
   color: #fff;
   display: flex;
   align-items: center;
@@ -2058,7 +2058,7 @@ main:has(> .landing-hero) {
   top: 12px;
   padding: 10px 14px;
   border-radius: 8px;
-  background: #0f766e;
+  background: #2446d8;
   color: #fff;
   transform: translateY(-150%);
   font-weight: 700;

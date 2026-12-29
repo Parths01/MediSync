@@ -30,7 +30,7 @@ test("actual two-version public service worker waits for explicit update and nev
     "utf8",
   );
   const previous = current.replace(
-    "medisync-public-offline-v2",
+    "medisync-public-offline-v3",
     "medisync-public-offline-fixture-v1",
   );
   expect(previous !== current).toBeTruthy();
@@ -235,7 +235,7 @@ test("actual two-version public service worker waits for explicit update and nev
           paths.push(new URL(req.url).pathname);
       return { keys, paths: paths.sort() };
     });
-    expect(contents.keys).toEqual(["medisync-public-offline-v2"]);
+    expect(contents.keys).toEqual(["medisync-public-offline-v3"]);
     expect(contents.paths).toEqual(cachePaths);
   } finally {
     await context.close();

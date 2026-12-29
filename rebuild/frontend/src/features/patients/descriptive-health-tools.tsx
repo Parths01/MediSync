@@ -245,7 +245,7 @@ function Chart({
                 y={y(p.value)}
                 width={Math.min(14, dx * 0.7)}
                 height={Math.max(0, baseline - y(p.value))}
-                fill="var(--descriptive-chart-accent,#0f766e)"
+                fill="var(--descriptive-chart-accent,#2446d8)"
               />
             ))
           : groups.map((g, i) => {
@@ -268,14 +268,14 @@ function Chart({
                         baseline +
                         " Z"
                       }
-                      fill="var(--descriptive-chart-accent,#0f766e)"
+                      fill="var(--descriptive-chart-accent,#2446d8)"
                       opacity=".18"
                     />
                   )}
                   {g.length > 1 && (
                     <path
                       d={d}
-                      stroke="var(--descriptive-chart-accent,#0f766e)"
+                      stroke="var(--descriptive-chart-accent,#2446d8)"
                       strokeWidth="2.5"
                       fill="none"
                     />
@@ -289,7 +289,7 @@ function Chart({
             cx={x(p.date)}
             cy={y(p.value)}
             r="3"
-            fill="var(--descriptive-chart-accent,#0f766e)"
+            fill="var(--descriptive-chart-accent,#2446d8)"
           >
             <title>
               {p.date}: {p.value} {unit}, {p.count} observation(s)

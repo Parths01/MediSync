@@ -42,12 +42,26 @@ test("restricted HTTPS scheduling coordinates approved listing, slots, booking, 
           (el as HTMLInputElement).value = value;
         }, password!);
       await page.getByRole("button", { name: "Sign in", exact: true }).click();
+      if (email === patientEmail || email === adminEmail) {
+        await expect(
+          page.getByTestId(
+            email === patientEmail ? "patient-overview" : "admin-overview",
+          ),
+        ).toBeVisible({ timeout: 15_000 });
+        await page
+          .getByRole("navigation", { name: "Account portal navigation" })
+          .getByRole("button", { name: "Account security", exact: true })
+          .click();
+      }
       await expect(
         page.getByRole("heading", { name: "Account security", exact: true }),
       ).toBeVisible({ timeout: 15_000 });
       await page
         .getByRole("navigation", { name: "Account portal navigation" })
-        .getByRole("button", { name: "Scheduling", exact: true })
+        .getByRole("button", {
+          name: email === patientEmail ? "Find providers" : "Scheduling",
+          exact: true,
+        })
         .click();
       await expect(
         page.getByRole("heading", {

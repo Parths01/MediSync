@@ -1,5 +1,5 @@
 // Educational public offline shell only. No application routes, API responses or user data are stored.
-const CACHE = "medisync-public-offline-v2";
+const CACHE = "medisync-public-offline-v3";
 const PREFIX = "medisync-public-offline-";
 const ASSETS = new Set([
   "/offline.html",

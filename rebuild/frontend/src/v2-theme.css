@@ -1,0 +1,123 @@
+/* Approved MediSync V2 foundations. Local OFL Latin variable fonts; system fallback for other scripts. */
+@font-face {
+  font-family: Inter;
+  src: url("/assets/fonts/inter-latin-wght-normal.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/assets/fonts/plus-jakarta-sans-latin-wght-normal.woff2")
+    format("woff2");
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+}
+:root {
+  --bg: #f5f5f0;
+  --surface: #fff;
+  --text: #141b38;
+  --muted: #56617b;
+  --soft: #d8dde9;
+  --primary: #2446d8;
+  --primary-bright: #2446d8;
+  --primary-text: #2446d8;
+  --mint: #e4eaff;
+  --blue: #243da3;
+  --accent: #2446d8;
+  --shadow: none;
+  --panel-radius: 12px;
+  --surface-raised: #fff;
+  --hairline: #d8dde9;
+  --brand-navy: #1d2f7a;
+  --brand-coral: #ffe0d4;
+  --brand-coral-text: #7d3517;
+  --brand-sky: #d6e4ff;
+  --brand-grey: #edeff4;
+  --heading: "Plus Jakarta Sans", "Segoe UI", Arial, sans-serif;
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+:root[data-theme="dark"] {
+  --bg: #11182d;
+  --surface: #1b2440;
+  --text: #f3f5ff;
+  --muted: #bdc8e4;
+  --soft: #3b4865;
+  --primary: #2446d8;
+  --primary-bright: #a8baff;
+  --primary-text: #a8baff;
+  --mint: #293966;
+  --blue: #a8baff;
+  --accent: #a8baff;
+  --shadow: none;
+  --panel-radius: 12px;
+  --surface-raised: #202b47;
+  --hairline: #3b4865;
+  --brand-navy: #202e6c;
+  --brand-coral: #ffe0d4;
+  --brand-coral-text: #7d3517;
+  --brand-sky: #344673;
+  --brand-grey: #29334e;
+  color: var(--text);
+  background: var(--bg);
+}
+html body {
+  background: var(--bg);
+  color: var(--text);
+}
+html .button,
+html .icon-button {
+  border-radius: 6px;
+  box-shadow: none;
+}
+html .button.primary {
+  background: var(--primary);
+  color: #fff;
+  box-shadow: none;
+  border-color: transparent;
+}
+html .button.primary:hover:not(:disabled) {
+  background: #1d35aa;
+}
+html .button.pale {
+  background: #fff;
+  color: #1d2f7a;
+}
+html .button.outline {
+  border-color: var(--soft);
+  background: var(--surface);
+  color: var(--text);
+}
+html .button.outline:hover:not(:disabled) {
+  border-color: var(--primary-bright);
+}
+html :is(button, a, input, textarea, select):focus-visible {
+  outline: 3px solid var(--primary-bright);
+  outline-offset: 3px;
+}
+html :is(input, textarea, select) {
+  accent-color: var(--primary);
+}
+html .restricted-login {
+  box-shadow: none;
+}
+html .restricted-card {
+  border-radius: 12px;
+  box-shadow: none;
+}
+html .restricted-scope {
+  background: var(--mint);
+  border-color: var(--primary-bright);
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  html .button,
+  html .icon-button {
+    transition: none;
+  }
+}

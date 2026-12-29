@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import { SchedulingPortal } from "./production-scheduling";
+import { ClientOverview, type ClientView } from "./production-overview";
 import "./production-scheduling.css";
 
 import type { Capabilities } from "../../platform/capabilities";
@@ -69,7 +70,7 @@ async function request<T>(
   return result.data;
 }
 
-function ClientGeminiHelp() {
+function ClientGeminiHelp({ api }: { api: typeof request }) {
   const [topic, setTopic] = useState("navigation");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ title: string; body: string } | null>(
@@ -82,7 +83,7 @@ function ClientGeminiHelp() {
     setResult(null);
     setError("");
     try {
-      const value = await request<{
+      const value = await api<{
         title: string;
         body: string;
         provider: string;
@@ -106,8 +107,12 @@ function ClientGeminiHelp() {
     }
   }
   return (
-    <section className="restricted-card" aria-labelledby="client-help-title">
-      <h2 id="client-help-title">Gemini platform help</h2>
+    <section
+      className="restricted-card client-gemini-help"
+      aria-labelledby="client-help-title"
+    >
+      <span className="v2-eyebrow">Gemini / platform help</span>
+      <h2 id="client-help-title">Need help finding something?</h2>
       <p>
         Choose a fixed help topic. No patient records, account information or
         free text are sent to Gemini. Each request may consume the configured
@@ -224,15 +229,21 @@ const eventNames: Record<string, string> = {
   SESSION_REVOKED: "Session revoked",
 };
 
-function Brand() {
+function Brand({ flat = false }: { flat?: boolean }) {
   return (
     <div className="restricted-brand">
-      <img alt="" src="/assets/medisync-mark.svg" width={42} height={42} />
+      {flat ? (
+        <span className="v2-mark" aria-hidden="true">
+          M
+        </span>
+      ) : (
+        <img alt="" src="/assets/medisync-mark.svg" width={42} height={42} />
+      )}
       <div>
         <strong>
           Medi<span>Sync</span>
         </strong>
-        <small>Account portal</small>
+        <small>{flat ? "Care coordination" : "Account portal"}</small>
       </div>
     </div>
   );
@@ -316,7 +327,14 @@ export function RestrictedAccountPortal({
   const scheduling =
     capabilities.mode === "restricted_scheduling" &&
     capabilities.schedulingEnabled === true;
-  const [area, setArea] = useState<"account" | "scheduling">("account");
+  const [view, setView] = useState<ClientView>("overview");
+  const dashboard =
+    scheduling &&
+    (account?.role === "patient" || account?.role === "super_admin");
+  const activeView: ClientView =
+    !dashboard && view === "overview" ? "account" : view;
+  const setArea = (v: "account" | "scheduling") =>
+    setView(v === "account" ? "account" : "directory");
   const [challenge, setChallenge] = useState(false),
     codeInput = useRef<HTMLInputElement>(null);
   const generation = useRef(0);
@@ -348,7 +366,7 @@ export function RestrictedAccountPortal({
   const endSession = useCallback((message: string) => {
     generation.current++;
     setAccount(null);
-    setArea("account");
+    setView("overview");
     setChallenge(false);
     setLoading(false);
     setBusy(false);
@@ -412,7 +430,7 @@ export function RestrictedAccountPortal({
     }
   }
   return (
-    <div className="restricted-shell">
+    <div className={"restricted-shell" + (scheduling ? " client-v2" : "")}>
       <a
         className="skip-link"
         href="#restricted-main"
@@ -424,11 +442,60 @@ export function RestrictedAccountPortal({
         Skip to content
       </a>
       <header className="restricted-header">
-        <Brand />
-        <span className="restricted-mode">
-          <ShieldCheck size={18} />{" "}
-          {scheduling ? "Restricted scheduling" : "Restricted production"}
-        </span>
+        <Brand flat={scheduling} />
+        {dashboard && account && !account.mustRotatePassword ? (
+          <>
+            <nav aria-label="Account portal navigation">
+              {(
+                [
+                  ["overview", "Overview"],
+                  ...(account.role === "super_admin"
+                    ? [
+                        ["review", "Provider review"],
+                        ["directory", "Scheduling"],
+                        ["audit", "Audit summary"],
+                      ]
+                    : [
+                        ["directory", "Find providers"],
+                        ["bookings", "Appointments"],
+                      ]),
+                  ["account", "Account security"],
+                ] as [ClientView, string][]
+              ).map(([target, label]) => (
+                <button
+                  type="button"
+                  key={target}
+                  className="v2-nav-button"
+                  aria-label={label}
+                  aria-current={activeView === target ? "page" : undefined}
+                  onClick={() => setView(target)}
+                >
+                  {label}
+                </button>
+              ))}
+            </nav>
+            <div className="v2-header-profile">
+              <span className="v2-avatar" aria-hidden="true">
+                {account.displayName
+                  .trim()
+                  .split(/\s+/)
+                  .slice(0, 2)
+                  .map((n) => n[0]?.toUpperCase())
+                  .join("") || "MS"}
+              </span>
+              <span>
+                {account.role === "super_admin"
+                  ? "Administrator"
+                  : account.displayName}
+              </span>
+            </div>
+          </>
+        ) : (
+          <span className="restricted-mode">
+            <ShieldCheck size={18} />{" "}
+            {scheduling ? "Restricted scheduling" : "Restricted production"}
+          </span>
+        )}
       </header>
       <main id="restricted-main" className="restricted-main" tabIndex={-1}>
         {loading ? (
@@ -439,42 +506,62 @@ export function RestrictedAccountPortal({
           <ForcedRotation key={account.id} endSession={endSession} />
         ) : account ? (
           <>
-            {scheduling && (
+            {scheduling && !dashboard && (
               <nav
                 className="scheduling-top-nav"
                 aria-label="Account portal navigation"
               >
                 <button
                   className={
-                    area === "account" ? "button primary" : "button outline"
+                    activeView === "account"
+                      ? "button primary"
+                      : "button outline"
                   }
-                  aria-pressed={area === "account"}
+                  aria-pressed={activeView === "account"}
                   onClick={() => setArea("account")}
                 >
                   Account security
                 </button>
                 <button
                   className={
-                    area === "scheduling" ? "button primary" : "button outline"
+                    activeView !== "account"
+                      ? "button primary"
+                      : "button outline"
                   }
-                  aria-pressed={area === "scheduling"}
+                  aria-pressed={activeView !== "account"}
                   onClick={() => setArea("scheduling")}
                 >
                   Scheduling
                 </button>
               </nav>
             )}
-            {scheduling &&
-              capabilities.clientGeminiHelpEnabled &&
-              account.role === "super_admin" && (
-                <ClientGeminiHelp key={account.id} />
-              )}
-            {scheduling && area === "scheduling" ? (
-              <SchedulingPortal
+            {dashboard && activeView === "overview" ? (
+              <ClientOverview
                 key={account.id}
+                name={account.displayName}
+                role={account.role}
+                api={scopedSchedulingApi}
+                navigate={setView}
+                help={
+                  capabilities.clientGeminiHelpEnabled &&
+                  account.role === "super_admin" ? (
+                    <ClientGeminiHelp
+                      api={scopedSchedulingApi}
+                      key={account.id}
+                    />
+                  ) : undefined
+                }
+              />
+            ) : scheduling &&
+              activeView !== "account" &&
+              activeView !== "overview" ? (
+              <SchedulingPortal
+                key={account.id + ":" + activeView}
                 viewer={account}
                 publicApi={request}
                 privateApi={scopedSchedulingApi}
+                initialSection={activeView}
+                onSectionChange={dashboard ? setView : undefined}
               />
             ) : (
               <AccountSecurity
@@ -510,8 +597,9 @@ export function RestrictedAccountPortal({
                         : "Restricted account access only"}
                     </strong>
                     <p>
-                      Account creation, clinical AI, healthcare delivery,
-                      emergency services and payments are unavailable.
+                      {scheduling
+                        ? "Account creation, clinical AI, healthcare delivery, emergency services and payments are unavailable."
+                        : "Account creation, clinical services, AI and payments are unavailable."}
                     </p>
                   </div>
                 </div>

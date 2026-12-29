@@ -3,8 +3,8 @@
 }
 body {
   font-family: system-ui, sans-serif;
-  background: #f8fafc;
-  color: #0f172a;
+  background: #f5f5f0;
+  color: #141b38;
   min-height: 100vh;
   margin: 0;
   display: grid;
@@ -14,7 +14,7 @@ body {
 main {
   max-width: 540px;
   background: #fff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #d8dde9;
   border-radius: 20px;
   padding: 32px;
   display: grid;
@@ -30,10 +30,10 @@ h1 {
 }
 p {
   line-height: 1.65;
-  color: #475569;
+  color: #56617b;
 }
 a {
-  background: #0f766e;
+  background: #2446d8;
   color: white;
   padding: 12px 18px;
   border-radius: 9px;
