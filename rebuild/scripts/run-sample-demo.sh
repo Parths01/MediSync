@@ -44,7 +44,8 @@ try {
     const index = line.indexOf("=");
     const key = line.slice(0, index), value = line.slice(index + 1);
     if (index < 1 || key in values || !(Object.hasOwn(fixed,key) || Object.hasOwn(patterns,key))) throw Error();
-    if (Object.hasOwn(fixed,key) ? value !== fixed[key] : !patterns[key].test(value)) throw Error();
+    const canonical = key === "DB_TLS_CA_PATH" && value === `"${fixed.DB_TLS_CA_PATH}"` ? fixed.DB_TLS_CA_PATH : value;
+    if (Object.hasOwn(fixed,key) ? canonical !== fixed[key] : !patterns[key].test(canonical)) throw Error();
     values[key] = value;
   }
   if (raw.length !== Object.keys(fixed).length + Object.keys(patterns).length ||

@@ -307,9 +307,13 @@ export function CanonicalWorkloadTools({
           {result.items.length === 0 ? (
             <p>{t("No matching own records.")}</p>
           ) : (
-            <ul className="ole-results" aria-label={t("Workload results")}>
+            <div
+              className="ole-results"
+              role="list"
+              aria-label={t("Workload results")}
+            >
               {result.items.map((row) => (
-                <li key={row.id} className="ole-row">
+                <article key={row.id} role="listitem">
                   <strong>{row.title}</strong>
                   <span>{t(row.status.replaceAll("_", " "))}</span>
                   <small>
@@ -318,11 +322,11 @@ export function CanonicalWorkloadTools({
                       { timeZone: "Asia/Kolkata" },
                     )}
                   </small>
-                </li>
+                </article>
               ))}
-            </ul>
+            </div>
           )}
-          <div className="button-row">
+          <div className="ole-actions">
             <button
               type="button"
               className="button secondary"
