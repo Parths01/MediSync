@@ -22,6 +22,7 @@ try {
     "demo_pharmacy_wishlist",
     "demo_pharmacy_cart",
     "demo_pharmacy_checkouts",
+    "demo_pharmacy_request_history",
     "demo_pharmacy_checkout_items",
     "demo_lab_packages",
     "demo_lab_package_items",
