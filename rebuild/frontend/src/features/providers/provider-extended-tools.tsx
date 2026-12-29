@@ -1,3 +1,5 @@
+import { useLocale } from "../../i18n/locale-tools";
+import { providerText } from "../../i18n/provider-workflow-locale";
 import {
   useCallback,
   useEffect,
@@ -206,11 +208,15 @@ function Feedback({
   error?: string;
   success?: string;
 }) {
+  const { language } = useLocale();
+  const t = (key: string) => providerText(language, key);
   return (
     <>
-      {loading && <p role="status">Loading provider training workspace…</p>}
+      {loading && (
+        <p role="status">{t("Loading provider training workspace\u2026")}</p>
+      )}
       {error && <p role="alert">{error}</p>}
-      {success && <p role="status">{success}</p>}
+      {success && <p role="status">{t(success)}</p>}
     </>
   );
 }
@@ -225,9 +231,11 @@ function Checklist<T extends string>({
   selected: T[];
   onChange: (v: T[]) => void;
 }) {
+  const { language } = useLocale();
+  const t = (key: string) => providerText(language, key);
   return (
     <fieldset className="provider-training-fieldset">
-      <legend>{title}</legend>
+      <legend>{t(title)}</legend>
       {(Object.keys(options) as T[]).map((k) => (
         <label key={k} className="check-row">
           <input
@@ -241,7 +249,7 @@ function Checklist<T extends string>({
               )
             }
           />
-          {options[k]}
+          {t(options[k])}
         </label>
       ))}
     </fieldset>
@@ -255,40 +263,45 @@ function Meta({
     "consultationTypes" | "languages" | "accessibility" | "qualifications"
   >;
 }) {
+  const { language } = useLocale();
+  const t = (key: string) => providerText(language, key);
   return (
     <dl className="provider-meta">
       <div>
-        <dt>Training consultation types</dt>
+        <dt>{t("Training consultation types")}</dt>
         <dd>
-          {profile.consultationTypes.map((v) => consultations[v]).join(", ") ||
-            "Not recorded"}
+          {profile.consultationTypes
+            .map((v) => t(consultations[v]))
+            .join(", ") || t("Not recorded")}
         </dd>
       </div>
       <div>
-        <dt>Recorded languages</dt>
+        <dt>{t("Recorded languages")}</dt>
         <dd>
-          {profile.languages.map((v) => languages[v]).join(", ") ||
-            "Not recorded"}
+          {profile.languages.map((v) => t(languages[v])).join(", ") ||
+            t("Not recorded")}
         </dd>
       </div>
       <div>
-        <dt>Fictional accessibility flags</dt>
+        <dt>{t("Fictional accessibility flags")}</dt>
         <dd>
-          {profile.accessibility.map((v) => access[v]).join(", ") ||
-            "Not recorded"}
+          {profile.accessibility.map((v) => t(access[v])).join(", ") ||
+            t("Not recorded")}
         </dd>
       </div>
       <div>
-        <dt>Fictional qualification labels</dt>
+        <dt>{t("Fictional qualification labels")}</dt>
         <dd>
-          {profile.qualifications.map((v) => qualifications[v]).join(", ") ||
-            "Not recorded"}
+          {profile.qualifications.map((v) => t(qualifications[v])).join(", ") ||
+            t("Not recorded")}
         </dd>
       </div>
     </dl>
   );
 }
 export function ProviderProfileTools({ api }: { api: Api }) {
+  const { language } = useLocale();
+  const t = (key: string) => providerText(language, key);
   const q = query<ProviderProfile>(api, prefix + "/profile"),
     m = useAction(q.reload),
     [draft, setDraft] = useState<ProviderProfile | null>(null),
@@ -330,13 +343,12 @@ export function ProviderProfileTools({ api }: { api: Api }) {
   }
   return (
     <section className="panel provider-training">
-      <span className="kicker">Synthetic provider profile only</span>
-      <h2>Fictional provider profile management</h2>
+      <span className="kicker">{t("Synthetic provider profile only")}</span>
+      <h2>{t("Fictional provider profile management")}</h2>
       <p>
-        These are educational directory and workflow labels, not credentials,
-        medical licensing, actual services or clinic accessibility verification.
-        Affiliation display is restricted to your existing synthetic
-        organization memberships and does not create or change membership.
+        {t(
+          "These are educational directory and workflow labels, not credentials, medical licensing, actual services or clinic accessibility verification. Affiliation display is restricted to your existing synthetic organization memberships and does not create or change membership.",
+        )}
       </p>
       <Feedback
         loading={q.loading}
@@ -352,19 +364,19 @@ export function ProviderProfileTools({ api }: { api: Api }) {
           void q.reload();
         }}
       >
-        Reload provider training profile
+        {t("Reload provider training profile")}
       </button>
       {draft && (
         <>
           <p data-testid="training-profile-review-status">
-            Revision {draft.profile.revision} · Review:{" "}
-            {human(draft.profile.reviewStatus)}
+            {t("Revision")} {draft.profile.revision} · {t("Review:")}{" "}
+            {t(human(draft.profile.reviewStatus))}
           </p>
           <form className="provider-training-form" onSubmit={submit}>
             <label>
-              Training specialty
+              {t("Training specialty")}
               <select
-                aria-label="Training specialty"
+                aria-label={t("Training specialty")}
                 required
                 value={draft.specialtyId}
                 onChange={(e) => edit("specialtyId", Number(e.target.value))}
@@ -377,7 +389,7 @@ export function ProviderProfileTools({ api }: { api: Api }) {
               </select>
             </label>
             <label>
-              Fictional directory city
+              {t("Fictional directory city")}
               <input
                 required
                 maxLength={100}
@@ -386,7 +398,7 @@ export function ProviderProfileTools({ api }: { api: Api }) {
               />
             </label>
             <label>
-              Illustrative consultation fee (paise)
+              {t("Illustrative consultation fee (paise)")}
               <input
                 type="number"
                 required
@@ -400,7 +412,7 @@ export function ProviderProfileTools({ api }: { api: Api }) {
               />
             </label>
             <label>
-              Fictional platform bio
+              {t("Fictional platform bio")}
               <textarea
                 required
                 minLength={5}
@@ -411,9 +423,9 @@ export function ProviderProfileTools({ api }: { api: Api }) {
               />
             </label>
             <label>
-              Display affiliation
+              {t("Display affiliation")}
               <select
-                aria-label="Display affiliation"
+                aria-label={t("Display affiliation")}
                 value={draft.profile.affiliationId ?? ""}
                 onChange={(e) =>
                   meta(
@@ -422,7 +434,7 @@ export function ProviderProfileTools({ api }: { api: Api }) {
                   )
                 }
               >
-                <option value="">No affiliation displayed</option>
+                <option value="">{t("No affiliation displayed")}</option>
                 {draft.affiliations.map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.name}
@@ -431,25 +443,25 @@ export function ProviderProfileTools({ api }: { api: Api }) {
               </select>
             </label>
             <Checklist
-              title="Training consultation types"
+              title={t("Training consultation types")}
               options={consultations}
               selected={draft.profile.consultationTypes}
               onChange={(v) => meta("consultationTypes", v)}
             />
             <Checklist
-              title="Recorded language labels"
+              title={t("Recorded language labels")}
               options={languages}
               selected={draft.profile.languages}
               onChange={(v) => meta("languages", v)}
             />
             <Checklist
-              title="Fictional accessibility labels"
+              title={t("Fictional accessibility labels")}
               options={access}
               selected={draft.profile.accessibility}
               onChange={(v) => meta("accessibility", v)}
             />
             <Checklist
-              title="Fictional qualification labels"
+              title={t("Fictional qualification labels")}
               options={qualifications}
               selected={draft.profile.qualifications}
               onChange={(v) => meta("qualifications", v)}
@@ -460,8 +472,9 @@ export function ProviderProfileTools({ api }: { api: Api }) {
                 checked={confirmed}
                 onChange={(e) => setConfirmed(e.target.checked)}
               />
-              I confirm the profile fields are fictional educational metadata,
-              not genuine credentials or services.
+              {t(
+                "I confirm the profile fields are fictional educational metadata, not genuine credentials or services.",
+              )}
             </label>
             <button
               className="button primary"
@@ -473,7 +486,7 @@ export function ProviderProfileTools({ api }: { api: Api }) {
                 !/^Demo\s/i.test(draft.bio.trim())
               }
             >
-              Submit fictional profile revision
+              {t("Submit fictional profile revision")}
             </button>
           </form>
         </>
@@ -482,6 +495,8 @@ export function ProviderProfileTools({ api }: { api: Api }) {
   );
 }
 export function ProviderProfileReviewTools({ api }: { api: Api }) {
+  const { language } = useLocale();
+  const t = (key: string) => providerText(language, key);
   const q = query<ProfileReview[]>(api, prefix + "/review"),
     m = useAction(q.reload),
     [approvedRevision, setApprovedRevision] = useState<Record<number, number>>(
@@ -489,13 +504,12 @@ export function ProviderProfileReviewTools({ api }: { api: Api }) {
     );
   return (
     <section className="panel provider-training">
-      <span className="kicker">Synthetic administrator review</span>
-      <h2>Fictional provider profile revision review</h2>
+      <span className="kicker">{t("Synthetic administrator review")}</span>
+      <h2>{t("Fictional provider profile revision review")}</h2>
       <p>
-        Review the exact educational metadata revision only. This does not
-        verify real identity, licenses, medical qualifications, facility access
-        or provide authority to practice. Reject real personal information or
-        claims.
+        {t(
+          "Review the exact educational metadata revision only. This does not verify real identity, licenses, medical qualifications, facility access or provide authority to practice. Reject real personal information or claims.",
+        )}
       </p>
       <Feedback
         loading={q.loading}
@@ -508,9 +522,11 @@ export function ProviderProfileReviewTools({ api }: { api: Api }) {
         disabled={m.busy || q.loading}
         onClick={() => void q.reload()}
       >
-        Refresh provider profile revisions
+        {t("Refresh provider profile revisions")}
       </button>
-      {q.data?.length === 0 && <p>No fictional provider profile revisions.</p>}
+      {q.data?.length === 0 && (
+        <p>{t("No fictional provider profile revisions.")}</p>
+      )}
       <div className="provider-training-list">
         {q.data?.map((p) => (
           <article
@@ -519,7 +535,7 @@ export function ProviderProfileReviewTools({ api }: { api: Api }) {
           >
             <h3>{p.displayName}</h3>
             <p data-testid="provider-profile-review-state">
-              Revision {p.revision} · {human(p.reviewStatus)}
+              {t("Revision")} {p.revision} · {t(human(p.reviewStatus))}
             </p>
             <p>
               {p.specialty} · {p.city} · {money(p.consultationFeePaise)}{" "}
@@ -527,7 +543,8 @@ export function ProviderProfileReviewTools({ api }: { api: Api }) {
             </p>
             <p>{p.bio}</p>
             <p>
-              Displayed fictional affiliation: {p.affiliationName ?? "None"}
+              {t("Displayed fictional affiliation:")}{" "}
+              {p.affiliationName ?? t("None")}
             </p>
             <Meta profile={p} />
             {p.reviewStatus === "PENDING" && (
@@ -543,7 +560,7 @@ export function ProviderProfileReviewTools({ api }: { api: Api }) {
                       }))
                     }
                   />
-                  I reviewed this exact fictional profile revision only.
+                  {t("I reviewed this exact fictional profile revision only.")}
                 </label>
                 <div className="provider-actions">
                   {(["APPROVED", "REJECTED"] as const).map((status) => (
@@ -571,8 +588,8 @@ export function ProviderProfileReviewTools({ api }: { api: Api }) {
                       }
                     >
                       {status === "APPROVED"
-                        ? "Approve fictional profile revision"
-                        : "Reject fictional profile revision"}
+                        ? t("Approve fictional profile revision")
+                        : t("Reject fictional profile revision")}
                     </button>
                   ))}
                 </div>
@@ -585,6 +602,8 @@ export function ProviderProfileReviewTools({ api }: { api: Api }) {
   );
 }
 export function ProviderCalendarExtendedTools({ api }: { api: Api }) {
+  const { language } = useLocale();
+  const t = (key: string) => providerText(language, key);
   const [view, setView] = useState<Calendar["view"]>("week"),
     [day, setDay] = useState(date()),
     [applied, setApplied] = useState({
@@ -597,15 +616,12 @@ export function ProviderCalendarExtendedTools({ api }: { api: Api }) {
   );
   return (
     <section className="panel provider-training">
-      <span className="kicker">Synthetic administrative calendar</span>
-      <h2>Provider training calendar and statistics</h2>
+      <span className="kicker">{t("Synthetic administrative calendar")}</span>
+      <h2>{t("Provider training calendar and statistics")}</h2>
       <p>
-        Calendar and counts are actual scoped synthetic administrative records.
-        No patient identities, care outcomes, revenue, medical performance, or
-        clinical service guarantee. Explicit recorded fictional fee attributions
-        and unattributed appointments are separate; no actual revenue or patient
-        payment. Review ratings are all-time. Follow-up and referral totals
-        count proposal creation dates.
+        {t(
+          "Calendar and counts are actual scoped synthetic administrative records. No patient identities, care outcomes, revenue, medical performance, or clinical service guarantee. Explicit recorded fictional fee attributions and unattributed appointments are separate; no actual revenue or patient payment. Review ratings are all-time. Follow-up and referral totals count proposal creation dates.",
+        )}
       </p>
       <form
         className="provider-training-form"
@@ -616,19 +632,19 @@ export function ProviderCalendarExtendedTools({ api }: { api: Api }) {
         }}
       >
         <label>
-          Training calendar view
+          {t("Training calendar view")}
           <select
-            aria-label="Training calendar view"
+            aria-label={t("Training calendar view")}
             value={view}
             onChange={(e) => setView(e.target.value as Calendar["view"])}
           >
-            <option value="day">Day</option>
-            <option value="week">Week</option>
-            <option value="month">Month</option>
+            <option value="day">{t("Day")}</option>
+            <option value="week">{t("Week")}</option>
+            <option value="month">{t("Month")}</option>
           </select>
         </label>
         <label>
-          Training calendar anchor date (IST)
+          {t("Training calendar anchor date (IST)")}
           <input
             type="date"
             required
@@ -636,13 +652,15 @@ export function ProviderCalendarExtendedTools({ api }: { api: Api }) {
             onChange={(e) => setDay(e.target.value)}
           />
         </label>
-        <button className="button primary">Show training calendar</button>
+        <button className="button primary">
+          {t("Show training calendar")}
+        </button>
       </form>
       <Feedback loading={q.loading} error={q.error} />
       {q.data && (
         <>
           <p>
-            {q.data.view} calendar · {q.data.from}–{q.data.to} IST
+            {t(q.data.view)} {t("calendar")} · {q.data.from}–{q.data.to} IST
           </p>
           <dl className="provider-calendar-stats">
             {Object.entries({
@@ -668,8 +686,8 @@ export function ProviderCalendarExtendedTools({ api }: { api: Api }) {
               "Actual payment attribution": "Unavailable (no real payment)",
             }).map(([k, v]) => (
               <div key={k}>
-                <dt>{k}</dt>
-                <dd>{v}</dd>
+                <dt>{t(k)}</dt>
+                <dd>{typeof v === "string" ? t(v) : v}</dd>
               </div>
             ))}
           </dl>
@@ -690,24 +708,26 @@ export function ProviderCalendarExtendedTools({ api }: { api: Api }) {
                 >
                   <h4>{d.date}</h4>
                   {q.data?.leaveDates.includes(d.date) && (
-                    <p>Provider leave / holiday exercise</p>
+                    <p>{t("Provider leave / holiday exercise")}</p>
                   )}
                   <p>
-                    {d.appointments} requests · {d.completed} completed ·{" "}
-                    {d.cancelled} cancelled
+                    {d.appointments} {t("requests")} · {d.completed}{" "}
+                    {t("completed")} · {d.cancelled} {t("cancelled")}
                   </p>
-                  {slots.length === 0 && <p>No listed training slots.</p>}
+                  {slots.length === 0 && (
+                    <p>{t("No listed training slots.")}</p>
+                  )}
                   <ul>
                     {slots.map((s) => (
                       <li key={s.id}>
                         {hour(s.startsAt)}–{hour(s.endsAt)} IST ·{" "}
                         {s.appointmentStatus
-                          ? human(s.appointmentStatus)
+                          ? t(human(s.appointmentStatus))
                           : s.enabled
-                            ? "Listed training slot"
-                            : "Disabled slot"}
+                            ? t("Listed training slot")
+                            : t("Disabled slot")}
                         {s.consultationType
-                          ? " · " + human(s.consultationType)
+                          ? " · " + t(human(s.consultationType))
                           : ""}
                       </li>
                     ))}

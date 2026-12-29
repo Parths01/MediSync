@@ -1,8 +1,8 @@
 # Explicit isolated rebuild aliases. Invoke `make -f rebuild.mk <target>`.
 # Legacy root package scripts/deployment detection remain untouched.
-.PHONY: help install dev build typecheck test integration lint secret-scan migrate seed-demo verify-data validate-dataset postman-check sample-setup
+.PHONY: help install dev build typecheck test integration lint secret-scan migrate seed-demo verify-data validate-dataset postman-check sample-setup sample-run
 help:
-	@printf '%s\n' 'MediSync isolated rebuild: make -f rebuild.mk <target>' 'install dev build typecheck test integration lint secret-scan migrate seed-demo verify-data validate-dataset postman-check sample-setup' 'DB operations require a reviewed isolated rebuild/.env. Never target a live schema.'
+	@printf '%s\n' 'MediSync isolated rebuild: make -f rebuild.mk <target>' 'install dev build typecheck test integration lint secret-scan migrate seed-demo verify-data validate-dataset postman-check sample-setup sample-run' 'DB operations require a reviewed isolated rebuild/.env. Never target a live schema.'
 install:
 	npm --prefix rebuild ci
 dev:
@@ -31,3 +31,6 @@ postman-check:
 	cd rebuild && node scripts/generate-postman.mjs --check
 sample-setup:
 	cd rebuild && bash scripts/setup-sample-demo.sh
+
+sample-run:
+	cd rebuild && bash scripts/run-sample-demo.sh

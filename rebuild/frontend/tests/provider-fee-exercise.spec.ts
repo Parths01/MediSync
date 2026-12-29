@@ -299,3 +299,56 @@ test("actual reviewed provider amount records immutable fictional exercise and m
     await ctx.close().catch(() => {});
   }
 });
+
+test("provider fee and calendar labels switch across local languages without changing canonical date input", async ({
+  page,
+}) => {
+  await login(page, "fee_browser_doctor@demo.invalid");
+  await page
+    .getByRole("navigation", { name: "Workspace navigation" })
+    .getByRole("link", { name: "Availability", exact: true })
+    .click();
+  const selector = page.locator("#medisync-ui-language");
+  const panel = page.locator(".pfe-panel");
+  const from = panel.locator('input[name="from"]');
+  await expect(from).toHaveValue(day(-6));
+  try {
+    for (const [language, heading, datesLabel, calendar] of [
+      [
+        "hi",
+        "प्रदाता के काल्पनिक शुल्क अभ्यास",
+        "काल्पनिक शुल्क अभ्यास तिथियाँ",
+        "प्रदाता प्रशिक्षण कैलेंडर और आँकड़े",
+      ],
+      [
+        "mr",
+        "प्रदात्याचे काल्पनिक शुल्क सराव",
+        "काल्पनिक शुल्क सराव तारखा",
+        "प्रदाता प्रशिक्षण दिनदर्शिका आणि आकडेवारी",
+      ],
+      [
+        "gu",
+        "પ્રદાતાનાં કાલ્પનિક ફી અભ્યાસ",
+        "કાલ્પનિક ફી અભ્યાસની તારીખો",
+        "પ્રદાતા તાલીમ કૅલેન્ડર અને આંકડા",
+      ],
+    ]) {
+      await expect(selector).toBeEnabled();
+      await selector.selectOption(language);
+      await expect(page.locator("html")).toHaveAttribute("lang", language);
+      await expect(
+        panel.getByRole("heading", { name: heading, exact: true }),
+      ).toBeVisible();
+      await expect(panel.getByRole("form", { name: datesLabel })).toBeVisible();
+      await expect(from).toHaveValue(day(-6));
+      await expect(
+        page.getByRole("heading", { name: calendar, exact: true }),
+      ).toBeVisible();
+    }
+  } finally {
+    await page.request.patch(base + "/api/v1/ui-preferences", {
+      headers,
+      data: { language: "en" },
+    });
+  }
+});
