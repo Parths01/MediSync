@@ -1,0 +1,366 @@
+/* Figma V2: flat cobalt / navy / coral, applied to existing authenticated
+   educational workspaces. Navigation and training notices retain their behavior. */
+:root:not([data-theme="dark"]):not([data-medisync-high-contrast="true"])
+  .app-shell {
+  --bg: #f5f5f0;
+  --surface: #fff;
+  --surface-raised: #fff;
+  --text: #141b38;
+  --muted: #56617b;
+  --soft: #d8dde9;
+  --hairline: #d8dde9;
+  --line: #d8dde9;
+  --primary: #2446d8;
+  --primary-bright: #2446d8;
+  --primary-text: #2446d8;
+  --mint: #e4eaff;
+  --blue: #2446d8;
+  --accent: #d6e4ff;
+  --v2-navy: #1d2f7a;
+  --v2-coral: #ffe0d4;
+  --v2-coral-text: #7d3517;
+  --shadow: none;
+  --panel-radius: 12px;
+}
+:root[data-theme="dark"]:not([data-medisync-high-contrast="true"]) .app-shell {
+  --bg: #11182c;
+  --surface: #1c2540;
+  --surface-raised: #242f4d;
+  --text: #f4f6ff;
+  --muted: #c7cfe6;
+  --soft: #45506c;
+  --hairline: #45506c;
+  --line: #45506c;
+  --primary: #2446d8;
+  --primary-bright: #b0c2ff;
+  --primary-text: #b0c2ff;
+  --mint: #303e67;
+  --blue: #b0c2ff;
+  --accent: #9eb6ff;
+  --v2-navy: #1d2f7a;
+  --v2-coral: #ffe0d4;
+  --v2-coral-text: #7d3517;
+  --shadow: none;
+  --panel-radius: 12px;
+}
+.app-shell {
+  background: var(--bg);
+  color: var(--text);
+  min-width: 0;
+}
+.app-shell :is(.sidebar, .app-header, .mobile-workspace-nav) {
+  background: var(--surface);
+  border-color: var(--soft);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.app-shell .sidebar nav a.active {
+  background: var(--mint);
+  color: var(--primary-text);
+  box-shadow: none;
+  border-inline-start: 3px solid var(--primary-bright);
+  padding-inline-start: 7px;
+}
+.app-shell.sidebar-condensed .sidebar nav a.active {
+  padding-inline: 8px;
+}
+.app-shell .mobile-workspace-nav a {
+  border-radius: 8px;
+}
+.app-shell .mobile-workspace-nav a.active {
+  background: var(--mint);
+  color: var(--primary-text);
+  border-bottom: 2px solid var(--primary-bright);
+}
+.app-shell :is(.sidebar nav a:hover, .side-logout:hover) {
+  background: var(--mint);
+  color: var(--primary-text);
+}
+.app-shell .sidebar .privacy-note {
+  border-color: var(--soft);
+  border-radius: 10px;
+  background: var(--bg);
+}
+.app-shell .app-content {
+  min-width: 0;
+  max-width: 1500px;
+  margin-inline: auto;
+}
+.app-shell .page-heading h1 {
+  color: var(--text);
+  font-weight: 750;
+  letter-spacing: -0.035em;
+}
+.app-shell .page-heading p {
+  color: var(--muted);
+}
+.app-shell .welcome-panel {
+  background: var(--v2-navy, #1d2f7a);
+  border: 1px solid var(--v2-navy, #1d2f7a);
+  border-radius: 12px;
+  box-shadow: none;
+}
+.app-shell .welcome-panel p {
+  color: #f2f4ff;
+}
+.app-shell .welcome-panel h2 {
+  color: #fff;
+  letter-spacing: -0.035em;
+}
+.app-shell .welcome-panel .button.pale {
+  background: var(--v2-coral, #ffe0d4);
+  color: var(--v2-coral-text, #7d3517);
+  border: 1px solid transparent;
+}
+.app-shell .welcome-icon {
+  color: #ffffff22;
+}
+.app-shell
+  :is(
+    .panel,
+    .stat-card,
+    .rd-bento-card,
+    .rd-bento-hero,
+    .rd-bento,
+    .pco-card,
+    .article-card,
+    .review-summary,
+    .reschedule-box,
+    .share-result,
+    .integration-preview,
+    .trend-summary,
+    .global-search-dialog,
+    .as-dialog,
+    .descriptive-health
+  ) {
+  border-color: var(--soft);
+  border-radius: 12px;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.app-shell
+  :is(
+    .panel,
+    .stat-card,
+    .rd-bento-card,
+    .pco-card,
+    .global-search-dialog,
+    .as-dialog
+  ) {
+  background: var(--surface);
+}
+.app-shell
+  :is(
+    .rd-bento-hero,
+    .trend-summary,
+    .review-summary,
+    .reschedule-box,
+    .integration-preview,
+    .share-result
+  ) {
+  background: var(--bg);
+}
+.app-shell :is(.dashboard-grid .stat-card, .rd-bento-grid .rd-bento-card) {
+  transition: border-color 150ms ease;
+  translate: none;
+}
+.app-shell .rd-bento-card:hover {
+  translate: none;
+}
+.app-shell :is(.stat-card, .rd-bento-card, .pco-card) h3 {
+  font-weight: 700;
+}
+.app-shell :is(.stat-card > strong, .rd-bento-card dd, .pco-number) {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
+}
+.app-shell :is(.glyph, .glyph.blue, .glyph.mint, .avatar, .pdt-avatar) {
+  background: var(--mint);
+  color: var(--primary-text);
+  box-shadow: none;
+}
+.app-shell .glyph {
+  border-radius: 9px;
+}
+.app-shell :is(.button, .icon-button) {
+  border-radius: 6px;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.app-shell :is(.button.primary, .skip-link) {
+  background: var(--primary);
+  color: #fff;
+  box-shadow: none;
+}
+:root:not([data-medisync-high-contrast="true"])
+  .app-shell
+  .button.primary:hover:not(:disabled) {
+  background: #1d35aa;
+}
+.app-shell .button.outline {
+  background: var(--surface);
+  border-color: var(--soft);
+  color: var(--text);
+}
+.app-shell .button.pale:not(.welcome-panel .button) {
+  color: var(--primary-text);
+  background: var(--surface);
+}
+.app-shell .pill:not(.light):not(.warning) {
+  color: var(--primary-text);
+  background: var(--mint);
+  border-color: var(--soft);
+}
+.app-shell .pill.light {
+  background: #ffffff1c;
+  border-color: #ffffff60;
+  color: #fff;
+}
+.app-shell .dot {
+  background: var(--primary-bright);
+  box-shadow: none;
+}
+.app-shell .message-bubble {
+  box-shadow: none;
+  background: var(--bg);
+  color: var(--text);
+}
+.app-shell .message-bubble.message-self {
+  background: var(--mint);
+}
+.app-shell :is(.chart-range, .chart-connection) {
+  stroke: var(--primary-bright);
+}
+.app-shell .chart-point {
+  fill: var(--primary-bright);
+}
+.app-shell .chart-axis {
+  stroke: var(--muted);
+}
+.app-shell .chart-grid {
+  stroke: var(--soft);
+}
+.app-shell
+  :is(
+    .table-scroll,
+    .trend-table td,
+    .trend-table th,
+    .pco-table td,
+    .pco-table th
+  ) {
+  border-color: var(--soft);
+}
+.app-shell .trend-table thead {
+  background: var(--bg);
+}
+.app-shell
+  :is(
+    .as-card,
+    .sv-card,
+    .sv-grid > div,
+    .fr-card,
+    .fr-grid > div,
+    .rd-row,
+    .ib-card,
+    .ib-grid > div,
+    .rb-card,
+    .rb-stats div,
+    .ha-row,
+    .ha-stats div,
+    .ar-grid div,
+    .ar-domain,
+    .ag-card,
+    .oc-card,
+    .oc-grid > div,
+    .sf-card,
+    .pco-facts div,
+    .pco-values li,
+    .ole-results article,
+    .ole-virtual-results article
+  ) {
+  border-color: var(--soft);
+  border-radius: 10px;
+  box-shadow: none;
+}
+.app-shell :is(.rd-history, .hj-history li, .ag-history li) {
+  border-color: var(--primary-bright);
+}
+.app-shell .rd-history article {
+  background: var(--bg);
+}
+.app-shell .nh-links a {
+  color: var(--primary-text);
+}
+.app-shell .smr-videos video {
+  background: var(--v2-navy, #1d2f7a);
+}
+.app-shell :is(input[type="checkbox"], input[type="radio"], progress) {
+  accent-color: var(--primary);
+}
+.app-shell
+  :is(
+    .form,
+    .module-grid,
+    .integration-form,
+    .coordination-form,
+    .trend-filters,
+    .pp-panel,
+    .sv-panel,
+    .rd-panel,
+    .ag-panel,
+    .ar-panel,
+    .oc-panel,
+    .fr-panel,
+    .ha-panel,
+    .hj-panel,
+    .ib-panel,
+    .rb-panel,
+    .pco-panel,
+    .nr-panel,
+    .pdt-panel,
+    .edd-panel,
+    .as-panel,
+    .sf-panel,
+    .nh-panel,
+    .ole-panel
+  )
+  :is(input, select, textarea) {
+  border-color: var(--soft);
+  color: var(--text);
+  max-width: 100%;
+}
+:root:not([data-medisync-high-contrast="true"])
+  .app-shell
+  :is(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--primary-text);
+  outline-offset: 3px;
+}
+:root[data-medisync-high-contrast="true"]
+  .app-shell
+  :is(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 3px;
+}
+@media (max-width: 760px) {
+  .app-shell .app-content {
+    padding-inline: 16px;
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  }
+  .app-shell :is(.panel, .stat-card, .pco-card, .rd-bento-card) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    padding: 16px;
+  }
+  .app-shell .welcome-panel {
+    padding: 20px;
+  }
+  .app-shell .app-header {
+    border-bottom: 1px solid var(--soft);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell :is(.button, .stat-card, .rd-bento-card) {
+    transition: none;
+  }
+}

@@ -8,6 +8,7 @@ const badPath=/(^|\/)(\.local-test|\.sample-local|node_modules|dist|backups|uplo
 const patterns=[
  ['github-token',new RegExp('gh'+'[pousr]_[A-Za-z0-9]{20,}')],
  ['google-key',new RegExp('AI'+'za[A-Za-z0-9_-]{30,}')],
+ ['google-auth-key',new RegExp('A'+'Q\\.[A-Za-z0-9_-]{40,}')],
  ['aws-access-key',new RegExp('AK'+'IA[0-9A-Z]{16}')],
  ['private-key',new RegExp('-----BEGIN '+'(?:RSA |EC |OPENSSH )?PRIVATE KEY-----')],
  ['provider-secret',new RegExp('s'+'k-[A-Za-z0-9_-]{30,}')],

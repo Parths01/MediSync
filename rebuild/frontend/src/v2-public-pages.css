@@ -1,0 +1,331 @@
+/* Approved MediSync V2 public and authentication surfaces.  Keep the existing
+ * route layouts, controls, live data, and educational disclosures intact. */
+:root {
+  --v2-public-cobalt: #2446d8;
+  --v2-public-navy: #1d2f7a;
+  --v2-public-coral: #ffe0d4;
+  --v2-public-coral-ink: #7d3517;
+  --v2-public-canvas: #f5f5f0;
+  --v2-public-ink: #141b38;
+  --v2-public-muted: #56617b;
+  --v2-public-line: #d8dde9;
+  --v2-public-lavender: #e4eaff;
+  --v2-public-surface: #fff;
+  --v2-public-link: #2446d8;
+}
+:root[data-theme="dark"] {
+  --v2-public-canvas: #141b38;
+  --v2-public-ink: #eef1ff;
+  --v2-public-muted: #bcc7e4;
+  --v2-public-line: #424f75;
+  --v2-public-lavender: #28365f;
+  --v2-public-surface: #202a48;
+  --v2-public-link: #b8c8ff;
+}
+:is(
+  .public-header,
+  .public-page,
+  .auth-layout,
+  .landing-hero,
+  .landing-section,
+  .service-section,
+  .footer
+) {
+  --bg: var(--v2-public-canvas);
+  --surface: var(--v2-public-surface);
+  --surface-raised: var(--v2-public-surface);
+  --text: var(--v2-public-ink);
+  --muted: var(--v2-public-muted);
+  --soft: var(--v2-public-line);
+  --hairline: var(--v2-public-line);
+  --primary: var(--v2-public-cobalt);
+  --primary-bright: var(--v2-public-link);
+  --primary-text: var(--v2-public-link);
+  --mint: var(--v2-public-lavender);
+  --shadow: none;
+  --panel-radius: 12px;
+  color: var(--text);
+}
+.public-header {
+  background: var(--surface);
+  backdrop-filter: none;
+  border-bottom: 1px solid var(--soft);
+}
+:is(.public-header, .footer) .logo img {
+  filter: none;
+}
+:is(
+    .public-header,
+    .public-page,
+    .auth-layout,
+    .landing-hero,
+    .landing-section,
+    .service-section,
+    .care-band,
+    .footer
+  )
+  .button {
+  border-radius: 6px;
+  box-shadow: none;
+  white-space: normal;
+}
+:is(
+    .public-header,
+    .public-page,
+    .auth-layout,
+    .landing-hero,
+    .landing-section,
+    .service-section
+  )
+  .button.primary {
+  color: #fff;
+  background: var(--v2-public-cobalt);
+  border-color: var(--v2-public-cobalt);
+}
+:is(
+    .public-header,
+    .public-page,
+    .auth-layout,
+    .landing-hero,
+    .landing-section,
+    .service-section
+  )
+  .button.primary:hover:not(:disabled) {
+  background: #1d35aa;
+  border-color: #1d35aa;
+}
+:is(
+    .public-header,
+    .public-page,
+    .auth-layout,
+    .landing-hero,
+    .landing-section,
+    .service-section,
+    .care-band,
+    .footer
+  )
+  :focus-visible {
+  outline: 3px solid var(--v2-public-link);
+  outline-offset: 3px;
+}
+:root main:has(> .landing-hero),
+:root[data-theme="dark"] main:has(> .landing-hero) {
+  background: var(--v2-public-canvas);
+}
+.landing-hero .hero-copy h1 {
+  color: var(--v2-public-ink);
+  letter-spacing: -0.04em;
+}
+.landing-hero .hero-copy h1 span {
+  color: var(--v2-public-link);
+}
+.landing-hero .hero-search {
+  border-radius: 8px;
+  box-shadow: none;
+}
+.landing-hero .hero-search:focus-within {
+  outline: 2px solid var(--v2-public-link);
+  outline-offset: 2px;
+}
+:is(.landing-hero, .public-page, .landing-section, .service-section)
+  .pill:not(.light) {
+  background: var(--v2-public-lavender);
+  border-color: var(--v2-public-line);
+  color: var(--v2-public-link);
+}
+.landing-hero .dot {
+  background: var(--v2-public-link);
+  box-shadow: none;
+}
+:root .landing-hero .hero-art,
+:root[data-theme="dark"] .landing-hero .hero-art {
+  background: var(--v2-public-lavender);
+  border-color: var(--v2-public-line);
+  border-radius: 12px;
+  box-shadow: none;
+}
+.landing-hero .hero-art::before,
+.landing-hero .hero-art-glow,
+.landing-hero .orbit {
+  display: none;
+}
+/* Reuse the repository's own flat SVG illustration in place of the old
+ * glass-render aesthetic. The decorative image's semantics stay unchanged. */
+.landing-hero .hero-heart-render,
+.auth-layout .auth-art img {
+  filter: none;
+  object-fit: contain;
+  animation: none;
+  transition: none;
+}
+.landing-hero .hero-medical-object {
+  width: min(86%, 480px);
+}
+.landing-hero .hero-art:hover .hero-heart-render {
+  transform: none;
+}
+:root .landing-hero .hero-ecg-base,
+:root[data-theme="dark"] .landing-hero .hero-ecg-base {
+  stroke: var(--v2-public-link);
+  opacity: 0.27;
+}
+:root .landing-hero .hero-ecg-pulse,
+:root[data-theme="dark"] .landing-hero .hero-ecg-pulse {
+  stroke: var(--v2-public-link);
+  filter: none;
+  animation: none;
+  stroke-dasharray: none;
+}
+.landing-hero .hero-float {
+  background: var(--v2-public-surface);
+  border-color: var(--v2-public-line);
+  color: var(--v2-public-ink);
+  border-radius: 10px;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.landing-hero .hero-float small {
+  color: var(--v2-public-muted);
+}
+:is(
+    .landing-hero,
+    .public-page,
+    .landing-section,
+    .service-section,
+    .auth-layout
+  )
+  .glyph {
+  background: var(--v2-public-lavender);
+  color: var(--v2-public-link);
+  border-radius: 8px;
+}
+:is(.landing-hero, .public-page, .landing-section, .service-section)
+  .glyph.mint {
+  color: var(--v2-public-coral-ink);
+  background: var(--v2-public-coral);
+}
+:is(.service-section, .landing-section, .public-page)
+  :is(
+    .feature,
+    .landing-small-card,
+    .landing-notice-card,
+    .landing-stat-grid > div,
+    .landing-tag,
+    .landing-search-form,
+    .panel,
+    .filter-bar,
+    .doctor-card,
+    .article-card,
+    .catalog-card
+  ) {
+  background: var(--surface);
+  border-color: var(--soft);
+  border-radius: 12px;
+  box-shadow: none;
+}
+.service-section .feature:hover {
+  border-color: var(--primary-bright);
+  box-shadow: none;
+}
+.landing-section.landing-emphasis {
+  border-color: var(--v2-public-line);
+  border-radius: 12px;
+}
+.landing-section .landing-emergency-call {
+  background: var(--v2-public-navy);
+  color: #fff;
+  border-radius: 8px;
+}
+.landing-section .landing-emergency-call:hover {
+  background: #263d9b;
+  color: #fff;
+}
+.landing-section .landing-pulse svg {
+  filter: none;
+}
+.landing-section .landing-pulse svg [stroke="#2446d8"] {
+  stroke: var(--v2-public-link);
+}
+.care-band {
+  background: var(--v2-public-navy);
+  border-radius: 12px;
+  color: #fff;
+}
+.care-band p,
+.auth-layout .auth-aside p {
+  color: #e8edff;
+}
+.care-band .button.pale {
+  background: var(--v2-public-coral);
+  color: var(--v2-public-coral-ink);
+}
+.care-band :focus-visible,
+.auth-layout .auth-aside :focus-visible {
+  outline-color: var(--v2-public-coral);
+}
+.public-page .doctor-icon {
+  background: var(--v2-public-lavender);
+  color: var(--v2-public-link);
+  border-radius: 12px;
+}
+.public-page .slot.active {
+  background: var(--v2-public-lavender);
+  border-color: var(--v2-public-link);
+  color: var(--v2-public-link);
+}
+.auth-layout .auth-aside {
+  background: var(--v2-public-navy);
+  border-radius: 12px;
+  min-width: 0;
+}
+.auth-layout .auth-aside .pill.light {
+  background: var(--v2-public-coral);
+  border-color: transparent;
+  color: var(--v2-public-coral-ink);
+}
+.auth-layout .auth-card {
+  background: var(--surface);
+  border: 1px solid var(--soft);
+  border-radius: 12px;
+  padding: clamp(20px, 4vw, 32px);
+}
+:is(.auth-layout, .public-page, .landing-section)
+  :is(
+    .form input,
+    .form textarea,
+    .form select,
+    .landing-search-form input,
+    .landing-search-form select
+  ) {
+  border-radius: 6px;
+  border-color: var(--soft);
+  background: var(--surface);
+  color: var(--text);
+}
+/* The original semantic warning/success/error colors remain unchanged. */
+@media (max-width: 760px) {
+  :root .landing-hero .hero-art,
+  :root[data-theme="dark"] .landing-hero .hero-art {
+    border-radius: 12px;
+  }
+  .landing-hero .hero-medical-object {
+    width: min(84%, 305px);
+  }
+  .landing-hero .hero-float {
+    border-radius: 8px;
+  }
+  .auth-layout .auth-card {
+    max-width: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-hero .hero-copy,
+  .landing-hero .hero-ecg-pulse {
+    animation: none;
+  }
+  .service-section .feature:hover,
+  .landing-section .landing-tag:hover {
+    transform: none;
+    translate: none;
+  }
+}

@@ -3,10 +3,10 @@
   max-width: 100%;
   overflow-wrap: anywhere;
   margin-block: 1rem;
-  --descriptive-chart-accent: #0f766e;
+  --descriptive-chart-accent: #2446d8;
 }
 [data-theme="dark"] .descriptive-health {
-  --descriptive-chart-accent: #5eead4;
+  --descriptive-chart-accent: #a8baff;
 }
 .descriptive-health h3 {
   margin-top: 1.4rem;

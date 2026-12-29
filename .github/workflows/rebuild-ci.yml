@@ -213,7 +213,7 @@ jobs:
             sleep 1
           done
           curl -fsS http://localhost:5173/api/v1/system/capabilities >/dev/null
-          MEDISYNC_TEST_URL=http://localhost:5173 npx playwright test frontend/tests/dashboard-chunks.spec.ts --workers=1
+          MEDISYNC_TEST_URL=http://localhost:5173 npx playwright test frontend/tests/dashboard-chunks.spec.ts frontend/tests/v2-theme-smoke.spec.ts --workers=1
           (cd frontend && npx vite preview --host 127.0.0.1 --strictPort --port 4173) > /tmp/medisync-preview.log 2>&1 &
           preview_pid=$!
           for i in {1..40}; do
@@ -348,7 +348,7 @@ jobs:
           set -a
           source "$RUNNER_TEMP/medisync-prod-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/test.env"
           set +a
-          npx playwright test frontend/tests/scheduling-production.spec.ts --workers=1
+          npx playwright test frontend/tests/scheduling-production.spec.ts frontend/tests/client-v2-overview.spec.ts --workers=1
       - name: Read sanitized startup failure logs
         if: failure()
         run: docker logs --tail 40 "medisync-prod-web-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" || true

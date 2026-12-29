@@ -89,7 +89,7 @@
   max-width: 100%;
 }
 .ole-scroll-window:focus-visible {
-  outline: 2px solid var(--primary, #0f766e);
+  outline: 2px solid var(--primary, #2446d8);
   outline-offset: 2px;
 }
 .ole-virtual-results {

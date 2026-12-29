@@ -699,9 +699,7 @@ function LogoHero() {
       <div className="hero-medical-object">
         <img
           className="hero-heart-render"
-          src="/assets/brand/heart-glass-640.webp"
-          srcSet="/assets/brand/heart-glass-640.webp 640w, /assets/brand/heart-glass-1000.webp 1000w"
-          sizes="(max-width: 760px) 65vw, (max-width: 1050px) 35vw, 410px"
+          src="/assets/brand/hero-illustration-v2.svg"
           width={640}
           height={640}
           alt=""
@@ -1204,7 +1202,7 @@ function Login({ register = false }: { register?: boolean }) {
           </p>
           <div className="auth-art" aria-hidden="true">
             <img
-              src="/assets/brand/heart-glass-640.webp"
+              src="/assets/brand/hero-illustration-v2.svg"
               alt=""
               width={640}
               height={640}

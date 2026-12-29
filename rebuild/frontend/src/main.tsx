@@ -8,6 +8,9 @@ import {
 } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
+import "./v2-theme.css";
+import "./v2-public-pages.css";
+import "./v2-module-pages.css";
 import { loadCapabilities, type Capabilities } from "./platform/capabilities";
 import { configurePublicPwa } from "./pwa/pwa-registration";
 import { PwaUpdateNotice } from "./pwa/pwa-update";

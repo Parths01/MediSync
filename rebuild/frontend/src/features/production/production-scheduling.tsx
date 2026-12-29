@@ -128,16 +128,26 @@ export function SchedulingPortal({
   viewer,
   publicApi,
   privateApi,
+  initialSection = "directory",
+  onSectionChange,
 }: {
   viewer: Viewer;
   publicApi: Request;
   privateApi: Request;
+  initialSection?: "directory" | "bookings" | "review" | "audit";
+  onSectionChange?: (section: "directory" | "bookings" | "review") => void;
 }) {
   const role = viewer?.role,
     patient = role === "patient",
     doctor = role === "doctor",
     admin = role === "super_admin";
-  const [section, setSection] = useState("directory");
+  const [section, setSection] = useState<string>(initialSection);
+  const selectSection = (
+    next: "directory" | "bookings" | "review" | "provider",
+  ) => {
+    setSection(next);
+    if (next !== "provider") onSectionChange?.(next);
+  };
   useEffect(() => {
     if (!viewer) setSection("directory");
   }, [viewer]);
@@ -173,7 +183,7 @@ export function SchedulingPortal({
             section === "directory" ? "button primary" : "button outline"
           }
           aria-pressed={section === "directory"}
-          onClick={() => setSection("directory")}
+          onClick={() => selectSection("directory")}
         >
           Provider directory
         </button>
@@ -183,7 +193,7 @@ export function SchedulingPortal({
               section === "bookings" ? "button primary" : "button outline"
             }
             aria-pressed={section === "bookings"}
-            onClick={() => setSection("bookings")}
+            onClick={() => selectSection("bookings")}
           >
             My bookings
           </button>
@@ -194,7 +204,7 @@ export function SchedulingPortal({
               section === "provider" ? "button primary" : "button outline"
             }
             aria-pressed={section === "provider"}
-            onClick={() => setSection("provider")}
+            onClick={() => selectSection("provider")}
           >
             My listing and slots
           </button>
@@ -205,7 +215,7 @@ export function SchedulingPortal({
               section === "review" ? "button primary" : "button outline"
             }
             aria-pressed={section === "review"}
-            onClick={() => setSection("review")}
+            onClick={() => selectSection("review")}
           >
             Listing review and audit
           </button>
@@ -226,7 +236,9 @@ export function SchedulingPortal({
         />
       )}
       {section === "provider" && doctor && <DoctorListing api={privateApi} />}
-      {section === "review" && admin && <AdminReview api={privateApi} />}
+      {(section === "review" || section === "audit") && admin && (
+        <AdminReview api={privateApi} auditOnly={section === "audit"} />
+      )}
     </div>
   );
 }
@@ -787,8 +799,17 @@ function DoctorListing({ api }: { api: Request }) {
     </section>
   );
 }
-function AdminReview({ api }: { api: Request }) {
-  const listings = useRows<Listing[]>(api, "/admin/providers"),
+function AdminReview({
+  api,
+  auditOnly = false,
+}: {
+  api: Request;
+  auditOnly?: boolean;
+}) {
+  const listings = useRows<Listing[]>(
+      api,
+      auditOnly ? null : "/admin/providers",
+    ),
     audit = useRows<Audit[]>(api, "/admin/audit-summary");
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -817,92 +838,95 @@ function AdminReview({ api }: { api: Request }) {
   }
   return (
     <div className="scheduling-workspace">
-      <section className="restricted-card">
-        <h2>Operator listing review</h2>
-        <p>
-          Review the actual authorization evidence outside MediSync. Enter only
-          the opaque review reference, not document content, patient identity,
-          medical information or credentials. Approval is not automatic
-          validation or clinical certification.
-        </p>
-        <Feedback error={error} success={success} />
-        {listings.loading ? (
-          <p role="status">Loading listing review…</p>
-        ) : listings.error ? (
-          <ReloadError message={listings.error} reload={listings.reload} />
-        ) : listings.data?.length === 0 ? (
-          <p>No listings to review.</p>
-        ) : (
-          (listings.data || []).map((l) => (
-            <article
-              className="scheduling-review"
-              data-testid={"listing-" + l.id}
-              key={l.id}
-            >
-              <div>
-                <h3>{l.publicName}</h3>
-                <p>
-                  {l.city} · {label(l.status)}
-                </p>
-                <p>
-                  Reviewed: {time(l.reviewedAt)}
-                  {l.evidenceRef ? " · Reference: " + l.evidenceRef : ""}
-                </p>
-              </div>
-              {["PENDING", "APPROVED", "REJECTED", "SUSPENDED"].includes(
-                l.status,
-              ) && (
-                <form
-                  className="restricted-form"
-                  onSubmit={(e) => review(e, l)}
-                >
-                  <label>
-                    Review decision
-                    <select
-                      aria-label="Review decision"
-                      name="decision"
-                      required
-                      defaultValue=""
-                    >
-                      <option value="">Choose decision</option>
-                      {l.status === "PENDING" ? (
-                        <>
-                          <option value="APPROVE">Approve listing</option>
-                          <option value="REJECT">Reject listing</option>
-                        </>
-                      ) : l.status === "APPROVED" ? (
-                        <option value="SUSPEND">Suspend listing</option>
-                      ) : (
-                        <option value="APPROVE">
-                          Approve listing after review
-                        </option>
-                      )}
-                    </select>
-                  </label>
-                  <label>
-                    Opaque evidence reference
-                    <input
-                      name="evidenceRef"
-                      required
-                      minLength={6}
-                      maxLength={80}
-                      pattern="[A-Z0-9][A-Z0-9_\-]{5,79}"
-                      placeholder="REVIEW-REF-001"
-                    />
-                  </label>
-                  <label className="restricted-check">
-                    <input type="checkbox" required /> I performed the operator
-                    review and will record only the evidence reference.
-                  </label>
-                  <button className="button primary" disabled={busy}>
-                    Record operator decision
-                  </button>
-                </form>
-              )}
-            </article>
-          ))
-        )}
-      </section>
+      {!auditOnly && (
+        <section className="restricted-card">
+          <h2>Operator listing review</h2>
+          <p>
+            Review the actual authorization evidence outside MediSync. Enter
+            only the opaque review reference, not document content, patient
+            identity, medical information or credentials. Approval is not
+            automatic validation or clinical certification.
+          </p>
+          <Feedback error={error} success={success} />
+          {listings.loading ? (
+            <p role="status">Loading listing review…</p>
+          ) : listings.error ? (
+            <ReloadError message={listings.error} reload={listings.reload} />
+          ) : listings.data?.length === 0 ? (
+            <p>No listings to review.</p>
+          ) : (
+            (listings.data || []).map((l) => (
+              <article
+                className="scheduling-review"
+                data-testid={"listing-" + l.id}
+                key={l.id}
+              >
+                <div>
+                  <h3>{l.publicName}</h3>
+                  <p>
+                    {l.city} · {label(l.status)}
+                  </p>
+                  <p>
+                    Reviewed: {time(l.reviewedAt)}
+                    {l.evidenceRef ? " · Reference: " + l.evidenceRef : ""}
+                  </p>
+                </div>
+                {["PENDING", "APPROVED", "REJECTED", "SUSPENDED"].includes(
+                  l.status,
+                ) && (
+                  <form
+                    className="restricted-form"
+                    onSubmit={(e) => review(e, l)}
+                  >
+                    <label>
+                      Review decision
+                      <select
+                        aria-label="Review decision"
+                        name="decision"
+                        required
+                        defaultValue=""
+                      >
+                        <option value="">Choose decision</option>
+                        {l.status === "PENDING" ? (
+                          <>
+                            <option value="APPROVE">Approve listing</option>
+                            <option value="REJECT">Reject listing</option>
+                          </>
+                        ) : l.status === "APPROVED" ? (
+                          <option value="SUSPEND">Suspend listing</option>
+                        ) : (
+                          <option value="APPROVE">
+                            Approve listing after review
+                          </option>
+                        )}
+                      </select>
+                    </label>
+                    <label>
+                      Opaque evidence reference
+                      <input
+                        name="evidenceRef"
+                        required
+                        minLength={6}
+                        maxLength={80}
+                        pattern="[A-Z0-9][A-Z0-9_\-]{5,79}"
+                        placeholder="REVIEW-REF-001"
+                      />
+                    </label>
+                    <label className="restricted-check">
+                      <input type="checkbox" required /> I performed the
+                      operator review and will record only the evidence
+                      reference.
+                    </label>
+                    <button className="button primary" disabled={busy}>
+                      Record operator decision
+                    </button>
+                  </form>
+                )}
+              </article>
+            ))
+          )}
+        </section>
+      )}
       <section className="restricted-card">
         <h2>Redacted scheduling audit</h2>
         <p>

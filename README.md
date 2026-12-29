@@ -2,6 +2,29 @@
 
 MediSync is a healthcare coordination portfolio app built with React, Vite, Express, TypeScript and MySQL. The local demo uses fictional patients, providers and appointments. The restricted deployment supports account access and opt-in nonclinical scheduling.
 
+## Approved flat 2D interface (V2)
+
+The approved MediSync V2 design supplies the cobalt, navy, coral and warm-white design system, responsive public and portfolio screens, and the non-demo patient and administrator overview. The latter uses only the existing scoped scheduling APIs: upcoming/past bookings, operator-reviewed listings and redacted aggregate audit counts. It never substitutes sample metrics, labels a past booking as clinical completion, or exposes individual patient appointments to the admin. Unavailable data is shown explicitly rather than as a fabricated zero. Gemini platform help remains an optional, reviewed fixed-topic service. The earlier synthetic modules remain explicitly educational and are not available as real clinical services.
+
+## Client installation (non-demo)
+
+For an approved client environment, use the production image and `rebuild/compose.client.yaml`. This is a separate, non-demo application profile supporting reviewed user accounts and administrative appointment scheduling; the application refuses synthetic data and unapproved clinical integrations. It is not a certified medical platform.
+
+Before running the client configuration, the client operator must approve the deployment scope, provide an empty dedicated `medisync_production` MySQL schema, its certificate-matched DNS host and trusted CA, the least-privilege `medisync_schedule_app` principal, verified accounts, an exact HTTPS origin and TLS certificates, and private secret mounts. Follow the reviewed [database provisioning reference](https://github.com/Parths01/MediSync/blob/a0effebf21fc437be7fbe2d3d0947acc9e7424fa/docs/production-deployment.md), using the restricted scheduling profile and its exact grants; the application startup validates schema, ledger, TLS, grants and absence of demo accounts. Never seed the production schema.
+
+Copy `rebuild/.env.client.example` to a private configuration file outside the repository, supply the real client settings, and set `MEDISYNC_CLIENT_SCHEDULING_APPROVAL=APPROVED_NONCLINICAL_SCHEDULING` only after the client's independent operator review. Place the six required mounted files (`https-cert.pem`, `https-key.pem`, `mysql-ca.pem`, `db-password`, `access-secret`, `refresh-secret`) in the approved secret directory with appropriate owner permissions for runtime UID 1000. Do not include these files in Git or share them in chat.
+
+From `rebuild/`, validate the Compose template and build it on the approved host:
+
+```sh
+docker compose --env-file /approved/client.env -f compose.client.yaml config --quiet
+docker compose --env-file /approved/client.env -f compose.client.yaml up --build -d
+```
+
+Optional Gemini help is limited to an administrator's fixed public navigation, scheduling and account-security topics. It sends no personal or patient records and displays reviewed local instructions, never generated medical advice. To enable it after operator review, place the supplied Gemini key in the private mounted directory as `gemini-api-key` (0400/0600, runtime UID 1000). In the private configuration set `MEDISYNC_CLIENT_GEMINI_ENABLED=true`, `MEDISYNC_CLIENT_GEMINI_APPROVAL=APPROVED_FIXED_PUBLIC_HELP`, `MEDISYNC_CLIENT_GEMINI_KEY_FILE=/run/medisync/gemini-api-key`, and select the server-side model. Do not paste credentials into repository files. All other external services remain disabled.
+
+It exposes HTTPS only on the host loopback port 5443. The client's approved ingress must preserve its reviewed HTTPS origin; do not expose the container or database publicly. Check `/health/ready` with the client CA and verify the capability status and reviewed accounts before allowing access. The starter configuration deliberately does not enable real payments, prescriptions, clinical records, laboratory reports, pharmacy dispensing, telemedicine or emergency dispatch. Those modules require separate engineering, provider credential verification, privacy, clinical and legal approvals, as well as authorized service credentials.
+
 ## Run the local demo
 
 Use Node.js 24, npm, Bash, OpenSSL and a local Docker daemon. From the repository root, initialize the demo once. Setup creates a private MySQL 8.4 database on loopback port 3308 and generates credentials in `rebuild/.sample-local/`.

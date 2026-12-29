@@ -330,7 +330,7 @@ export function DecorativePulse() {
         <path
           d="M280 197 C214 161 150 106 173 55 C193 13 246 26 280 68 C315 26 367 14 387 55 C410 106 346 161 280 197Z"
           fill="#c1eae4"
-          stroke="#0f766e"
+          stroke="#2446d8"
           strokeWidth="3"
         />
         <path

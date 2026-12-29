@@ -34,7 +34,15 @@ export function productionApiAllowed(
   method: string,
   path: string,
   scheduling = false,
+  clientHelp = false,
 ): boolean {
+  if (
+    scheduling &&
+    clientHelp &&
+    method === "POST" &&
+    path === "/api/v1/platform-help/gemini"
+  )
+    return true;
   if (scheduling) {
     if (
       (method === "GET" || method === "HEAD") &&

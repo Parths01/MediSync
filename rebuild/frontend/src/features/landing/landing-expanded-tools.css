@@ -79,11 +79,11 @@
 }
 .landing-tag svg {
   flex: none;
-  color: var(--primary-text, #0f766e);
+  color: var(--primary-text, #2446d8);
 }
 .landing-tag:hover {
   transform: translateY(-2px);
-  border-color: var(--primary-text, #0f766e);
+  border-color: var(--primary-text, #2446d8);
 }
 .landing-action {
   max-width: 100%;
@@ -130,7 +130,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.7rem;
-  background: #0f766e;
+  background: #2446d8;
   color: #fff;
   border-radius: 12px;
   padding: 1.25rem;
@@ -140,7 +140,7 @@
   min-height: 60px;
 }
 .landing-emergency-call:hover {
-  background: #115e59;
+  background: #1d35aa;
   color: #fff;
 }
 .landing-stat-grid dt {
@@ -152,7 +152,7 @@
   line-height: 1.1;
   font-weight: 700;
   margin: 0.6rem 0 0;
-  color: var(--primary-text, #0f766e);
+  color: var(--primary-text, #2446d8);
 }
 .landing-pulse {
   max-width: 43rem;
@@ -212,7 +212,7 @@
   overflow-wrap: anywhere;
 }
 .landing-section :focus-visible {
-  outline: 2px solid var(--primary-text, #0f766e);
+  outline: 2px solid var(--primary-text, #2446d8);
   outline-offset: 3px;
 }
 #landing-hospitals {
