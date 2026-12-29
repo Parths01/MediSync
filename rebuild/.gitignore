@@ -1,27 +1,14 @@
-node_modules/
-dist/
-.env
-.env.*
-!.env.example
 !.env.production.example
-*.tsbuildinfo
-coverage/
-test-results/
-playwright-report/
+
+# Local data, backups and TLS state
 backups/
 uploads/
 private/
-
-.local-test/
-
-*.pem
-*.key
-
-ci-previews/
-
-# Local generated demo credentials and TLS state
-docker/.env.demo
-
-# Private local sample DB credentials, TLS and runtime state
 .sample-local/
+.local-test/
+*.sql.gz
+*.tar.xz
+
+# Generated browser previews
+ci-previews/
 sample-previews/

@@ -1,21 +1,43 @@
+# Local environment and credentials
 .env
 .env.*
 !.env.example
+.neon
+.vercel/
+*.pem
+*.key
+*.p12
+*.pfx
 
-/vendor/
+# Workstation and tool state
+/.codex/config.toml
+/.vscode/settings.json
+/.github/modernize/.runtime/
 /.idea/
-/backend/.venv/
-/backend/**/__pycache__/
-/backend/.pytest_cache/
+.DS_Store
+Thumbs.db
+*.log
+
+# Dependencies and build output
+/vendor/
+node_modules/
+dist/
+*.tsbuildinfo
+.venv/
+__pycache__/
+*.py[cod]
 /backend/ml/models/
-/frontend/node_modules/
 /frontend/.next/
 /frontend/out/
 /frontend/next-env.d.ts
-/frontend/tsconfig.tsbuildinfo
-/frontend/.env.local
-/frontend/.env.*.local
 
+# Local test output
+.pytest_cache/
+.coverage
+.coverage.*
+coverage/
+test-results/
+playwright-report/
+
+# Legacy runtime uploads
 /uploads/
-.neon
-node_modules/
