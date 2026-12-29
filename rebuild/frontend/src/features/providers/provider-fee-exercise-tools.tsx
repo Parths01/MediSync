@@ -1,3 +1,5 @@
+import { useLocale } from "../../i18n/locale-tools";
+import { providerText } from "../../i18n/provider-workflow-locale";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import {
@@ -65,6 +67,8 @@ export function ProviderFeeExerciseTools({
   api: Api;
   onChanged?: () => void | Promise<void>;
 }) {
+  const { language } = useLocale();
+  const t = (key: string) => providerText(language, key);
   const {
     register: registerRange,
     handleSubmit: submitRange,
@@ -207,22 +211,21 @@ export function ProviderFeeExerciseTools({
   }
   return (
     <section className="panel pfe-panel" aria-labelledby="pfe-title">
-      <span className="kicker">Explicit synthetic attribution</span>
-      <h2 id="pfe-title">Provider fictional fee exercises</h2>
+      <span className="kicker">{t("Explicit synthetic attribution")}</span>
+      <h2 id="pfe-title">{t("Provider fictional fee exercises")}</h2>
       <p>
-        Review and record an exact, previously approved fictional profile fee
-        against your own completed demo appointment. No actual fee collection,
-        patient balance, payment transaction, invoice, earnings, or clinical
-        service. An unattributed appointment is never estimated.
+        {t(
+          "Review and record an exact, previously approved fictional profile fee against your own completed demo appointment. No actual fee collection, patient balance, payment transaction, invoice, earnings, or clinical service. An unattributed appointment is never estimated.",
+        )}
       </p>
       <form
         className="pfe-filter"
-        aria-label="Fictional fee exercise dates"
+        aria-label={t("Fictional fee exercise dates")}
         onSubmit={submitRange(range, invalidRange)}
         noValidate
       >
         <label>
-          Fee exercise from (IST)
+          {t("Fee exercise from (IST)")}
           <input
             type="date"
             max={feeTrainingDay()}
@@ -234,7 +237,7 @@ export function ProviderFeeExerciseTools({
           />
         </label>
         <label>
-          Fee exercise to (IST)
+          {t("Fee exercise to (IST)")}
           <input
             type="date"
             max={feeTrainingDay()}
@@ -246,7 +249,7 @@ export function ProviderFeeExerciseTools({
           />
         </label>
         <button className="button primary" disabled={busy || loading}>
-          Show fictional fee exercises
+          {t("Show fictional fee exercises")}
         </button>
         <button
           type="button"
@@ -254,51 +257,57 @@ export function ProviderFeeExerciseTools({
           disabled={busy || loading}
           onClick={() => void reload()}
         >
-          Refresh fictional fee exercises
+          {t("Refresh fictional fee exercises")}
         </button>
       </form>
       {(rangeErrors.from || rangeErrors.to) && (
         <p id="pfe-range-error" role="alert">
-          {feeRangeError}
+          {t(feeRangeError)}
         </p>
       )}
-      {loading && <p role="status">Loading own fictional fee exercises…</p>}
+      {loading && (
+        <p role="status">{t("Loading own fictional fee exercises\u2026")}</p>
+      )}
       {error && <p role="alert">{error}</p>}
-      {status && <p role="status">{status}</p>}
+      {status && <p role="status">{t(status)}</p>}
       {data && (
         <>
           <p>
-            Selected appointment start dates: {data.from} to {data.to} (IST).{" "}
-            {data.notice}
+            {t("Selected appointment start dates:")} {data.from} {t("to")}{" "}
+            {data.to} (IST). {data.notice}
           </p>
           <dl className="pfe-metrics">
             <div>
-              <dt>Recorded fictional fee exercise total</dt>
+              <dt>{t("Recorded fictional fee exercise total")}</dt>
               <dd>{money(data.summary.trainingFeeTotalPaise)}</dd>
             </div>
             <div>
-              <dt>Recorded fictional fee exercises</dt>
+              <dt>{t("Recorded fictional fee exercises")}</dt>
               <dd>{data.summary.recordedCount}</dd>
             </div>
             <div>
-              <dt>Unattributed completed exercises</dt>
+              <dt>{t("Unattributed completed exercises")}</dt>
               <dd>{data.summary.unattributedCompletedCount}</dd>
             </div>
           </dl>
           <p>
             {data.profile ? (
               <>
-                Current approved fictional profile revision{" "}
+                {t("Current approved fictional profile revision")}{" "}
                 {data.profile.revision}:{" "}
-                <strong>{money(data.profile.feePaise)}</strong> illustrative
-                amount only.
+                <strong>{money(data.profile.feePaise)}</strong>{" "}
+                {t("illustrative amount only.")}
               </>
             ) : (
-              "No current approved fictional profile fee. Existing records remain immutable; new recordings are unavailable."
+              t(
+                "No current approved fictional profile fee. Existing records remain immutable; new recordings are unavailable.",
+              )
             )}
           </p>
           {data.items.length === 0 ? (
-            <p>No completed fictional appointments in this date range.</p>
+            <p>
+              {t("No completed fictional appointments in this date range.")}
+            </p>
           ) : (
             <div className="pfe-list">
               {data.items.map((item) => (
@@ -306,26 +315,32 @@ export function ProviderFeeExerciseTools({
                   className="pfe-row"
                   key={item.appointmentId}
                   aria-label={
-                    "Fictional fee exercise appointment " + item.appointmentId
+                    t("Fictional fee exercise appointment") +
+                    " " +
+                    item.appointmentId
                   }
                 >
-                  <h3>Appointment exercise #{item.appointmentId}</h3>
-                  <p>{local(item.startsAt)} · Completed</p>
+                  <h3>
+                    {t("Appointment exercise")} #{item.appointmentId}
+                  </h3>
+                  <p>
+                    {local(item.startsAt)} · {t("Completed")}
+                  </p>
                   {item.exercise ? (
                     <>
                       <p>
-                        <strong>Recorded</strong> ·{" "}
-                        {money(item.exercise.feePaise)} fictional only
+                        <strong>{t("Recorded")}</strong> ·{" "}
+                        {money(item.exercise.feePaise)} {t("fictional only")}
                       </p>
                       <p>
-                        Approved profile revision{" "}
-                        {item.exercise.profileRevision} · recorded{" "}
+                        {t("Approved profile revision")}{" "}
+                        {item.exercise.profileRevision} · {t("recorded")}{" "}
                         {local(item.exercise.recordedAt)}
                       </p>
                     </>
                   ) : (
                     <>
-                      <p>Unattributed (no estimate)</p>
+                      <p>{t("Unattributed (no estimate)")}</p>
                       <button
                         type="button"
                         className="button outline"
@@ -334,31 +349,31 @@ export function ProviderFeeExerciseTools({
                         }
                         onClick={() => pick(item)}
                       >
-                        Review fictional fee attribution
+                        {t("Review fictional fee attribution")}
                       </button>
                     </>
                   )}
                   {review?.appointmentId === item.appointmentId && (
                     <form
                       className="pfe-review"
-                      aria-label="Confirm exact fictional fee attribution"
+                      aria-label={t("Confirm exact fictional fee attribution")}
                       noValidate
                       onSubmit={submitConfirmation(record)}
                     >
-                      <h4>Confirm immutable fictional attribution</h4>
+                      <h4>{t("Confirm immutable fictional attribution")}</h4>
                       <dl>
                         <div>
-                          <dt>Appointment</dt>
+                          <dt>{t("Appointment")}</dt>
                           <dd>
                             #{review.appointmentId} · {local(review.startsAt)}
                           </dd>
                         </div>
                         <div>
-                          <dt>Exact approved revision</dt>
+                          <dt>{t("Exact approved revision")}</dt>
                           <dd>{review.revision}</dd>
                         </div>
                         <div>
-                          <dt>Exact fictional amount</dt>
+                          <dt>{t("Exact fictional amount")}</dt>
                           <dd>{money(review.feePaise)}</dd>
                         </div>
                       </dl>
@@ -376,12 +391,15 @@ export function ProviderFeeExerciseTools({
                           }
                           {...registerConfirmation("confirmedTraining")}
                         />
-                        I confirm only this exact fictional fee exercise, not a
-                        real charge, balance or payment.
+                        {t(
+                          "I confirm only this exact fictional fee exercise, not a real charge, balance or payment.",
+                        )}
                       </label>
                       {confirmationErrors.confirmedTraining && (
                         <p id="pfe-confirmation-error" role="alert">
-                          {confirmationErrors.confirmedTraining.message}
+                          {t(
+                            confirmationErrors.confirmedTraining.message ?? "",
+                          )}
                         </p>
                       )}
                       <div className="pfe-actions">
@@ -389,7 +407,7 @@ export function ProviderFeeExerciseTools({
                           className="button primary"
                           disabled={busy || isSubmitting || !confirmed}
                         >
-                          Record exact fictional fee
+                          {t("Record exact fictional fee")}
                         </button>
                         <button
                           type="button"
@@ -397,7 +415,7 @@ export function ProviderFeeExerciseTools({
                           disabled={busy}
                           onClick={reset}
                         >
-                          Cancel review
+                          {t("Cancel review")}
                         </button>
                       </div>
                     </form>
@@ -416,9 +434,11 @@ export function ProviderFeeExerciseTools({
                 setQuery((x) => ({ ...x, page: x.page - 1 }));
               }}
             >
-              Previous fee page
+              {t("Previous fee page")}
             </button>
-            <span>Page {data.page}</span>
+            <span>
+              {t("Page")} {data.page}
+            </span>
             <button
               type="button"
               className="button outline"
@@ -428,7 +448,7 @@ export function ProviderFeeExerciseTools({
                 setQuery((x) => ({ ...x, page: x.page + 1 }));
               }}
             >
-              Next fee page
+              {t("Next fee page")}
             </button>
           </div>
         </>
