@@ -5,6 +5,7 @@ import { config } from "../config/config.js";
 import { rows, execute, transaction, pool, type Sql } from "../db/database.js";
 import { fail, send } from "../http/errors.js";
 import { id } from "../http/validation.js";
+import { listQuery, scopedPage } from "../http/scoped-pagination.js";
 export const demoAdminOversight = Router();
 demoAdminOversight.use(requireAuth);
 const roles = [
@@ -270,6 +271,103 @@ async function revoke(tx: Sql, uid: number) {
   ] satisfies Block[])
     await execute(tx, sql, args);
 }
+const pageCore =
+  "x.id,x.title,x.status,CONCAT(DATE_FORMAT(x.observedAt,'%Y-%m-%dT%H:%i:%s'),'Z') AS observedAt";
+demoAdminOversight.get("/accounts/page", async (req, res) => {
+  const u = admin(req);
+  const q = listQuery
+    .extend({ role: z.enum(roles).optional() })
+    .strict()
+    .parse(req.query);
+  if (q.status && !["all", "ACTIVE", "INACTIVE"].includes(q.status))
+    fail(400, "Unsupported list status");
+  const data = await transaction(async (tx) => {
+    await lockAdmin(tx, u.id);
+    const args: unknown[] = [];
+    let source =
+      "SELECT u.id,CONCAT(u.role,' #',u.id) AS title,IF(u.is_active,'ACTIVE','INACTIVE') AS status,u.role,u.is_active AS active,u.created_at AS observedAt,COALESCE((SELECT MAX(e.revision) FROM demo_admin_account_events e WHERE e.user_id=u.id),0) AS revision,(SELECT COUNT(*) FROM organization_members m JOIN organizations o ON o.id=m.organization_id AND o.is_demo=TRUE WHERE m.user_id=u.id) AS membershipCount FROM users u WHERE u.is_demo=TRUE";
+    if (q.role) {
+      source += " AND u.role=?";
+      args.push(q.role);
+    }
+    return scopedPage<{
+      id: number;
+      title: string;
+      status: string;
+      role: string;
+      active: number;
+      observedAt: string;
+      revision: number;
+      membershipCount: number;
+    }>(
+      tx,
+      source,
+      args,
+      q,
+      pageCore + ",x.role,x.active,x.revision,x.membershipCount",
+    );
+  });
+  send(res, {
+    ...data,
+    items: data.items.map((x) => ({
+      ...x,
+      id: Number(x.id),
+      active: Boolean(x.active),
+      revision: Number(x.revision),
+      membershipCount: Number(x.membershipCount),
+    })),
+  });
+});
+demoAdminOversight.get("/organizations/page", async (req, res) => {
+  const u = admin(req);
+  const q = listQuery
+    .extend({ type: z.enum(types).optional() })
+    .strict()
+    .parse(req.query);
+  if (
+    q.status &&
+    !["all", "NOT_REVIEWED", "REVIEWED", "NEEDS_CHANGES"].includes(q.status)
+  )
+    fail(400, "Unsupported list status");
+  const data = await transaction(async (tx) => {
+    await lockAdmin(tx, u.id);
+    const args: unknown[] = [];
+    let source =
+      "SELECT o.id,CONCAT(o.type,' #',o.id) AS title,o.type,o.verified,o.created_at AS observedAt,COALESCE((SELECT MAX(e.revision) FROM demo_admin_organization_events e WHERE e.organization_id=o.id),0) AS revision,COALESCE((SELECT e.action FROM demo_admin_organization_events e WHERE e.organization_id=o.id AND e.action IN ('REVIEWED','NEEDS_CHANGES') ORDER BY e.revision DESC LIMIT 1),'NOT_REVIEWED') AS status,(SELECT COUNT(*) FROM organization_members m JOIN users u ON u.id=m.user_id AND u.is_demo=TRUE WHERE m.organization_id=o.id) AS membershipCount FROM organizations o WHERE o.is_demo=TRUE";
+    if (q.type) {
+      source += " AND o.type=?";
+      args.push(q.type);
+    }
+    return scopedPage<{
+      id: number;
+      title: string;
+      status: string;
+      type: string;
+      verified: number;
+      observedAt: string;
+      revision: number;
+      membershipCount: number;
+      reviewStatus: string;
+    }>(
+      tx,
+      source,
+      args,
+      q,
+      pageCore +
+        ",x.type,x.verified,x.revision,x.status AS reviewStatus,x.membershipCount",
+    );
+  });
+  send(res, {
+    ...data,
+    items: data.items.map((x) => ({
+      ...x,
+      id: Number(x.id),
+      verified: Boolean(x.verified),
+      revision: Number(x.revision),
+      membershipCount: Number(x.membershipCount),
+    })),
+  });
+});
 demoAdminOversight.get("/accounts", async (req, res) => {
   admin(req);
   const q = z

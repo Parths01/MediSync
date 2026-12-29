@@ -6,6 +6,7 @@ import { pool, rows, execute, transaction, type Sql } from "../db/database.js";
 import { config } from "../config/config.js";
 import { fail, send } from "../http/errors.js";
 import { id, date } from "../http/validation.js";
+import { listQuery, scopedPage } from "../http/scoped-pagination.js";
 export const waitlist = Router(),
   queue = Router(),
   auditSummary = Router();
@@ -88,6 +89,29 @@ waitlist.get("/", async (req, res) => {
     `SELECT w.id,d.id AS doctorId,du.display_name AS doctorName,DATE_FORMAT(w.requested_date,'%Y-%m-%d') AS requestedDate,w.status,CONCAT(DATE_FORMAT(w.created_at,'%Y-%m-%dT%H:%i:%s'),'Z') AS createdAt ${waitFrom} WHERE ${visible} AND ${s.where} ORDER BY w.created_at DESC,w.id DESC LIMIT 100`,
     s.args,
   );
+  send(res, data);
+});
+waitlist.get("/page", async (req, res) => {
+  const u = current(req, ...coordRoles);
+  requireDemo(u);
+  if (config.NODE_ENV === "production") fail(403, "Synthetic workspace only");
+  const q = listQuery.parse(req.query);
+  if (
+    q.status &&
+    !["all", "WAITING", "REVIEWED", "DECLINED", "CANCELLED"].includes(q.status)
+  )
+    fail(400, "Unsupported list status");
+  const s = scope(u, "w.patient_id");
+  const data = await transaction(async (tx) => {
+    await active(tx, u);
+    return scopedPage(
+      tx,
+      `SELECT w.id,d.id AS doctorId,du.display_name AS title,du.display_name AS doctorName,DATE_FORMAT(w.requested_date,'%Y-%m-%d') AS requestedDate,w.status,w.created_at AS observedAt ${waitFrom} WHERE ${visible} AND ${s.where}`,
+      s.args,
+      q,
+      "x.id,x.title,x.doctorId,x.doctorName,x.requestedDate,x.status,CONCAT(DATE_FORMAT(x.observedAt,'%Y-%m-%dT%H:%i:%s'),'Z') AS observedAt",
+    );
+  });
   send(res, data);
 });
 waitlist.post("/", async (req, res) => {
