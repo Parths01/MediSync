@@ -156,6 +156,37 @@ test("duplicate table, malformed row width and identifier injection refused", ()
     /MANIFEST_TABLE_INVALID/,
   );
 });
+test("P40 reviewed 151-table manifest roundtrips and a 152nd table is refused", () => {
+  const fixture = manifest();
+  for (let i = fixture.tables.length; i < 151; i++)
+    fixture.tables.push({
+      name: "fictional_table_" + i,
+      columns: ["id"],
+      count: 0,
+      rows: [],
+    });
+  const reviewed = makeManifest(fixture);
+  const key = randomBytes(32);
+  try {
+    assert.equal(validateManifest(reviewed).tables.length, 151);
+    assert.deepEqual(
+      decryptManifest(encryptManifest(reviewed, key), key).tables,
+      reviewed.tables,
+    );
+    fixture.tables.push({
+      name: "fictional_table_over_limit",
+      columns: ["id"],
+      count: 0,
+      rows: [],
+    });
+    assert.throws(
+      () => encryptManifest(makeManifest(fixture), key),
+      /MANIFEST_SHAPE_INVALID/,
+    );
+  } finally {
+    key.fill(0);
+  }
+});
 test("FK topological order and cycles are explicitly checked", () => {
   assert.deepEqual(
     topological([
