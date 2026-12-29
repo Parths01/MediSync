@@ -142,6 +142,7 @@ jobs:
             frontend/tests/booking-review.spec.ts
             frontend/tests/calendar-checkin.spec.ts
             frontend/tests/cart-package.spec.ts
+            frontend/tests/canonical-workload-tools.spec.ts
             frontend/tests/demo-event-delivery.spec.ts
             frontend/tests/demo-event-due-preferences.spec.ts
             frontend/tests/descriptive-health.spec.ts
@@ -161,6 +162,7 @@ jobs:
             frontend/tests/patient-comprehensive-overview.spec.ts
             frontend/tests/patient-demographic-training.spec.ts
             frontend/tests/patient-identity-training.spec.ts
+            frontend/tests/patient-portrait-training.spec.ts
             frontend/tests/patient-extended.spec.ts
             frontend/tests/patient-preferences.spec.ts
             frontend/tests/profile-extended.spec.ts

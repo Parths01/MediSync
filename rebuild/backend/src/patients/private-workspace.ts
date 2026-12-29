@@ -430,7 +430,7 @@ selfAccount.get("/me/export", async (req, res) => {
       ],
       [
         "ownFictionalIdentity",
-        "SELECT fictional_alias AS alias,fictional_birth_date AS birthDate,fictional_phone AS phone,portrait,history_event AS historyEvent,history_date AS historyDate,updated_at AS updatedAt FROM demo_patient_identity WHERE patient_id=?",
+        "SELECT fictional_alias AS alias,fictional_birth_date AS birthDate,fictional_phone AS phone,portrait,portrait_theme AS customPortraitTheme,portrait_style AS customPortraitStyle,portrait_accent AS customPortraitAccent,history_event AS historyEvent,history_date AS historyDate,updated_at AS updatedAt FROM demo_patient_identity WHERE patient_id=?",
         [u.id],
       ],
       [
